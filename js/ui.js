@@ -73,6 +73,12 @@ var UI = (function () {
         sel.selectedIndex = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + (e.key === '+' ? 1 : -1)));
         if (lastSpeed > 0) handlers.setSpeed(Number(sel.value));
       }
+      if (!typing && e.key === '?') { e.preventDefault(); toggleShortcuts(); return; }
+      if (!typing && !e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V') && $('alert-bell')) {
+        e.preventDefault();
+        $('alert-bell').click();
+        return;
+      }
       // Tast 1–7 bytter mellom fanene som er låst opp.
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         var btn = visibleTabButtons()[Number(e.key) - 1];
@@ -83,6 +89,7 @@ var UI = (function () {
     initTabs();
     initTabHeads();
     initSubnav();
+    $('open-shortcuts').addEventListener('click', toggleShortcuts);
     K.initInfo();
     document.addEventListener('click', function (e) {
       // composedPath: klikket kan ha tegnet varslene på nytt, så målet er ikke lenger i siden
@@ -389,6 +396,40 @@ var UI = (function () {
     renderHint(state);
     if (window.UISettings) UISettings.onRender(state);
     renderGameOver(state);
+  }
+
+  // ---------- Hurtigtaster ----------
+
+  var SHORTCUTS = [
+    ['Mellomrom', 'Start eller pause tiden'],
+    ['+ og −', 'Raskere eller saktere'],
+    ['1–7', 'Bytt fane (i rekkefølgen de står)'],
+    ['← og →', 'Neste eller forrige fane, når en fane har fokus'],
+    ['V', 'Vis alle varsler'],
+    ['Esc', 'Lukk vinduer, varsler og forklaringer'],
+    ['F9', 'Utviklerpanelet'],
+    ['?', 'Denne oversikten']
+  ];
+
+  function toggleShortcuts() {
+    var old = $('shortcuts');
+    if (old) { old.remove(); return; }
+    var dl = h('dl', { class: 'facts shortcuts-list' });
+    SHORTCUTS.forEach(function (sc) {
+      dl.appendChild(h('dt', null, [h('kbd', { text: sc[0] })]));
+      dl.appendChild(h('dd', { text: sc[1] }));
+    });
+    var close = h('button', { class: 'primary', text: 'Lukk' });
+    var overlay = h('div', { class: 'overlay', id: 'shortcuts', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shortcuts-title' }, [
+      h('div', { class: 'dialog' }, [h('h2', { id: 'shortcuts-title', text: 'Hurtigtaster' }), dl, h('div', { class: 'buttons' }, [close])])
+    ]);
+    function done() { overlay.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') done(); }
+    close.addEventListener('click', done);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) done(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    close.focus({ preventScroll: true });
   }
 
   // ---------- Undermeny i lange faner ----------
@@ -871,7 +912,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
-    statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore,
+    statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: K.bar, stars: K.stars,
       short: short, trend: trend, lineChart: K.lineChart, showTab: function (t) { showTab(t); } }

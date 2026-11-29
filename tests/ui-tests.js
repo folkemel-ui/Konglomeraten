@@ -108,6 +108,18 @@
       // 3. Tastatur: 1 = Drift
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '1', bubbles: true }));
       report('Tast 1 viser Drift', w.document.querySelector('[data-tab-button="drift"]').getAttribute('aria-selected') === 'true');
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '?', bubbles: true }));
+      report('Tast ? viser hurtigtastene', !!w.document.getElementById('shortcuts') && w.document.querySelectorAll('#shortcuts kbd').length >= 6);
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      report('Hurtigtastene lukkes med Esc', !w.document.getElementById('shortcuts'));
+      // Statistikkgrafen: verdier ved peker, og to linjer for omsetning
+      w.document.querySelector('[data-tab-button="logg"]').click();
+      w.document.querySelector('[data-stats="revenue"]').click();
+      var sc = w.document.getElementById('stats-chart'), scr = sc.getBoundingClientRect();
+      sc.dispatchEvent(new w.MouseEvent('mousemove', { clientX: scr.left + scr.width - 20, clientY: scr.top + 50, bubbles: true }));
+      report('Statistikkgrafen viser verdier ved peker', visible(w, 'stats-tip') && /År \d/.test(text(w, 'stats-tip')), text(w, 'stats-tip').slice(0, 40));
+      w.document.querySelector('[data-stats="valuation"]').click();
+      w.document.querySelector('[data-tab-button="drift"]').click();
 
       // 4. Grafvisningene
       ['months', 'share', 'cash'].forEach(function (mode) {

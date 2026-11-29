@@ -940,3 +940,10 @@ body.no-anim .money-float { display: none; }
   background: var(--panel); color: var(--text); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
 }
 .info-box strong { display: block; margin-bottom: 4px; }
+
+/* Fase 13: hurtigtaster */
+kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--panel-2); font: 600 12px/1.4 system-ui, sans-serif; text-align: center; }
+.shortcuts-list dt { color: var(--text); }
+.shortcuts-button { font-weight: 700; }
+@media (pointer: coarse) { .shortcuts-button { display: none; } }

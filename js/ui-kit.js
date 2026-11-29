@@ -133,7 +133,9 @@ var UIKit = (function () {
       p.ctx.fillText(opts.empty || 'Ingen data ennå', pad.l, p.h / 2);
       return;
     }
-    var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
+    var extra = opts.extra || [];   // flere linjer: [{ data, color, dash }]
+    var all = extra.reduce(function (a2, e) { return a2.concat(e.data); }, data.slice());
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
     if (opts.minZero) min = Math.min(0, min);
     if (opts.minMax !== undefined) max = Math.max(opts.minMax, max);
     if (min === max) { max += 1; min -= opts.minZero ? 0 : 1; }
@@ -147,6 +149,30 @@ var UIKit = (function () {
     ctx.beginPath();
     data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); });
     ctx.stroke();
+    extra.forEach(function (e) {
+      ctx.strokeStyle = e.color === 'bad' ? p.col.bad : e.color === 'good' ? p.col.good : e.color === 'muted' ? p.col.muted : (e.color || p.col.muted);
+      ctx.setLineDash(e.dash ? [6, 4] : []);
+      ctx.beginPath();
+      e.data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+    // Forklaring øverst til høyre: [{ label, color }]
+    if (opts.legend) {
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      var lx = p.w - pad.r - 4;
+      opts.legend.slice().reverse().forEach(function (l) {
+        var c = l.color === 'bad' ? p.col.bad : l.color === 'good' ? p.col.good : l.color === 'muted' ? p.col.muted : (l.color || p.col.accent);
+        ctx.fillStyle = p.col.text;
+        ctx.fillText(l.label, lx, pad.t);
+        var tw = ctx.measureText(l.label).width;
+        ctx.fillStyle = c;
+        ctx.fillRect(lx - tw - 14, pad.t + 3, 10, 3);
+        lx -= tw + 26;
+      });
+    }
     // Prikker for hendelser (grønn = bra, rød = dårlig)
     (opts.dots || []).forEach(function (d) {
       if (d.i < 0 || d.i >= data.length) return;
@@ -209,6 +235,30 @@ var UIKit = (function () {
     });
     ctx.stroke();
     return { points: data.map(function (m, i) { return { x: pad.l + slot * i + slot / 2, y: y(m.profit), i: i }; }), months: data };
+  }
+
+  // ---------- Verdier i grafer ved peker eller trykk ----------
+  // geomFn() gir { points: [{ x, y, i }], tip(i) → [linjer] } fra siste tegning.
+  function chartTip(canvas, tipEl, dotEl, geomFn) {
+    function show(e) {
+      var g = geomFn();
+      if (!g || !g.points || !g.points.length) { hide(); return; }
+      var rect = canvas.getBoundingClientRect();
+      var mx = e.clientX - rect.left;
+      var best = g.points[0];
+      g.points.forEach(function (pt) { if (Math.abs(pt.x - mx) < Math.abs(best.x - mx)) best = pt; });
+      tipEl.innerHTML = '';
+      g.tip(best.i).forEach(function (line, n) { tipEl.appendChild(h(n === 0 ? 'strong' : 'div', { text: line })); });
+      tipEl.hidden = false;
+      tipEl.style.left = Math.max(4, Math.min(rect.width - tipEl.offsetWidth - 4, best.x - tipEl.offsetWidth / 2)) + 'px';
+      tipEl.style.top = Math.max(0, best.y - tipEl.offsetHeight - 12) + 'px';
+      if (dotEl) { dotEl.hidden = false; dotEl.style.left = (best.x - 5) + 'px'; dotEl.style.top = (best.y - 5) + 'px'; }
+    }
+    function hide() { tipEl.hidden = true; if (dotEl) dotEl.hidden = true; }
+    canvas.addEventListener('mousemove', show);
+    canvas.addEventListener('pointerdown', show);
+    canvas.addEventListener('mouseleave', hide);
+    return { hide: hide };
   }
 
   // ---------- Forklaringer («i») ----------
@@ -296,7 +346,7 @@ var UIKit = (function () {
   function pill(text, tone) { return h('span', { class: 'pill ' + (tone || 'good'), text: text }); }
 
   return {
-    labelCells: labelCells, pill: pill, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
+    labelCells: labelCells, pill: pill, chartTip: chartTip, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart
   };
