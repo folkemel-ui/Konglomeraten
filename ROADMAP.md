@@ -66,6 +66,33 @@ Endringer i fase 5:
 - Ny fane: Privatliv (tast 6). Logg og prestasjoner er nå tast 7.
 - Simulering: et dynasti over 70 år med tre generasjoner fungerer. En spiller som aldri tar fri, får høyt stress og kan dø tidlig.
 
+## Fase 6 – UI-forbedringer
+Numrene viser til UI-gjennomgangen. Foreslått rekkefølge: grunnmuren først (1, 2, 3), så toppfelt og Drift (5, 6, 8, 10), så resten.
+
+Grunnmur
+- [ ] 1 Tegn bare fanen som vises – ikke alle sju hver spilldag (bedre ytelse, nedtrekkslister lukker seg ikke)
+- [ ] 2 Lås opp fanene gradvis – Konsern og børs når første datterselskap er innen rekkevidde, Privatliv senere, med «Ny!»-merke
+- [ ] 3 Kompakte varsler som kan lukkes og som tar deg til riktig fane ved klikk
+
+Toppfelt og Drift
+- [ ] 5 Mindre trangt toppfelt – pause/spill og én hastighetsvelger i stedet for sju knapper
+- [ ] 6 Nøkkeltall i toppfeltet – månedens resultat med pil, år og alder, liten stressindikator
+- [ ] 8 «I går» som nøkkeltallskort (kunder, solgt, resultat, kassa) med pil mot dagen før
+- [ ] 10 Flere grafer – inntekt mot kostnad per måned, markedsandel over tid, større aksjekurs
+
+Forklaringer
+- [ ] 12 Kort innføring for nye spillere – tre–fire hint de første dagene
+
+Konsern og kart
+- [ ] 14 Bedre kart – mer realistiske konturer, zoom på Europa, informasjon ved hover
+- [ ] 15 Sortering og filtrering av konsernlisten – etter resultat, land og nivå, klikk på land i kartet filtrerer
+
+Utseende og tilgjengelighet
+- [ ] 16 Mer visuell identitet – ikoner per fane og seksjon, egen farge per område (ingen illustrasjon)
+- [ ] 18 Tilgjengelighet – ikoner/tegn i tillegg til rød/grønn, beskjeder til skjermlesere, valg av lys modus
+- [ ] 19 Bunnmeny med faner på mobil, og bedre tabeller på smal skjerm
+- [ ] 20 Innstillinger – flere lagringsplasser, eksport/import av lagring, lyd, standardhastighet og en «Start på nytt»-knapp
+
 ## Alle punktene fra idélisten er nå med. Mulige neste steg
 - Balansere hele spillet etter testspilling
 - Lagre flere spill (lagringsplasser) og eksport/import av lagring
