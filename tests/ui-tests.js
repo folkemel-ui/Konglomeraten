@@ -66,11 +66,11 @@
   }
 
   var TABS = {
-    drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary'],
+    drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
     marked: ['supply-facts', 'suppliers', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
-    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel'],
-    finans: ['loan-buttons', 'investor'],
+    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
+    finans: ['loan-types', 'loan-buttons', 'investor'],
     privat: ['person', 'family', 'possessions'],
     logg: ['log', 'log-stats', 'achievements']
   };
@@ -122,6 +122,15 @@
       var auto = w.document.getElementById('auto-production');
       auto.checked = true; auto.dispatchEvent(new w.Event('change', { bubbles: true }));
       report('«Lag det kundene trenger» sperrer produksjonen', w.document.getElementById('production').disabled);
+      var outlets = parseInt(text(w, 'growth-intro'), 10);
+      w.document.querySelector('[data-growth="outlet"]').click();
+      report('Nytt utsalgssted kan åpnes', parseInt(text(w, 'growth-intro'), 10) === outlets + 1, text(w, 'growth-intro'));
+
+      // 5b. Låntyper i Finans
+      w.document.querySelector('[data-tab-button="finans"]').click();
+      w.document.querySelector('[data-loan-type="invest"]').click();
+      report('Låntype kan velges', /Investering|store investeringer/.test(text(w, 'loan-info')), text(w, 'loan-info'));
+      w.document.querySelector('[data-tab-button="drift"]').click();
 
       // 6. Utviklerpanelet: spol fram til en månedsslutt
       w.UIDev.toggle(true);

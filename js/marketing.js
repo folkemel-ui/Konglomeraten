@@ -10,20 +10,26 @@ var Marketing = (function () {
 
   function canStart(state, id) {
     var ch = channel(id);
-    return ch && !isRunning(state, id) && state.money >= ch.cost;
+    return ch && !isRunning(state, id) && state.money >= cost(state, id);
+  }
+
+  // Pris på en kampanje (eget mediehus halverer den).
+  function cost(state, id) {
+    return Math.round(channel(id).cost * Projects.campaignCostFactor(state));
   }
 
   function start(state, id) {
     if (!canStart(state, id)) return false;
     var ch = channel(id);
-    state.money -= ch.cost;
-    state.month.cost += ch.cost;
-    state.totals.cost += ch.cost;
+    var price = cost(state, id);
+    state.money -= price;
+    state.month.cost += price;
+    state.totals.cost += price;
     state.campaigns.push({ id: state.nextId++, channelId: id, daysLeft: ch.days });
     state.brand = Math.min(100, state.brand + ch.brand);
     changeReputation(state, ch.reputation);
     state.stats.campaigns += 1;
-    Engine.log(state, 'info', 'Kampanje startet: ' + ch.label + ' (' + Engine.formatMoney(ch.cost) + ', ' + ch.days + ' dager).');
+    Engine.log(state, 'info', 'Kampanje startet: ' + ch.label + ' (' + Engine.formatMoney(price) + ', ' + ch.days + ' dager).');
     return true;
   }
 
@@ -51,7 +57,7 @@ var Marketing = (function () {
       }
       return true;
     });
-    state.brand = Math.max(0, state.brand - Config.marketing.brandDecayPerDay);
+    state.brand = Math.max(0, state.brand - Config.marketing.brandDecayPerDay * Projects.brandDecayFactor(state));
 
     // Omdømme: kunder som går tomhendt blir sure, fornøyde kunder sprer det gode ordet.
     if (t.demand > 0) {
@@ -68,6 +74,7 @@ var Marketing = (function () {
     channel: channel,
     isRunning: isRunning,
     canStart: canStart,
+    cost: cost,
     start: start,
     changeReputation: changeReputation,
     demandBonus: demandBonus,

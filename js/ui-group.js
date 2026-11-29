@@ -19,7 +19,7 @@ var UIGroup = (function () {
     handlers = hd;
     H = UI.helpers;
     ['world-map', 'market-detail', 'subsidiaries', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
-     'group-summary'].forEach(function (id) { el[id] = $(id); });
+     'group-summary', 'megaprojects'].forEach(function (id) { el[id] = $(id); });
     buildMap();
 
     // Alle knapper i fase 4-panelene bruker data-action.
@@ -30,6 +30,10 @@ var UIGroup = (function () {
         var a = b.dataset.action;
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; if (lastState) render(lastState); return; }
+        if (a === 'build-project') {
+          if (confirm('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) handlers.buildProject(b.dataset.arg);
+          return;
+        }
         if (a === 'sell' && !confirm('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
         if (a === 'establish') {
           var sel = $('establish-sector');
@@ -490,6 +494,31 @@ var UIGroup = (function () {
     renderDirectors(state);
     renderAcquisitions(state);
     renderStock(state);
+    renderProjects(state);
+  }
+
+  // ---------- Megaprosjekter ----------
+
+  var projectsKey = null;
+  function renderProjects(state) {
+    var key = Projects.list().map(function (p) {
+      return p.id + (Projects.has(state, p.id) ? 'x' : Projects.canBuild(state, p.id) ? 'y' : 'n');
+    }).join();
+    if (key === projectsKey) return;
+    projectsKey = key;
+    var h = UIKit.h, fmt = UIKit.fmt;
+    el.megaprojects.innerHTML = '';
+    Projects.list().forEach(function (p) {
+      var done = Projects.has(state, p.id);
+      var btn = done
+        ? h('span', { class: 'good small', text: 'Bygget' })
+        : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
+            'data-value': fmt(p.cost), text: fmt(p.cost) });
+      if (!done && !Projects.canBuild(state, p.id)) btn.disabled = true;
+      el.megaprojects.appendChild(h('div', { class: 'channel' + (done ? ' running' : '') }, [
+        h('strong', { text: p.label }), btn, h('span', { class: 'meta', text: p.text })
+      ]));
+    });
   }
 
   return { init: init, render: render };

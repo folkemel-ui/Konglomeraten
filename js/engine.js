@@ -79,6 +79,13 @@ var Engine = (function () {
     });
     if (state.upgrades.marketBoost === undefined) state.upgrades.marketBoost = 0;
     if (state.business.autoProduction === undefined) state.business.autoProduction = false;
+    // Fase 10: vekst hjemme, skatt, megaprosjekter
+    if (state.business.outlets === undefined) state.business.outlets = 1;
+    if (state.business.premises === undefined) state.business.premises = 0;
+    if (state.megaprojects === undefined) state.megaprojects = {};
+    if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
+    if (state.month.subNet === undefined) state.month.subNet = 0;
+    if (state.month.subTax === undefined) state.month.subTax = 0;
     if (!state.candidates.length) Staff.refreshCandidates(state);
     // Fra fase 1–2: stoff tatt på kreditt som ikke var fakturert ennå blir en vanlig regning.
     if (state.supplierOpen > 0) {
@@ -98,7 +105,7 @@ var Engine = (function () {
   function valuation(state) {
     var c = Config.investor;
     var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
-    return base * Personal.valuationFactor(state);
+    return base * Personal.valuationFactor(state) * Projects.valuationFactor(state);
   }
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
@@ -158,7 +165,49 @@ var Engine = (function () {
   }
 
   function capacity(state) {
-    return Math.floor(totalHours(state, 'production') * industry(state).unitsPerHour * state.upgrades.productivity);
+    return Math.floor(totalHours(state, 'production') * industry(state).unitsPerHour * state.upgrades.productivity *
+      premises(state).productivity);
+  }
+
+  // ---------- Vekst hjemme: utsalgssteder og lokale ----------
+
+  function premises(state) { return Config.growth.premises[state.business.premises || 0]; }
+  function nextPremises(state) { return Config.growth.premises[(state.business.premises || 0) + 1] || null; }
+
+  // Husleie per måned: lokalet ditt (større lokale koster mer) + hvert ekstra utsalgssted.
+  function monthlyRent(state) {
+    var b = industry(state);
+    return Math.round(b.rent * premises(state).rentMult + b.outletRent * (state.business.outlets - 1));
+  }
+
+  function outletDemandFactor(state) {
+    return 1 + Config.growth.outletDemand * (state.business.outlets - 1);
+  }
+
+  function openOutlet(state) {
+    var b = industry(state);
+    if (state.business.outlets >= Config.growth.maxOutlets || state.money < b.outletCost) return false;
+    state.money -= b.outletCost;
+    state.business.outlets += 1;
+    addLog(state, 'good', 'Du åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + ' for ' + formatMoney(b.outletCost) +
+      '. Flere kunder – men også mer husleie og papirarbeid.');
+    return true;
+  }
+
+  function upgradePremises(state) {
+    var next = nextPremises(state);
+    if (!next || state.money < next.cost) return false;
+    state.money -= next.cost;
+    state.business.premises += 1;
+    addLog(state, 'good', 'Du flyttet til «' + next.label + '». Produksjonen går ' + Math.round((next.productivity - 1) * 100) +
+      ' % raskere, men husleia øker.');
+    return true;
+  }
+
+  // Konsernadministrasjon: koster mer jo flere datterselskaper du har.
+  function groupOverhead(state) {
+    var n = state.subsidiaries.length;
+    return n ? Math.round(Config.group.overheadBase * Math.pow(n, Config.group.overheadExp)) : 0;
   }
 
   function unitCost(state) {
@@ -167,6 +216,7 @@ var Engine = (function () {
 
   function adminNeeded(state) {
     return industry(state).adminNeeded + Config.staff.adminPerEmployee * state.employees.length +
+      Config.growth.outletAdmin * (state.business.outlets - 1) +
       Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0);
   }
 
@@ -175,6 +225,7 @@ var Engine = (function () {
     var b = industry(state);
     var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(state.business.price, 1), b.elasticity);
     d *= salesMultiplier(totalHours(state, 'sales'));
+    d *= outletDemandFactor(state);
     d *= 1 + Marketing.demandBonus(state);
     d *= Marketing.reputationMultiplier(state);
     d *= Events.demandMult(state);
@@ -309,9 +360,16 @@ var Engine = (function () {
 
     // 7. Nye regninger: husleie, lønn og lån
     if (state.day % Config.monthLength === 0) {
-      addBill(state, 'rent', 'Husleie', b.rent, state.day);
-      state.month.cost += b.rent;
-      state.totals.cost += b.rent;
+      var rent = monthlyRent(state);
+      addBill(state, 'rent', 'Husleie', rent, state.day);
+      state.month.cost += rent;
+      state.totals.cost += rent;
+      var overhead = groupOverhead(state);
+      if (overhead > 0) {
+        addBill(state, 'other', 'Konsernadministrasjon', overhead, state.day);
+        state.month.cost += overhead;
+        state.totals.cost += overhead;
+      }
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {
         addBill(state, 'rent', 'Lagerleie', storage, state.day);
@@ -325,16 +383,16 @@ var Engine = (function () {
         state.totals.cost += salaries;
       }
     }
-    var r = Config.loan.annualRate / 12;
     state.loans.forEach(function (loan) {
       if (loan.nextDueDay === state.day) {
+        var r = (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12;
         var interest = Math.round(loan.remaining * r);
         var payment = Math.min(loan.payment, loan.remaining + interest);
         loan.remaining = Math.max(0, loan.remaining - (payment - interest));
         loan.paymentsLeft -= 1;
         loan.nextDueDay += Config.monthLength;
         if (loan.paymentsLeft <= 0) loan.remaining = 0;
-        addBill(state, 'loan', 'Banklån – avdrag og renter', payment, state.day);
+        addBill(state, 'loan', (loan.label || 'Banklån') + ' – avdrag og renter', payment, state.day);
         state.month.cost += interest;
         state.totals.cost += interest;
       }
@@ -375,6 +433,28 @@ var Engine = (function () {
     state.totals.sold += t.sold;
 
     if (state.day % Config.monthLength === 0 && !state.gameOver) {
+      // Rente på penger i kassa
+      if (state.money > 0) {
+        var interestIn = Math.round(state.money * Config.cashInterestRate / 12);
+        state.money += interestIn;
+        state.month.revenue += interestIn;
+        state.totals.revenue += interestIn;
+      }
+      // Skatt på overskuddet i hjemmebedriften (datterselskapene skattes i sine land).
+      // Underskudd kan trekkes fra senere.
+      var homeProfit = state.month.revenue - state.month.cost - (state.month.subNet || 0) + (state.month.subTax || 0);
+      if (homeProfit < 0) {
+        state.taxLossCarry += -homeProfit;
+      } else if (homeProfit > 0) {
+        var deduct = Math.min(state.taxLossCarry, homeProfit);
+        state.taxLossCarry -= deduct;
+        var homeTax = Math.round((homeProfit - deduct) * Config.tax.homeRate);
+        if (homeTax > 0) {
+          addBill(state, 'tax', 'Skatt i Norge', homeTax, state.day + 30);
+          state.month.cost += homeTax;
+          state.totals.cost += homeTax;
+        }
+      }
       var profit = state.month.revenue - state.month.cost;
       var cashChange = state.money - state.month.startCash;
       var cal = calendar(state.day);
@@ -389,7 +469,7 @@ var Engine = (function () {
         cash: Math.round(state.money), cashChange: Math.round(cashChange)
       });
       if (state.monthHistory.length > 36) state.monthHistory.shift();
-      state.month = { revenue: 0, cost: 0, startCash: state.money };
+      state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0 };
     }
 
     if (state.day === state.investorNextDay && investorOffer(state)) {
@@ -457,24 +537,47 @@ var Engine = (function () {
     return true;
   }
 
-  function canTakeLoan(state, amount) {
+  function loanType(id) {
+    return Config.loanTypes.find(function (t) { return t.id === (id || 'bank'); }) || Config.loanTypes[0];
+  }
+
+  // Hvorfor en låntype ikke er tilgjengelig nå (null = tilgjengelig).
+  function loanTypeBlocked(state, typeId) {
+    var t = loanType(typeId);
+    if (t.untilDay && state.day > t.untilDay) return 'Bare det første året';
+    if (t.minValuation && valuation(state) < t.minValuation) return 'Selskapet må være verdt minst ' + formatMoney(t.minValuation);
+    return null;
+  }
+
+  function canTakeLoan(state, amount, typeId) {
+    var t = loanType(typeId);
+    if (loanTypeBlocked(state, t.id)) return false;
+    if (t.maxTotal) {
+      var taken = state.loans.filter(function (l) { return l.type === t.id; })
+        .reduce(function (sum, l) { return sum + l.principal; }, 0);
+      if (taken + amount > t.maxTotal) return false;
+    }
     return debt(state) + amount <= maxDebt(state);
   }
 
-  function loanPayment(amount) {
-    var r = Config.loan.annualRate / 12, n = Config.loan.months;
+  function loanPayment(amount, typeId) {
+    var t = loanType(typeId);
+    var r = t.annualRate / 12, n = t.months;
     return Math.round(amount * r / (1 - Math.pow(1 + r, -n)));
   }
 
-  function takeLoan(state, amount) {
-    if (!canTakeLoan(state, amount)) return false;
+  function takeLoan(state, amount, typeId) {
+    var t = loanType(typeId);
+    if (!canTakeLoan(state, amount, t.id)) return false;
     state.loans.push({
-      id: state.nextId++, principal: amount, remaining: amount, payment: loanPayment(amount),
-      paymentsLeft: Config.loan.months, nextDueDay: state.day + Config.monthLength
+      id: state.nextId++, type: t.id, label: t.label, rate: t.annualRate,
+      principal: amount, remaining: amount, payment: loanPayment(amount, t.id),
+      paymentsLeft: t.months, nextDueDay: state.day + Config.monthLength
     });
     state.money += amount;
     state.stats.loansTaken += 1;
-    addLog(state, 'info', 'Banken lånte deg ' + formatMoney(amount) + '. Du betaler ' + formatMoney(loanPayment(amount)) + ' i måneden i ' + Config.loan.months + ' måneder.');
+    addLog(state, 'info', t.label + ': banken lånte deg ' + formatMoney(amount) + '. Du betaler ' +
+      formatMoney(loanPayment(amount, t.id)) + ' i måneden i ' + t.months + ' måneder.');
     return true;
   }
 
@@ -520,13 +623,15 @@ var Engine = (function () {
     var monthly = Staff.monthlySalaries(state);
     var storage = Supply.monthlyStorageCost(state);
     for (var d = Math.ceil(state.day / Config.monthLength) * Config.monthLength; d <= end; d += Config.monthLength) {
-      items.push({ day: d, text: 'Husleie', amount: -b.rent });
+      items.push({ day: d, text: 'Husleie', amount: -monthlyRent(state) });
+      var overheadUp = groupOverhead(state);
+      if (overheadUp > 0) items.push({ day: d, text: 'Konsernadministrasjon', amount: -overheadUp });
       if (storage > 0) items.push({ day: d, text: 'Lagerleie', amount: -storage });
       if (monthly > 0) items.push({ day: d, text: 'Lønn (anslag)', amount: -monthly });
     }
     state.loans.forEach(function (loan) {
       for (var d2 = loan.nextDueDay, n = 0; d2 <= end && n < loan.paymentsLeft; d2 += Config.monthLength, n++) {
-        items.push({ day: d2, text: 'Banklån', amount: -loan.payment });
+        items.push({ day: d2, text: loan.label || 'Banklån', amount: -loan.payment });
       }
     });
     items.sort(function (a, c) { return a.day - c.day; });
@@ -570,6 +675,15 @@ var Engine = (function () {
     takeLoan: takeLoan,
     canTakeLoan: canTakeLoan,
     loanPayment: loanPayment,
+    loanType: loanType,
+    loanTypeBlocked: loanTypeBlocked,
+    monthlyRent: monthlyRent,
+    premises: premises,
+    nextPremises: nextPremises,
+    openOutlet: openOutlet,
+    upgradePremises: upgradePremises,
+    groupOverhead: groupOverhead,
+    outletDemandFactor: outletDemandFactor,
     investorOffer: investorOffer,
     acceptInvestor: acceptInvestor,
     declineInvestor: declineInvestor,
