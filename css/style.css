@@ -129,6 +129,22 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 .segmented button + button { border-left: 1px solid var(--border); }
 .segmented button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); font-weight: 600; }
 
+/* Innføring */
+.coach {
+  position: fixed; right: 20px; bottom: 20px; z-index: 5;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px 16px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.coach[hidden] { display: none; }
+.coach p { margin: 4px 0 12px; font-size: 14px; }
+.coach .buttons { margin: 0; }
+.coach-step { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.coach-target { outline: 2px solid var(--accent); outline-offset: 3px; animation: coach-pulse 1.6s ease-in-out infinite; }
+@keyframes coach-pulse { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .coach-target { animation: none; } }
+
 /* Faner */
 .topbar { flex-wrap: wrap; row-gap: 10px; }
 .tabs {
