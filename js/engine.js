@@ -88,6 +88,9 @@ var Engine = (function () {
     if (state.month.subTax === undefined) state.month.subTax = 0;
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
+    if (state.pendingEvents === undefined) state.pendingEvents = [];
+    var traits = Object.keys(Config.childTraits);
+    state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
     // Fra fase 1–2: stoff tatt på kreditt som ikke var fakturert ennå blir en vanlig regning.
     if (state.supplierOpen > 0) {
@@ -171,6 +174,24 @@ var Engine = (function () {
       premises(state).productivity);
   }
 
+  // ---------- Sesong og faste dager ----------
+
+  // Den faste dagen i kalenderen som gjelder i dag (Black Friday, julehandel ...), eller null.
+  function calendarDay(state, day) {
+    var cal = calendar(day || state.day);
+    return Config.calendarDays.find(function (c) {
+      return c.month === cal.month && cal.dayOfMonth >= c.from && cal.dayOfMonth <= c.to &&
+        (!c.industries || c.industries.indexOf(state.industry) >= 0);
+    }) || null;
+  }
+
+  function seasonFactor(state) {
+    var season = industry(state).season;
+    var f = season ? season[calendar(state.day).month] : 1;
+    var special = calendarDay(state);
+    return special ? f * special.mult : f;
+  }
+
   // ---------- Vekst hjemme: utsalgssteder og lokale ----------
 
   function premises(state) { return Config.growth.premises[state.business.premises || 0]; }
@@ -208,8 +229,8 @@ var Engine = (function () {
 
   // Konsernadministrasjon: koster mer jo flere datterselskaper du har.
   function groupOverhead(state) {
-    var n = state.subsidiaries.length;
-    return n ? Math.round(Config.group.overheadBase * Math.pow(n, Config.group.overheadExp)) : 0;
+    var n = state.subsidiaries.length - Config.group.overheadFree;
+    return n > 0 ? Math.round(Config.group.overheadBase * Math.pow(n, Config.group.overheadExp)) : 0;
   }
 
   function unitCost(state) {
@@ -231,6 +252,7 @@ var Engine = (function () {
     d *= 1 + Marketing.demandBonus(state);
     d *= Marketing.reputationMultiplier(state);
     d *= Supply.quality(state);
+    d *= seasonFactor(state);
     d *= Events.demandMult(state);
     d *= Competitors.demandMult(state);
     d *= 1 + state.upgrades.marketBoost;
@@ -688,6 +710,8 @@ var Engine = (function () {
     upgradePremises: upgradePremises,
     groupOverhead: groupOverhead,
     outletDemandFactor: outletDemandFactor,
+    seasonFactor: seasonFactor,
+    calendarDay: calendarDay,
     investorOffer: investorOffer,
     acceptInvestor: acceptInvestor,
     declineInvestor: declineInvestor,

@@ -110,6 +110,8 @@ test('Konsernadministrasjon koster mer jo flere selskaper', function () {
   var s = w.Engine.newGame('kaffebar');
   assert.equal(w.Engine.groupOverhead(s), 0);
   s.subsidiaries = [{}, {}];
+  assert.equal(w.Engine.groupOverhead(s), 0, 'to selskaper er gratis');
+  s.subsidiaries = [{}, {}, {}, {}];
   var two = w.Engine.groupOverhead(s);
   s.subsidiaries = new Array(10).fill({});
   assert.above(w.Engine.groupOverhead(s), two * 5, 'vokser raskere enn antallet');

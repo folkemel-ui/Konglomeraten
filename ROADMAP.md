@@ -123,9 +123,12 @@ Spillmekanikk og innhold
 - [x] 3 Hjemmebedriften kan vokse – flere utsalgssteder, større lokale, egen kjede, så starten ikke blir uviktig når konsernet tar over
   - Kortet «Vekst» i Drift: opptil 20 utsalgssteder (+80 % kunder hver, egen husleie og papirarbeid) og tre størrelser lokale (mer produksjon, høyere husleie)
 - [x] 6 Balanse senere i spillet – større mål og dyrere muligheter etter hvert, så pengene ikke bare hoper seg opp når konsernet flater ut
-  - Konsernadministrasjon koster mer jo flere selskaper (4 000 kr × antall^1,3 i måneden)
+  - Konsernadministrasjon koster mer jo flere selskaper (de to første er gratis, deretter 4 000 kr × antall^1,3 i måneden)
   - Fem megaprosjekter i Konsern (25–100 mill.): hovedkontor, logistikksenter, mediehus, forskningssenter og familiestiftelse
-- [ ] 8 Flere og bedre hendelser – hendelser som henger sammen over tid (rettssak, storkunde), og hendelser knyttet til sesong og bransje
+- [x] 8 Flere og bedre hendelser – hendelser som henger sammen over tid (rettssak, storkunde), og hendelser knyttet til sesong og bransje
+  - Sesong per bransje (kaffe selger best om vinteren, klær før jul) og faste dager: 17. mai, Black Friday, julehandel, romjul, fellesferie
+  - Hendelser som henger sammen: rettssak (forlik eller dom 30–60 dager senere), storkunde (vurderes etter 60 dager), oppfølging fra Skatteetaten
+  - Bransjehendelser: hetebølge og NM i barista for kaffebaren, viralt plagg og kopivarer for klesmerket. Kaldt vær bare om vinteren
 - [x] 9 Ansatte når det blir mange – flere roller, opplæring, og team/avdelinger eller en leder for de ansatte, så listen ikke blir uhåndterlig
   - Ny rolle personalleder: tar seg av 8 ansatte, som gir halvparten så mye papirarbeid og blir mer motivert
   - Kurs gir +1 ferdighet etter 10 dager borte (men høyere lønnskrav). Lønnsøkning til alle. Listen er gruppert etter rolle
@@ -136,7 +139,9 @@ Spillmekanikk og innhold
 - [x] 11 Forsyningskjede med flere valg – faste avtaler med leverandører og forskjell på billig og god kvalitet
   - Leverandørene har kvalitet (lav −8–12 %, høy +10–12 % kunder). Lageret har en snittkvalitet
   - Fast avtale: levering hver uke i 90 dager, 10 % billigere og mer pålitelig. Du betaler for hele mengden, og oppsigelse koster 25 % av resten
-- [ ] 12 Privatliv med mer historie – hendelser knyttet til familien og eiendelene, barn med mer personlighet
+- [x] 12 Privatliv med mer historie – hendelser knyttet til familien og eiendelene, barn med mer personlighet
+  - Barn er ambisiøse, kreative, avslappede eller sosiale. Det påvirker opplæring, omdømmet som arving og hendelser i oppveksten
+  - Hendelser for hytte, sportsbil, kunst, villa, yacht og partner (jubileum)
 
 Grensesnitt
 - [ ] 14 De andre fanene får samme løft som Drift – statusfelt og råd i Marked, Konsern og Privatliv

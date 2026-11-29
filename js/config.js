@@ -41,6 +41,8 @@ var Config = {
       ],
       // Konkurrentenes navn i denne bransjen.
       competitorNames: { lavpris: 'KaffeKupp', premium: 'Bønne & Børst', holding: 'Nordlys Holding' },
+      // Sesong: kunder per måned (januar–desember). Snittet er 1.
+      season: [1.12, 1.1, 1.04, 0.98, 0.96, 0.9, 0.82, 0.86, 1, 1.04, 1.06, 1.12],
       outletLabel: 'kaffebar',
       outletCost: 90000,     // å åpne én kaffebar til
       outletRent: 7000       // husleie per måned for hver ekstra kaffebar
@@ -79,6 +81,7 @@ var Config = {
         { id: 'asia', name: 'Fabrikk i Asia', quality: 0.88, price: 80, leadDays: 25, reliability: 0.7, minOrder: 150, creditDays: 0 }
       ],
       competitorNames: { lavpris: 'Kjappmote', premium: 'Atelier Fjell', holding: 'Konfeksjonsgruppen' },
+      season: [0.82, 0.8, 0.98, 1.06, 1.04, 0.96, 0.9, 0.96, 1.08, 1.02, 1.12, 1.26],
       outletLabel: 'butikk',
       outletCost: 120000,
       outletRent: 6000
@@ -171,6 +174,15 @@ var Config = {
     minDaysBetween: 5,
     firstDay: 10
   },
+
+  // Faste dager i kalenderen (måned 0 = januar). Ganges med kundene de dagene.
+  calendarDays: [
+    { label: '17. mai', month: 4, from: 17, to: 17, mult: 1.5, industries: ['kaffebar'] },
+    { label: 'Black Friday', month: 10, from: 24, to: 27, mult: 1.8, industries: ['klesmerke'] },
+    { label: 'Julehandel', month: 11, from: 10, to: 23, mult: 1.25 },
+    { label: 'Romjul', month: 11, from: 27, to: 30, mult: 0.7 },
+    { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.85, industries: ['klesmerke'] }
+  ],
 
   // Papirarbeid som hoper seg opp. Over terskelen betales ikke regninger automatisk,
   // og fakturaer til kunder sendes ikke.
@@ -286,7 +298,8 @@ var Config = {
     directorRefreshDays: 30,
     directorBaseSalary: 12000,
     directorSalaryPerSkill: 5000,
-    overheadBase: 4000,       // konsernadministrasjon per måned = overheadBase x antall datterselskaper^overheadExp
+    overheadBase: 4000,       // konsernadministrasjon per måned = overheadBase x (antall datterselskaper - overheadFree)^overheadExp
+    overheadFree: 2,          // de to første datterselskapene er gratis å administrere
     overheadExp: 1.3
   },
 
@@ -356,6 +369,15 @@ var Config = {
 
   // Ting du kan kjøpe for din private formue.
   // relief = mindre stress per dag, prestige = endring i omdømmet ditt, upkeep = kostnad per måned som andel av prisen.
+  // Barnas personlighet: påvirker opplæring, arv og hendelser i oppveksten.
+  childTraits: {
+    ambisios: { label: 'Ambisiøs', text: 'Lærer fort, og vil gjerne bevise noe', trainGrowth: 0.12, successorRep: 0 },
+    kreativ: { label: 'Kreativ', text: 'Full av ideer til nye produkter', trainGrowth: 0.08, successorRep: 0 },
+    lat: { label: 'Avslappet', text: 'Tar det med ro – lærer saktere', trainGrowth: 0.04, successorRep: -5 },
+    sosial: { label: 'Sosial', text: 'Kjenner alle, og folk liker hen', trainGrowth: 0.08, successorRep: 10 }
+  },
+  lifeEventChance: 0.12,   // sjanse per måned for en hendelse i privatlivet
+
   possessions: [
     { id: 'leilighet', label: 'Leilighet i byen', price: 2000000, upkeep: 0.002, relief: 0.1, prestige: 1 },
     { id: 'sportsbil', label: 'Sportsbil', price: 1500000, upkeep: 0.004, relief: 0.1, prestige: -1 },

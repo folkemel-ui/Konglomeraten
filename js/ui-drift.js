@@ -156,6 +156,12 @@ var UIDrift = (function () {
     renderBalance(state, b, biz, demand);
 
     var rows = [];
+    var season = Engine.seasonFactor(state), special = Engine.calendarDay(state);
+    if (Math.abs(season - 1) >= 0.03) {
+      var pctSeason = Math.round((season - 1) * 100);
+      rows.push([special ? special.label : 'Sesong', (pctSeason > 0 ? '+' : '−') + Math.abs(pctSeason) + ' % kunder',
+        pctSeason > 0 ? 'good' : 'warn']);
+    }
     if (b.supplierCreditDays > 0) {
       var sd = Engine.supplierDebt(state);
       rows.push(['Leverandørkreditt brukt', fmt(sd) + ' av ' + fmt(b.supplierCreditLimit), sd > b.supplierCreditLimit * 0.8 ? 'warn' : '']);

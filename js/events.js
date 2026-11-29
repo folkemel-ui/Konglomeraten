@@ -12,6 +12,76 @@ var Events = (function () {
     });
   }
 
+  function month(state) { return Engine.calendar(state.day).month; }
+  function isWinter(state) { var m = month(state); return m <= 2 || m >= 9; }
+  function isSummer(state) { var m = month(state); return m >= 5 && m <= 7; }
+
+  // Størrelse på bøter og forlik: følger omsetningen, men minst et grunnbeløp.
+  function scaled(state, min, shareOfMonth) {
+    var last = state.monthHistory[state.monthHistory.length - 1];
+    var monthly = Math.max(state.month.revenue, last ? last.revenue : 0);
+    return Math.max(min, Math.round(monthly * shareOfMonth / 1000) * 1000);
+  }
+
+  // ---------- Hendelser som henger sammen over tid ----------
+  // En hendelse kan legge en oppfølging i state.pendingEvents, som kjøres en bestemt dag.
+
+  function schedule(state, id, inDays, data) {
+    state.pendingEvents.push({ id: id, day: state.day + inDays, data: data || {} });
+  }
+
+  function hasPending(state, id) {
+    return state.pendingEvents.some(function (p) { return p.id === id; }) ||
+      state.decisions.some(function (d) { return d.type === id; });
+  }
+
+  var FOLLOWUPS = {
+    // Rettssaken avgjøres
+    'court-verdict': function (state, data, rand) {
+      var chance = 0.45 + (Engine.adminOk(state) ? 0.15 : 0) + (state.reputation - 50) / 200;
+      if (rand() < chance) {
+        Marketing.changeReputation(state, 4);
+        Engine.addBill(state, 'other', 'Advokat (rettssak)', data.lawyer, state.day + 14);
+        Engine.log(state, 'good', '⚖️ Du vant rettssaken! Advokaten koster ' + fmt(data.lawyer) + ', men omdømmet ditt styrket seg.');
+      } else {
+        var total = data.claim * 2 + data.lawyer;
+        Engine.addBill(state, 'other', 'Erstatning og saksomkostninger', total, state.day + 14);
+        Marketing.changeReputation(state, -10);
+        Engine.log(state, 'bad', '⚖️ Du tapte rettssaken. Erstatning og saksomkostninger: ' + fmt(total) + '. Avisene skrev om saken.');
+      }
+    },
+    // Storkunden vurderer samarbeidet
+    'big-customer-review': function (state, data) {
+      var ok = state.reputation >= 50 && Engine.adminOk(state) && Supply.daysLeft(state) >= 1;
+      if (ok) {
+        addModifier(state, 'Storkunde (fornyet)', { days: 90, demandMult: 1 + data.boost, good: true });
+        Marketing.changeReputation(state, 3);
+        Engine.log(state, 'good', '🤝 ' + data.name + ' er fornøyd og fornyer avtalen i 90 dager til!');
+      } else {
+        Marketing.changeReputation(state, -5);
+        Engine.log(state, 'bad', '🤝 ' + data.name + ' er misfornøyd med leveransene og avslutter samarbeidet. Ryktet sprer seg.');
+      }
+    },
+    // Skatteetaten kommer tilbake
+    'audit-followup': function (state) {
+      if (Engine.adminOk(state)) {
+        Engine.log(state, 'good', 'Skatteetaten kom tilbake for å sjekke. Nå var papirene i orden.');
+      } else {
+        var fine = scaled(state, 15000, 0.1);
+        Engine.addBill(state, 'other', 'Tilleggsbot fra Skatteetaten', fine, state.day + 14);
+        Marketing.changeReputation(state, -5);
+        Engine.log(state, 'bad', 'Skatteetaten kom tilbake, og papirene var fortsatt i rot. Tilleggsbot: ' + fmt(fine) + '.');
+      }
+    }
+  };
+
+  function runPending(state, rand) {
+    var due = state.pendingEvents.filter(function (p) { return p.day <= state.day; });
+    if (!due.length) return;
+    state.pendingEvents = state.pendingEvents.filter(function (p) { return p.day > state.day; });
+    due.forEach(function (p) { if (FOLLOWUPS[p.id]) FOLLOWUPS[p.id](state, p.data, rand); });
+  }
+
   function randomEmployee(state, rand) {
     return state.employees[Math.floor(rand() * state.employees.length)];
   }
@@ -20,6 +90,7 @@ var Events = (function () {
   var EVENTS = [
     {
       id: 'weather', weight: 2,
+      when: isWinter,
       run: function (state) {
         if (isCafe(state)) {
           addModifier(state, 'Kaldt og regnfullt', { days: 7, demandMult: 1.3, good: true });
@@ -76,7 +147,8 @@ var Events = (function () {
         } else {
           Engine.addBill(state, 'other', 'Bot fra Skatteetaten', 5000, state.day + 14);
           Marketing.changeReputation(state, -3);
-          Engine.log(state, 'bad', 'Skatteetaten var på kontroll og fant rot i papirene. Bot på ' + fmt(5000) + '.');
+          schedule(state, 'audit-followup', 60);
+          Engine.log(state, 'bad', 'Skatteetaten var på kontroll og fant rot i papirene. Bot på ' + fmt(5000) + '. De kommer tilbake om 60 dager.');
         }
       }
     },
@@ -196,7 +268,123 @@ var Events = (function () {
       }
     },
 
+    // ---- Bransje og sesong ----
+    {
+      id: 'heatwave', weight: 1.2,
+      when: function (state) { return isCafe(state) && isSummer(state); },
+      run: function (state) {
+        addModifier(state, 'Hetebølge', { days: 7, demandMult: 0.8 });
+        Engine.log(state, 'bad', 'Hetebølge! Ingen vil ha varm kaffe. (−20 % kunder i 7 dager)');
+      }
+    },
+    {
+      id: 'barista-champion', weight: 0.6,
+      when: function (state) { return isCafe(state) && state.employees.some(function (e) { return e.skill >= 4; }); },
+      run: function (state) {
+        var e = state.employees.filter(function (x) { return x.skill >= 4; })[0];
+        addModifier(state, 'Baristamester', { days: 30, demandMult: 1.15, good: true });
+        Marketing.changeReputation(state, 6);
+        if (e) e.motivation = Math.min(100, e.motivation + 15);
+        Engine.log(state, 'good', (e ? e.name : 'Baristaen din') + ' vant NM i barista! (+15 % kunder i 30 dager og bedre omdømme)');
+      }
+    },
+    {
+      id: 'viral-design', weight: 0.8,
+      when: function (state) { return !isCafe(state); },
+      run: function (state) {
+        addModifier(state, 'Viralt plagg', { days: 14, demandMult: 1.5, good: true });
+        state.brand = Math.min(100, state.brand + 5);
+        Engine.log(state, 'good', 'Et av plaggene dine gikk viralt på sosiale medier! (+50 % kunder i 14 dager)');
+      }
+    },
+    {
+      id: 'counterfeit', weight: 0.6, minDay: 90,
+      when: function (state) { return !isCafe(state) && state.brand >= 20 && !hasPending(state, 'counterfeit'); },
+      run: function (state) {
+        var cost = scaled(state, 20000, 0.15);
+        Engine.addDecision(state, 'counterfeit', {
+          title: 'Kopivarer',
+          text: 'Noen selger billige kopier av klærne dine på nett. Kundene blir forvirret.',
+          choices: [
+            { id: 'sue', label: 'Gå til sak (' + fmt(cost) + ')', hint: 'Stopper kopiene, sannsynligvis' },
+            { id: 'ignore', label: 'La det være', hint: '−15 % kunder i 30 dager' }
+          ],
+          data: { cost: cost }
+        });
+      },
+      resolve: function (state, choice, data, rand) {
+        if (choice === 'sue') {
+          Engine.addBill(state, 'other', 'Advokat (kopivarer)', data.cost, state.day + 14);
+          if (rand() < 0.75) {
+            state.brand = Math.min(100, state.brand + 5);
+            Engine.log(state, 'good', 'Kopiene er tatt ned, og saken ga merkevaren din god omtale.');
+          } else {
+            addModifier(state, 'Kopivarer', { days: 30, demandMult: 0.85 });
+            Engine.log(state, 'bad', 'Kopistene holder til i utlandet og kan ikke stoppes. (−15 % kunder i 30 dager)');
+          }
+        } else {
+          addModifier(state, 'Kopivarer', { days: 30, demandMult: 0.85 });
+          Engine.log(state, 'info', 'Du lot kopiene være. (−15 % kunder i 30 dager)');
+        }
+      }
+    },
+
     // ---- Hendelser der du må velge ----
+    {
+      id: 'lawsuit', weight: 0.5, minDay: 60,
+      when: function (state) { return !hasPending(state, 'lawsuit') && !hasPending(state, 'court-verdict'); },
+      run: function (state) {
+        var claim = scaled(state, 15000, 0.15);
+        var settle = Math.round(claim * 0.6 / 1000) * 1000;
+        var lawyer = Math.round(claim * 0.3 / 1000) * 1000;
+        Engine.addDecision(state, 'lawsuit', {
+          title: 'Du blir saksøkt',
+          text: (isCafe(state) ? 'En kunde sier hun brente seg på en for varm kaffe' : 'En kunde sier fargen i et plagg ga henne utslett') +
+            ' og krever ' + fmt(claim) + ' i erstatning.',
+          choices: [
+            { id: 'settle', label: 'Inngå forlik (' + fmt(settle) + ')', hint: 'Saken er over med en gang' },
+            { id: 'fight', label: 'Gå til retten', hint: 'Dom om 30–60 dager. Vinner du, styrkes omdømmet. Taper du, blir det dyrt. Orden i papirene og godt omdømme hjelper.' }
+          ],
+          data: { claim: claim, settle: settle, lawyer: lawyer }
+        });
+      },
+      resolve: function (state, choice, data, rand) {
+        if (choice === 'settle') {
+          Engine.addBill(state, 'other', 'Forlik', data.settle, state.day + 14);
+          Engine.log(state, 'info', 'Du inngikk forlik. Saken er ute av verden.');
+        } else {
+          var days = 30 + Math.floor(rand() * 31);
+          schedule(state, 'court-verdict', days, data);
+          Engine.log(state, 'info', '⚖️ Saken går til retten. Dom ventes om ' + days + ' dager.');
+        }
+      }
+    },
+    {
+      id: 'big-customer', weight: 0.6, minDay: 90,
+      when: function (state) { return state.reputation >= 45 && !hasPending(state, 'big-customer') && !hasPending(state, 'big-customer-review'); },
+      run: function (state, rand) {
+        var names = isCafe(state) ? ['Kontorgiganten AS', 'Sykehuset', 'Universitetet'] : ['Hotellkjeden Fjord', 'Bergen Sportsklubb', 'Flyselskapet Nord'];
+        var name = names[Math.floor(rand() * names.length)];
+        Engine.addDecision(state, 'big-customer', {
+          title: 'Storkunde',
+          text: name + ' vil kjøpe fast fra deg (+40 % kunder i 60 dager) hvis du gir 15 % rabatt i perioden. ' +
+            'Er de fornøyde etterpå, fortsetter de – men da må leveransene og papirene være i orden.',
+          choices: [
+            { id: 'yes', label: 'Ta oppdraget', hint: 'Mer salg, lavere margin. Sørg for nok råvarer!' },
+            { id: 'no', label: 'Nei takk' }
+          ],
+          data: { name: name, boost: 0.4 }
+        });
+      },
+      resolve: function (state, choice, data) {
+        if (choice !== 'yes') { Engine.log(state, 'info', 'Du takket nei til ' + data.name + '.'); return; }
+        // Rabatten regnes som høyere varekostnad: 15 % av prisen på hver enhet.
+        var extra = 0.15 * state.business.price / Math.max(1, Supply.unitCost(state));
+        addModifier(state, 'Storkunde: ' + data.name, { days: 60, demandMult: 1 + data.boost, costMult: 1 + extra, good: true });
+        schedule(state, 'big-customer-review', 60, data);
+        Engine.log(state, 'good', '🤝 Avtale med ' + data.name + '! Mer å gjøre de neste 60 dagene.');
+      }
+    },
     {
       id: 'scandal', weight: 0.8,
       when: function (state) { return state.employees.length > 0; },
@@ -282,6 +470,15 @@ var Events = (function () {
   function tick(state, rand) {
     state.modifiers.forEach(function (m) { m.daysLeft -= 1; });
     state.modifiers = state.modifiers.filter(function (m) { return m.daysLeft > 0; });
+    runPending(state, rand);
+
+    // Faste dager i kalenderen
+    var special = Engine.calendarDay(state);
+    if (special && special !== Engine.calendarDay(state, state.day - 1)) {
+      Engine.log(state, special.mult >= 1 ? 'good' : 'info', '📅 ' + special.label + (special.mult >= 1
+        ? ': flere kunder enn vanlig (+' + Math.round((special.mult - 1) * 100) + ' %). Har du nok på lager?'
+        : ': roligere dager (−' + Math.round((1 - special.mult) * 100) + ' % kunder).'));
+    }
 
     var c = Config.events;
     if (state.day < c.firstDay || state.day - state.lastEventDay < c.minDaysBetween) return;
@@ -328,5 +525,6 @@ var Events = (function () {
     if (ev) ev.run(state, rand || Math.random);
   }
 
-  return { tick: tick, demandMult: demandMult, costMult: costMult, resolve: resolve, trigger: trigger, EVENTS: EVENTS };
+  return { tick: tick, demandMult: demandMult, costMult: costMult, resolve: resolve, trigger: trigger, EVENTS: EVENTS,
+    addModifier: addModifier, schedule: schedule, FOLLOWUPS: FOLLOWUPS };
 })();
