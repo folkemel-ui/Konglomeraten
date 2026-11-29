@@ -27,8 +27,35 @@ var UI = (function () {
     ['day', 'weekday', 'money', 'alerts', 'biz-name', 'biz-industry', 'price', 'price-label', 'price-hint',
      'production', 'production-label', 'production-hint', 'facts', 'today', 'hours', 'hours-total',
      'cashflow', 'cash-summary', 'loan-info', 'loan-buttons', 'loans', 'ownership', 'investor',
-     'chart', 'log', 'save-status', 'game-over', 'game-over-text', 'start', 'industries', 'company-name'
+     'chart', 'log', 'save-status', 'game-over', 'game-over-text', 'start', 'industries', 'company-name',
+     'garage-tag', 'hours-intro', 'employees', 'candidates', 'job-post', 'brand-facts', 'channels',
+     'achievements', 'achievement-count', 'decision', 'decision-title', 'decision-text', 'decision-choices'
     ].forEach(function (id) { el[id] = $(id); });
+
+    el.employees.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-raise],[data-fire]');
+      if (!b) return;
+      if (b.dataset.raise) handlers.raise(Number(b.dataset.raise));
+      if (b.dataset.fire && confirm('Si opp ' + b.dataset.name + '?')) handlers.fire(Number(b.dataset.fire));
+    });
+    el.employees.addEventListener('change', function (e) {
+      if (e.target.dataset.role) handlers.setRole(Number(e.target.dataset.role), e.target.value);
+    });
+    el.candidates.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hire]');
+      if (b) handlers.hire(Number(b.dataset.hire));
+    });
+    el['job-post'].addEventListener('click', function (e) {
+      if (e.target.closest('[data-post]')) handlers.postJob();
+    });
+    el.channels.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-campaign]');
+      if (b) handlers.startCampaign(b.dataset.campaign);
+    });
+    el['decision-choices'].addEventListener('click', function (e) {
+      var b = e.target.closest('[data-choice]');
+      if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
+    });
 
     document.querySelectorAll('[data-speed]').forEach(function (btn) {
       btn.addEventListener('click', function () { handlers.setSpeed(Number(btn.dataset.speed)); });
@@ -131,6 +158,10 @@ var UI = (function () {
     renderHours(state, b);
     renderCashflow(state);
     renderFinance(state);
+    renderStaff(state);
+    renderMarketing(state);
+    renderAchievements(state);
+    renderDecision(state);
     renderLog(state);
     drawChart(state);
 
@@ -151,8 +182,152 @@ var UI = (function () {
     });
     if (!Engine.adminOk(state)) {
       el.alerts.appendChild(h('div', { class: 'alert',
-        text: 'Papirarbeidet hoper seg opp (' + round1(state.adminBacklog) + ' timer etter). Regninger betales ikke automatisk, og butikker får ikke fakturaer. Sett av mer tid til administrasjon, eller betal regninger selv.' }));
+        text: 'Papirarbeidet hoper seg opp (' + round1(state.adminBacklog) + ' timer etter). Regninger betales en uke for sent med purregebyr, og butikker får ikke fakturaer. Sett av mer tid til administrasjon, eller betal regninger selv.' }));
     }
+    if (state.modifiers.length) {
+      el.alerts.appendChild(h('div', { class: 'chips' }, state.modifiers.map(function (m) {
+        var parts = [];
+        if (m.demandMult !== 1) parts.push(pct(m.demandMult) + ' kunder');
+        if (m.costMult !== 1) parts.push(pct(m.costMult) + ' varekostnad');
+        var good = m.good;
+        return h('span', { class: 'chip ' + (good ? 'good' : 'bad'),
+          text: m.label + ': ' + parts.join(', ') + ' · ' + m.daysLeft + ' d igjen' });
+      })));
+    }
+  }
+
+  function pct(mult) {
+    var p = Math.round((mult - 1) * 100);
+    return (p > 0 ? '+' : '−') + Math.abs(p) + ' %';
+  }
+
+  function stars(n) {
+    return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+  }
+
+  function bar(value, cls, title) {
+    var b = h('div', { class: 'bar ' + (cls || ''), title: title || '' }, [h('div')]);
+    b.firstChild.style.width = Math.max(0, Math.min(100, value)) + '%';
+    return b;
+  }
+
+  function renderStaff(state) {
+    var active = document.activeElement;
+    if (!(active && active.tagName === 'SELECT' && el.employees.contains(active))) {
+      el.employees.innerHTML = '';
+      if (!state.employees.length) {
+        el.employees.appendChild(h('p', { class: 'muted small', text: 'Ingen ansatte ennå. Hver ansatt jobber 7,5 timer om dagen, men gir også mer papirarbeid (+' +
+          String(Config.staff.adminPerEmployee).replace('.', ',') + ' t/dag) og lønn hver måned.' }));
+      } else {
+        var list = h('ul', { class: 'people' });
+        state.employees.forEach(function (e) {
+          var select = h('select', { 'data-role': e.id, 'aria-label': 'Rolle for ' + e.name });
+          Object.keys(Staff.ROLES).forEach(function (r) {
+            var o = h('option', { value: r, text: Staff.ROLES[r] });
+            if (r === e.role) o.selected = true;
+            select.appendChild(o);
+          });
+          var effHours = Config.staff.hoursPerEmployee * e.skill / 3 * Staff.motivationFactor(e);
+          var market = Staff.marketSalary(e.skill);
+          list.appendChild(h('li', { class: 'person' }, [
+            h('div', { class: 'who' }, [
+              h('strong', { text: e.name }),
+              h('span', { class: 'stars', text: stars(e.skill), title: 'Ferdighet ' + e.skill + ' av 5' }),
+              e.sickDays > 0 ? h('span', { class: 'sick', text: ' syk ' + e.sickDays + ' d' }) : null,
+              h('div', { class: 'meta', text: fmt(e.salary) + '/mnd' + (e.salary < market ? ' (under markedslønn)' : '') })
+            ]),
+            select,
+            h('div', { class: 'bars' }, [
+              h('span', { text: 'Motivasjon' }), bar(e.motivation, e.motivation < 40 ? 'bad' : e.motivation < 60 ? 'warn' : ''),
+              h('span', { text: 'Lojalitet' }), bar(e.loyalty),
+              h('span', { text: 'Bidrar' }), h('span', { text: round1(effHours) + ' t/dag' })
+            ]),
+            h('div', { class: 'actions' }, [
+              h('button', { class: 'small', 'data-raise': e.id, text: 'Lønnsøkning', title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn, mer motivert og lojal' }),
+              h('button', { class: 'small secondary', 'data-fire': e.id, 'data-name': e.name, text: 'Si opp' })
+            ])
+          ]));
+        });
+        el.employees.appendChild(list);
+      }
+    }
+
+    el.candidates.innerHTML = '';
+    var clist = h('ul', { class: 'people' });
+    state.candidates.forEach(function (c) {
+      clist.appendChild(h('li', { class: 'person' }, [
+        h('div', { class: 'who' }, [
+          h('strong', { text: c.name }),
+          h('span', { class: 'stars', text: stars(c.skill), title: 'Ferdighet ' + c.skill + ' av 5' })
+        ]),
+        h('span', { text: Staff.ROLES[c.role] }),
+        h('span', { class: 'meta', text: 'Ønsker ' + fmt(c.salary) + '/mnd · ca. ' + round1(Config.staff.hoursPerEmployee * c.skill / 3) + ' t/dag' }),
+        h('div', { class: 'actions' }, [h('button', { class: 'small', 'data-hire': c.id, text: 'Ansett' })])
+      ]));
+    });
+    if (!state.candidates.length) clist.appendChild(h('li', { class: 'muted small', text: 'Ingen søkere akkurat nå.' }));
+    el.candidates.appendChild(clist);
+
+    el['job-post'].innerHTML = '';
+    var post = h('button', { 'data-post': '1', text: 'Lys ut stilling (' + fmt(Config.staff.hiringCost) + ')' });
+    if (state.money < Config.staff.hiringCost) post.disabled = true;
+    el['job-post'].appendChild(post);
+    el['job-post'].appendChild(h('span', { class: 'muted small', text: 'Nye søkere kommer av seg selv om ' + Math.max(0, state.candidatesNextDay - state.day) + ' dager.' }));
+  }
+
+  function renderMarketing(state) {
+    setList(el['brand-facts'], [
+      ['Omdømme', Math.round(state.reputation) + ' / 100', state.reputation >= 60 ? 'good' : state.reputation < 40 ? 'bad' : ''],
+      ['Merkevare', Math.round(state.brand) + ' / 100'],
+      ['Ekstra kunder fra markedsføring', '+' + Math.round(Marketing.demandBonus(state) * 100) + ' %', 'good']
+    ]);
+    el.channels.innerHTML = '';
+    Config.marketing.channels.forEach(function (ch) {
+      var running = state.campaigns.find(function (c) { return c.channelId === ch.id; });
+      var effects = ['+' + Math.round(ch.demand * 100) + ' % kunder i ' + ch.days + ' d'];
+      if (ch.brand) effects.push('+' + ch.brand + ' merkevare');
+      if (ch.reputation) effects.push('+' + ch.reputation + ' omdømme');
+      var btn = running
+        ? h('span', { class: 'good small', text: running.daysLeft + ' d igjen' })
+        : h('button', { class: 'small', 'data-campaign': ch.id, text: fmt(ch.cost) });
+      if (!running && !Marketing.canStart(state, ch.id)) btn.disabled = true;
+      el.channels.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [
+        h('strong', { text: ch.label }),
+        btn,
+        h('span', { class: 'meta', text: effects.join(' · ') })
+      ]));
+    });
+  }
+
+  function renderAchievements(state) {
+    var done = 0;
+    el.achievements.innerHTML = '';
+    Achievements.LIST.forEach(function (a) {
+      var day = state.achievements[a.id];
+      if (day) done++;
+      el.achievements.appendChild(h('li', { class: day ? 'done' : '', title: day ? 'Låst opp dag ' + day : 'Ikke låst opp ennå' }, [
+        h('strong', { text: (day ? '🏆 ' : '') + a.title }),
+        h('span', { class: 'muted', text: a.text })
+      ]));
+    });
+    el['achievement-count'].textContent = done + ' / ' + Achievements.LIST.length;
+  }
+
+  function renderDecision(state) {
+    var d = state.decisions[0];
+    el.decision.classList.toggle('hidden', !d || state.gameOver);
+    if (!d) return;
+    if (el.decision.dataset.id === String(d.id)) return; // allerede vist
+    el.decision.dataset.id = d.id;
+    el['decision-title'].textContent = d.title;
+    el['decision-text'].textContent = d.text;
+    el['decision-choices'].innerHTML = '';
+    d.choices.forEach(function (c) {
+      el['decision-choices'].appendChild(h('button', { 'data-decision': d.id, 'data-choice': c.id }, [
+        h('strong', { text: c.label }),
+        c.hint ? h('div', { class: 'hint', text: c.hint }) : null
+      ]));
+    });
   }
 
   function renderBusiness(state, b, biz) {
@@ -164,9 +339,10 @@ var UI = (function () {
     if (document.activeElement !== el.production) el.production.value = biz.production;
 
     var cap = Engine.capacity(state);
-    el['price-hint'].textContent = 'Kostnad ' + fmt(b.unitCost) + ' · fortjeneste ' + fmt(biz.price - b.unitCost) + ' per salg';
-    el['production-hint'].textContent = 'Du rekker ' + cap + ' ' + b.unit + ' med ' + state.hours.production +
-      ' timer i produksjon' + (biz.production > cap ? ' – mer tid til produksjon trengs' : '');
+    var uc = Engine.unitCost(state);
+    el['price-hint'].textContent = 'Kostnad ' + fmt(uc) + ' · fortjeneste ' + fmt(biz.price - uc) + ' per salg';
+    el['production-hint'].textContent = 'Kapasitet ' + cap + ' ' + b.unit + ' per dag' +
+      (biz.production > cap ? ' – flere timer i produksjon trengs' : '');
     el['production-hint'].className = 'hint' + (biz.production > cap ? ' warn' : '');
 
     var rows = [
@@ -212,18 +388,28 @@ var UI = (function () {
     var hrs = state.hours;
     var used = Engine.hoursUsed(state);
     var free = Config.hoursPerDay - used;
-    var sales = Math.round(Engine.salesMultiplier(hrs.sales) * 100);
+    var sales = Math.round(Engine.salesMultiplier(Engine.totalHours(state, 'sales')) * 100);
     var backlog = state.adminBacklog;
-    var adminDiff = hrs.admin - b.adminNeeded;
-    var adminText = 'Trenger ' + b.adminNeeded + ' t/dag · ' +
+    var needed = Engine.adminNeeded(state);
+    var adminDiff = Engine.totalHours(state, 'admin') - needed;
+    var adminText = 'Trenger ' + round1(needed) + ' t/dag · ' +
       (backlog > 0 ? round1(backlog) + ' t etter' : 'à jour') +
       (adminDiff < 0 ? ' (øker ' + round1(-adminDiff) + ' t/dag)' : '');
     var adminBar = Math.min(100, backlog / Config.adminBacklogThreshold * 100);
+    var hasStaff = state.employees.length > 0;
+    function staffText(role) {
+      var s = Staff.hours(state, role);
+      return s > 0 ? ' (+ ' + round1(s) + ' t fra ansatte)' : '';
+    }
+    el['garage-tag'].style.display = hasStaff ? 'none' : '';
+    el['hours-intro'].textContent = hasStaff
+      ? 'Fordel dine egne timer. De ansatte jobber i rollen de har fått.'
+      : 'Du gjør alt selv. Fordel timene dine hver dag.';
 
     var rows = [
-      { key: 'production', name: 'Produksjon', effect: 'Du rekker ' + Engine.capacity(state) + ' ' + b.unit + ' per dag' },
-      { key: 'sales', name: 'Salg', effect: 'Salgseffekt ' + sales + ' % av normalt' },
-      { key: 'admin', name: 'Administrasjon', effect: adminText,
+      { key: 'production', name: 'Produksjon', effect: 'Kapasitet ' + Engine.capacity(state) + ' ' + b.unit + ' per dag' + staffText('production') },
+      { key: 'sales', name: 'Salg', effect: 'Salgseffekt ' + sales + ' % av normalt' + staffText('sales') },
+      { key: 'admin', name: 'Administrasjon', effect: adminText + staffText('admin'),
         bar: adminBar, barClass: Engine.adminOk(state) ? (backlog > 0 ? 'warn' : '') : 'bad' }
     ];
 
@@ -345,7 +531,7 @@ var UI = (function () {
     });
   }
 
-  function round1(n) { return Math.round(n * 10) / 10; }
+  function round1(n) { return (Math.round(n * 10) / 10).toLocaleString('nb-NO'); }
 
   function drawChart(state) {
     var c = el.chart;

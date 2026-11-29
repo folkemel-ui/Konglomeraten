@@ -1,0 +1,30 @@
+// Prestasjoner og milepæler.
+var Achievements = (function () {
+  var LIST = [
+    { id: 'first-sale', title: 'Første salg', text: 'Selg din første vare.', check: function (s) { return s.totals.sold >= 1; } },
+    { id: 'first-month', title: 'Overlevde første måned', text: 'Kom gjennom de første 30 dagene.', check: function (s) { return s.day > 30; } },
+    { id: 'profit-10k', title: 'Det lønner seg', text: 'Få 10 000 kr i overskudd på en måned.', check: function (s) { return s.lastMonthProfit >= 10000; } },
+    { id: 'cash-100k', title: 'Sekssifret', text: 'Ha 100 000 kr i kassa.', check: function (s) { return s.money >= 100000; } },
+    { id: 'first-hire', title: 'Ut av garasjen', text: 'Ansett din første medarbeider.', check: function (s) { return s.employees.length >= 1; } },
+    { id: 'team-5', title: 'Et ekte team', text: 'Ha 5 ansatte samtidig.', check: function (s) { return s.employees.length >= 5; } },
+    { id: 'first-campaign', title: 'Synlig', text: 'Kjør din første markedsføringskampanje.', check: function (s) { return s.stats.campaigns >= 1; } },
+    { id: 'reputation-80', title: 'Byens favoritt', text: 'Nå et omdømme på 80.', check: function (s) { return s.reputation >= 80; } },
+    { id: 'sold-1000', title: 'Tusen solgt', text: 'Selg 1 000 enheter totalt.', check: function (s) { return s.totals.sold >= 1000; } },
+    { id: 'sold-10000', title: 'Ti tusen solgt', text: 'Selg 10 000 enheter totalt.', check: function (s) { return s.totals.sold >= 10000; } },
+    { id: 'debt-free', title: 'Gjeldfri', text: 'Betal ned et banklån helt.', check: function (s) { return s.stats.loansTaken > 0 && s.loans.length === 0; } },
+    { id: 'investor', title: 'Investert i', text: 'Få en investor med på laget.', check: function (s) { return s.ownership < 100; } },
+    { id: 'year-1', title: 'Ett år i drift', text: 'Hold bedriften i live i 360 dager.', check: function (s) { return s.day > 360; } },
+    { id: 'millionaire', title: 'Første million', text: 'Ha 1 000 000 kr i kassa.', check: function (s) { return s.money >= 1000000; } }
+  ];
+
+  function check(state) {
+    LIST.forEach(function (a) {
+      if (!state.achievements[a.id] && a.check(state)) {
+        state.achievements[a.id] = state.day;
+        Engine.log(state, 'good', '🏆 Prestasjon låst opp: ' + a.title + '!');
+      }
+    });
+  }
+
+  return { LIST: LIST, check: check };
+})();

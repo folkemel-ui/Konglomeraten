@@ -62,8 +62,8 @@
     </section>
 
     <section class="card">
-      <h2>Din tid <span class="tag">Garasjefasen</span></h2>
-      <p class="muted small">Du gjør alt selv. Fordel timene dine hver dag.</p>
+      <h2>Din tid <span class="tag" id="garage-tag">Garasjefasen</span></h2>
+      <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
       <div class="hours" id="hours"></div>
       <div class="hint" id="hours-total"></div>
     </section>
@@ -72,6 +72,25 @@
       <h2>Kontantstrøm – neste 30 dager</h2>
       <ul class="flow" id="cashflow"></ul>
       <dl class="facts" id="cash-summary"></dl>
+    </section>
+
+    <section class="card wide">
+      <h2>Ansatte</h2>
+      <div id="employees"></div>
+      <h3 class="section-title">Søkere</h3>
+      <div id="candidates"></div>
+      <div class="buttons" id="job-post"></div>
+    </section>
+
+    <section class="card">
+      <h2>Markedsføring</h2>
+      <dl class="facts" id="brand-facts"></dl>
+      <div class="channels" id="channels"></div>
+    </section>
+
+    <section class="card">
+      <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
+      <ul class="achievements" id="achievements"></ul>
     </section>
 
     <section class="card wide">
@@ -118,6 +137,14 @@
     </div>
   </div>
 
+  <div class="overlay hidden" id="decision">
+    <div class="dialog decision">
+      <h2 id="decision-title"></h2>
+      <p id="decision-text"></p>
+      <div class="choices" id="decision-choices"></div>
+    </div>
+  </div>
+
   <div class="overlay hidden" id="game-over">
     <div class="dialog bad">
       <h2>Konkurs</h2>
@@ -128,6 +155,10 @@
 
   <script src="js/config.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/staff.js"></script>
+  <script src="js/marketing.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/achievements.js"></script>
   <script src="js/save.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>

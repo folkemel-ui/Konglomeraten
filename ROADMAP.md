@@ -22,10 +22,16 @@ Notater til senere:
 - Flere bransjer (app-utvikling, matbil, verksted) kan legges til i `Config.industries`.
 
 ## Fase 2 – Drift og vekst
-- [ ] 4 Ansatte
-- [ ] 5 Markedsføring og omdømme
-- [ ] 12 Tilfeldige hendelser
-- [ ] 15 Prestasjoner og milepæler
+- [x] 4 Ansatte – søkere med ferdighet 1–5 og lønnskrav, roller, motivasjon (styrt av lønn og omdømme), lojalitet, lønnsøkning, oppsigelse, sykdom og headhunting
+- [x] 5 Markedsføring og omdømme – fire kanaler, merkevare som bygges og forfaller, omdømme som påvirkes av tomme hyller, kampanjer og hendelser
+- [x] 12 Tilfeldige hendelser – 15 hendelser (vær, influencer, dårlig anmeldelse, råvarepriser, reparasjoner, skattekontroll, storm, finanskrise, pandemi …) og 4 der du må velge (skandale, leverandøravtale, ny maskin, headhunting)
+- [x] 15 Prestasjoner og milepæler – 14 prestasjoner
+
+Endringer i fase 2:
+- Salgseffekten avtar mindre med flere timer (0,4 + 0,2 · timer^0,85), så det lønner seg å ansette selgere.
+- Med etterslep i papirarbeid betales regninger en uke for sent med gebyr, i stedet for aldri.
+- Når kredittgrensen hos leverandøren er nådd, betales nytt stoff kontant i stedet for at produksjonen stopper.
+- Simulering: vekst med ansatte og kampanjer gir 30–80k/mnd etter et år, men du må ha nok folk på administrasjon og nok kontanter (klesmerket trenger ofte lån når det vokser).
 
 ## Fase 3 – Dybde
 - [ ] 6 Forsyningskjede

@@ -9,7 +9,7 @@ var Engine = (function () {
   function newGame(industryId, companyName) {
     var b = Config.industries[industryId];
     var name = (companyName || '').trim() || b.defaultName;
-    return {
+    return ensureFields({
       day: 1,
       money: Config.startMoney,
       gameOver: false,
@@ -32,7 +32,22 @@ var Engine = (function () {
       totals: { revenue: 0, cost: 0, sold: 0 },
       history: [Config.startMoney],
       log: [{ day: 1, type: 'info', text: name + ' starter i garasjen med ' + formatMoney(Config.startMoney) + ' i kassa.' }]
+    });
+  }
+
+  // Legger til felter som kom i senere faser, slik at gamle lagringer fortsatt virker.
+  function ensureFields(state) {
+    var defaults = {
+      employees: [], candidates: [], candidatesNextDay: 0,
+      campaigns: [], brand: 0, reputation: Config.marketing.startReputation,
+      modifiers: [], lastEventDay: 0, decisions: [],
+      upgrades: { productivity: 1, machine: false },
+      achievements: {},
+      stats: { campaigns: 0, loansTaken: state.loans && state.loans.length ? state.loans.length : 0 }
     };
+    Object.keys(defaults).forEach(function (k) { if (state[k] === undefined) state[k] = defaults[k]; });
+    if (!state.candidates.length) Staff.refreshCandidates(state);
+    return state;
   }
 
   // ---------- Hjelpefunksjoner ----------
@@ -45,20 +60,48 @@ var Engine = (function () {
   }
 
   function salesMultiplier(hours) {
-    return Config.salesBase + Config.salesPerSqrtHour * Math.sqrt(Math.max(hours, 0));
+    return Config.salesBase + Config.salesPerHour * Math.pow(Math.max(hours, 0), Config.salesExponent);
+  }
+
+  // Dine timer + de ansattes effektive timer i en rolle.
+  function totalHours(state, role) {
+    return state.hours[role] + Staff.hours(state, role);
   }
 
   function capacity(state) {
-    return Math.floor(state.hours.production * industry(state).unitsPerHour);
+    return Math.floor(totalHours(state, 'production') * industry(state).unitsPerHour * state.upgrades.productivity);
+  }
+
+  function unitCost(state) {
+    return Math.round(industry(state).unitCost * Events.costMult(state));
+  }
+
+  function adminNeeded(state) {
+    return industry(state).adminNeeded + Config.staff.adminPerEmployee * state.employees.length;
   }
 
   // Forventet antall kunder i dag (uten tilfeldig støy).
   function expectedDemand(state) {
     var b = industry(state);
     var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(state.business.price, 1), b.elasticity);
-    d *= salesMultiplier(state.hours.sales);
+    d *= salesMultiplier(totalHours(state, 'sales'));
+    d *= 1 + Marketing.demandBonus(state);
+    d *= Marketing.reputationMultiplier(state);
+    d *= Events.demandMult(state);
     if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
+  }
+
+  function addDecision(state, type, d) {
+    state.decisions.push({ id: state.nextId++, type: type, title: d.title, text: d.text, choices: d.choices, data: d.data || {} });
+  }
+
+  function resolveDecision(state, decisionId, choiceId) {
+    var d = state.decisions.find(function (x) { return x.id === decisionId; });
+    if (!d) return false;
+    state.decisions = state.decisions.filter(function (x) { return x.id !== decisionId; });
+    Events.resolve(state, d, choiceId);
+    return true;
   }
 
   function adminOk(state) {
@@ -107,26 +150,26 @@ var Engine = (function () {
     };
 
     // 1. Produksjon – begrenset av timer, ønsket mengde og penger/kreditt.
+    var cost = unitCost(state);
     var wanted = Math.min(biz.production, t.capacity);
-    var affordable;
+    // Råvarer tas på kreditt så langt kredittgrensen rekker, resten betales kontant.
+    var onCredit = 0;
     if (b.supplierCreditDays > 0) {
-      affordable = Math.floor(Math.max(b.supplierCreditLimit - supplierDebt(state), 0) / b.unitCost);
-    } else {
-      affordable = Math.floor(Math.max(state.money, 0) / b.unitCost);
+      onCredit = Math.min(wanted, Math.floor(Math.max(b.supplierCreditLimit - supplierDebt(state), 0) / cost));
     }
-    t.produced = Math.min(wanted, affordable);
-    t.materialCost = t.produced * b.unitCost;
-    if (b.supplierCreditDays > 0) {
-      state.supplierOpen += t.materialCost;
-    } else {
-      state.money -= t.materialCost;
-    }
+    var withCash = Math.min(wanted - onCredit, Math.floor(Math.max(state.money, 0) / cost));
+    t.produced = onCredit + withCash;
+    t.materialCost = t.produced * cost;
+    state.supplierOpen += onCredit * cost;
+    state.money -= withCash * cost;
     biz.stock += t.produced;
     var limited = t.produced < wanted;
+    if (b.supplierCreditDays > 0 && onCredit < wanted && !state.creditMaxed) {
+      addLog(state, 'warn', 'Kredittgrensen hos leverandøren (' + formatMoney(b.supplierCreditLimit) + ') er nådd. Nytt stoff må betales kontant.');
+    }
+    state.creditMaxed = b.supplierCreditDays > 0 && onCredit < wanted;
     if (limited && !state.productionLimited) {
-      addLog(state, 'warn', b.supplierCreditDays > 0
-        ? 'Leverandøren stoppet leveransen – kredittgrensen på ' + formatMoney(b.supplierCreditLimit) + ' er nådd.'
-        : 'Du har ikke råd til å lage så mye som du vil (bare ' + t.produced + ' ' + b.unit + ' i dag).');
+      addLog(state, 'warn', 'Du har ikke råd til å lage så mye som du vil (bare ' + t.produced + ' ' + b.unit + ' i dag).');
     }
     state.productionLimited = limited;
     t.limited = limited;
@@ -148,7 +191,7 @@ var Engine = (function () {
 
     // 4. Papirarbeid
     var wasOk = adminOk(state);
-    state.adminBacklog += b.adminNeeded - state.hours.admin;
+    state.adminBacklog += adminNeeded(state) - totalHours(state, 'admin');
     state.adminBacklog = Math.min(Math.max(state.adminBacklog, 0), Config.adminBacklogMax);
     if (wasOk && !adminOk(state)) {
       addLog(state, 'warn', 'Papirarbeidet hoper seg opp! Regninger betales ikke automatisk, og butikkene får ikke fakturaer.');
@@ -183,11 +226,17 @@ var Engine = (function () {
     });
     if (t.cashIn > 0) addLog(state, 'good', 'Butikkene betalte ' + formatMoney(t.cashIn) + '.');
 
-    // 7. Nye regninger: husleie og lån
+    // 7. Nye regninger: husleie, lønn og lån
     if (state.day % Config.monthLength === 0) {
       addBill(state, 'rent', 'Husleie', b.rent, state.day);
       state.month.cost += b.rent;
       state.totals.cost += b.rent;
+      var salaries = Staff.monthEndSalary(state);
+      if (salaries > 0) {
+        addBill(state, 'salary', 'Lønn til ansatte', salaries, state.day);
+        state.month.cost += salaries;
+        state.totals.cost += salaries;
+      }
     }
     var r = Config.loan.annualRate / 12;
     state.loans.forEach(function (loan) {
@@ -210,7 +259,9 @@ var Engine = (function () {
     state.bills.sort(function (a, c) { return a.dueDay - c.dueDay; });
     state.bills = state.bills.filter(function (bill) {
       if (bill.dueDay > state.day) return true;
-      if (auto && state.money >= bill.amount) {
+      // Med etterslep i papirarbeidet blir regninger betalt, men for sent.
+      var late = state.day - bill.dueDay >= Config.adminLatePayDays;
+      if ((auto || late) && state.money >= bill.amount) {
         state.money -= bill.amount;
         t.billsPaid += bill.amount;
         return false;
@@ -250,6 +301,14 @@ var Engine = (function () {
 
     if (state.day === state.investorNextDay && investorOffer(state)) {
       addLog(state, 'info', 'En investor vil gjerne snakke med deg. Se «Finansiering».');
+    }
+
+    // 10. Ansatte, markedsføring, hendelser og prestasjoner
+    if (!state.gameOver) {
+      Staff.tick(state, rand);
+      Marketing.tick(state, t);
+      Events.tick(state, rand);
+      Achievements.check(state);
     }
 
     t.cashChange = state.money - startMoney;
@@ -302,6 +361,7 @@ var Engine = (function () {
       paymentsLeft: Config.loan.months, nextDueDay: state.day + Config.monthLength
     });
     state.money += amount;
+    state.stats.loansTaken += 1;
     addLog(state, 'info', 'Banken lånte deg ' + formatMoney(amount) + '. Du betaler ' + formatMoney(loanPayment(amount)) + ' i måneden i ' + Config.loan.months + ' måneder.');
     return true;
   }
@@ -348,8 +408,10 @@ var Engine = (function () {
     if (state.salesOpen > 0 && nextInvoice + b.creditDays <= end) {
       items.push({ day: nextInvoice + b.creditDays, text: 'Butikker (ikke fakturert ennå)', amount: state.salesOpen });
     }
+    var monthly = Staff.monthlySalaries(state);
     for (var d = Math.ceil(state.day / Config.monthLength) * Config.monthLength; d <= end; d += Config.monthLength) {
       items.push({ day: d, text: 'Husleie', amount: -b.rent });
+      if (monthly > 0) items.push({ day: d, text: 'Lønn (anslag)', amount: -monthly });
     }
     state.loans.forEach(function (loan) {
       for (var d2 = loan.nextDueDay, n = 0; d2 <= end && n < loan.paymentsLeft; d2 += Config.monthLength, n++) {
@@ -374,7 +436,15 @@ var Engine = (function () {
 
   return {
     newGame: newGame,
+    ensureFields: ensureFields,
     tick: tick,
+    log: addLog,
+    addBill: addBill,
+    addDecision: addDecision,
+    resolveDecision: resolveDecision,
+    totalHours: totalHours,
+    unitCost: unitCost,
+    adminNeeded: adminNeeded,
     industry: industry,
     setPrice: setPrice,
     setProduction: setProduction,
