@@ -127,7 +127,7 @@ var UIShare = (function () {
         navigator.share(data).then(function () { status.textContent = 'Delt!'; }, function () { /* avbrutt */ });
       });
     });
-    closeBtn.focus();
+    closeBtn.focus({ preventScroll: true });
     return overlay;
   }
 

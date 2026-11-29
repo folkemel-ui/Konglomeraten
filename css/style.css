@@ -858,3 +858,53 @@ body.no-anim .money-float { display: none; }
 .person { grid-template-columns: minmax(120px, 1.3fr) minmax(0, 130px) minmax(0, 1fr) auto; }
 .person > * { min-width: 0; }
 @media (max-width: 1024px) { .personal-panel .person { grid-template-columns: 1fr auto; } .personal-panel .person .meta { grid-column: 1 / -1; } }
+
+/* Fase 13: undermeny i lange faner */
+.subnav {
+  position: sticky; top: var(--topbar-h, 0px); z-index: 3;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  padding: 8px 2px; margin: -4px 0 0; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.subnav::-webkit-scrollbar { display: none; }
+.subnav .chip {
+  flex: none; font-size: 13px; padding: 4px 12px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+}
+.subnav .chip.active { color: var(--text); border-color: var(--area, var(--accent)); background: var(--panel-2); }
+#layout > .card, #layout .drift-grid .card { scroll-margin-top: calc(var(--topbar-h, 0px) + 64px); }
+@media (max-width: 720px) {
+  .subnav { top: 0; margin: -16px -16px 0; padding: 8px 16px; }   /* toppfeltet ruller bort på mobil */
+  #layout > .card, #layout .drift-grid .card { scroll-margin-top: 64px; }
+}
+
+/* Fase 13: varselsenter – én linje i toppfeltet, alt annet bak bjellen */
+.alerts { position: relative; margin-top: 10px; }
+.alert-bar { display: flex; gap: 8px; align-items: stretch; }
+.alert-bar .alert { flex: 1; min-width: 0; margin-top: 0; }
+.alert.compact .alert-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert.info { border: 1px solid var(--border); background: var(--panel-2); }
+.bell { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); }
+.bell.bad { border-color: var(--bad); }
+.bell.warn { border-color: var(--warn); }
+.bell-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.alert-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(520px, 100%);
+  max-height: 60vh; overflow-y: auto; padding: 8px 12px 12px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.alert-panel .section-title:first-child { margin-top: 4px; }
+.alert-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Varsellinjen må kunne krympe (lang tekst kuttes med …) */
+.alerts, .alert-bar { min-width: 0; }
+/* Fase 13: kompakt toppfelt på smale skjermer – dato, penger og knapper på én linje, nøkkeltallene på én linje */
+@media (max-width: 480px) {
+  .topbar { gap: 8px 10px; padding: 10px 12px; }
+  .brand { display: none; }
+  .clock { font-size: 13px; }
+  .topbar .money { font-size: 20px; }
+  .topbar .speed { gap: 4px; }
+  .alerts { margin-top: 2px; }
+  .kpis { gap: 8px; }
+  .kpi-label { font-size: 10px; }
+}

@@ -211,9 +211,12 @@ Deling
 Numrene viser til listen over forbedringer av grensesnittet etter fase 12 (sjekket i mobilbredde, 375 px). Passer godt sammen med punkt 11 (mobil) i fase 12.
 
 Oversikt og rekkefølge
-- [ ] 1 Kortere faner med undermeny – hopp rett til Forsyning, Produkter, Konkurrenter eller Markedsføring i Marked (Marked er nesten tre skjermhøyder lang på mobil). Det samme i Konsern og Privatliv
-- [ ] 3 Mindre toppfelt på mobil – toppfelt, varsel og nøkkeltall tar nesten en tredel av skjermen. Samle varslene i én linje med teller og nøkkeltallene i én kompakt rad
-- [ ] 4 Samlet varselsenter – én bjelle med alle varsler, råd og frister i stedet for «+5 flere varsler» øverst på hver fane
+- [x] 1 Kortere faner med undermeny – hopp rett til Forsyning, Produkter, Konkurrenter eller Markedsføring i Marked (Marked er nesten tre skjermhøyder lang på mobil). Det samme i Konsern og Privatliv
+  - Undermeny (knapper som fester seg under toppfeltet) i Drift, Marked, Konsern, Privatliv og Logg. Bygges fra kortenes titler, og markerer kortet du ser på
+- [x] 3 Mindre toppfelt på mobil – toppfelt, varsel og nøkkeltall tar nesten en tredel av skjermen. Samle varslene i én linje med teller og nøkkeltallene i én kompakt rad
+  - På mobil: dato, penger og knapper på én linje, varsel og bjelle på én linje, nøkkeltallene på én linje (172 px i stedet for rundt 250)
+- [x] 4 Samlet varselsenter – én bjelle med alle varsler, råd og frister i stedet for «+5 flere varsler» øverst på hver fane
+  - Det viktigste varselet står på én linje; bjellen viser antallet og åpner alle varsler og aktive effekter. På PC gikk toppfeltet fra 188 til 71 px
 
 Lesbarhet
 - [ ] 5 Leverandørtabellen på mobil – kolonneoverskriftene forsvinner; vis hver leverandør som et lite kort med navn på verdiene
@@ -224,7 +227,8 @@ Lesbarhet
 Følelsen av å spille
 - [ ] 9 Bedre grafer – verdier når du holder over eller trykker i statistikkgrafen, og flere linjer samtidig (for eksempel omsetning mot kostnader)
 - [ ] 10 Hurtigtaster og snarveier – mellomrom for pause, tall for hastighet, og en oversikt under «?»
-- [ ] 12 Månedsrapporten åpner øverst – nå hopper den ned til Fortsett-knappen, så du må rulle opp for å se tallene
+- [x] 12 Månedsrapporten åpner øverst – nå hopper den ned til Fortsett-knappen, så du må rulle opp for å se tallene
+  - Fortsett-knappen får fokus uten å rulle. Det samme i Del dynastiet
 
 Utseende
 - [ ] 13 Illustrasjoner og ikoner – små tegninger for bransjer, land, eiendeler og produkter

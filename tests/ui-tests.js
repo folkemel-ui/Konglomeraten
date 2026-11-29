@@ -182,6 +182,20 @@
       var go = w.document.querySelector('#status-konsern [data-status-tab]');
       if (go) { go.click(); report('Knappen i statusfeltet virker', w.__errors.length === 0, w.__errors.join(' | ')); }
 
+      // 5e2. Undermeny og varselsenter
+      w.document.querySelector('[data-tab-button="marked"]').click();
+      var chips = w.document.querySelectorAll('.subnav[data-tab="marked"] [data-subnav]');
+      report('Marked har undermeny', chips.length >= 3 && visible(w, chips[0].dataset.subnav));
+      report('Undermenyen peker til kort som finnes', Array.prototype.every.call(chips, function (c) { return !!w.document.getElementById(c.dataset.subnav); }));
+      var bell = w.document.getElementById('alert-bell');
+      if (bell) {
+        bell.click();
+        report('Bjellen åpner alle varsler', !!w.document.getElementById('alert-panel'));
+        w.document.querySelector('.brand').click();
+        report('Varselpanelet lukkes ved klikk utenfor', !w.document.getElementById('alert-panel'));
+      }
+      report('Toppfeltet har bare én varsellinje', w.document.querySelectorAll('#alerts .alert-bar .alert').length <= 1);
+
       // 5f. Logg: filter og søk
       w.document.querySelector('[data-tab-button="logg"]').click();
       var all = w.document.querySelectorAll('#log li').length;
