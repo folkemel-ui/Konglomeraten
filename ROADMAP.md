@@ -93,8 +93,14 @@ Utseende og tilgjengelighet
 - [x] 19 Bunnmeny med faner på mobil, og bedre tabeller på smal skjerm
 - [x] 20 Innstillinger – flere lagringsplasser, eksport/import av lagring, lyd, standardhastighet og en «Start på nytt»-knapp
 
-## Alle punktene fra idélisten er nå med. Mulige neste steg
-- Balansere hele spillet etter testspilling
-- Lagre flere spill (lagringsplasser) og eksport/import av lagring
-- Lyd, animasjoner og bedre grafikk
+## Fase 7 – Testspilling og trygghet
+- [ ] 1 Utviklerpanel for testspilling – skjult bak en hurtigtast: hopp fram i tid (f.eks. 30/90/360 dager), gi deg selv penger, utløs hendelser, lås opp alle faner. Så du kan teste sene deler av spillet uten å spille i timevis.
+- [ ] 1b Testspill og juster balansen – spill et helt løp, noter hva som er kjedelig, urettferdig eller uklart, og juster tallene i `js/config.js`
+- [ ] 2 Automatiske tester for spillmotoren – kjøres med én kommando (Node, ingen avhengigheter). Dekker blant annet økonomi og regninger, konkurs, lagring/oppgradering av gamle lagringer, konsern og børs, arv og generasjonsskifte.
+
+## Senere
+- Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
+- Flere startbransjer (app-utvikling, matbil, verksted) og mer innhold
+- Dele spillet via GitHub Pages
+- Animasjoner og bedre grafikk
 - Pakke inn i Electron hvis spillet skal på Steam
