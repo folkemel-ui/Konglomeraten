@@ -67,11 +67,11 @@
 
   var TABS = {
     drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
-    marked: ['supply-facts', 'suppliers', 'contract', 'competitors', 'channels'],
+    marked: ['supply-facts', 'suppliers', 'contract', 'products', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
     konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
-    privat: ['person', 'family', 'possessions'],
+    privat: ['person', 'family', 'possessions', 'investments'],
     logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list']
   };
 
@@ -145,7 +145,18 @@
       var sign = w.document.querySelector('#contract [data-contract]:not([disabled])');
       if (sign) sign.click();
       report('Fast avtale kan inngås', !!w.document.querySelector('#contract [data-contract="cancel"]'), text(w, 'contract').slice(0, 80));
-      w.document.querySelector('[data-tab-button="drift"]').click();
+
+      // 5d2. Produktutvikling (Marked er fortsatt åpen)
+      var rb = w.document.querySelector('#products [data-research]:not([disabled])');
+      if (rb) rb.click();
+      report('Produktutvikling kan startes', !rb || /Utvikler/.test(text(w, 'research-status')), text(w, 'research-status'));
+
+      // 5d3. Investeringer i Privatliv
+      w.document.querySelector('[data-tab-button="privat"]').click();
+      var dep = w.document.querySelector('#investments [data-paction="deposit"]:not([disabled])');
+      if (dep) dep.click();
+      report('Investeringer vises og kan brukes', !!w.document.querySelector('#investments .channel') && w.__errors.length === 0,
+        text(w, 'investments-summary'));
 
       // 5e. Statusfelt og innføring i de andre fanene
       w.document.querySelector('[data-tab-button="konsern"]').click();

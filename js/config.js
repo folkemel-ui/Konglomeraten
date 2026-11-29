@@ -307,6 +307,36 @@ var Config = {
     overheadExp: 1.3
   },
 
+  // Produktutvikling: nye produkter tar tid å utvikle og gir flere kunder (demand) og/eller
+  // høyere normalpris (price ganges med referanseprisen). Ett prosjekt om gangen.
+  products: {
+    kaffebar: [
+      { id: 'bakst', label: 'Bakst i disken', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'Boller og croissanter som frister med kaffen.' },
+      { id: 'blanding', label: 'Egen kaffeblanding', cost: 80000, days: 30, demand: 0.05, price: 0.1, text: 'Din egen brente blanding – kundene betaler litt mer.' },
+      { id: 'app', label: 'Bestilling i app', cost: 200000, days: 45, demand: 0.15, price: 0, text: 'Bestill og hent uten kø.' },
+      { id: 'abonnement', label: 'Kaffeabonnement', cost: 500000, days: 60, demand: 0.12, price: 0.05, text: 'Faste kunder som kommer hver dag.' },
+      { id: 'butikk', label: 'Egen serie i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'Kaffen din i hyllene – merkevaren blir kjent overalt.' }
+    ],
+    klesmerke: [
+      { id: 'basis', label: 'Basiskolleksjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Enkle plagg folk kjøper igjen og igjen.' },
+      { id: 'sport', label: 'Sportslinje', cost: 120000, days: 40, demand: 0.12, price: 0, text: 'Nye kunder som trener.' },
+      { id: 'baerekraft', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer – kundene betaler mer for god samvittighet.' },
+      { id: 'nettbutikk', label: 'Nettbutikk', cost: 600000, days: 60, demand: 0.25, price: 0, text: 'Selg til hele landet.' },
+      { id: 'designer', label: 'Samarbeid med kjent designer', cost: 2500000, days: 90, demand: 0.15, price: 0.2, text: 'En kolleksjon alle snakker om.' }
+    ],
+    // Kvalitetsforbedring kan gjøres flere ganger: +qualityStep kunder per nivå, kostnaden ganges med qualityCostGrowth.
+    qualityStep: 0.04, qualityMaxLevel: 5, qualityBaseCost: 50000, qualityCostGrowth: 2.5, qualityDays: 20
+  },
+
+  // Private investeringer (med den private formuen).
+  investments: {
+    fund: { annualReturn: 0.07, annualVolatility: 0.16 },
+    property: { price: 3000000, rentYield: 0.04, appreciation: 0.03, volatility: 0.05, sellShare: 0.95, max: 20 },
+    // Oppstartsselskaper: sjansen for hvert utfall (mult = hvor mange ganger pengene du får igjen).
+    startup: { ticket: 1000000, minYears: 1, maxYears: 4, max: 10,
+      outcomes: [{ p: 0.55, mult: 0 }, { p: 0.3, mult: 2 }, { p: 0.12, mult: 5 }, { p: 0.03, mult: 25 }] }
+  },
+
   // Megaprosjekter: store engangskjøp med varig effekt, for når konsernet har mye penger.
   megaprojects: [
     { id: 'hovedkontor', label: 'Nytt hovedkontor', cost: 25000000,
