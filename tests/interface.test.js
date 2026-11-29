@@ -79,3 +79,18 @@ test('Historikk per år lagres ved nyttår', function () {
   assert.ok(now.partial);
   T.noNaN(y, 'år');
 });
+
+test('Årsrapport etter første år', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  T.run(w, s, 359);
+  assert.ok(!w.Advisor.yearJustEnded(s));
+  T.run(w, s, 1);
+  assert.ok(w.Advisor.yearJustEnded(s), 'året er slutt');
+  var r = w.Advisor.yearReport(s);
+  assert.equal(r.year, 1);
+  assert.equal(r.prev, null);
+  assert.ok(r.achievements.length > 0, 'prestasjoner i år 1');
+  T.run(w, s, 1);
+  assert.ok(!w.Advisor.yearJustEnded(s));
+});

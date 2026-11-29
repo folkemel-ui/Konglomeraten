@@ -33,7 +33,7 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
   - Råd per fane: `Advisor.tabStatus(state, fane)` (regler i `TAB_RULES`). Innføringer: `Advisor.INTROS`, sett-status i `state.ui.intros`. Visningen tegnes av `UI.statusStrip` og `renderTabHead` i ui.js (elementene `status-<fane>` og `intro-<fane>`).
   - Historikk per år: `state.yearHistory` (lagres ved nyttår), `Engine.yearSnapshot(state, true)` for året så langt. Vises i Statistikk-kortet i Logg (ui-log.js).
 - Kalender: `Engine.calendar(day)` / `Engine.dateText(day)`. Dag 1 = mandag 1. januar år 1, 12 måneder à 30 dager.
-- `js/ui-settings.js` – innstillingsdialogen, lyd og skjermleserbeskjeder. Innstillinger lagres i `konglomerat-settings`, uavhengig av spillet.
+- `js/ui-settings.js` – innstillingsdialogen, lyd og skjermleserbeskjeder. Animasjoner: `UISettings.animations()` (innstilling + `prefers-reduced-motion`), klassen `no-anim` på body. Små varsler: `UI.toast(tekst, type)`. Innstillinger lagres i `konglomerat-settings`, uavhengig av spillet.
 - `state.ui` er visningsvalg som lagres med spillet (opplåste faner, lukkede varsler, innføringen). Det er det eneste stedet visningen skriver til state.
 - Tema: farger er CSS-variabler i `:root`, med lyst tema under `[data-theme="light"]` og `prefers-color-scheme`. Ikke bruk faste fargekoder utenfor dem. Hver fane har en egen `--area`-farge.
 - `js/main.js` – spill-løkken (tid, hastighet, autolagring).

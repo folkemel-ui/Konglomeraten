@@ -91,6 +91,32 @@ var Advisor = (function () {
     };
   }
 
+  // ---------- Årsrapport ----------
+
+  // Er dagen som nettopp ble spilt, siste dag i et år?
+  function yearJustEnded(state) {
+    return !!state.today && state.today.day % (Config.monthLength * 12) === 0 && state.yearHistory.length > 0;
+  }
+
+  // Oppsummering av året som nettopp er ferdig: tall mot året før, prestasjoner og de største hendelsene.
+  function yearReport(state) {
+    var hist = state.yearHistory;
+    var y = hist[hist.length - 1];
+    if (!y) return null;
+    var prev = hist.length > 1 ? hist[hist.length - 2] : null;
+    var perYear = Config.monthLength * 12;
+    var from = (y.year - 1) * perYear, to = y.year * perYear;
+    var achievements = Achievements.LIST.filter(function (a) {
+      var d = state.achievements[a.id];
+      return d && d > from && d <= to;
+    }).map(function (a) { return a.title; });
+    var events = state.log.filter(function (l) {
+      return l.day > from && l.day <= to && (l.type === 'good' || l.type === 'bad') && !/år \d+: (overskudd|underskudd)/.test(l.text) &&
+        /[🚀🦄⚖️🤝🏗️👶❤️💔👑📅🏆]|Ny fane|lansert|startet|kjøpte|børs|konkurs/i.test(l.text);
+    }).slice(0, 6);
+    return { year: y.year, now: y, prev: prev, achievements: achievements, events: events };
+  }
+
   // Er dagen som nettopp ble spilt, siste dag i en måned?
   function monthJustEnded(state) {
     return !!state.today && state.today.day % Config.monthLength === 0;
@@ -310,5 +336,6 @@ var Advisor = (function () {
   }
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
+    yearJustEnded: yearJustEnded, yearReport: yearReport,
     tabStatus: tabStatus, TAB_RULES: TAB_RULES, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

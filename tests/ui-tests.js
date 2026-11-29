@@ -202,12 +202,35 @@
       w.document.getElementById('report-continue').click();
       report('Månedsrapporten lukkes', !visible(w, 'month-report'));
 
+      // 7b. Årsrapport: et eget spill spilles til nyttår
+      var ys = w.Engine.newGame('kaffebar');
+      for (var yd = 0; yd < 360 && !ys.gameOver; yd++) {
+        w.Engine.tick(ys, Math.random);
+        while (ys.decisions.length) w.Engine.resolveDecision(ys, ys.decisions[0].id, ys.decisions[0].choices[ys.decisions[0].choices.length - 1].id);
+      }
+      w.UI.showMonthReport(ys);
+      report('Årsrapporten vises ved nyttår', visible(w, 'report-year') && text(w, 'report-kicker') === 'Årsrapport' &&
+        w.document.querySelectorAll('#report-year-cards .kpi-card').length === 4, text(w, 'report-title'));
+      w.document.getElementById('report-continue').click();
+      w.UI.showMonthReport(w.Save.load());
+      report('Vanlig månedsrapport uten årsdel', !visible(w, 'report-year') && text(w, 'report-kicker') === 'Månedsrapport');
+      w.document.getElementById('report-continue').click();
+
+      // 7c. Toast og animasjonsinnstilling
+      w.UI.toast('Test', 'good');
+      report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);
+
       // 8. Innstillinger
       w.document.getElementById('open-settings').click();
       report('Innstillingene åpnes med lagringsplasser', visible(w, 'settings') && w.document.querySelectorAll('#slots .slot').length === 3);
       w.document.querySelector('[data-theme-choice="light"]').click();
       report('Lyst tema kan velges', w.document.documentElement.getAttribute('data-theme') === 'light');
       w.document.querySelector('[data-theme-choice="system"]').click();
+      var anim = w.document.getElementById('anim-toggle');
+      anim.checked = false; anim.dispatchEvent(new w.Event('change', { bubbles: true }));
+      var off = w.document.body.classList.contains('no-anim');
+      anim.checked = true; anim.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Animasjoner kan slås av og på', off && !w.document.body.classList.contains('no-anim'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
 

@@ -172,6 +172,12 @@ var UI = (function () {
 
   function showTab(name) {
     if (lastState && !isUnlocked(lastState, name)) return;
+    if (name !== activeTab) {
+      var layout = $('layout');
+      layout.classList.remove('tab-enter');
+      void layout.offsetWidth;   // start animasjonen på nytt
+      layout.classList.add('tab-enter');
+    }
     activeTab = name;
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* ignorer */ }
     if (lastState && lastState.ui.newTabs[name]) delete lastState.ui.newTabs[name];
@@ -204,7 +210,66 @@ var UI = (function () {
   }
 
   function checkUnlocks(state) {
-    if (Advisor.unlockTabs(state).length) applyTab();
+    var fresh = Advisor.unlockTabs(state);
+    if (!fresh.length) return;
+    applyTab();
+    fresh.forEach(function (tab) {
+      var m = Advisor.TAB_MILESTONES.find(function (x) { return x.tab === tab; });
+      toast('✨ Ny fane: ' + (m ? m.label : tab), 'good');
+    });
+  }
+
+  // ---------- Små varsler (toasts) og animerte tall ----------
+
+  function toast(text, type) {
+    var box = $('toasts');
+    if (!box) return;
+    var t = h('div', { class: 'toast ' + (type || ''), role: 'status', text: text });
+    box.appendChild(t);
+    while (box.children.length > 4) box.removeChild(box.firstChild);
+    setTimeout(function () { t.classList.add('leaving'); }, 3200);
+    setTimeout(function () { t.remove(); }, 3700);
+  }
+
+  // Nye prestasjoner siden sist (ikke ved oppstart eller når et annet spill lastes).
+  var knownAchievements = null, knownGame = null;
+  function checkAchievementToasts(state) {
+    var ids = Object.keys(state.achievements);
+    if (knownAchievements === null || knownGame !== state || ids.length < knownAchievements) {
+      knownAchievements = ids.length; knownGame = state; return;
+    }
+    if (ids.length === knownAchievements) return;
+    ids.sort(function (a, b) { return state.achievements[b] - state.achievements[a]; }).slice(0, ids.length - knownAchievements)
+      .forEach(function (id) {
+        var a = Achievements.LIST.find(function (x) { return x.id === id; });
+        if (a) toast('🏆 Prestasjon: ' + a.title, 'good');
+      });
+    knownAchievements = ids.length;
+  }
+
+  function animationsOn() { return !window.UISettings || UISettings.animations(); }
+
+  // Tall som teller seg fram til ny verdi (pengene i toppfeltet).
+  var counter = { shown: null, from: 0, to: 0, start: 0, raf: 0 };
+  function countMoney(value) {
+    var c = counter;
+    if (c.shown === null || !animationsOn() || Math.abs(value - c.shown) < 500) {
+      if (c.raf) cancelAnimationFrame(c.raf);
+      c.raf = 0; c.shown = value; c.to = value;
+      el.money.textContent = fmt(value);
+      return;
+    }
+    if (value === c.to && c.raf) return;
+    c.from = c.shown; c.to = value; c.start = performance.now();
+    if (c.raf) return;
+    var step = function (now) {
+      var t = Math.min(1, (now - c.start) / 450);
+      var eased = 1 - Math.pow(1 - t, 3);
+      c.shown = t >= 1 ? c.to : c.from + (c.to - c.from) * eased;
+      el.money.textContent = fmt(c.shown);
+      c.raf = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    c.raf = requestAnimationFrame(step);
   }
 
   // Små merker på fanene når noe trenger oppmerksomhet.
@@ -254,6 +319,7 @@ var UI = (function () {
     if (!state) return;
     checkUnlocks(state);
     renderTopbar(state, lastSpeed);
+    checkAchievementToasts(state);
     var now = Date.now();
     var lazy = opts && opts.lazy && !state.gameOver && !state.decisions.length;
     if (!lazy || now - lastPanelRender >= PANEL_INTERVAL) {
@@ -387,7 +453,7 @@ var UI = (function () {
     el.day.textContent = Engine.dateText(state.day);
     el.day.title = 'Dag ' + state.day + ' totalt';
     el.weekday.textContent = Engine.capitalize(Engine.weekday(state.day)) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
-    el.money.textContent = fmt(state.money);
+    countMoney(state.money);
     el.money.classList.toggle('negative', state.money < 0);
     animateMoney(state);
 
@@ -588,11 +654,53 @@ var UI = (function () {
         h('span', { text: ev.text })
       ]));
     });
+    renderYearReport(state);
     $('report-advice').textContent = r.advice;
     $('report-toggle').checked = true;
     $('month-report').classList.remove('hidden');
     reportOpen = true;
     $('report-continue').focus();
+  }
+
+  function r0(state) { var m = state.monthHistory[state.monthHistory.length - 1]; return m ? m.profit : 0; }
+
+  // Ved nyttår får månedsrapporten en del om hele året.
+  function renderYearReport(state) {
+    var box = $('report-year');
+    var yr = Advisor.yearJustEnded(state) ? Advisor.yearReport(state) : null;
+    box.hidden = !yr;
+    $('report-kicker').textContent = yr ? 'Årsrapport' : 'Månedsrapport';
+    if (!yr) return;
+    $('report-title').textContent = 'År ' + yr.year + ' er over';
+    $('report-month-title').textContent = 'Desember: ' + (r0(state) >= 0 ? 'overskudd ' : 'underskudd ') + short(Math.abs(r0(state)));
+    var n = yr.now, p = yr.prev;
+    function vs(a, b) { if (!p) return ''; var t = trend(a, b); return t.sign ? t.sign + ' mot året før' : ''; }
+    function cls(a, b) { return p ? trend(a, b).cls : ''; }
+    var cards = $('report-year-cards');
+    cards.innerHTML = '';
+    [
+      { label: 'Omsetning i år', value: short(n.revenue), note: vs(n.revenue, p && p.revenue), noteCls: cls(n.revenue, p && p.revenue) },
+      { label: 'Resultat i år', value: (n.profit >= 0 ? '+' : '') + short(n.profit), cls: n.profit >= 0 ? 'good' : 'bad',
+        note: vs(n.profit, p && p.profit), noteCls: cls(n.profit, p && p.profit) },
+      { label: 'Selskapsverdi', value: short(n.valuation), note: vs(n.valuation, p && p.valuation), noteCls: cls(n.valuation, p && p.valuation) },
+      { label: 'Ansatte', value: n.employees.toLocaleString('nb-NO'), note: n.subsidiaries ? n.subsidiaries + ' datterselskaper' : '' }
+    ].forEach(function (k) {
+      cards.appendChild(h('div', { class: 'kpi-card' }, [
+        h('span', { class: 'kpi-label', text: k.label }),
+        h('span', { class: 'kpi-big ' + (k.cls || ''), text: k.value }),
+        k.note ? h('span', { class: 'kpi-trend ' + (k.noteCls || ''), text: k.note }) : null
+      ]));
+    });
+    var list = $('report-year-list');
+    list.innerHTML = '';
+    yr.achievements.forEach(function (t) {
+      list.appendChild(h('li', { class: 'good' }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: '🏆' }), h('span', { text: 'Prestasjon: ' + t })]));
+    });
+    yr.events.forEach(function (ev) {
+      list.appendChild(h('li', { class: ev.type }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
+        h('span', { text: ev.text })]));
+    });
+    if (!list.children.length) list.appendChild(h('li', { class: 'muted', text: 'Et rolig år.' }));
   }
 
   function closeMonthReport() {
@@ -606,7 +714,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
-    statusStrip: statusStrip, goTo: goTo,
+    statusStrip: statusStrip, goTo: goTo, toast: toast,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: K.bar, stars: K.stars,
       short: short, trend: trend, lineChart: K.lineChart, showTab: function (t) { showTab(t); } }
