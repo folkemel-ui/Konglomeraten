@@ -219,10 +219,14 @@ Oversikt og rekkefølge
   - Det viktigste varselet står på én linje; bjellen viser antallet og åpner alle varsler og aktive effekter. På PC gikk toppfeltet fra 188 til 71 px
 
 Lesbarhet
-- [ ] 5 Leverandørtabellen på mobil – kolonneoverskriftene forsvinner; vis hver leverandør som et lite kort med navn på verdiene
-- [ ] 6 Ett felles kortformat for valg – kampanjer, produkter, megaprosjekter, eiendeler og investeringer får samme oppsett for tittel, knapper og tekst
-- [ ] 7 Forklaring ved å holde over eller trykke – små «i»-merker ved begreper som omdømme, merkevare, papirarbeid og lånegrense
-- [ ] 8 Tydeligere tall – samme format overalt (1,2 mill., 350 k), farge bare der den betyr noe, og pil opp/ned ved tall som endrer seg
+- [x] 5 Leverandørtabellen på mobil – kolonneoverskriftene forsvinner; vis hver leverandør som et lite kort med navn på verdiene
+  - `UIKit.labelCells` kopierer kolonneoverskriftene inn i cellene, så leverandør- og konserntabellen viser navn på hver verdi på mobil
+- [x] 6 Ett felles kortformat for valg – kampanjer, produkter, megaprosjekter, eiendeler og investeringer får samme oppsett for tittel, knapper og tekst
+  - Alle valgkort (`.channel`): tittel til venstre, handling til høyre, forklaring under. Statuslapper («Lansert», «Bygget», «12 d igjen») bruker `UIKit.pill`
+- [x] 7 Forklaring ved å holde over eller trykke – små «i»-merker ved begreper som omdømme, merkevare, papirarbeid og lånegrense
+  - Ordliste i `UIKit.GLOSSARY` (20 begreper). `UIKit.addInfo` legger «i» bak kjente etiketter etter hver tegning; trykk/klikk viser forklaringen
+- [x] 8 Tydeligere tall – samme format overalt (1,2 mill., 350 k), farge bare der den betyr noe, og pil opp/ned ved tall som endrer seg
+  - `UIKit.fmt`: fra 1 million kort («2,5 mill. kr»), ellers fullt. Kassa i toppfeltet og loggen viser fortsatt fullt beløp
 
 Følelsen av å spille
 - [ ] 9 Bedre grafer – verdier når du holder over eller trykker i statistikkgrafen, og flere linjer samtidig (for eksempel omsetning mot kostnader)

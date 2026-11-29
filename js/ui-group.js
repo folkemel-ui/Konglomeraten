@@ -416,6 +416,7 @@ var UIGroup = (function () {
       body.appendChild(tr);
     });
     table.appendChild(body);
+    UIKit.labelCells(table);   // navn på hver verdi når tabellen vises som kort på mobil
     el.subsidiaries.appendChild(table);
   }
 
@@ -628,7 +629,7 @@ var UIGroup = (function () {
     Projects.list().forEach(function (p) {
       var done = Projects.has(state, p.id);
       var btn = done
-        ? h('span', { class: 'good small', text: 'Bygget' })
+        ? UIKit.pill('Bygget')
         : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
             'data-value': fmt(p.cost), text: fmt(p.cost) });
       if (!done && !Projects.canBuild(state, p.id)) btn.disabled = true;

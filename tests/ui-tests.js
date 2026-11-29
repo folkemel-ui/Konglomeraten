@@ -195,6 +195,13 @@
         report('Varselpanelet lukkes ved klikk utenfor', !w.document.getElementById('alert-panel'));
       }
       report('Toppfeltet har bare én varsellinje', w.document.querySelectorAll('#alerts .alert-bar .alert').length <= 1);
+      var info = Array.prototype.find.call(w.document.querySelectorAll('#layout .info'), function (b) { return b.offsetParent; });
+      if (info) info.click();
+      report('Forklaring («i») vises', !!info && !!w.document.querySelector('.info-box'));
+      w.document.body.click();
+      report('Leverandørcellene har navn til mobilvisning', !!w.document.querySelector('table.suppliers td[data-label="Pris"]'));
+      var sp = function (t) { return t.replace(/\s/g, ' '); };   // tall bruker hardt mellomrom
+      report('Store beløp vises kort', sp(w.UIKit.fmt(2500000)) === '2,5 mill. kr' && sp(w.UIKit.fmt(350000)) === '350 000 kr');
 
       // 5f. Logg: filter og søk
       w.document.querySelector('[data-tab-button="logg"]').click();
