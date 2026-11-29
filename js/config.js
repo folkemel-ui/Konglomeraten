@@ -28,7 +28,19 @@ var Config = {
       supplierCreditDays: 0, // 0 = råvarer betales kontant
       supplierCreditLimit: 0,
       adminNeeded: 2,        // timer papirarbeid per dag
-      startHours: { production: 3, sales: 5, admin: 2 }
+      startHours: { production: 3, sales: 5, admin: 2 },
+      // Forsyningskjede: råvarer (kaffebønner, melk, beger) per kopp.
+      rawLabel: 'kaffebønner og melk',
+      storageBase: 600,      // hvor mange kopper råvarer bakrommet rommer
+      startRawStock: 200,
+      defaultSupplier: 'grossist',
+      suppliers: [
+        { id: 'brenner', name: 'Lokalt kaffebrenneri', price: 18, leadDays: 1, reliability: 0.97, minOrder: 50, creditDays: 0 },
+        { id: 'grossist', name: 'Storkjøkken-grossisten', price: 15, leadDays: 3, reliability: 0.9, minOrder: 100, creditDays: 0 },
+        { id: 'import', name: 'Direkteimport fra Brasil', price: 10, leadDays: 12, reliability: 0.7, minOrder: 400, creditDays: 0 }
+      ],
+      // Konkurrentenes navn i denne bransjen.
+      competitorNames: { lavpris: 'KaffeKupp', premium: 'Bønne & Børst', holding: 'Nordlys Holding' }
     },
     klesmerke: {
       label: 'Klesmerke',
@@ -53,8 +65,54 @@ var Config = {
       supplierCreditDays: 14,
       supplierCreditLimit: 25000,
       adminNeeded: 3,
-      startHours: { production: 3, sales: 4, admin: 3 }
+      startHours: { production: 3, sales: 4, admin: 3 },
+      rawLabel: 'stoff',
+      storageBase: 120,
+      startRawStock: 40,
+      defaultSupplier: 'europa',
+      suppliers: [
+        { id: 'veveri', name: 'Norsk veveri', price: 150, leadDays: 2, reliability: 0.97, minOrder: 10, creditDays: 14 },
+        { id: 'europa', name: 'Europeisk stoffgrossist', price: 120, leadDays: 5, reliability: 0.9, minOrder: 20, creditDays: 14 },
+        { id: 'asia', name: 'Fabrikk i Asia', price: 80, leadDays: 25, reliability: 0.7, minOrder: 150, creditDays: 0 }
+      ],
+      competitorNames: { lavpris: 'Kjappmote', premium: 'Atelier Fjell', holding: 'Konfeksjonsgruppen' }
     }
+  },
+
+  // Forsyningskjede
+  supply: {
+    autoCoverDays: 10,     // automatisk bestilling: bestill nok til så mange dager
+    safetyDays: 3,         // bestill når lageret bare rekker leveringstid + så mange dager
+    delayMin: 2,           // forsinkelse i dager når en leveranse ikke kommer i tide
+    delayMax: 8,
+    storageLevels: [
+      { label: 'Bakrommet', mult: 1, monthly: 0 },
+      { label: 'Leid lagerbod', mult: 2.5, monthly: 1500 },
+      { label: 'Eget lager', mult: 6, monthly: 4000 }
+    ]
+  },
+
+  // AI-konkurrenter
+  competitors: {
+    // Hvor mye en konkurrent av størrelse 1 tar av kundene dine ved samme pris og omdømme.
+    stealPerSize: 0.05,
+    brandProtection: 50,   // merkevare 50 halverer hvor mange kunder konkurrentene tar
+    maxSteal: 0.4,
+    priceSensitivity: 1.2,
+    fixedCostShare: 0.75,  // faste kostnader som andel av normal fortjeneste – lav pris gir underskudd
+    growth: 1.03,          // størrelse per måned med overskudd
+    decline: 0.92,         // størrelse per måned med underskudd
+    maxSize: 3,
+    maxCount: 3,
+    entryDays: { premium: 1, lavpris: 45, holding: 150 }, // når hver type dukker opp første gang
+    reentryDays: 90,       // tid før en ny konkurrent kan etablere seg etter at en har gått konkurs
+    strategies: {
+      lavpris: { label: 'Lavpris', priceFactor: 0.8, reputation: 40, size: 1.5, cash: 60000 },
+      premium: { label: 'Premium', priceFactor: 1.35, reputation: 72, size: 1, cash: 120000 },
+      holding: { label: 'Oppkjøper', priceFactor: 1.0, reputation: 55, size: 1.2, cash: 400000 }
+    },
+    takeoverPremium: 1.2,  // oppkjøperen byr 20 % over verdien av selskapet
+    takeoverChancePerMonth: 0.35
   },
 
   // Dine egne timer per dag.

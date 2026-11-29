@@ -34,8 +34,14 @@ Endringer i fase 2:
 - Simulering: vekst med ansatte og kampanjer gir 30–80k/mnd etter et år, men du må ha nok folk på administrasjon og nok kontanter (klesmerket trenger ofte lån når det vokser).
 
 ## Fase 3 – Dybde
-- [ ] 6 Forsyningskjede
-- [ ] 13 AI-konkurrenter
+- [x] 6 Forsyningskjede – tre leverandører per bransje (pris, leveringstid, pålitelighet, minstebestilling, kreditt/forskudd), råvarelager med plassgrense, tre lagernivåer, forsinkelser, automatisk bestilling, hendelser (streik, leverandør stenger)
+- [x] 13 AI-konkurrenter – lavpris (priskrig), premium (kampanjer mot ditt omdømme) og oppkjøper (fiendtlig oppkjøp; med under 50 % eierandel må du kjøpe tilbake aksjer eller selge). Konkurrenter vokser, krymper og kan gå konkurs.
+
+Endringer i fase 3:
+- Råvarer bestilles nå på forhånd i stedet for å kjøpes automatisk hver dag. Varekostnad føres når du bestiller.
+- Merkevaren din beskytter mot konkurrentene (merkevare 50 halverer kundetapet).
+- Spillet kan nå også slutte med at selskapet blir solgt.
+- Simulering: uten vekst ca. 5–17k/mnd (konkurrentene tar ~25 %), med vekst og markedsføring ca. 10–70k/mnd. Klesmerket går fortsatt av og til tomt for kontanter når det vokser.
 
 ## Fase 4 – Ekspansjon
 - [ ] 8 Nye markeder + 14 Verdenskart

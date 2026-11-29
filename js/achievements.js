@@ -13,6 +13,9 @@ var Achievements = (function () {
     { id: 'sold-10000', title: 'Ti tusen solgt', text: 'Selg 10 000 enheter totalt.', check: function (s) { return s.totals.sold >= 10000; } },
     { id: 'debt-free', title: 'Gjeldfri', text: 'Betal ned et banklån helt.', check: function (s) { return s.stats.loansTaken > 0 && s.loans.length === 0; } },
     { id: 'investor', title: 'Investert i', text: 'Få en investor med på laget.', check: function (s) { return s.ownership < 100; } },
+    { id: 'own-warehouse', title: 'Lagersjef', text: 'Flytt inn i eget lager.', check: function (s) { return s.supply.storageLevel >= 2; } },
+    { id: 'competitor-beaten', title: 'Siste mann på banen', text: 'Se en konkurrent gå konkurs.', check: function (s) { return s.stats.competitorsBeaten >= 1; } },
+    { id: 'market-leader', title: 'Markedsleder', text: 'Ha over halvparten av markedet.', check: function (s) { return s.competitors.length > 0 && Competitors.marketShare(s) > 0.5; } },
     { id: 'year-1', title: 'Ett år i drift', text: 'Hold bedriften i live i 360 dager.', check: function (s) { return s.day > 360; } },
     { id: 'millionaire', title: 'Første million', text: 'Ha 1 000 000 kr i kassa.', check: function (s) { return s.money >= 1000000; } }
   ];

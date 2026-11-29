@@ -123,6 +123,25 @@ var Events = (function () {
       }
     },
 
+    {
+      id: 'port-strike', weight: 0.8,
+      when: function (state) { return state.supply.orders.length > 0; },
+      run: function (state) {
+        Supply.delayAll(state, 5);
+        Engine.log(state, 'bad', 'Streik blant sjåførene! Alle leveranser på vei til deg blir 5 dager forsinket.');
+      }
+    },
+    {
+      id: 'supplier-bankrupt', weight: 0.4, minDay: 60,
+      run: function (state, rand) {
+        var list = Supply.list(state);
+        var s = list[Math.floor(rand() * list.length)];
+        Supply.makeUnavailable(state, s.id, 45);
+        Engine.log(state, 'bad', s.name + ' har store problemer og tar ikke imot bestillinger de neste 45 dagene.' +
+          (state.supply.supplierId === s.id ? ' Velg en annen leverandør!' : ''));
+      }
+    },
+
     // ---- Hendelser der du må velge ----
     {
       id: 'scandal', weight: 0.8,
@@ -240,6 +259,7 @@ var Events = (function () {
   function resolve(state, decision, choiceId, rand) {
     rand = rand || Math.random;
     if (decision.type === 'headhunt') return Staff.resolveHeadhunt(state, choiceId, decision.data);
+    if (decision.type === 'takeover') return Competitors.resolveTakeover(state, choiceId, decision.data);
     var ev = byId(decision.type);
     if (ev && ev.resolve) ev.resolve(state, choiceId, decision.data, rand);
   }
