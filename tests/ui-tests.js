@@ -72,7 +72,7 @@
     konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
     privat: ['person', 'family', 'possessions'],
-    logg: ['log', 'log-stats', 'achievements']
+    logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list']
   };
 
   async function run() {
@@ -145,6 +145,36 @@
       var sign = w.document.querySelector('#contract [data-contract]:not([disabled])');
       if (sign) sign.click();
       report('Fast avtale kan inngås', !!w.document.querySelector('#contract [data-contract="cancel"]'), text(w, 'contract').slice(0, 80));
+      w.document.querySelector('[data-tab-button="drift"]').click();
+
+      // 5e. Statusfelt og innføring i de andre fanene
+      w.document.querySelector('[data-tab-button="konsern"]').click();
+      var introBtn = w.document.querySelector('#intro-konsern [data-intro-done]');
+      report('Innføring eller råd vises i Konsern', !!introBtn || text(w, 'status-konsern').length > 0);
+      if (introBtn) {
+        introBtn.click();
+        report('Innføringen kan lukkes', !w.document.querySelector('#intro-konsern [data-intro-done="' + introBtn.dataset.introDone + '"]'));
+      }
+      var go = w.document.querySelector('#status-konsern [data-status-tab]');
+      if (go) { go.click(); report('Knappen i statusfeltet virker', w.__errors.length === 0, w.__errors.join(' | ')); }
+
+      // 5f. Logg: filter og søk
+      w.document.querySelector('[data-tab-button="logg"]').click();
+      var all = w.document.querySelectorAll('#log li').length;
+      w.document.querySelector('[data-log-filter="good"]').click();
+      var good = w.document.querySelectorAll('#log li').length;
+      var onlyGood = Array.prototype.every.call(w.document.querySelectorAll('#log li span:last-child'), function (n) { return n.classList.contains('good'); });
+      report('Loggfilteret virker', good <= all && onlyGood, good + ' av ' + all);
+      w.document.querySelector('[data-log-filter="all"]').click();
+      var search = w.document.getElementById('log-search');
+      search.value = 'zzzqqq';
+      search.dispatchEvent(new w.Event('input', { bubbles: true }));
+      report('Søk uten treff viser tom liste', w.document.querySelectorAll('#log li').length === 0 && visible(w, 'log-empty'));
+      search.value = '';
+      search.dispatchEvent(new w.Event('input', { bubbles: true }));
+      report('Søket kan tømmes', w.document.querySelectorAll('#log li').length === all);
+      ['revenue', 'employees', 'wealth', 'valuation'].forEach(function (m) { w.document.querySelector('[data-stats="' + m + '"]').click(); });
+      report('Statistikkgrafene tegnes', w.__errors.length === 0 && w.document.querySelectorAll('#stats-table tbody tr').length > 0, w.__errors.join(' | '));
       w.document.querySelector('[data-tab-button="drift"]').click();
 
       // 6. Utviklerpanelet: spol fram til en månedsslutt

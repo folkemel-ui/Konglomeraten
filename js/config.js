@@ -392,7 +392,7 @@ var Config = {
   demandNoise: 0.2,
   monthLength: 30,
   historyLength: 120,
-  logLength: 80,
+  logLength: 300,
 
   // Millisekunder per spilldag for hver hastighet.
   speeds: { 1: 2500, 2: 1250, 5: 500, 10: 250, 20: 125 },

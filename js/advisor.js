@@ -126,5 +126,173 @@ var Advisor = (function () {
     return fresh;
   }
 
-  return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs };
+  // ---------- Råd for hver fane ----------
+  // Samme form som RULES, men bare om det fanen handler om. Handlingen peker til et element i fanen.
+  var fmt = function (n) { return Engine.formatMoney(n); };
+
+  function nextSpecialDay(s, within) {
+    for (var d = 1; d <= within; d++) {
+      var c = Engine.calendarDay(s, s.day + d);
+      if (c && c.mult > 1 && !Engine.calendarDay(s)) return { day: d, label: c.label, mult: c.mult };
+    }
+    return null;
+  }
+
+  var TAB_RULES = {
+    marked: [
+      function (s) {
+        var days = Supply.daysLeft(s);
+        if (days <= 2 && !s.supply.orders.length) return { tone: 'bad', text: 'Råvarene rekker bare ' + days + ' dager, og ingenting er på vei. Bestill nå!',
+          action: { label: 'Til leverandørene', tab: 'marked', focus: 'suppliers' } };
+      },
+      function (s) {
+        var next = nextSpecialDay(s, 10);
+        if (next) return { tone: 'good', text: next.label + ' om ' + next.day + (next.day === 1 ? ' dag' : ' dager') + ': +' +
+          Math.round((next.mult - 1) * 100) + ' % kunder. Fyll lageret og vurder en kampanje.',
+          action: { label: 'Til lageret', tab: 'marked', focus: 'supply-facts' } };
+      },
+      function (s) {
+        if (s.competitors.length && Competitors.demandMult(s) < 0.8) return { tone: 'warn', text: 'Konkurrentene tar ' +
+          Math.round((1 - Competitors.demandMult(s)) * 100) + ' % av kundene dine. Merkevare beskytter deg – kjør en kampanje.',
+          action: { label: 'Til markedsføring', tab: 'marked', focus: 'channels' } };
+      },
+      function (s) {
+        if (Supply.quality(s) < 0.95) return { tone: 'warn', text: 'Råvarene på lageret holder lav kvalitet, og det koster deg kunder. En bedre leverandør gir flere kunder.',
+          action: { label: 'Til leverandørene', tab: 'marked', focus: 'suppliers' } };
+      },
+      function (s) {
+        if (!s.supply.contract && s.day > 90 && s.employees.length >= 2) return { tone: 'good', text: 'Salget er jevnt. En fast avtale med en leverandør gir 10 % lavere pris.',
+          action: { label: 'Til fast avtale', tab: 'marked', focus: 'contract' } };
+      }
+    ],
+    ansatte: [
+      function (s) {
+        var low = s.employees.filter(function (e) { return e.motivation < 40; });
+        if (low.length) return { tone: 'warn', text: (low.length === 1 ? low[0].name + ' er' : low.length + ' ansatte er') +
+          ' lite motivert og jobber dårligere. Lønnsøkning eller en personalleder hjelper.',
+          action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
+      },
+      function (s) {
+        var under = s.employees.filter(function (e) { return e.role !== 'leader' && e.salary < Staff.marketSalary(e.skill) * 0.9; });
+        if (under.length) return { tone: 'warn', text: under.length + (under.length === 1 ? ' ansatt tjener' : ' ansatte tjener') +
+          ' godt under markedslønn. De blir mindre motivert og lettere å lokke bort.',
+          action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
+      },
+      function (s) {
+        if (!Staff.leaders(s).length && s.employees.length >= 6) return { tone: 'good', text: 'Du har mange ansatte. Gjør en av dem til personalleder: mindre papirarbeid og mer motiverte folk.',
+          action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
+      },
+      function (s) {
+        var cand = s.employees.filter(function (e) { return e.skill <= 2 && Staff.canTrain(s, e.id); });
+        if (cand.length && s.money > 50000) return { tone: 'good', text: 'Et kurs gjør ' + cand[0].name + ' flinkere (' + fmt(Staff.trainingCost(cand[0])) + ').',
+          action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
+      }
+    ],
+    konsern: [
+      function (s) {
+        var n = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
+        if (n) return { tone: 'warn', text: n + (n === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig. Led det selv eller ansett en direktør.',
+          action: { label: 'Til direktørene', tab: 'konsern', focus: 'directors' } };
+      },
+      function (s) {
+        var loss = s.subsidiaries.filter(function (x) { return x.lastMonthProfit < 0; });
+        if (loss.length) return { tone: 'warn', text: loss.map(function (x) { return x.name; }).slice(0, 2).join(' og ') +
+          (loss.length > 2 ? ' m.fl.' : '') + ' gikk med underskudd forrige måned. Bytt leder, eller vurder å selge.',
+          action: { label: 'Til selskapene', tab: 'konsern', focus: 'subsidiaries' } };
+      },
+      function (s) {
+        if (s.stock.listed && s.stock.pressure >= 2) return { tone: 'warn', text: 'Aksjonærene er misfornøyde. Bedre resultater eller utbytte roer dem.',
+          action: { label: 'Til børsen', tab: 'konsern', focus: 'stock-panel' } };
+      },
+      function (s) {
+        var p = Projects.list().filter(function (x) { return !Projects.has(s, x.id); })[0];
+        if (p && s.money > p.cost * 1.5) return { tone: 'good', text: 'Du har råd til et megaprosjekt: ' + p.label.toLowerCase() + ' (' + fmt(p.cost) + ').',
+          action: { label: 'Til megaprosjekter', tab: 'konsern', focus: 'megaprojects' } };
+      },
+      function (s) {
+        if (!s.subsidiaries.length) return { tone: 'good', text: 'Velg et land på kartet og start ditt første datterselskap, eller kjøp et som er til salgs.',
+          action: { label: 'Til kartet', tab: 'konsern', focus: 'world-map' } };
+      }
+    ],
+    privat: [
+      function (s) {
+        if (s.person.health < 40) return { tone: 'bad', text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100). Ta ferie og jobb mindre.',
+          action: { label: 'Til deg', tab: 'privat', focus: 'person' } };
+      },
+      function (s) {
+        if (s.person.stress >= 75) return { tone: 'warn', text: 'Du er svært stresset. Ta ferie, frigjør timer eller kjøp en hytte.',
+          action: { label: 'Til deg', tab: 'privat', focus: 'person' } };
+      },
+      function (s) {
+        if (s.person.partner && s.person.partner.happiness < 30) return { tone: 'warn', text: s.person.partner.name +
+          ' savner deg. Frigjør minst 2 timer om dagen, eller ta ferie – ellers kan forholdet ta slutt.',
+          action: { label: 'Til familien', tab: 'privat', focus: 'family' } };
+      },
+      function (s) {
+        if (Personal.age(s) >= 55 && !Personal.adultChildren(s).length) return { tone: 'warn', text: 'Du har ingen voksen arving. Uten en arv går selskapet ut av familien når du gir deg.',
+          action: { label: 'Til familien', tab: 'privat', focus: 'family' } };
+      },
+      function (s) {
+        var ch = Personal.adultChildren(s).filter(function (c) { return !c.trainee; })[0];
+        if (ch) return { tone: 'good', text: ch.name.split(' ')[0] + ' er voksen. Opplæring i bedriften gjør hen til en bedre arving.',
+          action: { label: 'Til familien', tab: 'privat', focus: 'family' } };
+      },
+      function (s) {
+        if (!s.person.salary && s.personalWealth <= 0 && s.lastMonthProfit > 30000) return { tone: 'good', text: 'Du tar ikke ut lønn. Privat formue trengs til ferie, eiendeler og familie.',
+          action: { label: 'Til lønnen', tab: 'privat', focus: 'person' } };
+      }
+    ]
+  };
+
+  function tabStatus(state, tab) {
+    var rules = TAB_RULES[tab];
+    if (!rules) return null;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i](state);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  // ---------- Innføringer ----------
+  // Vises øverst i fanen første gang noe nytt dukker opp. state.ui.intros holder styr på hva du har sett.
+  var INTROS = [
+    { id: 'marked', tab: 'marked', title: 'Marked og forsyning', check: function (s) { return true; }, points: [
+      'Leverandørene har ulik pris, kvalitet og leveringstid. Kvalitet gir flere kunder.',
+      'Konkurrentene tar kunder. Merkevare fra kampanjer beskytter deg.',
+      'Kundene varierer med sesongen – fyll lageret før travle dager.'] },
+    { id: 'ansatte', tab: 'ansatte', title: 'Ansatte', check: function (s) { return true; }, points: [
+      'Hver ansatt jobber 7,5 timer om dagen, men gir papirarbeid og lønn.',
+      'Godt betalte ansatte er motiverte og lojale. Underbetalte kan bli lokket bort.',
+      'Med mange ansatte: kurs gjør dem flinkere, og en personalleder tar seg av 8 stykker.'] },
+    { id: 'konsern', tab: 'konsern', title: 'Konsern', check: function (s) { return true; }, points: [
+      'Start eller kjøp selskaper i andre land og bransjer. Hvert land har egen skatt, valuta og konkurranse.',
+      'Et selskap uten leder går dårlig. Led det selv (koster timer) eller ansett en direktør.',
+      'Jo flere selskaper, desto mer koster administrasjonen.'] },
+    { id: 'bors', tab: 'konsern', title: 'Børsen', check: function (s) { return Stock.canIpo(s) || s.stock.listed; }, points: [
+      'Du kan børsnotere konsernet og hente mye penger ved å selge aksjer.',
+      'Aksjonærene vil ha vekst og utbytte. Blir de misfornøyde nok, kan de sparke deg.',
+      'Eier du under halvparten, kan andre ta over styringen.'] },
+    { id: 'privat', tab: 'privat', title: 'Privatliv', check: function (s) { return true; }, points: [
+      'Ta ut lønn for å bygge privat formue. Selskapets penger er ikke dine.',
+      'Stress og helse betyr noe. Ferie, fritid og eiendeler hjelper.',
+      'Familien gir deg arvinger. Uten arving går selskapet ut av familien når du gir deg.'] },
+    { id: 'arv', tab: 'privat', title: 'Arv og etterfølger', check: function (s) {
+        return Personal.adultChildren(s).length > 0 || Personal.age(s) >= Config.person.retireAge - 5; }, points: [
+      'Når du pensjonerer deg eller dør, kan et voksent barn ta over. Spillet fortsetter med neste generasjon.',
+      'Barn som læres opp i bedriften blir flinkere. Personligheten betyr også noe.',
+      'Formuen deles mellom barna – med mindre du har en familiestiftelse.'] }
+  ];
+
+  function intro(state, tab) {
+    var seen = (state.ui && state.ui.intros) || {};
+    return INTROS.find(function (i) { return i.tab === tab && !seen[i.id] && i.check(state); }) || null;
+  }
+
+  function dismissIntro(state, id) {
+    state.ui.intros[id] = state.day;
+  }
+
+  return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

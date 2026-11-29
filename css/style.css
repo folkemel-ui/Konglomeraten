@@ -120,7 +120,7 @@ button.primary { font-weight: 600; padding: 8px 16px; }
 button.secondary { background: transparent; }
 button.small { padding: 2px 8px; font-size: 13px; }
 
-input[type=number], input[type=text] {
+input[type=number], input[type=text], input[type=search] {
   font: inherit;
   color: var(--text);
   background: var(--bg);
@@ -745,3 +745,25 @@ canvas { width: 100%; display: block; }
   .coach { bottom: calc(76px + env(safe-area-inset-bottom)); right: 16px; }
   .footer { padding-bottom: 12px; }
 }
+
+/* Fase 10: innføring i faner, loggverktøy og statistikk */
+.tab-intro:empty { display: none; }
+.tab-intro {
+  border: 1px solid var(--accent); background: var(--tint-accent); border-radius: 12px;
+  padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start;
+}
+.tab-intro .intro-body { flex: 1; min-width: 0; }
+.tab-intro h2 { margin: 0 0 6px; font-size: 15px; }
+.tab-intro ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.tab-intro li { margin: 2px 0; }
+.tab-intro button { flex: none; }
+.log-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.log-tools input[type="search"] { flex: 1; min-width: 160px; }
+.log mark { background: var(--tint-accent); color: inherit; border-radius: 3px; }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.stats-table th { text-align: right; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.stats-table td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+.stats-table tr.partial td { color: var(--muted); font-style: italic; }
+@media (max-width: 600px) { .tab-intro { flex-direction: column; } }

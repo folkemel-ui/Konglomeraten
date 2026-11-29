@@ -10,12 +10,31 @@ var UILog = (function () {
 
   function init(hd) {
     handlers = hd;
-    grab(['log', 'achievements', 'achievement-count']);
+    grab(['log', 'achievements', 'achievement-count', 'log-filter', 'log-search', 'log-empty', 'stats-chart', 'stats-table', 'dynasty-list']);
+    el['log-filter'].addEventListener('click', function (e) {
+      var b = e.target.closest('[data-log-filter]');
+      if (!b) return;
+      logFilter = b.dataset.logFilter;
+      el['log-filter'].querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      logKey = null;
+      if (lastState) renderLog(lastState);
+    });
+    el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
+    $('stats-modes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-stats]');
+      if (!b) return;
+      statsMode = b.dataset.stats;
+      $('stats-modes').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      if (lastState) renderStats(lastState);
+    });
   }
+
+  var logFilter = 'all', logKey = null, statsMode = 'valuation';
 
   function render(state) {
     lastState = state;
     renderLog(state);
+    renderStats(state);
     renderAchievements(state);
   }
 
@@ -26,11 +45,87 @@ var UILog = (function () {
       ['Omsetning totalt', fmt(state.totals.revenue)],
       ['Dager i drift', state.day.toLocaleString('nb-NO')]
     ]);
+    // Bygg listen på nytt bare når loggen, filteret eller søket er endret.
+    var query = el['log-search'].value.trim().toLowerCase();
+    var key = state.log.length + '|' + (state.log[0] && state.log[0].day + state.log[0].text) + '|' + logFilter + '|' + query;
+    if (key === logKey) return;
+    logKey = key;
+    var shown = state.log.filter(function (entry) {
+      if (logFilter !== 'all' && entry.type !== logFilter) return false;
+      return !query || entry.text.toLowerCase().indexOf(query) >= 0;
+    });
     el.log.innerHTML = '';
-    state.log.forEach(function (entry) {
+    shown.forEach(function (entry) {
       el.log.appendChild(h('li', null, [
         h('span', { class: 'day', text: Engine.dateText(entry.day, true), title: 'Dag ' + entry.day }),
-        h('span', { class: entry.type, text: entry.text })
+        highlight(h('span', { class: entry.type }), entry.text, query)
+      ]));
+    });
+    el['log-empty'].hidden = shown.length > 0;
+  }
+
+  // Skriver teksten inn i elementet, med søkeordet markert.
+  function highlight(node, text, query) {
+    if (!query) { node.textContent = text; return node; }
+    var lower = text.toLowerCase(), i = 0, at;
+    while ((at = lower.indexOf(query, i)) >= 0) {
+      node.appendChild(document.createTextNode(text.slice(i, at)));
+      node.appendChild(h('mark', { text: text.slice(at, at + query.length) }));
+      i = at + query.length;
+    }
+    node.appendChild(document.createTextNode(text.slice(i)));
+    return node;
+  }
+
+  // ---------- Statistikk: år for år og generasjoner ----------
+
+  var STATS = {
+    valuation: { label: 'Selskapsverdi', get: function (y) { return y.valuation; } },
+    revenue: { label: 'Omsetning per år', get: function (y) { return y.revenue; } },
+    employees: { label: 'Ansatte i konsernet', get: function (y) { return y.employees; }, plain: true },
+    wealth: { label: 'Familiens formue', get: function (y) { return y.netWorth; } }
+  };
+
+  function renderStats(state) {
+    var years = state.yearHistory.concat([Engine.yearSnapshot(state, true)]);
+    var mode = STATS[statsMode];
+    lineChart(el['stats-chart'], years.map(mode.get), {
+      label: mode.label + ' – år 1 til ' + years[years.length - 1].year + (years.length === 1 ? ' (første år er ikke ferdig)' : ''),
+      fmtY: mode.plain ? function (v) { return Math.round(v).toLocaleString('nb-NO'); } : short, minZero: true,
+      dots: years.length === 1 ? [{ i: 0, cls: 'good' }] : []
+    });
+    el['stats-chart'].setAttribute('aria-label', mode.label + ' per år');
+
+    var table = el['stats-table'];
+    table.innerHTML = '';
+    table.appendChild(h('thead', null, [h('tr', null, ['År', 'Omsetning', 'Resultat', 'Verdi', 'Ansatte', 'Selskaper', 'Formue', 'Leder']
+      .map(function (t) { return h('th', { text: t }); }))]));
+    var body = h('tbody');
+    years.slice().reverse().slice(0, 30).forEach(function (y) {
+      body.appendChild(h('tr', { class: y.partial ? 'partial' : '' }, [
+        h('td', { text: 'År ' + y.year + (y.partial ? ' (så langt)' : '') }),
+        h('td', { text: short(y.revenue) }),
+        h('td', { class: y.profit < 0 ? 'bad' : '', text: short(y.profit) }),
+        h('td', { text: short(y.valuation) }),
+        h('td', { text: y.employees.toLocaleString('nb-NO') }),
+        h('td', { text: y.subsidiaries }),
+        h('td', { text: short(y.netWorth) }),
+        h('td', { text: y.leader + (y.generation > 1 ? ' (gen. ' + y.generation + ')' : '') })
+      ]));
+    });
+    table.appendChild(body);
+
+    var list = el['dynasty-list'];
+    list.innerHTML = '';
+    var gens = state.dynasty.concat([{ name: state.person.name, generation: state.person.generation, fromDay: state.person.startDay,
+      toDay: null, age: Math.floor(Personal.age(state)), how: 'leder nå', netWorth: Math.round(Personal.netWorth(state)) }]);
+    gens.forEach(function (g) {
+      list.appendChild(h('li', null, [
+        h('span', { class: 'when', text: 'Gen. ' + g.generation }),
+        h('span', { text: g.name + ' · ' + g.how + (g.toDay ? ' som ' + g.age + '-åring' : ', ' + g.age + ' år') +
+          ' · år ' + Engine.calendar(g.fromDay).year + '–' + (g.toDay ? Engine.calendar(g.toDay).year : 'nå') }),
+        h('span', { class: 'amount', text: short(g.netWorth) }),
+        h('span')
       ]));
     });
   }

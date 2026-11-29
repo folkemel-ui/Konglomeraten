@@ -36,10 +36,6 @@ var UIDrift = (function () {
     el.price.addEventListener('change', function () { handlers.setPrice(Number(el.price.value)); });
     el.production.addEventListener('change', function () { handlers.setProduction(Number(el.production.value)); });
     $('auto-production').addEventListener('change', function () { handlers.setAutoProduction($('auto-production').checked); });
-    $('status-strip').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-status-tab]');
-      if (b) goTo(b.dataset.statusTab, b.dataset.statusFocus);
-    });
     el.hours.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hours]');
       if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
@@ -91,35 +87,10 @@ var UIDrift = (function () {
 
   // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.
   function renderStatus(state) {
-    var box = $('status-strip');
-    var st = Advisor.status(state);
-    var key = st.tone + '|' + st.text;
-    if (box.dataset.key === key) return; // ikke tegn på nytt (og les opp igjen) uten endring
-    box.dataset.key = key;
-    var sign = st.tone === 'bad' ? '▼' : st.tone === 'warn' ? '!' : st.tone === 'good' ? '▲' : '▬';
-    box.className = 'wide status-strip tone-' + st.tone;
-    box.innerHTML = '';
-    box.appendChild(h('span', { class: 'status-sign', 'aria-hidden': 'true', text: sign }));
-    box.appendChild(h('div', { class: 'status-text' }, [
-      h('span', { class: 'status-kicker', text: st.tone === 'neutral' ? 'Status' : 'Nå bør du' }),
-      h('span', { text: st.text })
-    ]));
-    if (st.action && isUnlocked(state, st.action.tab)) {
-      box.appendChild(h('button', { class: 'small', 'data-status-tab': st.action.tab, 'data-status-focus': st.action.focus || '', text: st.action.label + ' →' }));
-    }
+    UI.statusStrip($('status-strip'), Advisor.status(state), state);
   }
 
-  function goTo(tab, focusId) {
-    showTab(tab);
-    if (!focusId) return;
-    var target = $(focusId);
-    if (!target) return;
-    var card = target.closest('.card') || target;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.add('flash-target');
-    setTimeout(function () { card.classList.remove('flash-target'); }, 1600);
-    if (target.tagName === 'INPUT' && !target.disabled) target.focus({ preventScroll: true });
-  }
+  function goTo(tab, focusId) { UI.goTo(tab, focusId); }
 
   function renderBusiness(state, b, biz) {
     el['biz-name'].textContent = biz.name;
