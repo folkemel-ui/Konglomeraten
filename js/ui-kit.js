@@ -66,19 +66,30 @@ var UIKit = (function () {
 
   // ---------- Grafer ----------
 
+  // Fargene leses fra CSS-variablene, og huskes til temaet endres.
+  var colorCache = null, colorKey = null;
   function colors() {
+    var key = (document.documentElement.getAttribute('data-theme') || '') +
+      (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'L' : 'D');
+    if (colorCache && colorKey === key) return colorCache;
     var css = getComputedStyle(document.documentElement);
     function v(n) { return css.getPropertyValue(n).trim(); }
-    return { muted: v('--muted'), border: v('--border'), accent: v('--accent'), good: v('--good'), bad: v('--bad'), text: v('--text') };
+    colorKey = key;
+    colorCache = { muted: v('--muted'), border: v('--border'), accent: v('--accent'), good: v('--good'), bad: v('--bad'), text: v('--text') };
+    return colorCache;
   }
 
   function prepCanvas(c, hgt) {
     var dpr = window.devicePixelRatio || 1;
     var w = c.clientWidth;
     if (!w) return null;
-    c.width = w * dpr;
-    c.height = hgt * dpr;
-    c.style.height = hgt + 'px';
+    // Nytt lerret bare når størrelsen faktisk har endret seg – ellers tømmes det gamle (mye raskere).
+    var pw = Math.round(w * dpr), ph = Math.round(hgt * dpr);
+    if (c.width !== pw || c.height !== ph) {
+      c.width = pw;
+      c.height = ph;
+      c.style.height = hgt + 'px';
+    }
     var ctx = c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, hgt);
