@@ -112,10 +112,9 @@ Fanen skal svare på «hva bør jeg gjøre nå?». Forslag og skisser i designsy
 - [ ] 3 Prisen viser hva den gjør – hintet viser margin i prosent, forventede kunder ved denne prisen og konkurrentenes snittpris (når Marked er låst opp)
 - [ ] 4 Fjerne det som står to steder – KPI-kortet «Kassa» byttes med «Tapte kunder», «Resultat denne måneden» tas ut av fakta-listen (står i toppfeltet), «Solgt totalt» flyttes til Logg
 - [ ] 5 Trend mot snittet – KPI-kortene sammenligner med snittet de siste 7 dagene i stedet for dagen før, så ukedager og helger ikke gir falske piler
-- [ ] 6 «Lag det kundene trenger» – en bryter som setter produksjonen lik forventede kunder hver dag (+5 %), så du slipper å justere for helger og hendelser. Du kan fortsatt styre selv.
-- [ ] 7 Ingen tomrom mellom kortene – kortene i Drift har ulik høyde, så det blir hull i rutenettet. Pakk dem tettere, eller legg «Din tid» rett under «I går».
-- [ ] 8 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
-- [ ] 9 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
+- [ ] 6 Ingen tomrom mellom kortene – kortene i Drift har ulik høyde, så det blir hull i rutenettet. Pakk dem tettere, eller legg «Din tid» rett under «I går».
+- [ ] 7 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
+- [ ] 8 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
