@@ -152,7 +152,13 @@
     </section>
 
     <section data-tab="konsern" class="card wide group-panel">
-      <h2>Verdenskart</h2>
+      <div class="card-head">
+        <h2>Verdenskart</h2>
+        <div class="segmented" role="group" aria-label="Utsnitt av kartet" id="map-views">
+          <button data-map-view="verden" aria-pressed="true">Verden</button>
+          <button data-map-view="europa" aria-pressed="false">Europa</button>
+        </div>
+      </div>
       <div class="world">
         <div class="map-wrap" id="world-map"></div>
         <div id="market-detail"></div>
@@ -276,6 +282,7 @@
   <script src="js/achievements.js"></script>
   <script src="js/supply.js"></script>
   <script src="js/competitors.js"></script>
+  <script src="js/map-data.js"></script>
   <script src="js/world.js"></script>
   <script src="js/group.js"></script>
   <script src="js/stock.js"></script>
