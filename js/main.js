@@ -195,7 +195,8 @@
         }
       }
       if (n >= 5) accumulator = 0;
-      if (n > 0) render();
+      // Fra spill-løkken: fanene tegnes sjeldnere enn toppfeltet (se UI.render).
+      if (n > 0) UI.render(state, speed, { lazy: true });
     }
     requestAnimationFrame(loop);
   }

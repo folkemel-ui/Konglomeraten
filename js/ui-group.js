@@ -224,8 +224,21 @@ var UIGroup = (function () {
 
     var active = document.activeElement;
     if (active && active.tagName === 'SELECT' && el.subsidiaries.contains(active)) return;
+    if (!state.subsidiaries.length) { el.subsidiaries.innerHTML = ''; subsKey = null; return; }
+
+    // Samme selskaper i samme rekkefølge som sist? Da oppdateres bare tallene (mye raskere enn å bygge
+    // tabellen på nytt – det betyr mye med mange datterselskaper og høy hastighet).
+    var order = subsOrder(state);
+    var key = sortKey + '|' + (filterMarket || '') + '|' + order.map(function (s) {
+      return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name;
+    }).join(',');
+    if (key === subsKey && el.subsidiaries.querySelector('table')) {
+      order.forEach(function (sub) { updateSubRow(state, sub); });
+      return;
+    }
+    subsKey = key;
+    subRows = {};
     el.subsidiaries.innerHTML = '';
-    if (!state.subsidiaries.length) return;
 
     // Sortering og filter
     var sortSel = h('select', { id: 'subs-sort', 'aria-label': 'Sorter datterselskaper' });
@@ -245,18 +258,7 @@ var UIGroup = (function () {
     }
     el.subsidiaries.appendChild(tools);
 
-    var list = state.subsidiaries.filter(function (s) { return !filterMarket || s.market === filterMarket; });
-    var expCache = {};
-    list.forEach(function (s) { expCache[s.id] = Group.expectedMonthlyProfit(state, s); });
-    list.sort(function (a, b) {
-      switch (sortKey) {
-        case 'expected': return expCache[b.id] - expCache[a.id];
-        case 'level': return b.level - a.level;
-        case 'market': return World.market(a.market).name.localeCompare(World.market(b.market).name, 'nb');
-        case 'name': return a.name.localeCompare(b.name, 'nb');
-        default: return b.lastMonthProfit - a.lastMonthProfit;
-      }
-    });
+    var list = order;
     if (!list.length) {
       el.subsidiaries.appendChild(h('p', { class: 'muted small', text: 'Du har ingen selskaper i ' + World.market(filterMarket).name + ' ennå.' }));
       return;
@@ -277,31 +279,74 @@ var UIGroup = (function () {
           if (o[0] === sub.management) opt.selected = true;
           manage.appendChild(opt);
         });
-      var exp = Group.expectedMonthlyProfit(state, sub);
-      var upCost = Group.upgradeCost(sub);
-      var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: 'Utvid (' + fmt(upCost) + ')' });
-      if (state.money < upCost || sub.level >= Config.group.maxLevel) up.disabled = true;
-      var value = Group.saleValue(state, sub);
-      body.appendChild(h('tr', { class: sub.management === 'none' ? 'warn-row' : '' }, [
+      var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id });
+      var sell = h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg' });
+      var profitTd = h('td'), expTd = h('td');
+      var tr = h('tr', null, [
         h('td', null, [h('strong', { text: sub.name }), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
         h('td', { text: String(sub.level) }),
         h('td', null, [manage]),
-        h('td', { class: sub.lastMonthProfit >= 0 ? 'good' : 'bad', text: fmt(sub.lastMonthProfit) }),
-        h('td', { class: exp >= 0 ? '' : 'bad', text: fmt(exp) }),
-        h('td', null, [h('div', { class: 'actions' }, [
-          up,
-          h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, 'data-value': fmt(value), text: 'Selg' })
-        ])])
-      ]));
+        profitTd,
+        expTd,
+        h('td', null, [h('div', { class: 'actions' }, [up, sell])])
+      ]);
+      subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell };
+      updateSubRow(state, sub);
+      body.appendChild(tr);
     });
     table.appendChild(body);
     el.subsidiaries.appendChild(table);
+  }
+
+  var subsKey = null;   // hva tabellen sist ble bygd for
+  var subRows = {};     // sub.id → cellene som endres fra dag til dag
+
+  // Selskapene som skal vises, filtrert og sortert.
+  function subsOrder(state) {
+    var list = state.subsidiaries.filter(function (s) { return !filterMarket || s.market === filterMarket; });
+    var expCache = {};
+    if (sortKey === 'expected') list.forEach(function (s) { expCache[s.id] = Group.expectedMonthlyProfit(state, s); });
+    return list.sort(function (a, b) {
+      switch (sortKey) {
+        case 'expected': return expCache[b.id] - expCache[a.id];
+        case 'level': return b.level - a.level;
+        case 'market': return World.market(a.market).name.localeCompare(World.market(b.market).name, 'nb');
+        case 'name': return a.name.localeCompare(b.name, 'nb');
+        default: return b.lastMonthProfit - a.lastMonthProfit;
+      }
+    });
+  }
+
+  // Oppdater tallene i én rad uten å bygge den på nytt.
+  function updateSubRow(state, sub) {
+    var r = subRows[sub.id];
+    if (!r) return;
+    var fmt = H.fmt;
+    var exp = Group.expectedMonthlyProfit(state, sub);
+    var upCost = Group.upgradeCost(sub);
+    r.tr.className = sub.management === 'none' ? 'warn-row' : '';
+    r.profit.className = sub.lastMonthProfit >= 0 ? 'good' : 'bad';
+    r.profit.textContent = fmt(sub.lastMonthProfit);
+    r.exp.className = exp >= 0 ? '' : 'bad';
+    r.exp.textContent = fmt(exp);
+    r.up.textContent = 'Utvid (' + fmt(upCost) + ')';
+    r.up.disabled = state.money < upCost || sub.level >= Config.group.maxLevel;
+    r.sell.setAttribute('data-value', fmt(Group.saleValue(state, sub)));
   }
 
   function renderDirectors(state) {
     var h = H.h, fmt = H.fmt;
     var active = document.activeElement;
     if (active && active.tagName === 'SELECT' && el.directors.contains(active)) return;
+    // Bygg bare på nytt når kandidatene eller selskapene har endret seg.
+    var key = state.directorCandidates.map(function (d) { return d.id; }).join(',') + '|' +
+      state.subsidiaries.map(function (s) { return s.id + ':' + (s.director ? s.director.id : '') + ':' + s.management + ':' + s.name; }).join(',');
+    var nextIn = Math.max(0, state.directorsNextDay - state.day);
+    if (key === directorsKey && directorsHint && el.directors.contains(directorsHint)) {
+      directorsHint.textContent = 'Nye kandidater om ' + nextIn + ' dager.';
+      return;
+    }
+    directorsKey = key;
     el.directors.innerHTML = '';
     if (!state.subsidiaries.length) {
       el.directors.appendChild(h('p', { class: 'muted small', text: 'Direktører kan ansettes når du har datterselskaper.' }));
@@ -329,8 +374,11 @@ var UIGroup = (function () {
     });
     if (!state.directorCandidates.length) list.appendChild(h('li', { class: 'muted small', text: 'Ingen kandidater akkurat nå.' }));
     el.directors.appendChild(list);
-    el.directors.appendChild(h('p', { class: 'hint', text: 'Nye kandidater om ' + Math.max(0, state.directorsNextDay - state.day) + ' dager.' }));
+    directorsHint = h('p', { class: 'hint', text: 'Nye kandidater om ' + nextIn + ' dager.' });
+    el.directors.appendChild(directorsHint);
   }
+
+  var directorsKey = null, directorsHint = null;
 
   // ---------- Oppkjøp ----------
 
@@ -412,12 +460,15 @@ var UIGroup = (function () {
       ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
     ]);
     box.appendChild(facts);
-    var canvas = h('canvas', { class: 'spark', 'aria-label': 'Aksjekursen de siste dagene' });
+    // Samme lerret hver gang – å lage et nytt for hver tegning er tregt.
+    if (!stockCanvas) stockCanvas = h('canvas', { class: 'spark', 'aria-label': 'Aksjekursen de siste dagene' });
+    var canvas = stockCanvas;
     box.appendChild(canvas);
     var up = st.history.length > 1 && st.history[st.history.length - 1] >= st.history[0];
+    var col = UIKit.colors();
     H.lineChart(canvas, st.history, {
       height: 170, fmtY: function (v) { return H.round1(v) + ' kr'; },
-      color: getComputedStyle(document.documentElement).getPropertyValue(up ? '--good' : '--bad').trim(),
+      color: up ? col.good : col.bad,
       slots: Config.historyLength, label: 'Aksjekurs siste ' + st.history.length + ' dager'
     });
     var div = Stock.dividendSize(state);
@@ -429,6 +480,7 @@ var UIGroup = (function () {
     ]));
   }
 
+  var stockCanvas = null;
   var lastState = null;
   function render(state) {
     lastState = state;

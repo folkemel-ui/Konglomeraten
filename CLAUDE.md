@@ -13,12 +13,17 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/world.js`, `js/group.js`, `js/stock.js` – markeder/valuta, datterselskaper/direktører/oppkjøp og børs. Kartkonturene ligger i `js/map-data.js` (må lastes før world.js).
 - `js/personal.js` + `js/ui-personal.js` – personlig liv, familie og arv (`state.person`, `state.dynasty`, `state.personalWealth`).
 - Faner: hvert panel i `index.html` har `data-tab="drift|marked|ansatte|konsern|finans|privat|logg"`. Nye paneler må få en `data-tab`. Fanelogikk og varselmerker ligger i `ui.js` (`initTabs`, `renderBadges`).
-- `js/ui-group.js` – visning av kart, konsern, oppkjøp og børs. Bruker `UI.helpers`. Knapper bruker `data-action` og går til `handlers.group(...)` i main.js.
+- Visningen er delt i filer:
+  - `js/ui-kit.js` – felles byggeklosser (`UIKit`): `h`, `fmt`, `short`, `trend`, `setList`, `bar`, grafer (`lineChart`, `monthChart`).
+  - `js/ui.js` – kjernen: faner, toppfelt, varsler, valg, månedsrapport, innføring, sluttskjerm. Sender tegningen videre til fanen som vises (`panels()`).
+  - Én fil per fane, alle med `init(handlers)` og `render(state)`: `ui-drift.js` (UIDrift), `ui-market.js` (UIMarket), `ui-staff.js` (UIStaff), `ui-group.js` (UIGroup), `ui-finance.js` (UIFinance), `ui-personal.js` (UIPersonal), `ui-log.js` (UILog).
+  - Fanefilene bruker `UI.isUnlocked` og `UI.showTab`; ui-group.js og ui-personal.js bruker fortsatt `UI.helpers`.
+- `js/ui-group.js` – kart, konsern, oppkjøp og børs. Knapper bruker `data-action` og går til `handlers.group(...)` i main.js. Konserntabellen og direktørlisten bygges bare på nytt når selskapene endres; ellers oppdateres tallene.
 - Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'`, `'sold'`, `'fired'`, `'retired'` eller `'died'`.
 - Python-serveren lar nettleseren mellomlagre JS. Etter endringer: hent filene med `fetch(url, {cache: 'reload'})` før `location.reload()` når du tester i panelet.
 - Hendelser som krever et valg legges i `state.decisions` og løses med `Engine.resolveDecision`; spillet pauser til spilleren har valgt.
 - `js/save.js` – lagring i `localStorage` med 3 lagringsplasser (`konglomerat-save-1..3`, aktiv plass i `konglomerat-active-slot`), eksport og import. Nye felter legges til i `Engine.ensureFields`, så gamle lagringer fortsatt virker.
-- `js/ui.js` – tegner tilstanden og kobler knapper til handlinger. Bare fanen som vises tegnes (`render` har en `switch` på `activeTab`); bytter du fane, tegnes den nye med en gang.
+- Tegning: bare fanen som vises tegnes. Fra spill-løkken kalles `UI.render(state, speed, { lazy: true })`: toppfeltet tegnes hver gang, men fanene høyst hvert 200. ms. Handlinger og pause tegner alt med en gang.
 - `js/advisor.js` – månedsrapport, rådgiver og milepælene som låser opp faner (`Advisor.TAB_MILESTONES`). Ren logikk, testes.
 - Kalender: `Engine.calendar(day)` / `Engine.dateText(day)`. Dag 1 = mandag 1. januar år 1, 12 måneder à 30 dager.
 - `js/ui-settings.js` – innstillingsdialogen, lyd og skjermleserbeskjeder. Innstillinger lagres i `konglomerat-settings`, uavhengig av spillet.
@@ -30,6 +35,8 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - Kjør testene med `node tests/run.js` (filter: `node tests/run.js børs`). Kjør dem etter hver endring i spillogikken.
 - Testene laster alle `js/*.js` fra `index.html` unntatt `ui*.js` og `main.js`, med faste tilfeldige tall og falsk localStorage. Nye logikkfiler blir med automatisk.
 - Nye tester legges i `tests/*.test.js` med `T.test(navn, fn)`. Hjelpere: `T.world()`, `T.run(w, state, dager)`, `T.assert`, `T.noNaN`.
+- Tester for visningen: åpne `http://localhost:8123/tests/ui.html` (krever serveren). Siden laster spillet i en ramme, går gjennom alle faner og dialoger, og legger resultatet i `window.uiTestResults`. Lagringene tas vare på og legges tilbake. Kjør etter endringer i `ui*.js` eller `index.html`.
+- Ytelse: `node tests/perf.js` måler tiden per spilldag med opptil 100 datterselskaper (skal være godt under 5 ms).
 - `js/dev.js` – utviklerpanelet (F9 eller Innstillinger). `DevTools.apply(state, handling, arg)` er ren logikk og testes. Bruk setter `state.stats.devUsed`.
 
 ## Regler

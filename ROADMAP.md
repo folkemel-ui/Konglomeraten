@@ -135,8 +135,8 @@ Grensesnitt
 - [ ] 17 Statistikkside – historikk over år og generasjoner: omsetning, ansatte og formue over tid
 
 Teknisk
-- [ ] 18 Ryddigere kode – dele opp `js/ui.js` (ca. 1 500 linjer) og legge til tester for visningen
-- [ ] 19 Ytelse senere i spillet – test og forbedre med 30+ datterselskaper på 20x hastighet
+- [x] 18 Ryddigere kode – dele opp `js/ui.js` (ca. 1 500 linjer) og legge til tester for visningen
+- [x] 19 Ytelse senere i spillet – test og forbedre med 30+ datterselskaper på 20x hastighet
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier

@@ -242,18 +242,28 @@ var UI = (function () {
 
   // ---------- Tegning ----------
 
-  function render(state, speed) {
+  // Mens tiden går, tegnes fanene høyst så ofte (ms). Toppfeltet tegnes hver gang.
+  // Når du gjør noe selv, eller spillet står på pause, tegnes alt med en gang.
+  var PANEL_INTERVAL = 200;
+  var lastPanelRender = 0;
+
+  function render(state, speed, opts) {
     lastState = state;
     if (speed !== undefined) lastSpeed = speed;
     if (!state) return;
     checkUnlocks(state);
-    renderBadges(state);
     renderTopbar(state, lastSpeed);
-    applyTab();
-    renderAlerts(state);
-    // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
-    var panel = panels()[activeTab];
-    if (panel) panel.render(state);
+    var now = Date.now();
+    var lazy = opts && opts.lazy && !state.gameOver && !state.decisions.length;
+    if (!lazy || now - lastPanelRender >= PANEL_INTERVAL) {
+      lastPanelRender = now;
+      renderBadges(state);
+      applyTab();
+      renderAlerts(state);
+      // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
+      var panel = panels()[activeTab];
+      if (panel) panel.render(state);
+    }
     renderDecision(state);
     renderHint(state);
     if (window.UISettings) UISettings.onRender(state);
