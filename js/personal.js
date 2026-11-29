@@ -99,6 +99,8 @@ var Personal = (function () {
     var pr = p(state);
     if (pr.dead) return;
     var c = cfg();
+    // Helsa ved starten av dagen avgjør om du overlever – den skal ikke rekke å bedre seg først.
+    var healthAtDawn = pr.health;
 
     // Lønn til deg (fra selskapet) og til barn som læres opp
     var salary = pr.salary / Config.monthLength;
@@ -188,7 +190,7 @@ var Personal = (function () {
     // Død
     var risk = 0;
     if (a >= c.deathStartAge) risk = Math.pow(a - c.deathStartAge, 2) * 0.000005 * (2 - pr.health / 100);
-    if (pr.health <= 0) risk = 1;
+    if (pr.health <= 0 || healthAtDawn <= 0) risk = 1;
     if (rand() < risk) die(state);
   }
 
