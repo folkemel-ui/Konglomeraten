@@ -342,11 +342,20 @@ var UIKit = (function () {
     });
   }
 
+  // Ikon foran en tittel (emoji, skjult for skjermlesere).
+  function icon(ch) { return ch ? h('span', { class: 'emoji-icon', 'aria-hidden': 'true', text: ch }) : null; }
+  // Merke med landkode (flagg-emoji vises ikke på Windows).
+  var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU' };
+  function countryBadge(id) {
+    return h('span', { class: 'country-code', 'aria-hidden': 'true', text: COUNTRY_CODES[id] || id.slice(0, 2).toUpperCase() });
+  }
+  function titled(text, ch) { return h('strong', { class: 'with-icon' }, [icon(ch), h('span', { text: text })]); }
+
   // Liten statuslapp på høyre side av et valgkort: «Lansert», «Bygget», «12 d igjen».
   function pill(text, tone) { return h('span', { class: 'pill ' + (tone || 'good'), text: text }); }
 
   return {
-    labelCells: labelCells, pill: pill, chartTip: chartTip, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
+    labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart
   };

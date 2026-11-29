@@ -176,7 +176,7 @@ var UIMarket = (function () {
         Products.list(state).length + ', kvalitetsnivå ' + r.qualityLevel + ' av ' + Config.products.qualityMaxLevel + '.';
     el.products.innerHTML = '';
     var rows = Products.list(state).map(function (p) {
-      return { id: p.id, label: p.label, cost: p.cost, days: p.days, meta: Products.effectText(p) + ' · ' + p.days + ' dager · ' + p.text,
+      return { id: p.id, icon: p.icon, label: p.label, cost: p.cost, days: p.days, meta: Products.effectText(p) + ' · ' + p.days + ' dager · ' + p.text,
         done: Products.has(state, p.id) };
     });
     var maxQ = r.qualityLevel >= Config.products.qualityMaxLevel;
@@ -192,7 +192,7 @@ var UIMarket = (function () {
       var why = !row.done && !running ? Products.problem(state, row.id) : null;
       if (why) { btn.disabled = true; btn.title = why; }
       el.products.appendChild(h('div', { class: 'channel' + (row.done || running ? ' running' : '') }, [
-        h('strong', { text: row.label }), btn, h('span', { class: 'meta', text: row.meta })
+        K.titled(row.label, row.icon || (row.id === 'quality' ? '⭐' : '')), btn, h('span', { class: 'meta', text: row.meta })
       ]));
     });
   }

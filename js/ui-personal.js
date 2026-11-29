@@ -170,7 +170,7 @@ var UIPersonal = (function () {
         if (state.personalWealth < x.price) btn.disabled = true;
       }
       el.possessions.appendChild(h('div', { class: 'channel' + (own ? ' running' : '') }, [
-        h('strong', { text: (own ? '✓ ' : '') + x.label }),
+        UIKit.titled((own ? '✓ ' : '') + x.label, x.icon),
         btn,
         h('span', { class: 'meta', text: effects.join(' · ') })
       ]));

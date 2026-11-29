@@ -296,7 +296,7 @@ var UIGroup = (function () {
 
     el['market-detail'].innerHTML = '';
     var box = el['market-detail'];
-    box.appendChild(h('h3', { text: m.name + ' · ' + m.city }));
+    box.appendChild(h('h3', { class: 'with-icon' }, [UIKit.countryBadge(m.id), h('span', { text: m.name + ' · ' + m.city })]));
     var facts = h('dl', { class: 'facts' });
     H.setList(facts, [
       ['Valuta', m.currency + (m.fxVolatility ? ' (' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen)' : ''), fxv > 1.02 ? 'good' : fxv < 0.98 ? 'bad' : ''],
@@ -316,7 +316,7 @@ var UIGroup = (function () {
     var prev = $('establish-sector') ? $('establish-sector').value : 'kaffebar';
     var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
     Object.keys(Config.sectors).forEach(function (k) {
-      var o = h('option', { value: k, text: Config.sectors[k].label + ' (passer ' + Math.round((m.culture[k] || 1) * 100) + ' %)' });
+      var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round((m.culture[k] || 1) * 100) + ' %)' });
       if (k === prev) o.selected = true;
       select.appendChild(o);
     });
@@ -404,7 +404,7 @@ var UIGroup = (function () {
       var sell = h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg' });
       var profitTd = h('td'), expTd = h('td');
       var tr = h('tr', null, [
-        h('td', null, [h('strong', { text: sub.name }), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
+        h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
         h('td', { text: String(sub.level) }),
         h('td', null, [manage]),
         profitTd,
@@ -634,7 +634,7 @@ var UIGroup = (function () {
             'data-value': fmt(p.cost), text: fmt(p.cost) });
       if (!done && !Projects.canBuild(state, p.id)) btn.disabled = true;
       el.megaprojects.appendChild(h('div', { class: 'channel' + (done ? ' running' : '') }, [
-        h('strong', { text: p.label }), btn, h('span', { class: 'meta', text: p.text })
+        UIKit.titled(p.label, p.icon), btn, h('span', { class: 'meta', text: p.text })
       ]));
     });
   }

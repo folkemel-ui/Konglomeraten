@@ -19,7 +19,8 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/personal.js` + `js/ui-personal.js` – personlig liv, familie og arv (`state.person`, `state.dynasty`, `state.personalWealth`).
 - Faner: hvert panel i `index.html` har `data-tab="drift|marked|ansatte|konsern|finans|privat|logg"`. Nye paneler må få en `data-tab`. Fanelogikk og varselmerker ligger i `ui.js` (`initTabs`, `renderBadges`).
 - Visningen er delt i filer:
-  - `js/ui-kit.js` – felles byggeklosser (`UIKit`): `h`, `fmt`, `short`, `trend`, `setList`, `bar`, grafer (`lineChart`, `monthChart`).
+  - `js/ui-kit.js` – felles byggeklosser (`UIKit`): `h`, `fmt` (kort fra 1 mill.), `short`, `trend`, `setList`, `bar`, grafer (`lineChart` med `extra`/`legend`, `monthChart`, `chartTip`), `labelCells` (tabeller som kort på mobil), `pill`, `icon`/`titled`/`countryBadge`, og ordlisten for «i»-forklaringer (`GLOSSARY`, `addInfo`).
+  - Undermenyen i lange faner bygges automatisk fra kortenes `h2` (ui.js, `initSubnav`). Nye kort trenger bare en tittel. Varslene vises som én linje og en bjelle (`renderAlerts`).
   - `js/ui.js` – kjernen: faner, toppfelt, varsler, valg, månedsrapport, innføring, sluttskjerm. Sender tegningen videre til fanen som vises (`panels()`).
   - Én fil per fane, alle med `init(handlers)` og `render(state)`: `ui-drift.js` (UIDrift), `ui-market.js` (UIMarket), `ui-staff.js` (UIStaff), `ui-group.js` (UIGroup), `ui-finance.js` (UIFinance), `ui-personal.js` (UIPersonal), `ui-log.js` (UILog).
   - Fanefilene bruker `UI.isUnlocked` og `UI.showTab`; ui-group.js og ui-personal.js bruker fortsatt `UI.helpers`.
