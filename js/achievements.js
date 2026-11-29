@@ -15,7 +15,7 @@ var Achievements = (function () {
     { id: 'investor', title: 'Investert i', text: 'Få en investor med på laget.', check: function (s) { return s.ownership < 100; } },
     { id: 'own-warehouse', title: 'Lagersjef', text: 'Flytt inn i eget lager.', check: function (s) { return s.supply.storageLevel >= 2; } },
     { id: 'competitor-beaten', title: 'Siste mann på banen', text: 'Se en konkurrent gå konkurs.', check: function (s) { return s.stats.competitorsBeaten >= 1; } },
-    { id: 'market-leader', title: 'Markedsleder', text: 'Ha over halvparten av markedet.', check: function (s) { return s.competitors.length > 0 && Competitors.marketShare(s) > 0.5; } },
+    { id: 'market-leader', title: 'Markedsleder', text: 'Ha over halvparten av markedet.', check: function (s) { return s.competitors.length >= 2 && Competitors.marketShare(s) > 0.5; } },
     { id: 'first-subsidiary', title: 'Konsern', text: 'Start eller kjøp ditt første datterselskap.', check: function (s) { return s.subsidiaries.length >= 1; } },
     { id: 'first-abroad', title: 'Første utenlandskontor', text: 'Etabler deg i et annet land.', check: function (s) { return s.subsidiaries.some(function (x) { return x.market !== 'norge'; }); } },
     { id: 'first-acquisition', title: 'Oppkjøper', text: 'Kjøp opp et annet selskap.', check: function (s) { return s.stats.acquisitions >= 1; } },

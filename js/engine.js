@@ -119,6 +119,29 @@ var Engine = (function () {
 
   function weekday(day) { return WEEKDAYS[(day - 1) % 7]; }
 
+  // Kalender: dag 1 er mandag 1. januar år 1. Et år har 12 måneder à 30 dager.
+  function calendar(day) {
+    var perMonth = Config.monthLength;
+    var perYear = perMonth * 12;
+    var d = day - 1;
+    return {
+      year: Math.floor(d / perYear) + 1,
+      month: Math.floor((d % perYear) / perMonth),   // 0 = januar
+      dayOfMonth: d % perMonth + 1,
+      weekday: weekday(day)
+    };
+  }
+
+  // «3. mars, år 1» – eller kort: «3. mar. år 1»
+  function dateText(day, short) {
+    var c = calendar(day);
+    var name = Config.monthNames[c.month];
+    if (short) return c.dayOfMonth + '. ' + (name.length > 4 ? name.slice(0, 3) + '.' : name) + ' år ' + c.year;
+    return c.dayOfMonth + '. ' + name + ', år ' + c.year;
+  }
+
+  function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
   function isWeekend(day) {
     var i = (day - 1) % 7;
     return i === 5 || i === 6;
@@ -351,12 +374,17 @@ var Engine = (function () {
     if (state.day % Config.monthLength === 0 && !state.gameOver) {
       var profit = state.month.revenue - state.month.cost;
       var cashChange = state.money - state.month.startCash;
+      var cal = calendar(state.day);
       addLog(state, profit >= 0 ? 'good' : 'bad',
-        'Måned ' + (state.day / Config.monthLength) + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
+        capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
         ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
       state.prevMonthProfit = state.lastMonthProfit;
       state.lastMonthProfit = profit;
-      state.monthHistory.push({ month: state.day / Config.monthLength, revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit) });
+      state.monthHistory.push({
+        month: state.day / Config.monthLength, endDay: state.day,
+        revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
+        cash: Math.round(state.money), cashChange: Math.round(cashChange)
+      });
       if (state.monthHistory.length > 36) state.monthHistory.shift();
       state.month = { revenue: 0, cost: 0, startCash: state.money };
     }
@@ -540,6 +568,9 @@ var Engine = (function () {
     debt: debt,
     supplierDebt: supplierDebt,
     weekday: weekday,
+    calendar: calendar,
+    dateText: dateText,
+    capitalize: capitalize,
     isWeekend: isWeekend,
     formatMoney: formatMoney,
     formatPercent: formatPercent

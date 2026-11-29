@@ -100,10 +100,10 @@ Utseende og tilgjengelighet
 
 ## Fase 8 – Tempo i starten
 Fra testspilling: starten går for fort, og dagene går litt for raskt.
-- [ ] 1 Tregere dager – 1x = 2,5 sekunder per dag, de andre hastighetene skaleres likt (2x = 1,25 s, 5x = 0,5 s, 10x = 0,25 s, 20x = 0,125 s)
-- [ ] 2 Pause med månedsrapport – ved månedsslutt pauser spillet og viser inntekt, kostnader, resultat, hva som endret seg og ett råd. Kan slås av i innstillingene.
-- [ ] 3 Kalender i stedet for dagnummer – f.eks. «Mandag 3. mars, år 1»
-- [ ] 6 Nye faner ved milepæler i stedet for antall dager – f.eks. «Ansatte» etter en hel måned med overskudd, «Konsern» ved 250 000 kr
+- [x] 1 Tregere dager – 1x = 2,5 sekunder per dag, de andre hastighetene skaleres likt (2x = 1,25 s, 5x = 0,5 s, 10x = 0,25 s, 20x = 0,125 s)
+- [x] 2 Pause med månedsrapport – ved månedsslutt pauser spillet og viser inntekt, kostnader, resultat, hva som endret seg og ett råd. Kan slås av i innstillingene.
+- [x] 3 Kalender i stedet for dagnummer – f.eks. «Mandag 3. mars, år 1»
+- [x] 6 Nye faner ved milepæler i stedet for antall dager – f.eks. «Ansatte» etter en hel måned med overskudd, «Konsern» ved 250 000 kr
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier

@@ -313,5 +313,8 @@ var Config = {
   logLength: 80,
 
   // Millisekunder per spilldag for hver hastighet.
-  speeds: { 1: 1000, 2: 500, 5: 200, 10: 100, 20: 50 }
+  speeds: { 1: 2500, 2: 1250, 5: 500, 10: 250, 20: 125 },
+
+  // Kalender: et spillår har 12 måneder à 30 dager (samme som monthLength og person.daysPerYear).
+  monthNames: ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember']
 };

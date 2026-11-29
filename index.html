@@ -26,8 +26,8 @@
   <header class="topbar">
     <div class="brand">Konglomerat</div>
     <div class="clock">
-      <span id="day">År 1 · dag 1</span>
-      <span id="weekday" class="muted">mandag</span>
+      <span id="weekday" class="muted">Mandag</span>
+      <span id="day">1. januar, år 1</span>
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="money" id="money">10 000 kr</div>
@@ -296,6 +296,10 @@
         <input type="checkbox" id="sound-toggle">
       </div>
       <div class="setting-row">
+        <label for="report-setting">Pause med månedsrapport</label>
+        <input type="checkbox" id="report-setting">
+      </div>
+      <div class="setting-row">
         <span id="theme-label">Utseende</span>
         <div class="segmented" role="radiogroup" aria-labelledby="theme-label" id="theme-choice">
           <button data-theme-choice="system" aria-pressed="true">System</button>
@@ -324,6 +328,24 @@
       <label for="player-name">Ditt navn</label>
       <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
       <button id="start-game" class="primary">Start bedriften</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="month-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="dialog report">
+      <div class="report-kicker">Månedsrapport</div>
+      <h2 id="report-title"></h2>
+      <div class="kpi-cards" id="report-cards"></div>
+      <h3>Hendelser</h3>
+      <ul class="report-events" id="report-events"></ul>
+      <div class="advice">
+        <strong>Råd</strong>
+        <p id="report-advice"></p>
+      </div>
+      <div class="report-actions">
+        <label class="check small"><input type="checkbox" id="report-toggle" checked> Vis månedsrapport hver måned</label>
+        <button class="primary" id="report-continue">Fortsett</button>
+      </div>
     </div>
   </div>
 
@@ -357,6 +379,7 @@
   <script src="js/group.js"></script>
   <script src="js/stock.js"></script>
   <script src="js/personal.js"></script>
+  <script src="js/advisor.js"></script>
   <script src="js/save.js"></script>
   <script src="js/dev.js"></script>
   <script src="js/ui.js"></script>

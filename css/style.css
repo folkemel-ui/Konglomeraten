@@ -65,6 +65,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Elementer med hidden-attributtet skal alltid være skjult, uansett display-regler lenger ned. */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -181,6 +183,21 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 .segmented button + button { border-left: 1px solid var(--border); }
 .segmented button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); font-weight: 600; }
 
+/* Månedsrapport */
+.dialog.report { max-width: 520px; text-align: left; border-color: var(--accent); max-height: calc(100vh - 32px); overflow-y: auto; }
+.dialog.report h2 { color: var(--text); font-size: 22px; text-transform: none; letter-spacing: 0; margin-bottom: 12px; }
+.dialog.report h3 { margin: 16px 0 6px; font-size: 14px; color: var(--muted); }
+.report-kicker { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.report-events { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.report-events li { display: flex; gap: 8px; padding: 3px 0; color: var(--text); }
+.report-events li.good .ev-sign { color: var(--good); }
+.report-events li.bad .ev-sign { color: var(--bad); }
+.advice { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--tint-accent); border-left: 4px solid var(--accent); }
+.advice strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.advice p { margin: 2px 0 0; }
+.report-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.report-actions .check { font-weight: 400; color: var(--muted); }
+
 /* Utviklerpanel */
 .dev-panel {
   position: fixed; left: 16px; bottom: 16px; z-index: 6;
@@ -237,6 +254,7 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 }
 .tabs button:hover { color: var(--text); border-color: transparent; }
 .tabs button { display: inline-flex; align-items: center; gap: 7px; }
+.tabs button[hidden] { display: none; } /* låste faner – må stå etter display-regelen over */
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--area); }
 .tabs button[aria-selected="true"] .icon { color: var(--area); }
 .tabs .label-short { display: none; }
@@ -544,7 +562,7 @@ canvas { width: 100%; display: block; }
 .log { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
 .log li { padding: 4px 0; border-bottom: 1px solid var(--border); }
 .log li:last-child { border-bottom: 0; }
-.log .day { color: var(--muted); display: inline-block; min-width: 64px; font-variant-numeric: tabular-nums; }
+.log .day { color: var(--muted); display: inline-block; min-width: 112px; font-variant-numeric: tabular-nums; }
 
 .footer {
   display: flex;
