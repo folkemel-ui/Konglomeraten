@@ -183,8 +183,8 @@ Utseende og opplevelse
   - Ved nyttår blir månedsrapporten en årsrapport: omsetning, resultat, verdi og ansatte mot året før, årets prestasjoner og største hendelser. Vises alltid ved nyttår, også når månedsrapporten er slått av
 
 Deling
-- [ ] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren
-  - Forberedt: README.md med fremgangsmåte og `.nojekyll`. Gjenstår: GitHub-repository og opplasting (krever din GitHub-konto)
+- [x] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren
+  - https://folkemel-ui.github.io/Konglomeraten/ (repository folkemel-ui/Konglomeraten, grenen main). `git push` oppdaterer siden
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
