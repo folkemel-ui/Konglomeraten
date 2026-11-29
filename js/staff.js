@@ -6,7 +6,8 @@ var Staff = (function () {
   var LAST = ['Berg', 'Dahl', 'Eriksen', 'Hansen', 'Haugen', 'Johansen', 'Karlsen', 'Larsen', 'Lie', 'Moen', 'Nguyen',
     'Nilsen', 'Olsen', 'Pedersen', 'Solberg', 'Strand', 'Ali', 'Andersen', 'Bakken', 'Holm', 'Kristiansen', 'Lund'];
 
-  var ROLES = { production: 'Produksjon', sales: 'Salg', admin: 'Administrasjon' };
+  var ROLES = { production: 'Produksjon', sales: 'Salg', admin: 'Administrasjon', leader: 'Personalleder' };
+  var WORK_ROLES = ['production', 'sales', 'admin'];   // søkere kommer i disse rollene
 
   function pick(arr, rand) { return arr[Math.floor(rand() * arr.length)]; }
 
@@ -15,7 +16,7 @@ var Staff = (function () {
   }
 
   function makeCandidate(state, rand) {
-    var roles = Object.keys(ROLES);
+    var roles = WORK_ROLES;
     // Ferdighet 1–5, de fleste rundt 2–3.
     var skill = Math.max(1, Math.min(5, Math.round(1 + rand() * 2 + rand() * 2)));
     var ask = Math.round(marketSalary(skill) * (0.9 + rand() * 0.25) / 100) * 100;
@@ -34,9 +35,64 @@ var Staff = (function () {
   // Effektive timer de ansatte bidrar med i en rolle.
   function hours(state, role) {
     return state.employees.reduce(function (sum, e) {
-      if (e.role !== role || e.sickDays > 0) return sum;
+      if (e.role !== role || e.sickDays > 0 || e.trainingDays > 0) return sum;
       return sum + Config.staff.hoursPerEmployee * e.skill / 3 * motivationFactor(e);
     }, 0);
+  }
+
+  // ---------- Personalledere ----------
+
+  function leaders(state) { return state.employees.filter(function (e) { return e.role === 'leader'; }); }
+
+  // Hvor mange av de andre ansatte personallederne tar seg av.
+  function ledCount(state) {
+    var others = state.employees.length - leaders(state).length;
+    return Math.min(others, leaders(state).length * Config.staff.leaderSpan);
+  }
+
+  // Andel av de vanlige ansatte som har en leder (0–1).
+  function ledShare(state) {
+    var others = state.employees.length - leaders(state).length;
+    return others > 0 ? ledCount(state) / others : 0;
+  }
+
+  // Papirarbeid fra de ansatte (timer per dag). Ansatte med leder gir mindre.
+  function adminLoad(state) {
+    var c = Config.staff;
+    return c.adminPerEmployee * (state.employees.length - ledCount(state) * c.leaderAdminCut);
+  }
+
+  // ---------- Opplæring ----------
+
+  function trainingCost(e) { return Config.staff.trainingCostPerSkill * (e.skill + 1); }
+
+  function canTrain(state, id) {
+    var e = state.employees.find(function (x) { return x.id === id; });
+    return !!e && e.skill < 5 && !(e.trainingDays > 0) && state.money >= trainingCost(e);
+  }
+
+  function train(state, id) {
+    if (!canTrain(state, id)) return false;
+    var e = state.employees.find(function (x) { return x.id === id; });
+    var cost = trainingCost(e);
+    state.money -= cost;
+    state.month.cost += cost;
+    state.totals.cost += cost;
+    e.trainingDays = Config.staff.trainingDays;
+    Engine.log(state, 'info', e.name + ' er på kurs i ' + Config.staff.trainingDays + ' dager (' + Engine.formatMoney(cost) + ').');
+    return true;
+  }
+
+  function giveRaiseAll(state) {
+    if (!state.employees.length) return false;
+    state.employees.forEach(function (e) {
+      e.salary = Math.round(e.salary * (1 + Config.staff.raise) / 100) * 100;
+      e.motivation = Math.min(100, e.motivation + 10);
+      e.loyalty = Math.min(100, e.loyalty + 10);
+    });
+    Engine.log(state, 'good', 'Alle ' + state.employees.length + ' ansatte fikk ' + Math.round(Config.staff.raise * 100) +
+      ' % lønnsøkning. Ny lønnssum: ' + Engine.formatMoney(monthlySalaries(state)) + ' i måneden.');
+    return true;
   }
 
   function monthlySalaries(state) {
@@ -113,10 +169,20 @@ var Staff = (function () {
   function tick(state, rand) {
     if (state.day >= state.candidatesNextDay) refreshCandidates(state, rand);
 
+    var leadBonus = Config.staff.leaderMotivation * ledShare(state);
     state.employees.forEach(function (e) {
       if (e.sickDays > 0) e.sickDays -= 1;
+      if (e.trainingDays > 0) {
+        e.trainingDays -= 1;
+        if (e.trainingDays === 0) {
+          e.skill = Math.min(5, e.skill + 1);
+          e.motivation = Math.min(100, e.motivation + 10);
+          Engine.log(state, 'good', e.name + ' er ferdig med kurset og har nå ferdighet ' + e.skill + '. Markedslønnen er ' +
+            Engine.formatMoney(marketSalary(e.skill)) + '.');
+        }
+      }
       var payGap = e.salary / marketSalary(e.skill) - 1;
-      var target = 60 + Math.max(-40, Math.min(30, payGap * 150)) + (state.reputation - 50) * 0.2;
+      var target = 60 + Math.max(-40, Math.min(30, payGap * 150)) + (state.reputation - 50) * 0.2 + (e.role === 'leader' ? 0 : leadBonus);
       e.motivation += (target - e.motivation) * 0.05;
       e.motivation = Math.max(0, Math.min(100, e.motivation));
       e.loyalty = Math.min(100, e.loyalty + 0.15);
@@ -157,6 +223,9 @@ var Staff = (function () {
 
   return {
     ROLES: ROLES,
+    WORK_ROLES: WORK_ROLES,
+    leaders: leaders, ledCount: ledCount, ledShare: ledShare, adminLoad: adminLoad,
+    trainingCost: trainingCost, canTrain: canTrain, train: train, giveRaiseAll: giveRaiseAll,
     marketSalary: marketSalary,
     refreshCandidates: refreshCandidates,
     hours: hours,

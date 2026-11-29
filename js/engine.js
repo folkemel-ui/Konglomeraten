@@ -86,6 +86,8 @@ var Engine = (function () {
     if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
     if (state.month.subNet === undefined) state.month.subNet = 0;
     if (state.month.subTax === undefined) state.month.subTax = 0;
+    if (state.supply.quality === undefined) state.supply.quality = 1;
+    if (state.supply.contract === undefined) state.supply.contract = null;
     if (!state.candidates.length) Staff.refreshCandidates(state);
     // Fra fase 1–2: stoff tatt på kreditt som ikke var fakturert ennå blir en vanlig regning.
     if (state.supplierOpen > 0) {
@@ -215,7 +217,7 @@ var Engine = (function () {
   }
 
   function adminNeeded(state) {
-    return industry(state).adminNeeded + Config.staff.adminPerEmployee * state.employees.length +
+    return industry(state).adminNeeded + Staff.adminLoad(state) +
       Config.growth.outletAdmin * (state.business.outlets - 1) +
       Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0);
   }
@@ -228,6 +230,7 @@ var Engine = (function () {
     d *= outletDemandFactor(state);
     d *= 1 + Marketing.demandBonus(state);
     d *= Marketing.reputationMultiplier(state);
+    d *= Supply.quality(state);
     d *= Events.demandMult(state);
     d *= Competitors.demandMult(state);
     d *= 1 + state.upgrades.marketBoost;
@@ -331,6 +334,7 @@ var Engine = (function () {
     }
 
     // 5. Bestill nye råvarer ved behov, og ukentlig fakturering til butikker
+    Supply.contractTick(state, rand);
     Supply.autoOrder(state, rand);
     if (state.day % Config.invoiceEveryDays === 0) {
       if (state.salesOpen > 0) {

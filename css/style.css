@@ -499,6 +499,10 @@ canvas { width: 100%; display: block; }
 
 /* Ansatte */
 .section-title { margin-top: 16px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.staff-summary { margin-bottom: 8px; }
+.staff-summary p { margin: 0 0 4px; }
+.role-group { margin-top: 8px; }
+.role-group > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); padding: 4px 0; }
 .people { list-style: none; margin: 0; padding: 0; }
 .person {
   display: grid;

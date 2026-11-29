@@ -11,7 +11,16 @@ var UIMarket = (function () {
   function init(hd) {
     handlers = hd;
     grab(['supply-facts', 'raw-bar', 'storage', 'orders', 'auto-order', 'auto-hint', 'cover-days', 'order-qty',
-      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels']);
+      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels', 'contract']);
+    el.contract.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-contract]');
+      if (!b) return;
+      if (b.dataset.contract === 'cancel') {
+        if (confirm('Si opp avtalen? Det koster ' + b.dataset.fee + '.')) handlers.cancelContract();
+      } else {
+        handlers.signContract(b.dataset.contract);
+      }
+    });
     el.suppliers.addEventListener('click', function (e) {
       var o = e.target.closest('[data-order]');
       if (o) handlers.order(o.dataset.order, Number(o.dataset.qty));
@@ -35,6 +44,7 @@ var UIMarket = (function () {
   function render(state) {
     lastState = state;
     renderSupply(state);
+    renderContract(state);
     renderCompetitors(state);
     renderMarketing(state);
   }
@@ -47,6 +57,7 @@ var UIMarket = (function () {
     var days = Supply.daysLeft(state);
     setList(el['supply-facts'], [
       ['Råvarer på lager (' + b.rawLabel + ')', sp.rawStock + ' / ' + cap + ' ' + b.unit],
+      ['Kvalitet på lageret', qualityText(Math.round(Supply.quality(state) * 100) / 100), Supply.quality(state) < 0.97 ? 'warn' : ''],
       ['Rekker ca.', days + (days === 1 ? ' dag' : ' dager'), days <= 2 ? 'bad' : days <= 4 ? 'warn' : ''],
       ['På vei', transit + ' ' + b.unit],
       ['Ledig plass', Supply.freeSpace(state) + ' ' + b.unit]
@@ -98,6 +109,8 @@ var UIMarket = (function () {
       el.suppliers.appendChild(h('tr', { class: (s.id === sp.supplierId ? 'selected' : '') + (available ? '' : ' unavailable') }, [
         h('td', { text: s.name + (available ? '' : ' (stengt ' + (sp.unavailable[s.id] - state.day) + ' d)') }),
         h('td', { text: fmt(Supply.price(state, s.id)) }),
+        h('td', { class: (s.quality || 1) > 1 ? 'good' : (s.quality || 1) < 1 ? 'warn' : '', text: qualityText(s.quality || 1),
+          title: 'Kvalitet påvirker hvor mange kunder du får' }),
         h('td', { text: s.leadDays + ' d' }),
         h('td', { text: Math.round(s.reliability * 100) + ' %' }),
         h('td', { text: s.minOrder }),
@@ -105,6 +118,41 @@ var UIMarket = (function () {
         h('td', null, [h('div', { class: 'actions' }, [useBtn, orderBtn])])
       ]));
     });
+  }
+
+  function qualityText(q) {
+    var label = q >= 1.05 ? 'Høy' : q <= 0.95 ? 'Lav' : 'Vanlig';
+    return label + (q === 1 ? '' : ' (' + (q > 1 ? '+' : '−') + Math.round(Math.abs(q - 1) * 100) + ' %)');
+  }
+
+  function renderContract(state) {
+    var b = Engine.industry(state), k = state.supply.contract, c = Config.supply.contract;
+    var box = el.contract;
+    box.innerHTML = '';
+    if (k) {
+      var s = Supply.supplier(state, k.supplierId);
+      var fee = Supply.cancelFee(state);
+      box.appendChild(h('div', { class: 'channel running' }, [
+        h('strong', { text: s.name }),
+        h('button', { class: 'small secondary', 'data-contract': 'cancel', 'data-fee': fmt(fee), text: 'Si opp (' + fmt(fee) + ')' }),
+        h('span', { class: 'meta', text: k.qty + ' ' + b.unit + ' hver uke à ' + fmt(k.unitPrice) + ' · ' +
+          Math.max(0, k.untilDay - state.day) + ' dager igjen · neste levering om ' + Math.max(0, k.nextDay - state.day) + ' d' })
+      ]));
+      return;
+    }
+    var qty = Supply.contractWeeklyQty(state);
+    box.appendChild(h('p', { class: 'muted small', text: 'Avtal faste leveranser på ' + qty + ' ' + b.unit + ' hver uke i ' + c.days +
+      ' dager: ' + Math.round(c.discount * 100) + ' % billigere og mer pålitelig. Du betaler for hele mengden, også det som ikke får plass. ' +
+      'Å si opp koster ' + Math.round(c.cancelShare * 100) + ' % av resten.' }));
+    var row = h('div', { class: 'buttons' });
+    Supply.list(state).forEach(function (s) {
+      var btn = h('button', { class: 'small', 'data-contract': s.id,
+        text: s.name + ' · ' + fmt(Supply.contractUnitPrice(state, s.id) * qty) + '/uke' });
+      var problem = Supply.contractProblem(state, s.id, qty);
+      if (problem) { btn.disabled = true; btn.title = problem; }
+      row.appendChild(btn);
+    });
+    box.appendChild(row);
   }
 
   function renderCompetitors(state) {
