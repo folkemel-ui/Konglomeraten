@@ -194,7 +194,8 @@ Mål og innhold
   - `js/score.js`: formue (50 000 kr = 1 poeng), 100 per prestasjon, 500 per generasjon etter den første, 20 per år; pensjonert med arving +10 %, sparket −10 %, konkurs −25 %. Sluttskjermen viser poengene og plassen, startskjermen og Statistikk viser dynastitavla (`konglomerat-hall`, 20 beste)
 - [x] 6 Rivaler med personlighet – konkurrentene får navn og ansikt, svarer på priskutt og kampanjer, og kan prøve å kjøpe deg opp
   - Hver konkurrent har en leder (navn, ansikt) som er aggressiv, stolt, forsiktig eller lur. De svarer på priskutt (priskrig), kampanjer (motkampanje) og nye produkter (kopierer), med replikker i loggen og på kortet. Rivaliseringen (0–100) stiger når du presser dem, og ved 80 kan også vanlige rivaler prøve å kjøpe deg opp
-- [ ] 14 Bedre kart – zoom og flere detaljer på verdenskartet, og en animasjon når du etablerer deg i et nytt land
+- [x] 14 Bedre kart – zoom og flere detaljer på verdenskartet, og en animasjon når du etablerer deg i et nytt land
+  - Zoom med musehjul, klyping og +/−, dra for å flytte (`World.zoomView/panView/clampView`). Land der selskapene går med underskudd er røde, høykonjunktur og uro får en pulserende ring, og verktøytipset viser marked, konkurranse og skatt. Nytt land: ruten tegnes, prikken spretter og en toast vises
 
 Opplevelse
 - [ ] 11 Mobil og nettbrett – full gjennomgang på liten skjerm og med berøring, nå som spillet ligger på nettet

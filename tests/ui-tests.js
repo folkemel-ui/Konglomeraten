@@ -158,6 +158,19 @@
       report('Investeringer vises og kan brukes', !!w.document.querySelector('#investments .channel') && w.__errors.length === 0,
         text(w, 'investments-summary'));
 
+      // 5d4. Kartet: zoom og tilbake til verden
+      w.document.querySelector('[data-tab-button="konsern"]').click();
+      var mapSvg = w.document.querySelector('#world-map svg');
+      var vw0 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      w.document.querySelector('[data-map-zoom="in"]').click();
+      var vw1 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      mapSvg.dispatchEvent(new w.WheelEvent('wheel', { deltaY: -100, clientX: 100, clientY: 100, bubbles: true, cancelable: true }));
+      var vw2 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      w.document.querySelector('[data-map-view="verden"]').click();
+      var vw3 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      report('Kartet kan zoomes og tilbakestilles', vw1 < vw0 && vw2 < vw1 && vw3 === vw0, [vw0, vw1, vw2, vw3].map(Math.round).join(' → '));
+      report('Kartet har markører for landene', w.document.querySelectorAll('#world-map .marker').length === w.Config.markets.length);
+
       // 5e. Statusfelt og innføring i de andre fanene
       w.document.querySelector('[data-tab-button="konsern"]').click();
       var introBtn = w.document.querySelector('#intro-konsern [data-intro-done]');

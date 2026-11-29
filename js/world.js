@@ -44,5 +44,34 @@ var World = (function () {
     };
   }
 
-  return { market: market, fx: fx, tick: tick, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox };
+  // ---------- Zoom og panorering (ren matematikk, brukes av kartet i ui-group.js) ----------
+  var MIN_WIDTH = 90;   // mest innzoomet: 90 av 1000 enheter i bredden
+
+  // Holder utsnittet innenfor kartet, med samme forhold mellom bredde og høyde.
+  function clampView(v) {
+    var ratio = v.h / v.w;
+    var w = Math.max(MIN_WIDTH, Math.min(MAP.width, v.w));
+    var h = w * ratio;
+    if (h > MAP.height) { h = MAP.height; w = h / ratio; }
+    return {
+      x: Math.max(0, Math.min(MAP.width - w, v.x)),
+      y: Math.max(0, Math.min(MAP.height - h, v.y)),
+      w: w, h: h
+    };
+  }
+
+  // Zoomer rundt et punkt (cx, cy i kartkoordinater). factor < 1 zoomer inn.
+  function zoomView(v, factor, cx, cy) {
+    if (cx === undefined) { cx = v.x + v.w / 2; cy = v.y + v.h / 2; }
+    var w = v.w * factor, h = v.h * factor;
+    if (w < MIN_WIDTH) { h = h * MIN_WIDTH / w; w = MIN_WIDTH; }
+    return clampView({ x: cx - (cx - v.x) * (w / v.w), y: cy - (cy - v.y) * (h / v.h), w: w, h: h });
+  }
+
+  function panView(v, dx, dy) {
+    return clampView({ x: v.x + dx, y: v.y + dy, w: v.w, h: v.h });
+  }
+
+  return { market: market, fx: fx, tick: tick, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
+    clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
 })();

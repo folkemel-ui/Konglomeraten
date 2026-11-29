@@ -3,6 +3,11 @@ var UIGroup = (function () {
   var H, el = {}, handlers;
   var selectedMarket = 'norge';
   var mapView = 'verden';
+  var view = null;           // fritt utsnitt etter zoom/dra (null = bruk mapView)
+  var dragged = false;       // et klikk rett etter at du har dratt kartet, skal ikke velge land
+  var mapKey = null;         // tegn kartet på nytt bare når noe er endret
+  var ownedMarkets = null;   // land du hadde selskaper i forrige gang (for animasjonen)
+  var newMarkets = {};       // land du nettopp etablerte deg i: id -> tidspunkt
   var filterMarket = null;   // vis bare datterselskaper i dette landet
   var sortKey = 'profit';
   var SVG = 'http://www.w3.org/2000/svg';
@@ -82,9 +87,11 @@ var UIGroup = (function () {
       if (lastState) render(lastState);
     }
     el.markers.addEventListener('click', function (e) {
+      if (dragged) { dragged = false; return; }
       var g = e.target.closest('[data-market]');
       if (g) pickMarket(g.dataset.market);
     });
+    initZoom(root);
     el.markers.addEventListener('keydown', function (e) {
       var g = e.target.closest('[data-market]');
       if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickMarket(g.dataset.market); }
@@ -100,10 +107,79 @@ var UIGroup = (function () {
       el.markers.addEventListener(ev, function () { el.tip.hidden = true; });
     });
     $('map-views').addEventListener('click', function (e) {
+      var z = e.target.closest('[data-map-zoom]');
+      if (z) { setView(World.zoomView(currentView(), z.dataset.mapZoom === 'in' ? 0.7 : 1 / 0.7)); return; }
       var b = e.target.closest('[data-map-view]');
       if (!b) return;
       mapView = b.dataset.mapView;
+      view = null;
       if (lastState) renderMap(lastState);
+    });
+  }
+
+  // ---------- Zoom og dra ----------
+
+  function currentView() { return view || World.viewBox(mapView); }
+
+  function setView(v) {
+    view = v;
+    el.tip.hidden = true;
+    if (lastState) renderMap(lastState);
+  }
+
+  // Skjermpunkt -> kartkoordinater
+  function toMap(clientX, clientY) {
+    var r = el.svg.getBoundingClientRect(), v = currentView();
+    var scale = Math.max(v.w / r.width, v.h / r.height);       // som preserveAspectRatio «meet»
+    var offX = (r.width - v.w / scale) / 2, offY = (r.height - v.h / scale) / 2;
+    return { x: v.x + (clientX - r.left - offX) * scale, y: v.y + (clientY - r.top - offY) * scale, scale: scale };
+  }
+
+  function initZoom(root) {
+    root.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var p = toMap(e.clientX, e.clientY);
+      setView(World.zoomView(currentView(), e.deltaY < 0 ? 0.85 : 1 / 0.85, p.x, p.y));
+    }, { passive: false });
+
+    // Dra med én finger/mus, klyp med to fingre.
+    var pointers = {}, start = null;
+    root.addEventListener('pointerdown', function (e) {
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      start = { view: currentView(), pointers: JSON.parse(JSON.stringify(pointers)), moved: 0 };
+      dragged = false;
+    });
+    root.addEventListener('pointermove', function (e) {
+      if (!pointers[e.pointerId] || !start) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pointers);
+      var p0 = start.pointers[ids[0]];
+      if (!p0) return;
+      if (ids.length >= 2 && start.pointers[ids[1]]) {
+        var a = pointers[ids[0]], b = pointers[ids[1]], a0 = p0, b0 = start.pointers[ids[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y), d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y);
+        if (d0 < 10) return;
+        var mid = toMap((a.x + b.x) / 2, (a.y + b.y) / 2);
+        view = World.zoomView(start.view, d0 / d, mid.x, mid.y);
+        dragged = true;
+      } else {
+        var dx = e.clientX - p0.x, dy = e.clientY - p0.y;
+        if (Math.abs(dx) + Math.abs(dy) < 5 && !dragged) return;
+        if (!dragged) { try { root.setPointerCapture(e.pointerId); } catch (err) { /* ignorer */ } }
+        dragged = true;
+        var scale = toMap(0, 0).scale;
+        view = World.panView(start.view, -dx * scale, -dy * scale);
+      }
+      el.tip.hidden = true;
+      if (lastState) renderMap(lastState);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+      root.addEventListener(ev, function (e) {
+        delete pointers[e.pointerId];
+        start = Object.keys(pointers).length ? { view: currentView(), pointers: JSON.parse(JSON.stringify(pointers)) } : null;
+        // Klikket som kommer etter et drag, skal ikke telle; nullstilles litt etter.
+        if (dragged) setTimeout(function () { dragged = false; }, 50);
+      });
     });
   }
 
@@ -120,6 +196,10 @@ var UIGroup = (function () {
       ? subs.length + (subs.length === 1 ? ' selskap' : ' selskaper') + ' · ' + H.short(profit) + ' forrige mnd'
       : (m.id === 'norge' ? 'Hjemmemarkedet ditt' : 'Ingen selskaper her ennå') }));
     if (m.fxVolatility) el.tip.appendChild(h('div', { class: 'muted', text: m.currency + ' ' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen' }));
+    el.tip.appendChild(h('div', { class: 'muted', text: 'Marked ' + H.round1(m.size) + ' x Norge · konkurranse ' +
+      Math.round(m.competition * 100) + ' % · skatt ' + Math.round(m.tax * 100) + ' %' }));
+    var mod = state.marketModifiers[m.id];
+    if (mod) el.tip.appendChild(h('div', { class: mod.mult > 1 ? 'good' : 'bad', text: mod.label + ' (' + mod.days + ' d)' }));
     el.tip.appendChild(h('div', { class: 'muted', text: 'Klikk for detaljer' }));
     el.tip.hidden = false;
     var wrap = el['world-map'].getBoundingClientRect();
@@ -131,11 +211,39 @@ var UIGroup = (function () {
   }
 
   function renderMap(state) {
-    var vb = World.viewBox(mapView);
+    var vb = currentView();
     el.svg.setAttribute('viewBox', vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h);
     document.querySelectorAll('[data-map-view]').forEach(function (b) {
-      b.setAttribute('aria-pressed', b.dataset.mapView === mapView ? 'true' : 'false');
+      b.setAttribute('aria-pressed', !view && b.dataset.mapView === mapView ? 'true' : 'false');
     });
+    var zin = document.querySelector('[data-map-zoom="in"]'), zout = document.querySelector('[data-map-zoom="out"]');
+    if (zin) zin.disabled = vb.w <= World.MIN_WIDTH + 1;
+    if (zout) zout.disabled = vb.w >= World.MAP.width - 1;
+
+    // Nye land siden sist: animer ruten og prikken en gang.
+    var owned = {};
+    state.subsidiaries.forEach(function (s) { owned[s.market] = true; });
+    var now = Date.now();
+    if (ownedMarkets) Object.keys(owned).forEach(function (id) {
+      if (!ownedMarkets[id] && id !== 'norge') {
+        newMarkets[id] = now;
+        if (UI.toast) UI.toast('🌍 Konsernet er etablert i ' + World.market(id).name + '!', 'good');
+      }
+    });
+    ownedMarkets = owned;
+    Object.keys(newMarkets).forEach(function (id) { if (now - newMarkets[id] > 3000) delete newMarkets[id]; });
+
+    // Tegn bare på nytt når noe er endret (ellers starter animasjonene om igjen).
+    var key = [vb.x.toFixed(1), vb.y.toFixed(1), vb.w.toFixed(1), selectedMarket, Object.keys(newMarkets).join('+')].join('|') + '|' +
+      Config.markets.map(function (m) {
+        var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
+        var profit = subs.reduce(function (s2, x) { return s2 + x.lastMonthProfit; }, 0);
+        var mod = state.marketModifiers[m.id];
+        return subs.length + ':' + subs.reduce(function (s2, x) { return s2 + x.level; }, 0) + ':' + (profit < 0 ? '-' : '+') + ':' + (mod ? mod.label : '');
+      }).join(',');
+    if (key === mapKey) return;
+    mapKey = key;
+
     var k = vb.w / World.MAP.width;   // mindre prikker og tekst når kartet er zoomet inn
     var home = World.project(10.7, 59.9);
     el.lines.innerHTML = '';
@@ -144,18 +252,26 @@ var UIGroup = (function () {
       var p = World.project(m.lon, m.lat);
       var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
       var levels = subs.reduce(function (s, x) { return s + x.level; }, 0);
+      var profit = subs.reduce(function (s2, x) { return s2 + x.lastMonthProfit; }, 0);
       var isHome = m.id === 'norge';
+      var isNew = !!newMarkets[m.id];
+      var mod = state.marketModifiers[m.id];
       if (subs.length && !isHome) {
         var mx = (home.x + p.x) / 2, my = Math.min(home.y, p.y) - Math.abs(home.x - p.x) * 0.15;
-        el.lines.appendChild(svg('path', { d: 'M' + home.x + ' ' + home.y + ' Q' + mx + ' ' + my + ' ' + p.x + ' ' + p.y, class: 'route' }));
+        el.lines.appendChild(svg('path', { d: 'M' + home.x + ' ' + home.y + ' Q' + mx + ' ' + my + ' ' + p.x + ' ' + p.y,
+          class: 'route' + (isNew ? ' new' : ''), pathLength: '100' }));
       }
-      var g = svg('g', { 'data-market': m.id, class: 'marker' + (isHome ? ' home' : subs.length ? ' owned' : '') + (m.id === selectedMarket ? ' selected' : ''),
-        tabindex: '0', role: 'button', 'aria-label': m.name + (subs.length ? ', ' + subs.length + ' selskaper' : '') });
+      var cls = 'marker' + (isHome ? ' home' : subs.length ? ' owned' : '') + (subs.length && profit < 0 ? ' loss' : '') +
+        (m.id === selectedMarket ? ' selected' : '') + (isNew ? ' new' : '') + (mod ? (mod.mult > 1 ? ' boom' : ' unrest') : '');
+      var g = svg('g', { 'data-market': m.id, class: cls,
+        tabindex: '0', role: 'button', 'aria-label': m.name + (subs.length ? ', ' + subs.length + ' selskaper' : '') +
+          (subs.length && profit < 0 ? ', går med underskudd' : '') + (mod ? ', ' + mod.label.toLowerCase() : '') });
+      if (mod) g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: (6 + Math.min(14, Math.sqrt(levels) * 2.5)) * k + 7 * k, class: 'aura' }));
       var r = (6 + Math.min(14, Math.sqrt(levels) * 2.5) + (isHome ? 2 : 0)) * k;
       g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r + 8 * k, class: 'hit' }));
       g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r, class: 'dot' }));
       // I Europa-utsnittet er det plass til navnene rett over prikkene.
-      var off = mapView === 'verden' && World.LABELS[m.id];
+      var off = k > 0.3 && World.LABELS[m.id];   // navnene i Europa flyttes til siden når kartet er lite zoomet
       var label = off
         ? svg('text', { x: p.x + off[0] * k, y: p.y + off[1] * k, 'text-anchor': off[2] })
         : svg('text', { x: p.x, y: p.y - r - 6 * k, 'text-anchor': 'middle' });
