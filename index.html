@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konglomerat</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Konglomerat</div>
+    <div class="clock">
+      <span id="day">Dag 1</span>
+      <span id="weekday" class="muted">mandag</span>
+    </div>
+    <div class="money" id="money">10 000 kr</div>
+    <div class="speed" role="group" aria-label="Hastighet">
+      <button data-speed="0" title="Pause (mellomrom)">⏸</button>
+      <button data-speed="1">1x</button>
+      <button data-speed="2">2x</button>
+      <button data-speed="5">5x</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card" id="business-card">
+      <h2 id="biz-name">Kaffebaren</h2>
+
+      <div class="control">
+        <label for="price">Pris per kopp</label>
+        <div class="stepper">
+          <button data-step="price" data-delta="-5">−5</button>
+          <button data-step="price" data-delta="-1">−1</button>
+          <input id="price" type="number" min="1" max="500">
+          <button data-step="price" data-delta="1">+1</button>
+          <button data-step="price" data-delta="5">+5</button>
+        </div>
+        <div class="hint" id="price-hint"></div>
+      </div>
+
+      <div class="control">
+        <label for="production">Kopper å lage per dag</label>
+        <div class="stepper">
+          <button data-step="production" data-delta="-5">−5</button>
+          <button data-step="production" data-delta="-1">−1</button>
+          <input id="production" type="number" min="0">
+          <button data-step="production" data-delta="1">+1</button>
+          <button data-step="production" data-delta="5">+5</button>
+        </div>
+        <div class="hint" id="production-hint"></div>
+      </div>
+
+      <dl class="facts" id="facts"></dl>
+    </section>
+
+    <section class="card">
+      <h2>I går</h2>
+      <dl class="stats" id="today"></dl>
+    </section>
+
+    <section class="card wide">
+      <h2>Penger siste dager</h2>
+      <canvas id="chart" height="180"></canvas>
+    </section>
+
+    <section class="card wide">
+      <h2>Logg</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="muted" id="save-status"></span>
+    <button id="new-game" class="secondary">Nytt spill</button>
+  </footer>
+
+  <div class="overlay hidden" id="game-over">
+    <div class="dialog">
+      <h2>Konkurs</h2>
+      <p id="game-over-text"></p>
+      <button id="restart">Start på nytt</button>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

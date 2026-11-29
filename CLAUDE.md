@@ -1,0 +1,20 @@
+# Konglomerat – notater for Claude
+
+Tycoon-spill i nettleseren: start en liten bedrift og bygg et konglomerat. Plan og fremdrift: `ROADMAP.md`.
+
+## Kjøre spillet
+Åpne `index.html` direkte i nettleseren. Ingen byggesteg, ingen avhengigheter.
+For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launch.json` (Python-server på port 8123) – panelet kjører ikke JS fra `file://`.
+
+## Struktur
+- `js/config.js` – alle tall for balansering (priser, kostnader, etterspørsel). Juster tall her, ikke i logikken.
+- `js/engine.js` – ren spillogikk. Ingen DOM-tilgang. `Engine.tick(state)` simulerer én dag.
+- `js/save.js` – lagring/lasting i `localStorage`.
+- `js/ui.js` – tegner tilstanden og kobler knapper til handlinger. Leser state, kaller Engine.
+- `js/main.js` – spill-løkken (tid, hastighet, autolagring).
+
+## Regler
+- Spillogikk og visning holdes adskilt (slik at spillet kan flyttes til Electron senere).
+- Vanlige `<script>`-filer med globale objekter (`Config`, `Engine`, `Save`, `UI`), ikke ES-moduler – moduler virker ikke når filen åpnes via `file://`.
+- All spilltilstand ligger i ett serialiserbart `state`-objekt. Øk `Save.VERSION` når formen endres.
+- Tekst i spillet er på norsk.
