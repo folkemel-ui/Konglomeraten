@@ -41,6 +41,7 @@
     togglePause: function () { setSpeed(speed === 0 ? lastSpeed : 0); },
     setPrice: act(function (p) { Engine.setPrice(state, p); }),
     setProduction: act(function (n) { Engine.setProduction(state, n); }),
+    setAutoProduction: act(function (on) { Engine.setAutoProduction(state, on); }),
     step: act(function (field, delta) {
       if (field === 'price') Engine.setPrice(state, state.business.price + delta);
       if (field === 'production') Engine.setProduction(state, state.business.production + delta);

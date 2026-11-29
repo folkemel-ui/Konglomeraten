@@ -30,7 +30,7 @@
       <span id="day">1. januar, år 1</span>
     </div>
     <div class="kpis" id="kpis"></div>
-    <div class="money" id="money">10 000 kr</div>
+    <div class="money-wrap" id="money-wrap"><div class="money" id="money">10 000 kr</div></div>
     <div class="speed" role="group" aria-label="Tid">
       <button id="play" class="play" title="Start / pause (mellomrom)" aria-label="Start">▶</button>
       <select id="speed-select" aria-label="Hastighet" title="Hastighet (+ og − på tastaturet)">
@@ -56,58 +56,70 @@
 
 
   <main class="layout" id="layout">
-    <section data-tab="drift" class="card">
-      <h2 id="biz-name">Bedriften</h2>
-      <div class="muted small" id="biz-industry"></div>
+    <!-- Statusfelt: det viktigste rådet akkurat nå -->
+    <section data-tab="drift" class="wide status-strip" id="status-strip" aria-live="polite"></section>
 
-      <div class="control">
-        <label for="price" id="price-label">Pris</label>
-        <div class="stepper">
-          <button data-step="price" data-delta="-10">−10</button>
-          <button data-step="price" data-delta="-1">−1</button>
-          <input id="price" type="number" min="1">
-          <button data-step="price" data-delta="1">+1</button>
-          <button data-step="price" data-delta="10">+10</button>
-        </div>
-        <div class="hint" id="price-hint"></div>
+    <!-- To kolonner som stables hver for seg, så kortene ikke får tomrom mellom seg -->
+    <div data-tab="drift" class="drift-grid">
+      <div class="drift-col">
+        <section data-tab="drift" class="card">
+          <h2 id="biz-name">Bedriften</h2>
+          <div class="muted small" id="biz-industry"></div>
+
+          <div class="control">
+            <label for="price" id="price-label">Pris</label>
+            <div class="stepper">
+              <button data-step="price" data-delta="-10">−10</button>
+              <button data-step="price" data-delta="-1">−1</button>
+              <input id="price" type="number" min="1">
+              <button data-step="price" data-delta="1">+1</button>
+              <button data-step="price" data-delta="10">+10</button>
+            </div>
+            <div class="hint" id="price-hint"></div>
+          </div>
+
+          <div class="control">
+            <label for="production" id="production-label">Lag per dag</label>
+            <div class="stepper">
+              <button data-step="production" data-delta="-5">−5</button>
+              <button data-step="production" data-delta="-1">−1</button>
+              <input id="production" type="number" min="0">
+              <button data-step="production" data-delta="1">+1</button>
+              <button data-step="production" data-delta="5">+5</button>
+            </div>
+            <label class="check small auto-prod"><input type="checkbox" id="auto-production"> Lag det kundene trenger</label>
+          </div>
+
+          <div class="balance" id="balance"></div>
+
+          <dl class="facts" id="facts"></dl>
+        </section>
+
+        <section data-tab="drift" class="card">
+          <h2>Din tid <span class="tag" id="garage-tag">Garasjefasen</span></h2>
+          <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
+          <div class="hours" id="hours"></div>
+          <div class="hint" id="hours-total"></div>
+        </section>
       </div>
 
-      <div class="control">
-        <label for="production" id="production-label">Lag per dag</label>
-        <div class="stepper">
-          <button data-step="production" data-delta="-5">−5</button>
-          <button data-step="production" data-delta="-1">−1</button>
-          <input id="production" type="number" min="0">
-          <button data-step="production" data-delta="1">+1</button>
-          <button data-step="production" data-delta="5">+5</button>
-        </div>
-        <div class="hint" id="production-hint"></div>
+      <div class="drift-col">
+        <section data-tab="drift" class="card">
+          <h2>I går</h2>
+          <div class="kpi-cards" id="today-cards"></div>
+          <details class="details" id="today-details">
+            <summary>Alle tall for i går</summary>
+            <dl class="stats" id="today"></dl>
+          </details>
+        </section>
+
+        <section data-tab="drift" class="card">
+          <h2>Kontantstrøm – neste 30 dager</h2>
+          <ul class="flow" id="cashflow"></ul>
+          <dl class="facts" id="cash-summary"></dl>
+        </section>
       </div>
-
-      <dl class="facts" id="facts"></dl>
-    </section>
-
-    <section data-tab="drift" class="card">
-      <h2>I går</h2>
-      <div class="kpi-cards" id="today-cards"></div>
-      <details class="details" id="today-details">
-        <summary>Alle tall for i går</summary>
-        <dl class="stats" id="today"></dl>
-      </details>
-    </section>
-
-    <section data-tab="drift" class="card">
-      <h2>Din tid <span class="tag" id="garage-tag">Garasjefasen</span></h2>
-      <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
-      <div class="hours" id="hours"></div>
-      <div class="hint" id="hours-total"></div>
-    </section>
-
-    <section data-tab="drift" class="card">
-      <h2>Kontantstrøm – neste 30 dager</h2>
-      <ul class="flow" id="cashflow"></ul>
-      <dl class="facts" id="cash-summary"></dl>
-    </section>
+    </div>
 
     <section data-tab="marked" class="card wide">
       <h2>Forsyningskjede</h2>
@@ -229,7 +241,12 @@
           <button data-chart="share" aria-pressed="false">Markedsandel</button>
         </div>
       </div>
-      <canvas id="chart" height="200"></canvas>
+      <div class="chart-wrap">
+        <canvas id="chart" height="200" aria-describedby="chart-summary"></canvas>
+        <div class="chart-dot" id="chart-dot" hidden></div>
+        <div class="chart-tip" id="chart-tip" hidden></div>
+      </div>
+      <p class="chart-summary" id="chart-summary"></p>
       <p class="hint" id="chart-note"></p>
     </section>
 
@@ -250,6 +267,7 @@
 
     <section data-tab="logg" class="card wide">
       <h2>Logg</h2>
+      <dl class="facts log-stats" id="log-stats"></dl>
       <ul class="log" id="log"></ul>
     </section>
   </main>

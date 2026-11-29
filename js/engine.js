@@ -78,6 +78,7 @@ var Engine = (function () {
       if (state.stats[k] === undefined) state.stats[k] = 0;
     });
     if (state.upgrades.marketBoost === undefined) state.upgrades.marketBoost = 0;
+    if (state.business.autoProduction === undefined) state.business.autoProduction = false;
     if (!state.candidates.length) Staff.refreshCandidates(state);
     // Fra fase 1–2: stoff tatt på kreditt som ikke var fakturert ennå blir en vanlig regning.
     if (state.supplierOpen > 0) {
@@ -241,6 +242,8 @@ var Engine = (function () {
 
     // 1. Leveranser kommer fram, og produksjonen bruker råvarer fra lageret.
     Supply.deliver(state);
+    // «Lag det kundene trenger»: produksjonen følger forventede kunder (+5 %), minus det som ligger på lager.
+    if (biz.autoProduction) biz.production = autoProductionTarget(state);
     var wanted = Math.min(biz.production, t.capacity);
     t.produced = Supply.consume(state, wanted);
     biz.stock += t.produced;
@@ -429,6 +432,15 @@ var Engine = (function () {
     state.business.production = clamp(Math.round(amount), 0, 999);
   }
 
+  function autoProductionTarget(state) {
+    return clamp(Math.ceil(expectedDemand(state) * 1.05) - state.business.stock, 0, 999);
+  }
+
+  function setAutoProduction(state, on) {
+    state.business.autoProduction = !!on;
+    if (on) state.business.production = autoProductionTarget(state);
+  }
+
   // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
   function setHours(state, key, value) {
     var others = hoursUsed(state) - state.hours[key];
@@ -551,6 +563,8 @@ var Engine = (function () {
     industry: industry,
     setPrice: setPrice,
     setProduction: setProduction,
+    setAutoProduction: setAutoProduction,
+    autoProductionTarget: autoProductionTarget,
     setHours: setHours,
     payBill: payBill,
     takeLoan: takeLoan,
