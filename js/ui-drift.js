@@ -1,0 +1,416 @@
+// Drift-fanen: statusfelt, bedriften (pris, produksjon, balanse), i går, timer, kontantstrøm og graf.
+var UIDrift = (function () {
+  var K = UIKit, $ = K.$, h = K.h, fmt = K.fmt, short = K.short, trend = K.trend, round1 = K.round1;
+  var setList = K.setList, bar = K.bar, stars = K.stars, pct = K.pct;
+  var lineChart = K.lineChart, monthChart = K.monthChart;
+  var el = {}, handlers = {}, lastState = null;
+  function isUnlocked(state, tab) { return UI.isUnlocked(state, tab); }
+  function showTab(tab) { UI.showTab(tab); }
+  function grab(ids) { ids.forEach(function (id) { el[id] = $(id); }); }
+  var chartMode = 'cash';
+  var chartGeom = null;   // { points, tip(i) → tekst } fra siste tegning
+  var chartMouse = null;  // siste musehendelse over grafen
+
+  function init(hd) {
+    handlers = hd;
+    grab(['biz-name', 'biz-industry', 'price', 'price-label', 'price-hint', 'production', 'production-label',
+      'facts', 'today', 'hours', 'hours-total', 'cashflow', 'cash-summary', 'chart', 'garage-tag', 'hours-intro']);
+    el.chart.addEventListener('mousemove', chartHover);
+    el.chart.addEventListener('mouseleave', chartLeave);
+    $('chart-modes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-chart]');
+      if (!b) return;
+      chartMode = b.dataset.chart;
+      if (lastState) drawChart(lastState);
+    });
+    document.querySelectorAll('[data-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () { handlers.step(btn.dataset.step, Number(btn.dataset.delta)); });
+    });
+    el.price.addEventListener('change', function () { handlers.setPrice(Number(el.price.value)); });
+    el.production.addEventListener('change', function () { handlers.setProduction(Number(el.production.value)); });
+    $('auto-production').addEventListener('change', function () { handlers.setAutoProduction($('auto-production').checked); });
+    $('status-strip').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-status-tab]');
+      if (b) goTo(b.dataset.statusTab, b.dataset.statusFocus);
+    });
+    el.hours.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hours]');
+      if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
+    });
+    el.cashflow.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pay]');
+      if (b) handlers.payBill(Number(b.dataset.pay));
+    });
+  }
+
+  function render(state) {
+    lastState = state;
+    var b = Engine.industry(state);
+    var biz = state.business;
+    renderStatus(state);
+    renderBusiness(state, b, biz);
+    renderToday(state, b);
+    renderHours(state, b);
+    renderCashflow(state);
+    drawChart(state);
+  }
+
+  // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.
+  function renderStatus(state) {
+    var box = $('status-strip');
+    var st = Advisor.status(state);
+    var key = st.tone + '|' + st.text;
+    if (box.dataset.key === key) return; // ikke tegn på nytt (og les opp igjen) uten endring
+    box.dataset.key = key;
+    var sign = st.tone === 'bad' ? '▼' : st.tone === 'warn' ? '!' : st.tone === 'good' ? '▲' : '▬';
+    box.className = 'wide status-strip tone-' + st.tone;
+    box.innerHTML = '';
+    box.appendChild(h('span', { class: 'status-sign', 'aria-hidden': 'true', text: sign }));
+    box.appendChild(h('div', { class: 'status-text' }, [
+      h('span', { class: 'status-kicker', text: st.tone === 'neutral' ? 'Status' : 'Nå bør du' }),
+      h('span', { text: st.text })
+    ]));
+    if (st.action && isUnlocked(state, st.action.tab)) {
+      box.appendChild(h('button', { class: 'small', 'data-status-tab': st.action.tab, 'data-status-focus': st.action.focus || '', text: st.action.label + ' →' }));
+    }
+  }
+
+  function goTo(tab, focusId) {
+    showTab(tab);
+    if (!focusId) return;
+    var target = $(focusId);
+    if (!target) return;
+    var card = target.closest('.card') || target;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash-target');
+    setTimeout(function () { card.classList.remove('flash-target'); }, 1600);
+    if (target.tagName === 'INPUT' && !target.disabled) target.focus({ preventScroll: true });
+  }
+
+  function renderBusiness(state, b, biz) {
+    el['biz-name'].textContent = biz.name;
+    el['biz-industry'].textContent = b.label;
+    el['price-label'].textContent = 'Pris per ' + (b.unit === 'kopper' ? 'kopp' : 'plagg');
+    el['production-label'].textContent = 'Ønsket produksjon per dag (' + b.unit + ')';
+    if (document.activeElement !== el.price) el.price.value = biz.price;
+    if (document.activeElement !== el.production) el.production.value = biz.production;
+
+    // Prisen: margin, hvor mange kunder den gir, og hva konkurrentene tar.
+    var uc = Engine.unitCost(state);
+    var margin = biz.price > 0 ? Math.round((biz.price - uc) / biz.price * 100) : 0;
+    var demand = Engine.expectedDemand(state);
+    var priceParts = [
+      'Kostnad ' + fmt(uc) + ' · fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %)',
+      'Ved denne prisen: ≈ ' + Math.round(demand) + ' kunder i dag'
+    ];
+    if (isUnlocked(state, 'marked') && state.competitors.length) {
+      var avg = state.competitors.reduce(function (s, c) { return s + c.price; }, 0) / state.competitors.length;
+      var diff = Math.round(biz.price - avg);
+      priceParts.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
+    }
+    el['price-hint'].innerHTML = '';
+    priceParts.forEach(function (t) { el['price-hint'].appendChild(h('div', { text: t })); });
+
+    // «Lag det kundene trenger»
+    var auto = !!biz.autoProduction;
+    $('auto-production').checked = auto;
+    el.production.disabled = auto;
+    // Med automatisk produksjon vises dagens mål (motoren setter det samme når dagen starter).
+    if (auto) el.production.value = Engine.autoProductionTarget(state);
+    document.querySelectorAll('[data-step="production"]').forEach(function (bt) { bt.disabled = auto; });
+
+    renderBalance(state, b, biz, demand);
+
+    var rows = [];
+    if (b.supplierCreditDays > 0) {
+      var sd = Engine.supplierDebt(state);
+      rows.push(['Leverandørkreditt brukt', fmt(sd) + ' av ' + fmt(b.supplierCreditLimit), sd > b.supplierCreditLimit * 0.8 ? 'warn' : '']);
+    }
+    setList(el.facts, rows);
+    el.facts.hidden = !rows.length;
+  }
+
+  // Balansen mellom kunder, produksjon og kapasitet – tre stolper og én konklusjon.
+  function renderBalance(state, b, biz, demand) {
+    var box = $('balance');
+    var cap = Engine.capacity(state);
+    var want = biz.autoProduction ? Engine.autoProductionTarget(state) : biz.production;
+    var max = Math.max(demand, want, cap, 1);
+    var rows = [
+      { label: 'Kunder i dag', value: '≈ ' + Math.round(demand), n: demand, cls: 'demand' },
+      { label: 'Du vil lage', value: String(want), n: want, cls: 'production' },
+      { label: 'Kapasitet', value: String(cap), n: cap, cls: 'capacity' }
+    ];
+    box.innerHTML = '';
+    var grid = h('div', { class: 'balance-rows' });
+    rows.forEach(function (r) {
+      var bar = h('div', { class: 'balance-bar ' + r.cls }, [h('span')]);
+      bar.firstChild.style.width = Math.round(r.n / max * 100) + '%';
+      grid.appendChild(h('span', { class: 'balance-label', text: r.label }));
+      grid.appendChild(bar);
+      grid.appendChild(h('span', { class: 'balance-value', text: r.value }));
+    });
+    box.appendChild(grid);
+
+    // Konklusjonen (med tegn, så det ikke bare er fargen som forteller).
+    var effective = Math.min(want, cap) + biz.stock;
+    var msg, cls;
+    if (cap < demand * 0.95 && want >= cap) {
+      msg = '▼ Kapasiteten er for liten – rundt ' + Math.round(demand - cap - biz.stock) + ' kunder går tomhendt. Sett av flere timer til produksjon.'; cls = 'bad';
+    } else if (effective < demand * 0.95) {
+      msg = '▼ Du lager for lite – rundt ' + Math.max(1, Math.round(demand - effective)) + ' kunder går tomhendt.'; cls = 'warn';
+    } else if (effective > demand * 1.2) {
+      msg = b.spoilRate > 0
+        ? '▲ Du lager mer enn kundene vil ha – det som ikke selges, kastes.'
+        : '▲ Du lager mer enn kundene vil ha – resten havner på lageret.';
+      cls = 'warn';
+    } else {
+      msg = '▬ Produksjonen passer med kundene.'; cls = 'good';
+    }
+    box.appendChild(h('p', { class: 'balance-note ' + cls, text: msg }));
+    var extra = [];
+    if (biz.stock > 0) extra.push(biz.stock + ' ' + (biz.stock === 1 && b.unit === 'kopper' ? 'kopp' : b.unit) + ' på lager fra i går');
+    var days = Supply.daysLeft(state);
+    extra.push('råvarer for ca. ' + days + (days === 1 ? ' dag' : ' dager'));
+    box.appendChild(h('p', { class: 'hint', text: Engine.capitalize(extra.join(' · ')) + '.' }));
+  }
+
+  function renderToday(state, b) {
+    var t = state.today;
+    var cards = $('today-cards');
+    cards.innerHTML = '';
+    if (!t) {
+      cards.appendChild(h('p', { class: 'muted small', text: 'Trykk ▶ (eller mellomrom) for å åpne dørene.' }));
+      el.today.innerHTML = '';
+      return;
+    }
+    var p = state.prevToday;
+    [
+      { label: 'Kunder', value: String(t.demand), now: t.demand, before: p && p.demand },
+      { label: 'Solgt', value: t.sold + ' ' + b.unit, now: t.sold, before: p && p.sold },
+      { label: 'Endring i kassa', value: (t.cashChange >= 0 ? '+' : '') + short(t.cashChange), now: t.cashChange, before: p && p.cashChange, valueCls: t.cashChange >= 0 ? 'good' : 'bad' },
+      // Færre tapte kunder er bra, så pilen snus.
+      { label: 'Tapte kunder', value: String(t.lostCustomers), now: t.lostCustomers, before: p && p.lostCustomers, invert: true,
+        valueCls: t.lostCustomers > 0 ? 'warn' : '' }
+    ].forEach(function (k) {
+      var tr = trend(k.now, k.before);
+      if (k.invert && tr.cls) tr.cls = tr.cls === 'good' ? 'bad' : tr.cls === 'bad' ? 'good' : tr.cls;
+      cards.appendChild(h('div', { class: 'kpi-card' }, [
+        h('span', { class: 'kpi-label', text: k.label }),
+        h('span', { class: 'kpi-big ' + (k.valueCls || ''), text: k.value }),
+        tr.sign ? h('span', { class: 'kpi-trend ' + tr.cls, text: tr.sign + ' mot dagen før', 'aria-label': tr.cls === 'good' ? 'opp fra dagen før' : tr.cls === 'bad' ? 'ned fra dagen før' : 'uendret' }) : null
+      ]));
+    });
+    var rows = [
+      ['Laget', t.produced + ' ' + b.unit, t.limited ? 'warn' : ''],
+      ['Kunder', t.demand],
+      ['Solgt', t.sold + ' ' + b.unit],
+      ['Tapte kunder (tomt)', t.lostCustomers, t.lostCustomers > 0 ? 'warn' : '']
+    ];
+    if (b.spoilRate > 0) rows.push(['Kastet', t.wasted + ' ' + b.unit, t.wasted > 0 ? 'warn' : '']);
+    rows.push(['Salg', fmt(t.revenue), 'good']);
+    if (t.creditSales) rows.push(['…hvorav betales senere', fmt(t.creditSales), 'muted']);
+    if (t.ordered) rows.push(['Råvarer bestilt', '−' + fmt(t.ordered), 'bad']);
+    if (t.cashIn) rows.push(['Innbetalt fra butikker', fmt(t.cashIn), 'good']);
+    if (t.billsPaid) rows.push(['Betalte regninger', '−' + fmt(t.billsPaid), 'bad']);
+    if (t.fees) rows.push(['Purregebyr', '−' + fmt(t.fees), 'bad']);
+    rows.push(['Endring i kassa', fmt(t.cashChange), (t.cashChange >= 0 ? 'good' : 'bad') + ' total']);
+    setList(el.today, rows);
+  }
+
+  function renderHours(state, b) {
+    var hrs = state.hours;
+    var used = Engine.hoursUsed(state);
+    var free = Config.hoursPerDay - used;
+    var sales = Math.round(Engine.salesMultiplier(Engine.totalHours(state, 'sales')) * 100);
+    var backlog = state.adminBacklog;
+    var needed = Engine.adminNeeded(state);
+    var adminDiff = Engine.totalHours(state, 'admin') - needed;
+    var adminText = 'Trenger ' + round1(needed) + ' t/dag · ' +
+      (backlog > 0 ? round1(backlog) + ' t etter' : 'à jour') +
+      (adminDiff < 0 ? ' (øker ' + round1(-adminDiff) + ' t/dag)' : '');
+    var adminBar = Math.min(100, backlog / Config.adminBacklogThreshold * 100);
+    var hasStaff = state.employees.length > 0;
+    function staffText(role) {
+      var s = Staff.hours(state, role);
+      return s > 0 ? ' (+ ' + round1(s) + ' t fra ansatte)' : '';
+    }
+    el['garage-tag'].style.display = hasStaff ? 'none' : '';
+    el['hours-intro'].textContent = hasStaff
+      ? 'Fordel dine egne timer. De ansatte jobber i rollen de har fått.'
+      : 'Du gjør alt selv. Fordel timene dine hver dag.';
+
+    var rows = [
+      { key: 'production', name: 'Produksjon', effect: 'Kapasitet ' + Engine.capacity(state) + ' ' + b.unit + ' per dag' + staffText('production') },
+      { key: 'sales', name: 'Salg', effect: 'Salgseffekt ' + sales + ' % av normalt' + staffText('sales') },
+      { key: 'admin', name: 'Administrasjon', effect: adminText + staffText('admin'),
+        bar: adminBar, barClass: Engine.adminOk(state) ? (backlog > 0 ? 'warn' : '') : 'bad' }
+    ];
+
+    el.hours.innerHTML = '';
+    rows.forEach(function (r) {
+      var row = h('div', { class: 'row' }, [
+        h('span', { class: 'name', text: r.name }),
+        h('span', { class: 'stepper' }, [
+          h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '-1', text: '−' }),
+          h('span', { class: 'value', text: hrs[r.key] + ' t' }),
+          h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '1', text: '+' })
+        ]),
+        h('span', { class: 'effect' + (r.key === 'admin' && adminDiff < 0 ? ' warn' : ''), text: r.effect })
+      ]);
+      if (r.bar !== undefined) {
+        var bar = h('div', { class: 'bar ' + r.barClass, title: 'Etterslep i papirarbeid' }, [h('div')]);
+        bar.firstChild.style.width = r.bar + '%';
+        row.appendChild(bar);
+      }
+      el.hours.appendChild(row);
+    });
+    var manual = Group.manualCount(state) * Config.group.manualHours;
+    free = Engine.freeHours(state);
+    el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
+      (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '');
+  }
+
+  function renderCashflow(state) {
+    var items = Engine.upcoming(state, 30);
+    el.cashflow.innerHTML = '';
+    if (!items.length) {
+      el.cashflow.appendChild(h('li', null, [h('span', { class: 'empty', text: 'Ingen kjente inn- eller utbetalinger.' })]));
+    }
+    var sumIn = 0, sumOut = 0;
+    items.forEach(function (it) {
+      if (it.amount >= 0) sumIn += it.amount; else sumOut -= it.amount;
+      var when = it.overdue ? 'Forfalt' : it.day === state.day ? 'I dag' : 'Om ' + (it.day - state.day) + ' d';
+      var btn = null;
+      if (it.billId) {
+        btn = h('button', { class: 'small', 'data-pay': it.billId, text: 'Betal' });
+        if (state.money < -it.amount) btn.disabled = true;
+      }
+      el.cashflow.appendChild(h('li', { class: it.overdue ? 'overdue' : '' }, [
+        h('span', { class: 'when', text: when }),
+        h('span', { text: it.text }),
+        h('span', { class: 'amount ' + (it.amount >= 0 ? 'good' : ''), text: (it.amount >= 0 ? '+' : '−') + fmt(Math.abs(it.amount)) }),
+        btn || h('span')
+      ]));
+    });
+    var after = state.money + sumIn - sumOut;
+    setList(el['cash-summary'], [
+      ['Kommer inn', '+' + fmt(sumIn), 'good'],
+      ['Skal betales', '−' + fmt(sumOut), 'bad'],
+      ['Kassa etter (uten nytt salg)', fmt(after), (after >= 0 ? 'good' : 'bad') + ' total']
+    ]);
+  }
+
+  // ---------- Graf med verdier ----------
+
+  function monthTitle(m) {
+    var cal = Engine.calendar((m.month - 1) * Config.monthLength + 1);
+    return Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year;
+  }
+
+  function chartHover(e) {
+    var tip = $('chart-tip');
+    chartMouse = e;
+    if (!chartGeom || !chartGeom.points.length) { tip.hidden = true; return; }
+    var rect = el.chart.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var best = chartGeom.points[0];
+    chartGeom.points.forEach(function (pt) { if (Math.abs(pt.x - mx) < Math.abs(best.x - mx)) best = pt; });
+    tip.innerHTML = '';
+    chartGeom.tip(best.i).forEach(function (line, n) {
+      tip.appendChild(h(n === 0 ? 'strong' : 'div', { text: line }));
+    });
+    tip.hidden = false;
+    var left = Math.max(4, Math.min(rect.width - tip.offsetWidth - 4, best.x - tip.offsetWidth / 2));
+    tip.style.left = left + 'px';
+    tip.style.top = Math.max(0, best.y - tip.offsetHeight - 12) + 'px';
+    var dot = $('chart-dot');
+    dot.hidden = false;
+    dot.style.left = (best.x - 5) + 'px';
+    dot.style.top = (best.y - 5) + 'px';
+  }
+
+  function chartLeave(e) {
+    if (e && e.type === 'mouseleave') chartMouse = null;
+    $('chart-tip').hidden = true;
+    $('chart-dot').hidden = true;
+  }
+
+  // Hendelser fra loggen som prikker på kassalinjen (én per dag, dårlige først).
+  function chartEvents(state, firstDay, length) {
+    var byDay = {};
+    state.log.forEach(function (l) {
+      if (l.type !== 'good' && l.type !== 'bad') return;
+      if (/år \d+: (overskudd|underskudd)|^Ny fane|Prestasjon/.test(l.text)) return;
+      var i = l.day - firstDay;
+      if (i < 0 || i >= length) return;
+      var d = byDay[i] || (byDay[i] = { i: i, cls: l.type, texts: [] });
+      if (l.type === 'bad') d.cls = 'bad';
+      d.texts.push(l.text);
+    });
+    return byDay;
+  }
+
+  function drawChart(state) {
+    document.querySelectorAll('[data-chart]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.chart === chartMode ? 'true' : 'false');
+    });
+    var title = $('chart-title'), note = $('chart-note'), summary = $('chart-summary');
+    var geom;
+    if (chartMode === 'months') {
+      title.textContent = 'Inntekt og kostnad per måned';
+      note.textContent = 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat.';
+      geom = monthChart(el.chart, state.monthHistory);
+      var months = state.monthHistory.slice(-12);
+      var last = months[months.length - 1];
+      summary.textContent = last
+        ? monthTitle(last) + ': resultat ' + (last.profit >= 0 ? '+' : '') + fmt(last.profit) + ' (inntekt ' + fmt(last.revenue) + ', kostnader ' + fmt(last.cost) + ').'
+        : '';
+      if (geom) geom.tip = function (i) {
+        var m = months[i];
+        return [monthTitle(m), 'Inntekt ' + fmt(m.revenue), 'Kostnader ' + fmt(m.cost), 'Resultat ' + (m.profit >= 0 ? '+' : '') + fmt(m.profit)];
+      };
+    } else if (chartMode === 'share') {
+      title.textContent = 'Markedsandel i hjemmemarkedet';
+      note.textContent = 'Målt hver uke. Konkurrentene, prisen din og merkevaren avgjør hvor stor andel du får.';
+      var sh = state.shareHistory;
+      geom = lineChart(el.chart, sh, { fmtY: function (v) { return Math.round(v) + ' %'; }, minZero: true, minMax: 10,
+        label: 'Siste ' + sh.length + ' uker', empty: 'Markedsandelen måles første gang etter én uke.' });
+      var lastWeekDay = Math.floor((state.day - 1) / 7) * 7;
+      summary.textContent = sh.length > 1
+        ? 'Markedsandelen er ' + round1(sh[sh.length - 1]) + ' % nå, mot ' + round1(sh[0]) + ' % for ' + (sh.length - 1) + ' uker siden.'
+        : '';
+      if (geom) geom.tip = function (i) {
+        return [Engine.dateText(lastWeekDay - (sh.length - 1 - i) * 7, true), round1(sh[i]) + ' % av markedet'];
+      };
+    } else {
+      title.textContent = 'Kassa siste dager';
+      note.textContent = 'Prikkene er store hendelser: grønn er bra, rød er dårlig. Hold musa over grafen for detaljer.';
+      var hist = state.history;
+      var firstDay = state.day - hist.length; // history[i] = kassa ved slutten av dag firstDay + i
+      var events = chartEvents(state, firstDay, hist.length);
+      geom = lineChart(el.chart, hist, { fmtY: short, minZero: true, minMax: 1000, slots: Config.historyLength,
+        label: 'Siste ' + hist.length + ' dager', dots: Object.keys(events).map(function (k) { return events[k]; }) });
+      if (hist.length > 1) {
+        var lowI = 0;
+        hist.forEach(function (v, i) { if (v < hist[lowI]) lowI = i; });
+        var change = hist[hist.length - 1] - hist[0];
+        summary.textContent = 'Kassa har ' + (change >= 0 ? 'økt' : 'sunket') + ' fra ' + fmt(hist[0]) + ' til ' + fmt(hist[hist.length - 1]) +
+          ' de siste ' + (hist.length - 1) + ' dagene. Lavest: ' + fmt(hist[lowI]) + (firstDay + lowI >= 1 ? ' (' + Engine.dateText(firstDay + lowI, true) + ')' : '') + '.';
+      } else {
+        summary.textContent = '';
+      }
+      if (geom) geom.tip = function (i) {
+        var day = firstDay + i;
+        var lines = [day >= 1 ? Engine.dateText(day, true) : 'Start', 'Kassa ' + fmt(hist[i])];
+        if (events[i]) events[i].texts.slice(0, 2).forEach(function (t) { lines.push(t); });
+        return lines;
+      };
+    }
+    chartGeom = geom || null;
+    // Holder du musa over grafen mens tiden går, oppdateres verdien i stedet for å forsvinne.
+    if (chartMouse) chartHover(chartMouse); else chartLeave();
+  }
+
+  return { init: init, render: render };
+})();
