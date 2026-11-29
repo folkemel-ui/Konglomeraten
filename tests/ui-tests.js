@@ -244,6 +244,19 @@
       var off = w.document.body.classList.contains('no-anim');
       anim.checked = true; anim.dispatchEvent(new w.Event('change', { bubbles: true }));
       report('Animasjoner kan slås av og på', off && !w.document.body.classList.contains('no-anim'));
+
+      // Lagringslenke: lag, og hent inn igjen
+      var nameBefore = w.Save.load().business.name;
+      w.document.getElementById('copy-save-link').click();
+      for (var tries = 0; tries < 40 && !/#spill=K/.test(w.document.getElementById('save-code').value); tries++) await wait(50);
+      var link = w.document.getElementById('save-code').value;
+      report('Lagringslenke lages', /#spill=K[01]\./.test(link), link.slice(0, 60));
+      var oldConfirm = w.confirm;
+      w.confirm = function () { return true; };
+      w.document.getElementById('load-save-code').click();
+      for (tries = 0; tries < 40 && !/hentet inn/.test(text(w, 'code-status')); tries++) await wait(50);
+      w.confirm = oldConfirm;
+      report('Spillet hentes inn fra lenken', /hentet inn/.test(text(w, 'code-status')) && w.Save.load().business.name === nameBefore, text(w, 'code-status'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
 

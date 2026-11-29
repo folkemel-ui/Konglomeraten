@@ -70,6 +70,65 @@ var Save = (function () {
     return data ? data.state : null;
   }
 
+  // ---------- Lagringskode / lagringslenke ----------
+  // Hele spillet pakkes i en kode (komprimert når nettleseren kan det), så det kan flyttes til en annen
+  // enhet uten server. Loggen kortes ned for å holde koden kort. Kodene starter med «K1.» (gzip) eller «K0.».
+
+  var CODE_LOG = 30;
+
+  // Kopi av spillet uten det som bare er historikk det går an å miste.
+  function compact(state) {
+    var copy = JSON.parse(JSON.stringify(state));
+    copy.log = (copy.log || []).slice(0, CODE_LOG);
+    return copy;
+  }
+
+  function toBase64Url(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function fromBase64Url(text) {
+    var b = text.replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var bin = atob(b), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function streamBytes(bytes, transform) {
+    var stream = new Blob([bytes]).stream().pipeThrough(transform);
+    return new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+
+  // Gir et løfte (Promise) med koden.
+  function toCode(state) {
+    var json = JSON.stringify({ version: VERSION, state: compact(state) });
+    var bytes = new TextEncoder().encode(json);
+    if (typeof CompressionStream === 'undefined') return Promise.resolve('K0.' + toBase64Url(bytes));
+    return streamBytes(bytes, new CompressionStream('gzip')).then(function (z) { return 'K1.' + toBase64Url(z); });
+  }
+
+  // Gir et løfte med state, eller null hvis koden ikke er gyldig.
+  function fromCode(code) {
+    try {
+      code = String(code || '').trim();
+      var m = /(?:#spill=)?(K[01])\.([A-Za-z0-9_-]+)/.exec(code);
+      if (!m) return Promise.resolve(null);
+      var bytes = fromBase64Url(m[2]);
+      var done = function (raw) {
+        var data = parse(new TextDecoder().decode(raw));
+        return data ? data.state : null;
+      };
+      if (m[1] === 'K0') return Promise.resolve(done(bytes));
+      if (typeof DecompressionStream === 'undefined') return Promise.resolve(null);
+      return streamBytes(bytes, new DecompressionStream('gzip')).then(done, function () { return null; });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
   // Dynastitavlen: dine beste avsluttede spill, på tvers av lagringsplassene.
   var HALL_KEY = 'konglomerat-hall';
   function hall() {
@@ -84,7 +143,7 @@ var Save = (function () {
   function clearHall() { remove(HALL_KEY); }
 
   return {
-    hall: hall, addToHall: addToHall, clearHall: clearHall,
+    hall: hall, addToHall: addToHall, clearHall: clearHall, compact: compact, toCode: toCode, fromCode: fromCode,
     VERSION: VERSION, SLOTS: SLOTS, save: save, load: load, clear: clear,
     activeSlot: activeSlot, setActive: setActive, listSlots: listSlots,
     exportText: exportText, importText: importText

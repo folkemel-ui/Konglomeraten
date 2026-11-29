@@ -828,3 +828,5 @@ body.no-anim .money-float { display: none; }
 @keyframes route-draw { from { stroke-dashoffset: 100; opacity: 1; } to { stroke-dashoffset: 0; opacity: .7; } }
 @keyframes marker-pop { 0% { transform: scale(.3); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
 @keyframes aura-pulse { 50% { opacity: .25; } }
+
+#save-code { width: 100%; font: inherit; font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; margin-top: 8px; resize: vertical; word-break: break-all; }

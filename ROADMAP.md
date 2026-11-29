@@ -201,7 +201,8 @@ Opplevelse
 - [ ] 11 Mobil og nettbrett – full gjennomgang på liten skjerm og med berøring, nå som spillet ligger på nettet
 
 Deling
-- [ ] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke
+- [x] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke
+  - «Kopier lagringslenke» under Innstillinger: hele spillet komprimert i lenken (`#spill=K1.…`, 5–18 000 tegn, de siste 30 hendelsene i loggen). Åpnes lenken, spør spillet om det skal hentes inn. Kan også limes inn som kode. Uten server går det ikke an å lage en virkelig kort kode
 - [ ] 16 Del dynastiet – et lite «kort» med familiens historie og nøkkeltall som kan deles med andre
 
 ## Fase 13 – Bedre grensesnitt

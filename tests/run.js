@@ -104,16 +104,25 @@ if (require.main === module) {
   var selected = tests.filter(function (t) { return !filter || t.name.toLowerCase().indexOf(filter.toLowerCase()) >= 0; });
   var failed = 0;
   var start = Date.now();
-  selected.forEach(function (t) {
-    try {
-      t.fn();
-      console.log('  ✓ ' + t.name);
-    } catch (e) {
-      failed++;
-      console.log('  ✗ ' + t.name);
-      console.log('      ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join('\n      ') : e));
+  function report(t, e) {
+    if (!e) { console.log('  ✓ ' + t.name); return; }
+    failed++;
+    console.log('  ✗ ' + t.name);
+    console.log('      ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join('\n      ') : e));
+  }
+  // Tester kjøres etter hverandre. En test kan returnere et løfte (Promise) hvis den er asynkron.
+  (async function () {
+    for (var i = 0; i < selected.length; i++) {
+      var t = selected[i];
+      try {
+        var r = t.fn();
+        if (r && typeof r.then === 'function') await r;
+        report(t, null);
+      } catch (e) {
+        report(t, e);
+      }
     }
-  });
-  console.log('\n' + (selected.length - failed) + ' av ' + selected.length + ' tester bestod (' + (Date.now() - start) + ' ms).');
-  process.exitCode = failed ? 1 : 0;
+    console.log('\n' + (selected.length - failed) + ' av ' + selected.length + ' tester bestod (' + (Date.now() - start) + ' ms).');
+    process.exitCode = failed ? 1 : 0;
+  })();
 }
