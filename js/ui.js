@@ -69,6 +69,16 @@ var UI = (function () {
       var b = e.target.closest('[data-campaign]');
       if (b) handlers.startCampaign(b.dataset.campaign);
     });
+    el.alerts.addEventListener('click', function (e) {
+      if (e.target.closest('[data-alert-more]') && lastState) { showAllAlerts = true; renderAlerts(lastState); return; }
+      var go = e.target.closest('[data-alert-go]');
+      if (go) showTab(go.dataset.alertGo);
+      var close = e.target.closest('[data-alert-dismiss]');
+      if (close && lastState) {
+        lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
+        renderAlerts(lastState);
+      }
+    });
     el['decision-choices'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-choice]');
       if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
@@ -116,9 +126,9 @@ var UI = (function () {
         e.preventDefault();
         handlers.togglePause();
       }
-      // Tast 1–6 bytter fane.
+      // Tast 1–7 bytter mellom fanene som er låst opp.
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
-        var btn = document.querySelectorAll('[data-tab-button]')[Number(e.key) - 1];
+        var btn = visibleTabButtons()[Number(e.key) - 1];
         if (btn) showTab(btn.dataset.tabButton);
       }
     });
@@ -171,6 +181,7 @@ var UI = (function () {
   var activeTab = 'drift';
   var lastSpeed = 0;
   var seenLogTop = null; // siste loggmelding du har sett i loggfanen
+  var showAllAlerts = false;
 
   function initTabs() {
     try { activeTab = localStorage.getItem(TAB_KEY) || 'drift'; } catch (e) { /* ignorer */ }
@@ -182,7 +193,7 @@ var UI = (function () {
     // Piltaster flytter mellom faner når en fane har fokus.
     $('tabs').addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      var list = Array.prototype.slice.call(tabs);
+      var list = visibleTabButtons();
       var i = list.findIndex(function (b) { return b.dataset.tabButton === activeTab; });
       var next = list[(i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
       showTab(next.dataset.tabButton);
@@ -192,22 +203,57 @@ var UI = (function () {
   }
 
   function showTab(name) {
+    if (lastState && !isUnlocked(lastState, name)) return;
     activeTab = name;
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* ignorer */ }
+    if (lastState && lastState.ui.newTabs[name]) delete lastState.ui.newTabs[name];
     applyTab();
     window.scrollTo(0, 0);
-    if (lastState) render(lastState, lastSpeed); // tegn grafer som var skjult
+    if (lastState) render(lastState, lastSpeed); // tegn fanen du byttet til
   }
 
   function applyTab() {
+    var state = lastState;
+    if (state && !isUnlocked(state, activeTab)) activeTab = 'drift';
     document.querySelectorAll('[data-tab-button]').forEach(function (btn) {
       var on = btn.dataset.tabButton === activeTab;
+      btn.hidden = !!state && !isUnlocked(state, btn.dataset.tabButton);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
       btn.tabIndex = on ? 0 : -1;
     });
     document.querySelectorAll('#layout > [data-tab]').forEach(function (sec) {
       sec.hidden = sec.dataset.tab !== activeTab;
     });
+  }
+
+  function visibleTabButtons() {
+    return Array.prototype.filter.call(document.querySelectorAll('[data-tab-button]'), function (b) { return !b.hidden; });
+  }
+
+  // Fanene låses opp etter hvert som spillet utvikler seg.
+  var TAB_LABELS = { marked: 'Marked og forsyning', ansatte: 'Ansatte', konsern: 'Konsern og børs', privat: 'Privatliv' };
+  var TAB_UNLOCK = {
+    marked: function (s) { return s.day >= 7 || s.competitors.length > 1; },
+    ansatte: function (s) { return s.day >= 20 || s.money >= 15000 || s.employees.length > 0; },
+    konsern: function (s) { return s.money >= 40000 || s.subsidiaries.length > 0; },
+    privat: function (s) { return s.day >= 60 || s.personalWealth > 0 || !!s.person.partner; }
+  };
+
+  function isUnlocked(state, tab) {
+    return !state.ui || !!state.ui.unlocked[tab];
+  }
+
+  function checkUnlocks(state) {
+    var changed = false;
+    Object.keys(TAB_UNLOCK).forEach(function (tab) {
+      if (!state.ui.unlocked[tab] && TAB_UNLOCK[tab](state)) {
+        state.ui.unlocked[tab] = state.day;
+        state.ui.newTabs[tab] = true;
+        Engine.log(state, 'good', 'Ny fane: «' + TAB_LABELS[tab] + '» er låst opp.');
+        changed = true;
+      }
+    });
+    if (changed) applyTab();
   }
 
   // Små merker på fanene når noe trenger oppmerksomhet.
@@ -234,6 +280,11 @@ var UI = (function () {
       var badge = document.querySelector('[data-tab-button="' + k + '"] .badge');
       if (!badge) return;
       var c = counts[k];
+      if (state.ui.newTabs[k] && k !== activeTab) {
+        badge.textContent = 'Ny!';
+        badge.className = 'badge info';
+        return;
+      }
       badge.textContent = c.n > 0 && k !== activeTab ? (c.n > 9 ? '9+' : String(c.n)) : '';
       badge.className = 'badge ' + c.cls;
     });
@@ -243,6 +294,7 @@ var UI = (function () {
     lastState = state;
     if (speed !== undefined) lastSpeed = speed;
     if (!state) return;
+    checkUnlocks(state);
     renderBadges(state);
     var b = Engine.industry(state);
     var biz = state.business;
@@ -255,22 +307,32 @@ var UI = (function () {
       btn.classList.toggle('active', Number(btn.dataset.speed) === speed);
     });
 
+    applyTab();
     renderAlerts(state);
-    renderBusiness(state, b, biz);
-    renderToday(state, b);
-    renderHours(state, b);
-    renderCashflow(state);
-    renderFinance(state);
-    renderStaff(state);
-    renderMarketing(state);
-    renderAchievements(state);
-    renderSupply(state);
-    renderCompetitors(state);
-    if (window.UIGroup) UIGroup.render(state);
-    if (window.UIPersonal) UIPersonal.render(state);
+    // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
+    switch (activeTab) {
+      case 'drift':
+        renderBusiness(state, b, biz);
+        renderToday(state, b);
+        renderHours(state, b);
+        renderCashflow(state);
+        drawChart(state);
+        break;
+      case 'marked':
+        renderSupply(state);
+        renderCompetitors(state);
+        renderMarketing(state);
+        break;
+      case 'ansatte': renderStaff(state); break;
+      case 'konsern': if (window.UIGroup) UIGroup.render(state); break;
+      case 'finans': renderFinance(state); break;
+      case 'privat': if (window.UIPersonal) UIPersonal.render(state); break;
+      case 'logg':
+        renderLog(state);
+        renderAchievements(state);
+        break;
+    }
     renderDecision(state);
-    renderLog(state);
-    drawChart(state);
 
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
@@ -397,18 +459,54 @@ var UI = (function () {
     });
   }
 
-  function renderAlerts(state) {
-    el.alerts.innerHTML = '';
-    var overdue = state.bills.filter(function (x) { return x.overdue; });
-    overdue.forEach(function (bill) {
+  // Varsler som trenger handling. Hvert varsel har en id, slik at det kan lukkes,
+  // og en fane som klikket tar deg til.
+  function currentAlerts(state) {
+    var list = [];
+    state.bills.filter(function (x) { return x.overdue; }).forEach(function (bill) {
       var left = Config.graceDays - (state.day - bill.dueDay);
-      el.alerts.appendChild(h('div', { class: 'alert bad',
-        text: bill.text + ' (' + fmt(bill.amount) + ') er forfalt. Betal innen ' + left + ' dager, ellers blir du slått konkurs.' }));
+      list.push({ id: 'bill-' + bill.id, cls: 'bad', icon: '!', tab: 'drift',
+        text: bill.text + ' (' + fmt(bill.amount) + ') er forfalt – betal innen ' + left + ' d, ellers konkurs.' });
     });
     if (!Engine.adminOk(state)) {
-      el.alerts.appendChild(h('div', { class: 'alert',
-        text: 'Papirarbeidet hoper seg opp (' + round1(state.adminBacklog) + ' timer etter). Regninger betales en uke for sent med purregebyr, og butikker får ikke fakturaer. Sett av mer tid til administrasjon, eller betal regninger selv.' }));
+      list.push({ id: 'admin', cls: 'warn', icon: '⚠', tab: 'drift',
+        text: 'Papirarbeidet er ' + round1(state.adminBacklog) + ' t etter – regninger betales for sent og butikker får ikke fakturaer.' });
     }
+    if (isUnlocked(state, 'marked') && Supply.daysLeft(state) <= 1 && !state.supply.orders.length) {
+      list.push({ id: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
+    }
+    var leaderless = state.subsidiaries.filter(function (s) { return s.management === 'none'; }).length;
+    if (leaderless) {
+      list.push({ id: 'leaderless-' + leaderless, cls: 'warn', icon: '⚠', tab: 'konsern',
+        text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
+    }
+    if (state.person.stress >= 85) {
+      list.push({ id: 'stress', cls: 'bad', icon: '!', tab: 'privat', text: 'Du er svært stresset (' + Math.round(state.person.stress) + '). Ta fri før du går på en smell.' });
+    }
+    if (state.person.health < 30) {
+      list.push({ id: 'health', cls: 'bad', icon: '!', tab: 'privat', text: 'Helsa di er dårlig (' + Math.round(state.person.health) + '/100).' });
+    }
+    return list;
+  }
+
+  function renderAlerts(state) {
+    el.alerts.innerHTML = '';
+    var alerts = currentAlerts(state);
+    // Glem lukkede varsler som ikke lenger gjelder, så de kan dukke opp igjen neste gang.
+    var ids = alerts.map(function (a) { return a.id; });
+    Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
+    var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
+    var hidden = showAllAlerts ? 0 : Math.max(0, shown.length - 3);
+    shown.slice(0, shown.length - hidden).forEach(function (a) {
+      var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
+      el.alerts.appendChild(h('div', { class: 'alert ' + a.cls, role: a.cls === 'bad' ? 'alert' : 'status' }, [
+        h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
+        h('span', { class: 'alert-text', text: a.text }),
+        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, text: 'Vis' }) : null,
+        h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
+      ]));
+    });
+    if (hidden) el.alerts.appendChild(h('button', { class: 'more', 'data-alert-more': '1', text: '+' + hidden + ' flere varsler' }));
     if (state.modifiers.length) {
       el.alerts.appendChild(h('div', { class: 'chips' }, state.modifiers.map(function (m) {
         var parts = [];

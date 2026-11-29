@@ -138,16 +138,35 @@ input[type=number] { width: 70px; text-align: center; }
 .layout > section[data-tab="logg"]:has(#achievements) { order: 2; }
 
 /* Varsler */
-.alerts { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.alerts { flex-basis: 100%; margin: 14px 0 0; }
 .alerts:empty { display: none; }
+.alerts .more { font-size: 13px; color: var(--muted); margin-top: 6px; background: transparent; border: 0; padding: 0; text-decoration: underline; }
 .alert {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 8px;
   border: 1px solid var(--warn);
+  border-left-width: 4px;
   background: rgba(224, 194, 92, .08);
+  color: var(--text);
+  font-size: 14px;
 }
-.alert.bad { border-color: var(--bad); background: rgba(224, 108, 108, .1); color: var(--text); }
+.alert.bad { border-color: var(--bad); background: rgba(224, 108, 108, .1); }
+.alert-icon {
+  flex: none; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 12px;
+  background: var(--warn); color: #1a1405;
+}
+.alert.bad .alert-icon { background: var(--bad); color: #fff; }
+.alert-text { flex: 1; min-width: 0; }
+.alert-close {
+  flex: none; background: transparent; border: 0; color: var(--muted);
+  font-size: 18px; line-height: 1; padding: 2px 6px;
+}
+.alert-close:hover { color: var(--text); }
 
 /* Innhold */
 .layout {
