@@ -339,6 +339,17 @@ canvas { width: 100%; display: block; }
 .checklist li { padding: 3px 0; }
 .spark { width: 100%; display: block; margin: 10px 0; }
 
+/* Privatliv */
+#person h3 { font-size: 17px; margin-bottom: 2px; }
+.meters { display: grid; gap: 10px; margin: 12px 0; }
+.meter-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+.meter .bar { height: 8px; }
+.salary { margin: 14px 0 10px; }
+.salary .value { min-width: 110px; text-align: center; font-variant-numeric: tabular-nums; }
+#person dl { margin-top: 10px; }
+.possessions { grid-template-columns: repeat(2, 1fr); }
+.summary { text-align: left; margin: 12px 0 16px; }
+
 /* Prestasjoner */
 .achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 320px; overflow-y: auto; }
 .achievements li { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; opacity: .45; }
@@ -388,6 +399,7 @@ canvas { width: 100%; display: block; }
   width: 100%;
   text-align: center;
 }
+.dialog.bad, .dialog.sold { color: var(--text); }
 .dialog.bad { border-color: var(--bad); }
 .dialog.bad h2 { color: var(--bad); font-size: 20px; }
 .dialog.sold { border-color: var(--good); }
@@ -411,7 +423,7 @@ canvas { width: 100%; display: block; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; padding: 16px; }
   .finance, .industries, .achievements, .supply, .competitors { grid-template-columns: 1fr; }
-  .world { grid-template-columns: 1fr; }
+  .world, .possessions { grid-template-columns: 1fr; }
   .subs thead { display: none; }
   .subs tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding: 6px 0; }
   .subs td { border: 0; padding: 3px 6px; }

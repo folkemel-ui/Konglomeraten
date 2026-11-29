@@ -11,9 +11,10 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/engine.js` – ren spillogikk. Ingen DOM-tilgang. `Engine.tick(state)` simulerer én dag.
 - `js/staff.js`, `js/marketing.js`, `js/events.js`, `js/achievements.js`, `js/supply.js`, `js/competitors.js` – ren logikk for ansatte, markedsføring/omdømme, tilfeldige hendelser, prestasjoner, forsyningskjede og AI-konkurrenter. Kalles fra `Engine.tick`.
 - `js/world.js`, `js/group.js`, `js/stock.js` – markeder/valuta/kartdata, datterselskaper/direktører/oppkjøp og børs.
-- Faner: hvert panel i `index.html` har `data-tab="drift|marked|ansatte|konsern|finans|logg"`. Nye paneler må få en `data-tab`. Fanelogikk og varselmerker ligger i `ui.js` (`initTabs`, `renderBadges`).
+- `js/personal.js` + `js/ui-personal.js` – personlig liv, familie og arv (`state.person`, `state.dynasty`, `state.personalWealth`).
+- Faner: hvert panel i `index.html` har `data-tab="drift|marked|ansatte|konsern|finans|privat|logg"`. Nye paneler må få en `data-tab`. Fanelogikk og varselmerker ligger i `ui.js` (`initTabs`, `renderBadges`).
 - `js/ui-group.js` – visning av kart, konsern, oppkjøp og børs. Bruker `UI.helpers`. Knapper bruker `data-action` og går til `handlers.group(...)` i main.js.
-- Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'`, `'sold'` eller `'fired'`.
+- Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'`, `'sold'`, `'fired'`, `'retired'` eller `'died'`.
 - Python-serveren lar nettleseren mellomlagre JS. Etter endringer: hent filene med `fetch(url, {cache: 'reload'})` før `location.reload()` når du tester i panelet.
 - Hendelser som krever et valg legges i `state.decisions` og løses med `Engine.resolveDecision`; spillet pauser til spilleren har valgt.
 - `js/save.js` – lagring/lasting i `localStorage`. Nye felter legges til i `Engine.ensureFields`, så gamle lagringer fortsatt virker.

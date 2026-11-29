@@ -268,11 +268,50 @@ var Config = {
     issueShare: 0.1           // emisjon: nye aksjer tilsvarende 10 %
   },
 
+  // ---------- Fase 5: personlig liv og arv ----------
+
+  person: {
+    startAge: 25,
+    daysPerYear: 360,
+    defaultName: 'Alex Berg',
+    salaryStep: 10000,        // toppsjeflønn justeres i steg på 10 000 kr/mnd
+    salaryMax: 1000000,
+    incomeTax: 0.4,           // skatt på lønnen din
+    // Stress per dag: (arbeidsmengde − stressFrom) x workStress. Fulle dager gir litt stress, fritid gir ro.
+    stressFrom: 0.8,
+    workStress: 2,
+    crisisStress: 0.3,        // per krise (forfalt regning, aksjonærpress, rot i papirene)
+    naturalRecovery: 0.2,
+    burnoutDays: 14,
+    vacationDays: 7,
+    vacationCost: 30000,      // betales av din private formue
+    vacationRelief: 3,        // mindre stress per feriedag
+    retireAge: 55,            // du kan pensjonere deg fra denne alderen
+    deathStartAge: 68,        // risikoen for å dø øker fra denne alderen
+    adultAge: 18,
+    traineeSalary: 20000,     // lønn til et barn som læres opp i bedriften (betales av selskapet)
+    maxChildren: 4,
+    donationShare: 0.1        // en donasjon gir bort 10 % av formuen din
+  },
+
+  // Ting du kan kjøpe for din private formue.
+  // relief = mindre stress per dag, prestige = endring i omdømmet ditt, upkeep = kostnad per måned som andel av prisen.
+  possessions: [
+    { id: 'leilighet', label: 'Leilighet i byen', price: 2000000, upkeep: 0.002, relief: 0.1, prestige: 1 },
+    { id: 'sportsbil', label: 'Sportsbil', price: 1500000, upkeep: 0.004, relief: 0.1, prestige: -1 },
+    { id: 'hytte', label: 'Hytte på fjellet', price: 3000000, upkeep: 0.002, relief: 0.35, prestige: 1 },
+    { id: 'villa', label: 'Villa med sjøutsikt', price: 12000000, upkeep: 0.002, relief: 0.2, prestige: 3 },
+    { id: 'kunst', label: 'Kunstsamling', price: 20000000, upkeep: 0.0005, relief: 0.05, prestige: 4, appreciation: 0.04 },
+    { id: 'yacht', label: 'Yacht', price: 40000000, upkeep: 0.004, relief: 0.4, prestige: -2 },
+    { id: 'privatfly', label: 'Privatfly', price: 150000000, upkeep: 0.003, relief: 0.2, prestige: -3 },
+    { id: 'oy', label: 'Privat øy', price: 500000000, upkeep: 0.001, relief: 0.6, prestige: -2 }
+  ],
+
   demandNoise: 0.2,
   monthLength: 30,
   historyLength: 120,
   logLength: 80,
 
   // Millisekunder per spilldag for hver hastighet.
-  speeds: { 1: 1000, 2: 500, 5: 200 }
+  speeds: { 1: 1000, 2: 500, 5: 200, 10: 100, 20: 50 }
 };

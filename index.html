@@ -19,6 +19,8 @@
       <button data-speed="1">1x</button>
       <button data-speed="2">2x</button>
       <button data-speed="5">5x</button>
+      <button data-speed="10">10x</button>
+      <button data-speed="20">20x</button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Deler av spillet" id="tabs">
       <button role="tab" data-tab-button="drift" title="Tast 1">Drift<span class="badge"></span></button>
@@ -26,7 +28,8 @@
       <button role="tab" data-tab-button="ansatte" title="Tast 3">Ansatte<span class="badge"></span></button>
       <button role="tab" data-tab-button="konsern" title="Tast 4">Konsern og børs<span class="badge"></span></button>
       <button role="tab" data-tab-button="finans" title="Tast 5">Finansiering<span class="badge"></span></button>
-      <button role="tab" data-tab-button="logg" title="Tast 6">Logg og prestasjoner<span class="badge"></span></button>
+      <button role="tab" data-tab-button="privat" title="Tast 6">Privatliv<span class="badge"></span></button>
+      <button role="tab" data-tab-button="logg" title="Tast 7">Logg og prestasjoner<span class="badge"></span></button>
     </nav>
   </header>
 
@@ -192,6 +195,21 @@
       <canvas id="chart" height="180"></canvas>
     </section>
 
+    <section data-tab="privat" class="card personal-panel">
+      <h2>Deg</h2>
+      <div id="person"></div>
+    </section>
+
+    <section data-tab="privat" class="card personal-panel">
+      <h2>Familie og arv</h2>
+      <div id="family"></div>
+    </section>
+
+    <section data-tab="privat" class="card wide personal-panel">
+      <h2>Eiendeler</h2>
+      <div class="channels possessions" id="possessions"></div>
+    </section>
+
     <section data-tab="logg" class="card wide">
       <h2>Logg</h2>
       <ul class="log" id="log"></ul>
@@ -210,6 +228,8 @@
       <div class="industries" id="industries"></div>
       <label for="company-name">Navn på bedriften</label>
       <input id="company-name" type="text" maxlength="40">
+      <label for="player-name">Ditt navn</label>
+      <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
       <button id="start-game" class="primary">Start bedriften</button>
     </div>
   </div>
@@ -226,6 +246,7 @@
     <div class="dialog bad" id="game-over-dialog">
       <h2 id="game-over-title">Konkurs</h2>
       <p id="game-over-text"></p>
+      <dl class="facts summary" id="game-over-summary"></dl>
       <button id="restart" class="primary">Start på nytt</button>
     </div>
   </div>
@@ -241,9 +262,11 @@
   <script src="js/world.js"></script>
   <script src="js/group.js"></script>
   <script src="js/stock.js"></script>
+  <script src="js/personal.js"></script>
   <script src="js/save.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/ui-group.js"></script>
+  <script src="js/ui-personal.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

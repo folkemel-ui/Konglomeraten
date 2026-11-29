@@ -57,5 +57,17 @@ Endringer i fase 4:
 - Siden har blitt lang – vurder faner eller meny for å dele opp visningen.
 
 ## Fase 5 – Sent i spillet
-- [ ] 17 Personlig liv
-- [ ] 16 Arv og etterfølger
+- [x] 17 Personlig liv – alder, stress (fra arbeidsmengde og kriser, ned med fritid, ferie og eiendeler), helse, omdømme som leder (påvirker selskapets omdømme og verdi), toppsjeflønn, privat formue, 8 eiendeler fra leilighet til privat øy, ferie, veldedighet, partner som trenger fritid, skilsmisse, utbrenthet
+- [x] 16 Arv og etterfølger – du eldes (1 år = 360 dager), barn med talent som kan læres opp, pensjon fra 55 år, risiko for død fra 68 år, etterfølger: barn (spill videre som neste generasjon), ekstern toppsjef eller salg. Familiens historie og sluttskjerm med oppsummering.
+
+Endringer i fase 5:
+- Hastighetene 10x og 20x er lagt til, siden et liv varer mange spillår.
+- Din effektivitet avhenger av talent og stress (over 50 i stress gir mindre arbeid per time).
+- Ny fane: Privatliv (tast 6). Logg og prestasjoner er nå tast 7.
+- Simulering: et dynasti over 70 år med tre generasjoner fungerer. En spiller som aldri tar fri, får høyt stress og kan dø tidlig.
+
+## Alle punktene fra idélisten er nå med. Mulige neste steg
+- Balansere hele spillet etter testspilling
+- Lagre flere spill (lagringsplasser) og eksport/import av lagring
+- Lyd, animasjoner og bedre grafikk
+- Pakke inn i Electron hvis spillet skal på Steam

@@ -168,6 +168,34 @@ var Events = (function () {
       }
     },
 
+    {
+      id: 'leader-scandal', weight: 0.5,
+      when: function (state) { var o = state.person.possessions; return o.yacht || o.sportsbil || o.privatfly || o.oy; },
+      run: function (state) {
+        Personal.changeRep(state, -8);
+        Engine.log(state, 'bad', 'Avisene har bilder av deg i luksus mens ' + state.business.name + ' sliter med lønnsomheten. Omdømmet ditt som leder faller.');
+      }
+    },
+    {
+      id: 'health-scare', weight: 0.5,
+      when: function (state) { return Personal.age(state) > 45 && state.person.stress > 60; },
+      run: function (state) {
+        state.person.health = Math.max(0, state.person.health - 15);
+        Engine.log(state, 'bad', 'Legen advarer: stresset går ut over helsa di. Ta ferie eller jobb mindre!');
+      }
+    },
+    {
+      id: 'interview', weight: 0.6,
+      when: function (state) { return state.day > 200; },
+      run: function (state) {
+        var good = state.person.leaderRep >= 50;
+        Personal.changeRep(state, good ? 4 : -3);
+        Engine.log(state, good ? 'good' : 'bad', good
+          ? 'Du ble intervjuet i næringslivsavisen og fikk mye skryt for lederstilen din.'
+          : 'Et kritisk portrettintervju i avisen fikk deg til å framstå som arrogant.');
+      }
+    },
+
     // ---- Hendelser der du må velge ----
     {
       id: 'scandal', weight: 0.8,
@@ -288,6 +316,8 @@ var Events = (function () {
     if (decision.type === 'takeover') return Competitors.resolveTakeover(state, choiceId, decision.data);
     if (decision.type === 'greedy-director') return Group.resolveGreedy(state, choiceId, decision.data);
     if (decision.type === 'shareholders') return Stock.resolveShareholders(state, choiceId, decision.data);
+    if (decision.type === 'partner') return Personal.resolvePartner(state, choiceId, decision.data);
+    if (decision.type === 'succession') return Personal.resolveSuccession(state, choiceId, decision.data);
     var ev = byId(decision.type);
     if (ev && ev.resolve) ev.resolve(state, choiceId, decision.data, rand);
   }

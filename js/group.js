@@ -23,8 +23,10 @@ var Group = (function () {
 
   // ---------- Økonomi ----------
 
-  function managementFactor(sub) {
-    if (sub.management === 'manual') return cfg().manualFactor;
+  function managementFactor(sub, state) {
+    if (sub.management === 'manual') {
+      return state && Personal.onVacation(state) ? cfg().unmanagedFactor : cfg().manualFactor;
+    }
     if (sub.management === 'director' && sub.director) {
       return 0.75 + 0.07 * sub.director.skill + Config.personalities[sub.director.personality].factor;
     }
@@ -33,7 +35,7 @@ var Group = (function () {
 
   function revenueFactor(state, sub) {
     var m = World.market(sub.market);
-    var f = managementFactor(sub) * m.size * (1 - m.competition) * (m.culture[sub.sector] || 1);
+    var f = managementFactor(sub, state) * m.size * (1 - m.competition) * (m.culture[sub.sector] || 1);
     f *= World.fx(state, sub.market);
     f *= 0.6 + 0.8 * sub.reputation / 100;
     f *= Events.demandMult(state);
