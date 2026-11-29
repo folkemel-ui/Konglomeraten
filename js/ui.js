@@ -27,9 +27,9 @@ var UI = (function () {
     ].forEach(function (id) { el[id] = $(id); });
 
     el.alerts.addEventListener('click', function (e) {
-      if (e.target.closest('[data-alert-more]') && lastState) { showAllAlerts = true; renderAlerts(lastState); return; }
+      if (e.target.closest('[data-alert-more]') && lastState) { alertPanelOpen = !alertPanelOpen; renderAlerts(lastState); return; }
       var go = e.target.closest('[data-alert-go]');
-      if (go) showTab(go.dataset.alertGo);
+      if (go) { alertPanelOpen = false; showTab(go.dataset.alertGo); }
       var close = e.target.closest('[data-alert-dismiss]');
       if (close && lastState) {
         lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
@@ -82,6 +82,14 @@ var UI = (function () {
 
     initTabs();
     initTabHeads();
+    initSubnav();
+    document.addEventListener('click', function (e) {
+      // composedPath: klikket kan ha tegnet varslene på nytt, så målet er ikke lenger i siden
+      if (alertPanelOpen && e.composedPath().indexOf(el.alerts) < 0 && lastState) { alertPanelOpen = false; renderAlerts(lastState); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && alertPanelOpen && lastState) { alertPanelOpen = false; renderAlerts(lastState); $('alert-bell') && $('alert-bell').focus(); }
+    });
     $('share-end').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
 
     // Ny bredde kan endre både grafer og hvor mange varsler som får plass.
@@ -189,7 +197,6 @@ var UI = (function () {
   var activeTab = 'drift';
   var lastSpeed = 0;
   var seenLogTop = null; // siste loggmelding du har sett i loggfanen
-  var showAllAlerts = false;
 
   function initTabs() {
     try { activeTab = localStorage.getItem(TAB_KEY) || 'drift'; } catch (e) { /* ignorer */ }
@@ -373,11 +380,75 @@ var UI = (function () {
       var panel = panels()[activeTab];
       if (panel) panel.render(state);
       renderTabHead(state, activeTab);
+      markSubnav();
     }
     renderDecision(state);
     renderHint(state);
     if (window.UISettings) UISettings.onRender(state);
     renderGameOver(state);
+  }
+
+  // ---------- Undermeny i lange faner ----------
+  // Bygges fra kortene (h2) i hver fane, så nye kort kommer med av seg selv. Vises når fanen har minst tre kort.
+
+  var SUBNAV_TABS = ['drift', 'marked', 'konsern', 'privat', 'logg'];
+
+  function initSubnav() {
+    var layout = $('layout');
+    SUBNAV_TABS.forEach(function (tab) {
+      var cards = Array.prototype.filter.call(layout.querySelectorAll('.card[data-tab="' + tab + '"]'), function (c) {
+        return c.querySelector('h2');
+      });
+      if (cards.length < 3) return;
+      var nav = h('nav', { class: 'subnav wide', 'data-tab': tab, 'aria-label': 'Hopp til' });
+      cards.forEach(function (card, i) {
+        if (!card.id) card.id = 'card-' + tab + '-' + i;
+        var hd = card.querySelector('h2').cloneNode(true);
+        hd.querySelectorAll('.tag, .badge').forEach(function (t) { t.remove(); });   // bare selve tittelen
+        var title = hd.textContent.trim();
+        nav.appendChild(h('button', { class: 'chip', 'data-subnav': card.id, text: title }));
+      });
+      // Etter innføring og statusfelt, før første kort
+      var first = Array.prototype.find.call(layout.children, function (c) {
+        return c.dataset.tab === tab && !c.classList.contains('tab-intro') && !c.classList.contains('status-strip');
+      });
+      layout.insertBefore(nav, first || null);
+    });
+    layout.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-subnav]');
+      if (!b) return;
+      var card = $(b.dataset.subnav);
+      if (card) card.scrollIntoView({ behavior: animationsOn() ? 'smooth' : 'auto', block: 'start' });
+    });
+    // Toppfeltets høyde, så undermenyen og kortene havner rett under det.
+    var header = document.querySelector('.topbar');
+    var setH = function () { document.documentElement.style.setProperty('--topbar-h', header.offsetHeight + 'px'); };
+    setH();
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(header);
+    // Marker kortet du ser på
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; markSubnav(); });
+    }, { passive: true });
+  }
+
+  function markSubnav() {
+    var nav = document.querySelector('.subnav[data-tab="' + activeTab + '"]');
+    if (!nav) return;
+    var limit = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0) + nav.offsetHeight + 24;
+    var current = null;
+    nav.querySelectorAll('[data-subnav]').forEach(function (b) {
+      var card = $(b.dataset.subnav);
+      if (card && card.offsetParent && card.getBoundingClientRect().top <= limit) current = b;
+    });
+    if (!current) current = nav.querySelector('[data-subnav]');
+    nav.querySelectorAll('[data-subnav]').forEach(function (b) {
+      var on = b === current;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
   }
 
   // ---------- Statusfelt og innføring øverst i fanene ----------
@@ -579,27 +650,52 @@ var UI = (function () {
     return list;
   }
 
+  // Varsler: det viktigste på én linje i toppfeltet, og en bjelle som åpner alle varsler og aktive effekter.
+  var alertPanelOpen = false;
   function renderAlerts(state) {
-    el.alerts.innerHTML = '';
     var alerts = currentAlerts(state);
     // Glem lukkede varsler som ikke lenger gjelder, så de kan dukke opp igjen neste gang.
     var ids = alerts.map(function (a) { return a.id; });
     Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
     var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
-    var maxShown = window.innerWidth <= 720 ? 1 : 3; // smal skjerm: bare det viktigste
-    var hidden = showAllAlerts ? 0 : Math.max(0, shown.length - maxShown);
-    shown.slice(0, shown.length - hidden).forEach(function (a) {
+    var mods = state.modifiers;
+    var key = shown.map(function (a) { return a.id + a.text; }).join('|') + '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') +
+      '#' + alertPanelOpen + activeTab;
+    if (el.alerts.dataset.key === key) return;
+    el.alerts.dataset.key = key;
+    el.alerts.innerHTML = '';
+    if (!shown.length && !mods.length) { alertPanelOpen = false; return; }
+
+    function alertRow(a, compact) {
       var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
-      el.alerts.appendChild(h('div', { class: 'alert ' + a.cls, role: a.cls === 'bad' ? 'alert' : 'status' }, [
+      return h('div', { class: 'alert ' + a.cls + (compact ? ' compact' : ''), role: compact ? (a.cls === 'bad' ? 'alert' : 'status') : 'group' }, [
         h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
-        h('span', { class: 'alert-text', text: a.text }),
+        h('span', { class: 'alert-text', text: a.text, title: a.text }),
         canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, text: 'Vis' }) : null,
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
-      ]));
-    });
-    if (hidden) el.alerts.appendChild(h('button', { class: 'more', 'data-alert-more': '1', text: '+' + hidden + ' flere varsler' }));
-    if (state.modifiers.length) {
-      el.alerts.appendChild(h('div', { class: 'chips' }, state.modifiers.map(function (m) {
+      ]);
+    }
+    var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'info';
+    var count = shown.length + mods.length;
+    var bar = h('div', { class: 'alert-bar' }, [
+      shown.length ? alertRow(shown[0], true) : h('div', { class: 'alert compact info' }, [
+        h('span', { class: 'alert-text muted', text: mods.length + (mods.length === 1 ? ' aktiv effekt' : ' aktive effekter') })
+      ]),
+      h('button', { class: 'bell ' + worst, id: 'alert-bell', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
+        'aria-controls': 'alert-panel', title: 'Alle varsler og effekter', 'aria-label': count + ' varsler og effekter' }, [
+        h('span', { 'aria-hidden': 'true', text: '🔔' }), h('span', { class: 'bell-count', text: String(count) })
+      ])
+    ]);
+    el.alerts.appendChild(bar);
+    if (!alertPanelOpen) return;
+    var panel = h('div', { class: 'alert-panel', id: 'alert-panel', role: 'region', 'aria-label': 'Varsler' });
+    if (shown.length) {
+      panel.appendChild(h('h3', { class: 'section-title', text: 'Varsler' }));
+      shown.forEach(function (a) { panel.appendChild(alertRow(a, false)); });
+    }
+    if (mods.length) {
+      panel.appendChild(h('h3', { class: 'section-title', text: 'Aktive effekter' }));
+      panel.appendChild(h('div', { class: 'chips' }, mods.map(function (m) {
         var parts = [];
         if (m.demandMult !== 1) parts.push(pct(m.demandMult) + ' kunder');
         if (m.costMult !== 1) parts.push(pct(m.costMult) + ' varekostnad');
@@ -607,7 +703,9 @@ var UI = (function () {
           text: m.label + ': ' + parts.join(', ') + ' · ' + m.daysLeft + ' d igjen' });
       })));
     }
+    el.alerts.appendChild(panel);
   }
+
 
   // ---------- Valg (hendelser) ----------
 
@@ -713,7 +811,8 @@ var UI = (function () {
     $('report-toggle').checked = true;
     $('month-report').classList.remove('hidden');
     reportOpen = true;
-    $('report-continue').focus();
+    $('report-continue').focus({ preventScroll: true });   // rapporten skal vises fra toppen
+    document.querySelector('#month-report .dialog').scrollTop = 0;
   }
 
   function r0(state) { var m = state.monthHistory[state.monthHistory.length - 1]; return m ? m.profit : 0; }
