@@ -42,6 +42,7 @@
         <option value="10">10x</option>
         <option value="20">20x</option>
       </select>
+      <button id="open-shortcuts" class="icon-button shortcuts-button" title="Hurtigtaster (?)" aria-label="Hurtigtaster">?</button>
       <button id="open-settings" class="icon-button" title="Innstillinger" aria-label="Innstillinger"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Deler av spillet" id="tabs">
@@ -317,7 +318,11 @@
           <button data-stats="wealth" aria-pressed="false">Formue</button>
         </div>
       </div>
-      <canvas class="chart" id="stats-chart" height="200" role="img" aria-label="Utvikling per år"></canvas>
+      <div class="chart-wrap">
+        <canvas class="chart" id="stats-chart" height="200" role="img" aria-label="Utvikling per år"></canvas>
+        <div class="chart-dot" id="stats-dot" hidden></div>
+        <div class="chart-tip" id="stats-tip" hidden></div>
+      </div>
       <div class="table-wrap"><table class="stats-table" id="stats-table"></table></div>
       <h3 class="section-title">Generasjoner</h3>
       <ul class="flow" id="dynasty-list"></ul>

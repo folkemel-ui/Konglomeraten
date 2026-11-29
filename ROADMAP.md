@@ -229,8 +229,10 @@ Lesbarhet
   - `UIKit.fmt`: fra 1 million kort («2,5 mill. kr»), ellers fullt. Kassa i toppfeltet og loggen viser fortsatt fullt beløp
 
 Følelsen av å spille
-- [ ] 9 Bedre grafer – verdier når du holder over eller trykker i statistikkgrafen, og flere linjer samtidig (for eksempel omsetning mot kostnader)
-- [ ] 10 Hurtigtaster og snarveier – mellomrom for pause, tall for hastighet, og en oversikt under «?»
+- [x] 9 Bedre grafer – verdier når du holder over eller trykker i statistikkgrafen, og flere linjer samtidig (for eksempel omsetning mot kostnader)
+  - `UIKit.lineChart` kan tegne flere linjer med forklaring (`extra`, `legend`), og `UIKit.chartTip` viser verdier ved peker eller trykk. Statistikk viser omsetning mot kostnader og alle årets tall ved peker
+- [x] 10 Hurtigtaster og snarveier – mellomrom for pause, tall for hastighet, og en oversikt under «?»
+  - Nytt: V åpner varslene, og ? (tast eller knapp i toppfeltet) viser alle hurtigtastene. Mellomrom, + og −, og 1–7 fantes fra før
 - [x] 12 Månedsrapporten åpner øverst – nå hopper den ned til Fortsett-knappen, så du må rulle opp for å se tallene
   - Fortsett-knappen får fokus uten å rulle. Det samme i Del dynastiet
 

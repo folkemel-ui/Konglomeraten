@@ -21,6 +21,7 @@ var UILog = (function () {
     });
     el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
     $('share-dynasty').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
+    K.chartTip(el['stats-chart'], $('stats-tip'), $('stats-dot'), function () { return statsGeom; });
     $('stats-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-stats]');
       if (!b) return;
@@ -31,6 +32,7 @@ var UILog = (function () {
   }
 
   var logFilter = 'all', logKey = null, statsMode = 'valuation';
+  var statsGeom = null;
 
   function render(state) {
     lastState = state;
@@ -82,7 +84,10 @@ var UILog = (function () {
 
   var STATS = {
     valuation: { label: 'Selskapsverdi', get: function (y) { return y.valuation; } },
-    revenue: { label: 'Omsetning per år', get: function (y) { return y.revenue; } },
+    // Omsetning mot kostnader (kostnad = omsetning − resultat)
+    revenue: { label: 'Omsetning og kostnader per år', get: function (y) { return y.revenue; },
+      extra: [{ get: function (y) { return y.revenue - y.profit; }, color: 'bad', dash: true }],
+      legend: [{ label: 'Omsetning' }, { label: 'Kostnader', color: 'bad' }] },
     employees: { label: 'Ansatte i konsernet', get: function (y) { return y.employees; }, plain: true },
     wealth: { label: 'Familiens formue', get: function (y) { return y.netWorth; } }
   };
@@ -90,12 +95,19 @@ var UILog = (function () {
   function renderStats(state) {
     var years = state.yearHistory.concat([Engine.yearSnapshot(state, true)]);
     var mode = STATS[statsMode];
-    lineChart(el['stats-chart'], years.map(mode.get), {
+    statsGeom = lineChart(el['stats-chart'], years.map(mode.get), {
+      extra: (mode.extra || []).map(function (e) { return { data: years.map(e.get), color: e.color, dash: e.dash }; }),
+      legend: mode.legend,
       label: mode.label + ' – år 1 til ' + years[years.length - 1].year + (years.length === 1 ? ' (første år er ikke ferdig)' : ''),
       fmtY: mode.plain ? function (v) { return Math.round(v).toLocaleString('nb-NO'); } : short, minZero: true,
       dots: years.length === 1 ? [{ i: 0, cls: 'good' }] : []
     });
     el['stats-chart'].setAttribute('aria-label', mode.label + ' per år');
+    if (statsGeom) statsGeom.tip = function (i) {
+      var y = years[i];
+      return ['År ' + y.year + (y.partial ? ' (så langt)' : ''), 'Omsetning ' + short(y.revenue), 'Resultat ' + short(y.profit),
+        'Selskapsverdi ' + short(y.valuation), y.employees.toLocaleString('nb-NO') + ' ansatte', 'Familiens formue ' + short(y.netWorth)];
+    };
 
     var table = el['stats-table'];
     table.innerHTML = '';
