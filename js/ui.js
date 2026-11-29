@@ -124,14 +124,13 @@ var UI = (function () {
       if (b) handlers.investor(b.dataset.investor === 'yes');
     });
 
-    $('new-game').addEventListener('click', function () {
-      if (confirm('Starte et nytt spill? Det lagrede spillet blir slettet.')) handlers.newGame();
-    });
     $('restart').addEventListener('click', handlers.newGame);
 
     buildStartScreen();
+    addSectionIcons();
     if (window.UIGroup) UIGroup.init(handlers);
     if (window.UIPersonal) UIPersonal.init(handlers);
+    if (window.UISettings) UISettings.init(handlers);
 
     document.addEventListener('keydown', function (e) {
       var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
@@ -153,7 +152,28 @@ var UI = (function () {
 
     initTabs();
 
-    window.addEventListener('resize', function () { if (lastState) drawChart(lastState); });
+    // Ny bredde kan endre både grafer og hvor mange varsler som får plass.
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { if (lastState) render(lastState, lastSpeed); }, 150);
+    });
+  }
+
+  // Hver seksjon får ikonet til fanen den hører til.
+  function addSectionIcons() {
+    document.querySelectorAll('#layout > section[data-tab]').forEach(function (sec) {
+      var h2 = sec.querySelector('h2');
+      if (!h2 || h2.id) return; // overskrifter med id får teksten byttet ut underveis
+      var ns = 'http://www.w3.org/2000/svg';
+      var icon = document.createElementNS(ns, 'svg');
+      icon.setAttribute('class', 'icon section-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      var use = document.createElementNS(ns, 'use');
+      use.setAttribute('href', '#i-' + sec.dataset.tab);
+      icon.appendChild(use);
+      h2.insertBefore(icon, h2.firstChild);
+    });
   }
 
   // ---------- Startskjerm ----------
@@ -456,6 +476,7 @@ var UI = (function () {
     }
     renderDecision(state);
     renderHint(state);
+    if (window.UISettings) UISettings.onRender(state);
 
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
@@ -619,7 +640,8 @@ var UI = (function () {
     var ids = alerts.map(function (a) { return a.id; });
     Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
     var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
-    var hidden = showAllAlerts ? 0 : Math.max(0, shown.length - 3);
+    var maxShown = window.innerWidth <= 720 ? 1 : 3; // smal skjerm: bare det viktigste
+    var hidden = showAllAlerts ? 0 : Math.max(0, shown.length - maxShown);
     shown.slice(0, shown.length - hidden).forEach(function (a) {
       var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
       el.alerts.appendChild(h('div', { class: 'alert ' + a.cls, role: a.cls === 'bad' ? 'alert' : 'status' }, [
