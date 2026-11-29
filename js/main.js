@@ -141,6 +141,16 @@
       UI.showStart(false);
       render();
     },
+    // Utviklerpanelet (F9). Returnerer en tekst om hva som skjedde.
+    dev: function (action, arg) {
+      if (!state) return 'Start et spill først.';
+      setSpeed(0);
+      var msg = DevTools.apply(state, action, arg);
+      Achievements.check(state);
+      persist();
+      render();
+      return msg;
+    },
     exportState: function () { return state ? Save.exportText(state) : null; },
     currentState: function () { return state; }
   });

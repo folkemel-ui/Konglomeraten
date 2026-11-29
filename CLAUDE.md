@@ -24,6 +24,12 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - Tema: farger er CSS-variabler i `:root`, med lyst tema under `[data-theme="light"]` og `prefers-color-scheme`. Ikke bruk faste fargekoder utenfor dem. Hver fane har en egen `--area`-farge.
 - `js/main.js` – spill-løkken (tid, hastighet, autolagring).
 
+## Tester og utviklerverktøy
+- Kjør testene med `node tests/run.js` (filter: `node tests/run.js børs`). Kjør dem etter hver endring i spillogikken.
+- Testene laster alle `js/*.js` fra `index.html` unntatt `ui*.js` og `main.js`, med faste tilfeldige tall og falsk localStorage. Nye logikkfiler blir med automatisk.
+- Nye tester legges i `tests/*.test.js` med `T.test(navn, fn)`. Hjelpere: `T.world()`, `T.run(w, state, dager)`, `T.assert`, `T.noNaN`.
+- `js/dev.js` – utviklerpanelet (F9 eller Innstillinger). `DevTools.apply(state, handling, arg)` er ren logikk og testes. Bruk setter `state.stats.devUsed`.
+
 ## Regler
 - Spillogikk og visning holdes adskilt (slik at spillet kan flyttes til Electron senere).
 - Vanlige `<script>`-filer med globale objekter (`Config`, `Engine`, `Save`, `UI`), ikke ES-moduler – moduler virker ikke når filen åpnes via `file://`.
