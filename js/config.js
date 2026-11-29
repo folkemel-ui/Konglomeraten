@@ -124,7 +124,22 @@ var Config = {
       holding: { label: 'Oppkjøper', priceFactor: 1.0, reputation: 55, size: 1.2, cash: 400000 }
     },
     takeoverPremium: 1.2,  // oppkjøperen byr 20 % over verdien av selskapet
-    takeoverChancePerMonth: 0.35
+    takeoverChancePerMonth: 0.35,
+    // Rivaler med personlighet: hver konkurrent har en leder som svarer på det du gjør.
+    // rivalry (0–100) stiger når du kutter prisen, kjører kampanjer og tar markedet, og synker sakte ellers.
+    leaderNames: ['Vera Holm', 'Rune Aas', 'Siri Kvam', 'Johan Brekke', 'Mette Lund', 'Pål Rygg', 'Anja Fjell', 'Henrik Moe', 'Liv Sand', 'Tor Hagen'],
+    leaderFaces: ['👩‍💼', '👨‍💼', '🧔', '👩‍🦰', '👨‍🦳', '👩‍🦳', '🧑‍💼', '👱‍♀️'],
+    personalities: {
+      aggressiv: { label: 'Aggressiv', text: 'Svarer på priskutt med priskrig', priceWar: 30, counterCampaign: false, copies: false },
+      stolt: { label: 'Stolt', text: 'Svarer på kampanjene dine med egne kampanjer', priceWar: 0, counterCampaign: true, copies: false },
+      forsiktig: { label: 'Forsiktig', text: 'Unngår priskrig og tar få sjanser', priceWar: 0, counterCampaign: false, copies: false },
+      lur: { label: 'Lur', text: 'Kopierer produktene dine og venter på sjansen', priceWar: 12, counterCampaign: false, copies: true }
+    },
+    // Hvilke personligheter hver type konkurrent kan få
+    strategyPersonalities: { lavpris: ['aggressiv', 'lur'], premium: ['stolt', 'forsiktig'], holding: ['lur', 'aggressiv'] },
+    priceCutReaction: 0.05,   // et priskutt på minst 5 % blir lagt merke til
+    rivalryDecay: 0.05,       // per dag
+    rivalryTakeover: 80       // rivaler med så høy rivalisering kan også prøve å kjøpe deg
   },
 
   // Dine egne timer per dag.

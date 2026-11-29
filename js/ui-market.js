@@ -214,11 +214,25 @@ var UIMarket = (function () {
       if (c.campaignDays > 0) status.push('Kjører kampanje (' + c.campaignDays + ' d)');
       if (c.aggressiveDays > 0) status.push('Priskrig mot deg (' + c.aggressiveDays + ' d)');
       if (c.strategy === 'lavpris' && c.price < state.business.price) status.push('Billigere enn deg');
-      if (c.strategy === 'holding') status.push('Kan prøve å kjøpe deg opp');
+      if (c.strategy === 'holding' || (c.rivalry || 0) >= Config.competitors.rivalryTakeover) status.push('Kan prøve å kjøpe deg opp');
       var priceDiff = c.price - state.business.price;
+      var pers = c.leader ? Competitors.personality(c) : null;
+      var quote = c.quote && state.day - c.quote.day <= 60 ? c.quote : null;
       el.competitors.appendChild(h('div', { class: 'competitor' }, [
         h('h3', { text: c.name }),
         h('span', { class: 'tag', text: st.label }),
+        c.leader ? h('div', { class: 'rival-leader' }, [
+          h('span', { class: 'rival-face', 'aria-hidden': 'true', text: c.leader.face }),
+          h('div', null, [
+            h('strong', { text: c.leader.name }),
+            h('div', { class: 'meta', title: pers.text, text: 'Sjef · ' + pers.label + ' – ' + pers.text.toLowerCase() })
+          ])
+        ]) : null,
+        quote ? h('blockquote', { class: 'rival-quote', text: '«' + quote.text + '»' }) : null,
+        c.leader ? h('div', { class: 'rival-meter' }, [
+          h('span', { class: 'small', text: 'Rivalisering' }),
+          bar(c.rivalry, c.rivalry >= 70 ? 'bad' : c.rivalry >= 40 ? 'warn' : '')
+        ]) : null,
         h('dl', null, [
           h('dt', { text: 'Pris' }),
           h('dd', { class: priceDiff < 0 ? 'bad' : '', text: fmt(c.price) + ' (' + (priceDiff >= 0 ? '+' : '−') + fmt(Math.abs(priceDiff)) + ')' }),
