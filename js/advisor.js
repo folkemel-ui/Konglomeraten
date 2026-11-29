@@ -167,6 +167,16 @@ var Advisor = (function () {
     ],
     ansatte: [
       function (s) {
+        var prod = Engine.totalHours(s, 'production'), room = Engine.productionRoom(s);
+        if (prod > room * 1.1) return { tone: 'warn', text: 'Lokalet har bare plass til ' + room + ' produksjonstimer om dagen, men du har ' +
+          Math.round(prod) + '. Timene ut over det gir lite – flytt til et større lokale.', action: { label: 'Til Vekst', tab: 'drift', focus: 'growth' } };
+      },
+      function (s) {
+        var sales = Engine.totalHours(s, 'sales'), room = Engine.salesRoom(s);
+        if (sales > room * 1.1) return { tone: 'warn', text: 'Utsalgsstedene har plass til ' + room + ' salgstimer om dagen, men du har ' +
+          Math.round(sales) + '. Åpne et nytt utsalgssted, ellers gir de nye selgerne lite.', action: { label: 'Til Vekst', tab: 'drift', focus: 'growth' } };
+      },
+      function (s) {
         var low = s.employees.filter(function (e) { return e.motivation < 40; });
         if (low.length) return { tone: 'warn', text: (low.length === 1 ? low[0].name + ' er' : low.length + ' ansatte er') +
           ' lite motivert og jobber dårligere. Lønnsøkning eller en personalleder hjelper.',

@@ -178,9 +178,19 @@ var Engine = (function () {
   }
 
   function capacity(state) {
-    return Math.floor(totalHours(state, 'production') * industry(state).unitsPerHour * state.upgrades.productivity *
+    return Math.floor(effectiveProductionHours(state) * industry(state).unitsPerHour * state.upgrades.productivity *
       premises(state).productivity);
   }
+
+  // Timer ut over det lokalet/utsalgsstedene har plass til, gir bare en liten del av effekten.
+  function softCap(hours, cap) {
+    return hours <= cap ? hours : cap + (hours - cap) * Config.growth.overflowShare;
+  }
+
+  function productionRoom(state) { return premises(state).maxHours; }
+  function salesRoom(state) { return Config.growth.salesHoursPerOutlet * state.business.outlets; }
+  function effectiveProductionHours(state) { return softCap(totalHours(state, 'production'), productionRoom(state)); }
+  function effectiveSalesHours(state) { return softCap(totalHours(state, 'sales'), salesRoom(state)); }
 
   // ---------- Historikk per år (statistikksiden) ----------
 
@@ -278,7 +288,7 @@ var Engine = (function () {
   function expectedDemand(state) {
     var b = industry(state);
     var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(state.business.price, 1), b.elasticity);
-    d *= salesMultiplier(totalHours(state, 'sales'));
+    d *= salesMultiplier(effectiveSalesHours(state));
     d *= outletDemandFactor(state);
     d *= 1 + Marketing.demandBonus(state);
     d *= Marketing.reputationMultiplier(state);
@@ -477,6 +487,17 @@ var Engine = (function () {
         state.totals.cost += fee;
         addLog(state, 'bad', bill.text + ' ble ikke betalt' + (auto ? ' (for lite penger)' : ' (papirarbeidet hoper seg opp)') +
           '. Purregebyr ' + formatMoney(fee) + '.');
+      }
+      // Delbetaling: har du ikke nok til hele regningen, betales det du har. Dekker det minst en firedel
+      // av resten, venter kreditor på nytt (fristen starter på nytt).
+      var part = Math.floor(state.money);
+      if (bill.overdue && (auto || late) && part > 0 && part < bill.amount && part >= bill.amount * Config.partialPayShare) {
+        state.money -= part;
+        bill.amount -= part;
+        t.billsPaid += part;
+        bill.dueDay = state.day;
+        addLog(state, 'warn', 'Du betalte ' + formatMoney(part) + ' av ' + bill.text.toLowerCase() + '. Kreditor venter ' +
+          Config.graceDays + ' dager på resten (' + formatMoney(bill.amount) + ').');
       }
       if (state.day - bill.dueDay >= Config.graceDays) {
         bankrupt(state, bill.text + ' har vært ubetalt i ' + Config.graceDays + ' dager, og kreditor begjærte deg konkurs.');
@@ -743,6 +764,8 @@ var Engine = (function () {
     groupOverhead: groupOverhead,
     outletDemandFactor: outletDemandFactor,
     seasonFactor: seasonFactor,
+    productionRoom: productionRoom, salesRoom: salesRoom,
+    effectiveProductionHours: effectiveProductionHours, effectiveSalesHours: effectiveSalesHours,
     yearSnapshot: yearSnapshot,
     calendarDay: calendarDay,
     investorOffer: investorOffer,

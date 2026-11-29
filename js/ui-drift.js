@@ -64,6 +64,8 @@ var UIDrift = (function () {
     var prem = Engine.premises(state), next = Engine.nextPremises(state);
     el['growth-intro'].textContent = biz.outlets + ' ' + b.outletLabel + (biz.outlets > 1 ? 'er' : '') + ' · ' + prem.label +
       ' · husleie ' + fmt(Engine.monthlyRent(state)) + '/mnd';
+    el['growth-intro'].textContent += ' · plass til ' + Engine.salesRoom(state) + ' salgstimer og ' + Engine.productionRoom(state) +
+      ' produksjonstimer (bruker ' + Math.round(Engine.totalHours(state, 'sales')) + ' og ' + Math.round(Engine.totalHours(state, 'production')) + ')';
     el.growth.innerHTML = '';
     var full = biz.outlets >= Config.growth.maxOutlets;
     var ob = full ? h('span', { class: 'muted small', text: 'Fullt' })
@@ -72,7 +74,7 @@ var UIDrift = (function () {
     el.growth.appendChild(h('div', { class: 'channel' }, [
       h('strong', { text: 'Ny ' + b.outletLabel }), ob,
       h('span', { class: 'meta', text: '+' + Math.round(Config.growth.outletDemand * 100) + ' % kunder · +' +
-        fmt(b.outletRent) + ' husleie/mnd · mer papirarbeid' })
+        fmt(b.outletRent) + ' husleie/mnd · +' + Config.growth.salesHoursPerOutlet + ' salgstimer · mer papirarbeid' })
     ]));
     if (next) {
       var pb = h('button', { class: 'small', 'data-growth': 'premises', text: fmt(next.cost) });
@@ -80,7 +82,7 @@ var UIDrift = (function () {
       el.growth.appendChild(h('div', { class: 'channel' }, [
         h('strong', { text: next.label }), pb,
         h('span', { class: 'meta', text: '+' + Math.round((next.productivity / prem.productivity - 1) * 100) +
-          ' % produksjon · husleie ×' + next.rentMult })
+          ' % produksjon · plass til ' + next.maxHours + ' produksjonstimer · husleie ×' + next.rentMult })
       ]));
     }
   }
@@ -233,7 +235,7 @@ var UIDrift = (function () {
     var hrs = state.hours;
     var used = Engine.hoursUsed(state);
     var free = Config.hoursPerDay - used;
-    var sales = Math.round(Engine.salesMultiplier(Engine.totalHours(state, 'sales')) * 100);
+    var sales = Math.round(Engine.salesMultiplier(Engine.effectiveSalesHours(state)) * 100);
     var backlog = state.adminBacklog;
     var needed = Engine.adminNeeded(state);
     var adminDiff = Engine.totalHours(state, 'admin') - needed;

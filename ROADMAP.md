@@ -165,8 +165,12 @@ Mer innhold
 - [ ] 7 Eiendom og investeringer privat – aksjer i andre selskaper eller utleiebolig med den private formuen, med egen risiko og avkastning
 
 Balanse og kvalitet
-- [ ] 8 Klesmerket må gå an å vinne med – simuleringsboten går konkurs med klesmerket hver gang; undersøk om det er boten eller balansen, og juster
-- [ ] 9 Bedre simuleringsbot – en bot som spiller fornuftig med begge bransjer, brukt i en fast balansetest som varsler når spillet blir mye lettere eller vanskeligere
+- [x] 8 Klesmerket må gå an å vinne med – simuleringsboten går konkurs med klesmerket hver gang; undersøk om det er boten eller balansen, og juster
+  - Det var den gamle boten: den ansatte langt flere enn bedriften tålte. Med den nye boten går klesmerket faktisk best
+  - Funnet underveis: ubegrenset med selgere ga 5–9 ganger normalpris. Nå har hvert utsalgssted plass til 30 salgstimer og lokalet et visst antall produksjonstimer (30/70/160); timer ut over det gir 20 %
+  - Forfalte regninger kan delbetales: dekker det minst en firedel av resten, starter fristen på nytt
+- [x] 9 Bedre simuleringsbot – en bot som spiller fornuftig med begge bransjer, brukt i en fast balansetest som varsler når spillet blir mye lettere eller vanskeligere
+  - `tests/bot.js` og `node tests/balance.js`. Grensene ligger i `BANDS`
 - [ ] 10 Gå gjennom fase 10-tallene – skatt, utsalgssteder, megaprosjekter og faste avtaler, etter egen testspilling
 
 Utseende og opplevelse

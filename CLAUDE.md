@@ -42,11 +42,12 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - Nye tester legges i `tests/*.test.js` med `T.test(navn, fn)`. Hjelpere: `T.world()`, `T.run(w, state, dager)`, `T.assert`, `T.noNaN`.
 - Tester for visningen: åpne `http://localhost:8123/tests/ui.html` (krever serveren). Siden laster spillet i en ramme, går gjennom alle faner og dialoger, og legger resultatet i `window.uiTestResults`. Lagringene tas vare på og legges tilbake. Kjør etter endringer i `ui*.js` eller `index.html`.
 - Ytelse: `node tests/perf.js` måler tiden per spilldag med opptil 100 datterselskaper (skal være godt under 5 ms).
+- Balanse: `node tests/balance.js` (valgfritt antall spill per bransje, standard 16, ca. 25 s) lar boten i `tests/bot.js` spille 5 år med begge bransjer og sjekker konkursandel og median verdi mot grensene i `BANDS`. Kjør etter endringer i balansen; juster grensene bevisst. Boten regner på hva som lønner seg (timer, pris, ansettelser, kampanjer, vekst, datterselskaper).
 - `js/dev.js` – utviklerpanelet (F9 eller Innstillinger). `DevTools.apply(state, handling, arg)` er ren logikk og testes. Bruk setter `state.stats.devUsed`.
 
 ## Regler
 - Spillogikk og visning holdes adskilt (slik at spillet kan flyttes til Electron senere).
 - Vanlige `<script>`-filer med globale objekter (`Config`, `Engine`, `Save`, `UI`), ikke ES-moduler – moduler virker ikke når filen åpnes via `file://`.
 - All spilltilstand ligger i ett serialiserbart `state`-objekt. Legg nye felter til i `Engine.ensureFields`; øk `Save.VERSION` bare hvis gamle lagringer ikke kan oppgraderes.
-- Balanser med simulering i Node: last `js/*.js` (unntatt ui/main) i en `vm`-kontekst og kjør `Engine.tick` mange dager.
+- Balanser med simulering i Node: bruk `tests/balance.js` / `tests/bot.js`, eller `T.world()` fra tests/run.js og kjør `Engine.tick` mange dager.
 - Tekst i spillet er på norsk.
