@@ -320,6 +320,7 @@
       <ul class="flow" id="dynasty-list"></ul>
       <h3 class="section-title">Poeng så langt</h3>
       <div class="score-box" id="live-score"></div>
+      <div class="buttons"><button id="share-dynasty">Del dynastiet</button></div>
     </section>
 
     <section data-tab="logg" class="card wide">
@@ -471,7 +472,10 @@
       <p id="game-over-text"></p>
       <dl class="facts summary" id="game-over-summary"></dl>
       <div class="score-box" id="game-over-score"></div>
-      <button id="restart" class="primary">Start på nytt</button>
+      <div class="buttons end-buttons">
+        <button id="share-end">Del dynastiet</button>
+        <button id="restart" class="primary">Start på nytt</button>
+      </div>
     </div>
   </div>
 
@@ -505,6 +509,7 @@
   <script src="js/ui-group.js"></script>
   <script src="js/ui-personal.js"></script>
   <script src="js/ui-settings.js"></script>
+  <script src="js/ui-share.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

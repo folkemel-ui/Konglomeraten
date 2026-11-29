@@ -82,6 +82,7 @@ var UI = (function () {
 
     initTabs();
     initTabHeads();
+    $('share-end').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
 
     // Ny bredde kan endre både grafer og hvor mange varsler som får plass.
     var resizeTimer = null;

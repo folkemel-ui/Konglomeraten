@@ -199,6 +199,12 @@
       report('Søket kan tømmes', w.document.querySelectorAll('#log li').length === all);
       ['revenue', 'employees', 'wealth', 'valuation'].forEach(function (m) { w.document.querySelector('[data-stats="' + m + '"]').click(); });
       report('Statistikkgrafene tegnes', w.__errors.length === 0 && w.document.querySelectorAll('#stats-table tbody tr').length > 0, w.__errors.join(' | '));
+      w.document.getElementById('share-dynasty').click();
+      var shareImg = w.document.querySelector('#share-dialog .share-preview');
+      report('Dynastikortet vises', !!shareImg && /^data:image\/png/.test(shareImg.getAttribute('src')) && w.__errors.length === 0, w.__errors.join(' | '));
+      var shareDlg = w.document.getElementById('share-dialog');
+      if (shareDlg) shareDlg.querySelector('.secondary').click();
+      report('Dynastikortet lukkes', !w.document.getElementById('share-dialog'));
       w.document.querySelector('[data-tab-button="drift"]').click();
 
       // 6. Utviklerpanelet: spol fram til en månedsslutt

@@ -830,3 +830,9 @@ body.no-anim .money-float { display: none; }
 @keyframes aura-pulse { 50% { opacity: .25; } }
 
 #save-code { width: 100%; font: inherit; font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; margin-top: 8px; resize: vertical; word-break: break-all; }
+
+/* Fase 12: del dynastiet */
+.dialog.share { max-width: 720px; }
+.share-preview { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0 12px; display: block; }
+.end-buttons { justify-content: center; }
+#share-dialog { z-index: 70; }

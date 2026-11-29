@@ -203,7 +203,8 @@ Opplevelse
 Deling
 - [x] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke
   - «Kopier lagringslenke» under Innstillinger: hele spillet komprimert i lenken (`#spill=K1.…`, 5–18 000 tegn, de siste 30 hendelsene i loggen). Åpnes lenken, spør spillet om det skal hentes inn. Kan også limes inn som kode. Uten server går det ikke an å lage en virkelig kort kode
-- [ ] 16 Del dynastiet – et lite «kort» med familiens historie og nøkkeltall som kan deles med andre
+- [x] 16 Del dynastiet – et lite «kort» med familiens historie og nøkkeltall som kan deles med andre
+  - «Del dynastiet» i Statistikk og på sluttskjermen: et bilde (1200 x 630) med poengsum, formue, år, generasjoner, ansatte, land og generasjonene. Kan deles (på mobil), lastes ned eller kopieres som tekst med lenke til spillet
 
 ## Fase 13 – Bedre grensesnitt
 Numrene viser til listen over forbedringer av grensesnittet etter fase 12 (sjekket i mobilbredde, 375 px). Passer godt sammen med punkt 11 (mobil) i fase 12.

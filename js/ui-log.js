@@ -20,6 +20,7 @@ var UILog = (function () {
       if (lastState) renderLog(lastState);
     });
     el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
+    $('share-dynasty').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
     $('stats-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-stats]');
       if (!b) return;
