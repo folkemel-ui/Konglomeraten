@@ -81,6 +81,7 @@ var UI = (function () {
     });
 
     initTabs();
+    initTabHeads();
 
     // Ny bredde kan endre både grafer og hvor mange varsler som får plass.
     var resizeTimer = null;
@@ -263,11 +264,77 @@ var UI = (function () {
       // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
       var panel = panels()[activeTab];
       if (panel) panel.render(state);
+      renderTabHead(state, activeTab);
     }
     renderDecision(state);
     renderHint(state);
     if (window.UISettings) UISettings.onRender(state);
     renderGameOver(state);
+  }
+
+  // ---------- Statusfelt og innføring øverst i fanene ----------
+
+  // Tegner et statusfelt: tone, tekst og en knapp som tar deg til løsningen. st = { tone, text, action }.
+  function statusStrip(box, st, state) {
+    if (!box) return;
+    if (!st) { if (box.dataset.key) { box.dataset.key = ''; box.innerHTML = ''; } return; }
+    var key = st.tone + '|' + st.text;
+    if (box.dataset.key === key) return; // ikke tegn på nytt (og les opp igjen) uten endring
+    box.dataset.key = key;
+    var sign = st.tone === 'bad' ? '▼' : st.tone === 'warn' ? '!' : st.tone === 'good' ? '▲' : '▬';
+    box.className = 'wide status-strip tone-' + st.tone;
+    box.innerHTML = '';
+    box.appendChild(h('span', { class: 'status-sign', 'aria-hidden': 'true', text: sign }));
+    box.appendChild(h('div', { class: 'status-text' }, [
+      h('span', { class: 'status-kicker', text: st.tone === 'neutral' ? 'Status' : st.tone === 'good' ? 'Mulighet' : 'Nå bør du' }),
+      h('span', { text: st.text })
+    ]));
+    if (st.action && isUnlocked(state, st.action.tab)) {
+      box.appendChild(h('button', { class: 'small', 'data-status-tab': st.action.tab, 'data-status-focus': st.action.focus || '', text: st.action.label + ' →' }));
+    }
+  }
+
+  // Bytter fane og viser fram et element (kortet blinker kort).
+  function goTo(tab, focusId) {
+    if (tab !== activeTab) showTab(tab);
+    if (!focusId) return;
+    var target = $(focusId);
+    if (!target) return;
+    var card = target.closest('.card') || target;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash-target');
+    setTimeout(function () { card.classList.remove('flash-target'); }, 1600);
+    if (target.tagName === 'INPUT' && !target.disabled) target.focus({ preventScroll: true });
+  }
+
+  function renderTabHead(state, tab) {
+    var status = $('status-' + tab);
+    if (status) statusStrip(status, Advisor.tabStatus(state, tab), state);
+    var box = $('intro-' + tab);
+    if (!box) return;
+    var it = Advisor.intro(state, tab);
+    var key = it ? it.id : '';
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.innerHTML = '';
+    if (!it) return;
+    box.appendChild(h('div', { class: 'intro-body' }, [
+      h('h2', { text: 'Nytt: ' + it.title }),
+      h('ul', null, it.points.map(function (pt) { return h('li', { text: pt }); }))
+    ]));
+    box.appendChild(h('button', { class: 'small', 'data-intro-done': it.id, text: 'Skjønner' }));
+  }
+
+  function initTabHeads() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-status-tab]');
+      if (b) { goTo(b.dataset.statusTab, b.dataset.statusFocus); return; }
+      var done = e.target.closest('[data-intro-done]');
+      if (done && lastState) {
+        Advisor.dismissIntro(lastState, done.dataset.introDone);
+        renderTabHead(lastState, activeTab);
+      }
+    });
   }
 
   function renderGameOver(state) {
@@ -539,6 +606,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
+    statusStrip: statusStrip, goTo: goTo,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: K.bar, stars: K.stars,
       short: short, trend: trend, lineChart: K.lineChart, showTab: function (t) { showTab(t); } }

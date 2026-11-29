@@ -89,6 +89,14 @@ var Engine = (function () {
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
     if (state.pendingEvents === undefined) state.pendingEvents = [];
+    if (state.yearHistory === undefined) state.yearHistory = [];
+    if (state.ui.intros === undefined) {
+      // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
+      state.ui.intros = {};
+      if ((state.day || 1) > 1) ['marked', 'ansatte', 'konsern', 'privat'].forEach(function (t) {
+        if (state.ui.unlocked[t]) state.ui.intros[t] = state.day;
+      });
+    }
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -172,6 +180,29 @@ var Engine = (function () {
   function capacity(state) {
     return Math.floor(totalHours(state, 'production') * industry(state).unitsPerHour * state.upgrades.productivity *
       premises(state).productivity);
+  }
+
+  // ---------- Historikk per år (statistikksiden) ----------
+
+  function yearSnapshot(state, partial) {
+    var perYear = Config.monthLength * 12;
+    var year = Math.ceil(state.day / perYear);
+    var from = (year - 1) * perYear;
+    var months = state.monthHistory.filter(function (m) { return (m.endDay || 0) > from && (m.endDay || 0) <= from + perYear; });
+    var sum = function (k) { return months.reduce(function (s2, m) { return s2 + m[k]; }, 0); };
+    var revenue = sum('revenue'), profit = sum('profit');
+    if (partial) { revenue += state.month.revenue; profit += state.month.revenue - state.month.cost; }
+    return {
+      year: year, revenue: Math.round(revenue), profit: Math.round(profit), cash: Math.round(state.money),
+      valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), subsidiaries: state.subsidiaries.length,
+      personalWealth: Math.round(state.personalWealth), netWorth: Math.round(Personal.netWorth(state)),
+      generation: state.person.generation, leader: state.person.name, partial: !!partial
+    };
+  }
+
+  function recordYear(state) {
+    state.yearHistory.push(yearSnapshot(state, false));
+    if (state.yearHistory.length > 200) state.yearHistory.shift();
   }
 
   // ---------- Sesong og faste dager ----------
@@ -495,6 +526,7 @@ var Engine = (function () {
         cash: Math.round(state.money), cashChange: Math.round(cashChange)
       });
       if (state.monthHistory.length > 36) state.monthHistory.shift();
+      if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
       state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0 };
     }
 
@@ -711,6 +743,7 @@ var Engine = (function () {
     groupOverhead: groupOverhead,
     outletDemandFactor: outletDemandFactor,
     seasonFactor: seasonFactor,
+    yearSnapshot: yearSnapshot,
     calendarDay: calendarDay,
     investorOffer: investorOffer,
     acceptInvestor: acceptInvestor,

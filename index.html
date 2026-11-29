@@ -49,7 +49,7 @@
       <button role="tab" data-tab-button="konsern"><svg class="icon" aria-hidden="true"><use href="#i-konsern"/></svg><span class="label-long">Konsern og børs</span><span class="label-short">Konsern</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="finans"><svg class="icon" aria-hidden="true"><use href="#i-finans"/></svg><span class="label-long">Finansiering</span><span class="label-short">Finans</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="privat"><svg class="icon" aria-hidden="true"><use href="#i-privat"/></svg><span class="label-long">Privatliv</span><span class="label-short">Privat</span><span class="badge"></span></button>
-      <button role="tab" data-tab-button="logg"><svg class="icon" aria-hidden="true"><use href="#i-logg"/></svg><span class="label-long">Logg og prestasjoner</span><span class="label-short">Logg</span><span class="badge"></span></button>
+      <button role="tab" data-tab-button="logg"><svg class="icon" aria-hidden="true"><use href="#i-logg"/></svg><span class="label-long">Logg og statistikk</span><span class="label-short">Logg</span><span class="badge"></span></button>
     </nav>
     <div class="alerts" id="alerts" aria-live="polite"></div>
   </header>
@@ -58,6 +58,16 @@
   <main class="layout" id="layout">
     <!-- Statusfelt: det viktigste rådet akkurat nå -->
     <section data-tab="drift" class="wide status-strip" id="status-strip" aria-live="polite"></section>
+
+    <!-- Innføring (første gang) og statusfelt øverst i de andre fanene -->
+    <section data-tab="marked" class="wide tab-intro" id="intro-marked"></section>
+    <section data-tab="marked" class="wide status-strip" id="status-marked" aria-live="polite"></section>
+    <section data-tab="ansatte" class="wide tab-intro" id="intro-ansatte"></section>
+    <section data-tab="ansatte" class="wide status-strip" id="status-ansatte" aria-live="polite"></section>
+    <section data-tab="konsern" class="wide tab-intro" id="intro-konsern"></section>
+    <section data-tab="konsern" class="wide status-strip" id="status-konsern" aria-live="polite"></section>
+    <section data-tab="privat" class="wide tab-intro" id="intro-privat"></section>
+    <section data-tab="privat" class="wide status-strip" id="status-privat" aria-live="polite"></section>
 
     <!-- To kolonner som stables hver for seg, så kortene ikke får tomrom mellom seg -->
     <div data-tab="drift" class="drift-grid">
@@ -281,9 +291,36 @@
     </section>
 
     <section data-tab="logg" class="card wide">
+      <div class="card-head">
+        <h2>Statistikk</h2>
+        <div class="segmented" role="group" aria-label="Velg graf" id="stats-modes">
+          <button data-stats="valuation" aria-pressed="true">Verdi</button>
+          <button data-stats="revenue" aria-pressed="false">Omsetning</button>
+          <button data-stats="employees" aria-pressed="false">Ansatte</button>
+          <button data-stats="wealth" aria-pressed="false">Formue</button>
+        </div>
+      </div>
+      <canvas class="chart" id="stats-chart" height="200" role="img" aria-label="Utvikling per år"></canvas>
+      <div class="table-wrap"><table class="stats-table" id="stats-table"></table></div>
+      <h3 class="section-title">Generasjoner</h3>
+      <ul class="flow" id="dynasty-list"></ul>
+    </section>
+
+    <section data-tab="logg" class="card wide">
       <h2>Logg</h2>
       <dl class="facts log-stats" id="log-stats"></dl>
+      <div class="log-tools">
+        <div class="segmented" role="group" aria-label="Filtrer loggen" id="log-filter">
+          <button data-log-filter="all" aria-pressed="true">Alt</button>
+          <button data-log-filter="good" aria-pressed="false">Bra</button>
+          <button data-log-filter="bad" aria-pressed="false">Dårlig</button>
+          <button data-log-filter="warn" aria-pressed="false">Advarsler</button>
+          <button data-log-filter="info" aria-pressed="false">Info</button>
+        </div>
+        <input type="search" id="log-search" placeholder="Søk i loggen" aria-label="Søk i loggen">
+      </div>
       <ul class="log" id="log"></ul>
+      <p class="muted small" id="log-empty" hidden>Ingen hendelser passer.</p>
     </section>
   </main>
 
