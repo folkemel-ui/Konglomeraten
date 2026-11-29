@@ -186,6 +186,11 @@ Deling
 - [x] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren
   - https://folkemel-ui.github.io/Konglomeraten/ (repository folkemel-ui/Konglomeraten, grenen main). `git push` oppdaterer siden
 
+## Fase 12 – Bedre kart
+Numrene viser til forslagslisten etter fase 11.
+
+- [ ] 14 Bedre kart – zoom og flere detaljer på verdenskartet, og en animasjon når du etablerer deg i et nytt land
+
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
