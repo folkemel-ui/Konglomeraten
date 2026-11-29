@@ -65,16 +65,17 @@ var Supply = (function () {
     return null;
   }
 
-  function order(state, id, qty, auto, rand) {
+  function order(state, id, qty, auto, rand, contract) {
     rand = rand || Math.random;
     qty = Math.round(qty);
-    if (orderProblem(state, id, qty)) return false;
+    if (!contract && orderProblem(state, id, qty)) return false;
     var s = supplier(state, id);
-    var unit = price(state, id);
+    var unit = contract ? contract.unitPrice : price(state, id);
     var cost = qty * unit;
     var eta = state.day + s.leadDays;
     var arrival = eta;
-    if (rand() > s.reliability) {
+    var reliability = s.reliability + (contract ? Config.supply.contract.reliabilityBonus : 0);
+    if (rand() > reliability) {
       var c = Config.supply;
       arrival += c.delayMin + Math.floor(rand() * (c.delayMax - c.delayMin + 1));
     }
@@ -87,6 +88,7 @@ var Supply = (function () {
     state.totals.cost += cost;
     state.supply.orderedTotal += cost;
     state.supply.orders.push({ id: state.nextId++, supplierId: id, qty: qty, unitPrice: unit, eta: eta, arrival: arrival, delayed: false });
+    if (contract) return true;   // faste leveranser logges ikke hver uke
     Engine.log(state, 'info', (auto ? 'Automatisk bestilling: ' : 'Du bestilte ') + qty + ' ' + Engine.industry(state).unit +
       ' ' + Engine.industry(state).rawLabel + ' fra ' + s.name + ' for ' + fmt(cost) + '. Ventet om ' + s.leadDays + ' d.');
     return true;
@@ -105,6 +107,9 @@ var Supply = (function () {
     sp.orders = sp.orders.filter(function (o) {
       var s = supplier(state, o.supplierId);
       if (o.arrival <= state.day) {
+        // Snittkvaliteten på lageret blandes med den nye leveransen.
+        var q = s.quality || 1, total = sp.rawStock + o.qty;
+        sp.quality = total > 0 ? (sp.rawStock * (sp.quality || 1) + o.qty * q) / total : q;
         sp.rawStock += o.qty;
         Engine.log(state, o.delayed ? 'warn' : 'info', 'Leveranse fra ' + s.name + ' kom fram: ' + o.qty + ' ' + Engine.industry(state).unit + '.');
         return false;
@@ -121,6 +126,8 @@ var Supply = (function () {
   function autoOrder(state, rand) {
     var sp = state.supply;
     if (!sp.auto) return;
+    // Med fast avtale bestilles det bare ekstra når lageret holder på å gå tomt.
+    if (sp.contract && sp.rawStock + inTransit(state) > dailyUse(state) * Config.supply.safetyDays) return;
     var s = supplier(state, sp.supplierId);
     // Hvis valgt leverandør ikke leverer, bruk den raskeste som gjør det.
     if (!isAvailable(state, s.id)) {
@@ -149,6 +156,92 @@ var Supply = (function () {
     var used = Math.min(wanted, state.supply.rawStock);
     state.supply.rawStock -= used;
     return used;
+  }
+
+  // ---------- Kvalitet ----------
+
+  function quality(state) { return state.supply.quality || 1; }
+
+  // ---------- Faste avtaler ----------
+  // Avtalt mengde leveres hver uke til fast pris (rabatt), i en periode. Du betaler for hele mengden,
+  // også det som ikke får plass på lageret. Oppsigelse koster en andel av det som gjenstår.
+
+  function contractWeeklyQty(state) {
+    return Math.max(1, Math.ceil(dailyUse(state) * Config.supply.contract.everyDays));
+  }
+
+  function contractUnitPrice(state, id) {
+    return Math.round(price(state, id) * (1 - Config.supply.contract.discount) * 100) / 100;
+  }
+
+  function contractProblem(state, id, qty) {
+    var s = supplier(state, id);
+    if (!s) return 'Ukjent leverandør';
+    if (state.supply.contract) return 'Du har allerede en fast avtale';
+    if (!isAvailable(state, id)) return s.name + ' tar ikke imot bestillinger nå';
+    if (qty < 1) return 'For liten mengde';
+    return null;
+  }
+
+  function signContract(state, id, qty) {
+    qty = Math.round(qty || contractWeeklyQty(state));
+    if (contractProblem(state, id, qty)) return false;
+    var c = Config.supply.contract;
+    state.supply.contract = { supplierId: id, qty: qty, unitPrice: contractUnitPrice(state, id),
+      startDay: state.day, untilDay: state.day + c.days, nextDay: state.day };
+    state.supply.supplierId = id;
+    Engine.log(state, 'good', 'Fast avtale med ' + supplier(state, id).name + ': ' + qty + ' ' + Engine.industry(state).unit +
+      ' hver uke i ' + c.days + ' dager, ' + Math.round(c.discount * 100) + ' % billigere.');
+    return true;
+  }
+
+  function contractRemainingValue(state) {
+    var k = state.supply.contract;
+    if (!k) return 0;
+    var weeks = Math.max(0, Math.ceil((k.untilDay - k.nextDay) / Config.supply.contract.everyDays));
+    return weeks * k.qty * k.unitPrice;
+  }
+
+  function cancelFee(state) {
+    return Math.round(contractRemainingValue(state) * Config.supply.contract.cancelShare);
+  }
+
+  function cancelContract(state) {
+    var k = state.supply.contract;
+    if (!k) return false;
+    var fee = cancelFee(state);
+    state.money -= fee;
+    state.month.cost += fee;
+    state.totals.cost += fee;
+    state.supply.contract = null;
+    Engine.log(state, 'warn', 'Du sa opp avtalen med ' + supplier(state, k.supplierId).name + '. Gebyr: ' + fmt(fee) + '.');
+    return true;
+  }
+
+  // Kveld: ukens faste leveranse bestilles.
+  function contractTick(state, rand) {
+    var k = state.supply.contract;
+    if (!k) return;
+    if (state.day > k.untilDay) {
+      state.supply.contract = null;
+      Engine.log(state, 'info', 'Avtalen med ' + supplier(state, k.supplierId).name + ' er utløpt. Du kan inngå en ny i Marked.');
+      return;
+    }
+    if (state.day < k.nextDay) return;
+    k.nextDay += Config.supply.contract.everyDays;
+    if (!isAvailable(state, k.supplierId)) return;   // leverandøren er stengt denne uka
+    var fits = Math.min(k.qty, freeSpace(state));
+    var lost = k.qty - fits;
+    var s = supplier(state, k.supplierId);
+    if (fits > 0) order(state, k.supplierId, fits, true, rand, k);
+    if (lost > 0) {
+      var waste = Math.round(lost * k.unitPrice);
+      state.money -= waste;
+      state.month.cost += waste;
+      state.totals.cost += waste;
+      Engine.log(state, 'warn', lost + ' ' + Engine.industry(state).unit + ' fra den faste avtalen fikk ikke plass på lageret. Du betalte ' +
+        fmt(waste) + ' for ingenting.');
+    }
   }
 
   function setSupplier(state, id) {
@@ -191,6 +284,8 @@ var Supply = (function () {
     orderProblem: orderProblem, order: order, suggestedQty: suggestedQty, deliver: deliver, autoOrder: autoOrder, consume: consume,
     setSupplier: setSupplier, setAuto: setAuto, setCoverDays: setCoverDays,
     storageLevel: storageLevel, nextStorageLevel: nextStorageLevel, upgradeStorage: upgradeStorage,
-    monthlyStorageCost: monthlyStorageCost, delayAll: delayAll, makeUnavailable: makeUnavailable
+    monthlyStorageCost: monthlyStorageCost, delayAll: delayAll, makeUnavailable: makeUnavailable,
+    quality: quality, contractWeeklyQty: contractWeeklyQty, contractUnitPrice: contractUnitPrice, contractProblem: contractProblem,
+    signContract: signContract, cancelContract: cancelContract, cancelFee: cancelFee, contractTick: contractTick
   };
 })();

@@ -67,7 +67,7 @@
 
   var TABS = {
     drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
-    marked: ['supply-facts', 'suppliers', 'competitors', 'channels'],
+    marked: ['supply-facts', 'suppliers', 'contract', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
     konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
@@ -130,6 +130,21 @@
       w.document.querySelector('[data-tab-button="finans"]').click();
       w.document.querySelector('[data-loan-type="invest"]').click();
       report('Låntype kan velges', /Investering|store investeringer/.test(text(w, 'loan-info')), text(w, 'loan-info'));
+
+      // 5c. Ansatte gruppert etter rolle, med kurs og lønnsøkning til alle
+      w.document.querySelector('[data-tab-button="ansatte"]').click();
+      report('Ansatte vises gruppert etter rolle', w.document.querySelectorAll('#employees .role-group').length > 0);
+      report('Kurs og lønnsøkning til alle finnes',
+        !!w.document.querySelector('[data-raise-all]') && !!w.document.querySelector('[data-train]'));
+      var trainBtn = w.document.querySelector('[data-train]:not([disabled])');
+      if (trainBtn) { trainBtn.click(); }
+      report('Kurs kan startes', !trainBtn || /på kurs/.test(text(w, 'employees')), text(w, 'employees').slice(0, 80));
+
+      // 5d. Fast avtale i Marked
+      w.document.querySelector('[data-tab-button="marked"]').click();
+      var sign = w.document.querySelector('#contract [data-contract]:not([disabled])');
+      if (sign) sign.click();
+      report('Fast avtale kan inngås', !!w.document.querySelector('#contract [data-contract="cancel"]'), text(w, 'contract').slice(0, 80));
       w.document.querySelector('[data-tab-button="drift"]').click();
 
       // 6. Utviklerpanelet: spol fram til en månedsslutt

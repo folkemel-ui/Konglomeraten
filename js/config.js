@@ -35,9 +35,9 @@ var Config = {
       startRawStock: 200,
       defaultSupplier: 'grossist',
       suppliers: [
-        { id: 'brenner', name: 'Lokalt kaffebrenneri', price: 18, leadDays: 1, reliability: 0.97, minOrder: 50, creditDays: 0 },
-        { id: 'grossist', name: 'Storkjøkken-grossisten', price: 15, leadDays: 3, reliability: 0.9, minOrder: 100, creditDays: 0 },
-        { id: 'import', name: 'Direkteimport fra Brasil', price: 10, leadDays: 12, reliability: 0.7, minOrder: 400, creditDays: 0 }
+        { id: 'brenner', name: 'Lokalt kaffebrenneri', quality: 1.1, price: 18, leadDays: 1, reliability: 0.97, minOrder: 50, creditDays: 0 },
+        { id: 'grossist', name: 'Storkjøkken-grossisten', quality: 1, price: 15, leadDays: 3, reliability: 0.9, minOrder: 100, creditDays: 0 },
+        { id: 'import', name: 'Direkteimport fra Brasil', quality: 0.92, price: 10, leadDays: 12, reliability: 0.7, minOrder: 400, creditDays: 0 }
       ],
       // Konkurrentenes navn i denne bransjen.
       competitorNames: { lavpris: 'KaffeKupp', premium: 'Bønne & Børst', holding: 'Nordlys Holding' },
@@ -74,9 +74,9 @@ var Config = {
       startRawStock: 40,
       defaultSupplier: 'europa',
       suppliers: [
-        { id: 'veveri', name: 'Norsk veveri', price: 150, leadDays: 2, reliability: 0.97, minOrder: 10, creditDays: 14 },
-        { id: 'europa', name: 'Europeisk stoffgrossist', price: 120, leadDays: 5, reliability: 0.9, minOrder: 20, creditDays: 14 },
-        { id: 'asia', name: 'Fabrikk i Asia', price: 80, leadDays: 25, reliability: 0.7, minOrder: 150, creditDays: 0 }
+        { id: 'veveri', name: 'Norsk veveri', quality: 1.12, price: 150, leadDays: 2, reliability: 0.97, minOrder: 10, creditDays: 14 },
+        { id: 'europa', name: 'Europeisk stoffgrossist', quality: 1, price: 120, leadDays: 5, reliability: 0.9, minOrder: 20, creditDays: 14 },
+        { id: 'asia', name: 'Fabrikk i Asia', quality: 0.88, price: 80, leadDays: 25, reliability: 0.7, minOrder: 150, creditDays: 0 }
       ],
       competitorNames: { lavpris: 'Kjappmote', premium: 'Atelier Fjell', holding: 'Konfeksjonsgruppen' },
       outletLabel: 'butikk',
@@ -95,7 +95,10 @@ var Config = {
       { label: 'Bakrommet', mult: 1, monthly: 0 },
       { label: 'Leid lagerbod', mult: 2.5, monthly: 1500 },
       { label: 'Eget lager', mult: 6, monthly: 4000 }
-    ]
+    ],
+    // Kvalitet: råvarene på lager har en snittkvalitet som ganges med etterspørselen (1 = vanlig).
+    // Fast avtale: leveranse hver uke til avtalt pris, i en periode.
+    contract: { days: 90, everyDays: 7, discount: 0.1, reliabilityBonus: 0.05, cancelShare: 0.25 }
   },
 
   // AI-konkurrenter
@@ -139,7 +142,14 @@ var Config = {
     adminPerEmployee: 0.5,  // ekstra papirarbeid (timer/dag) per ansatt
     raise: 0.1,             // lønnsøkning gir +10 %
     startMotivation: 70,
-    headhuntChancePerDay: 0.004 // ganget med (1 - lojalitet/100) for ansatte med ferdighet 3+
+    headhuntChancePerDay: 0.004, // ganget med (1 - lojalitet/100) for ansatte med ferdighet 3+
+    // Personalleder: tar seg av opptil leaderSpan ansatte. De gir halvparten så mye papirarbeid og er mer motivert.
+    leaderSpan: 8,
+    leaderAdminCut: 0.5,
+    leaderMotivation: 10,
+    // Opplæring: koster trainingCostPerSkill x ny ferdighet, og den ansatte er borte i trainingDays dager.
+    trainingCostPerSkill: 4000,
+    trainingDays: 10
   },
 
   // Markedsføring og omdømme
