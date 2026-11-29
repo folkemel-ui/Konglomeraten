@@ -116,7 +116,7 @@ Fanen skal svare på «hva bør jeg gjøre nå?». Forslag og skisser i designsy
 - [x] 7 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
 - [x] 8 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
 
-## Fase 10 – Oppgradering av spillet ✅
+## Fase 10 – Oppgradering av spillet
 Numrene viser til gjennomgangen av hele spillet. Foreslått rekkefølge: kode og ytelse først (18, 19), så økonomi og innhold (10, 3, 6, 11, 9, 8, 12), og til slutt grensesnitt (14, 15, 16, 17).
 
 Spillmekanikk og innhold
