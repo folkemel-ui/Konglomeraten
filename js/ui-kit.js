@@ -1,7 +1,8 @@
 // Felles byggeklosser for visningen: elementer, tallformat, lister, stolper og grafer.
 // Ingen tilstand her – bare funksjoner som alle visningsfilene bruker.
 var UIKit = (function () {
-  var fmt = Engine.formatMoney;
+  // Beløp: fra 1 million kort («2,5 mill. kr»), ellers fullt («350 000 kr»). Kassa i toppfeltet bruker Engine.formatMoney.
+  function fmt(n) { return Math.abs(n) >= 1e6 ? short(n) + ' kr' : Engine.formatMoney(n); }
 
   function $(id) { return document.getElementById(id); }
 
@@ -210,7 +211,92 @@ var UIKit = (function () {
     return { points: data.map(function (m, i) { return { x: pad.l + slot * i + slot / 2, y: y(m.profit), i: i }; }), months: data };
   }
 
+  // ---------- Forklaringer («i») ----------
+  // Etiketter som begynner med et av disse ordene, får et lite «i» med forklaring (se addInfo).
+  var GLOSSARY = [
+    ['Omdømme som leder', 'Hva folk mener om deg som leder. Påvirker selskapets omdømme og verdi. Stiger med gode resultater, gaver og prestisje, faller ved skandaler.'],
+    ['Omdømme', 'Hva kundene mener om bedriften (0–100). Høyt omdømme gir flere kunder og gjør det lettere å ta høyere pris.'],
+    ['Merkevare', 'Hvor kjent bedriften er. Bygges av kampanjer og synker sakte. Sterk merkevare gir flere kunder og beskytter mot konkurrentene.'],
+    ['Markedsandel', 'Hvor stor del av kundene i byen som handler hos deg i stedet for hos konkurrentene.'],
+    ['Kvalitet', 'Råvarenes kvalitet ganges med antall kunder. Bedre leverandører og produktutvikling gir høyere kvalitet.'],
+    ['Leverandørkreditt', 'Hvor mye du kan handle hos leverandørene og betale senere. Blir det fullt, må du betale med en gang.'],
+    ['Stress', 'Over 75 er farlig: du jobber dårligere, og ved 100 går du på en smell. Ferie, fritid og eiendeler senker stresset.'],
+    ['Helse', 'Faller med alder og høyt stress. Blir helsa 0, dør du – og uten voksen arving er spillet over.'],
+    ['Press fra aksjonærene', 'Stiger når resultatene er dårligere enn aksjonærene forventer. For høyt press kan gjøre at du blir sparket.'],
+    ['Skatt', 'Skatt på overskuddet. Datterselskaper betaler skatt i landet de ligger i; hjemmebedriften betaler 22 % i Norge, med fradrag for tidligere underskudd.'],
+    ['Lokal konkurranse', 'Hvor mye av kundene konkurrentene i landet tar fra datterselskapene dine der.'],
+    ['Kostnadsnivå', 'Hvor dyrt det er å drive i landet, sammenlignet med Norge (100 %).'],
+    ['Markedsstørrelse', 'Hvor mange kunder landet har, sammenlignet med Norge.'],
+    ['Purregebyr', 'Gebyr når en regning ikke blir betalt i tide. Etter 14 dager kan kreditor begjære deg konkurs.'],
+    ['Familiens formue', 'Privat formue, eiendeler, investeringer og din andel av selskapet. Dette teller mest i poengsummen.'],
+    ['Rivalisering', 'Hvor sint rivalen er på deg. Stiger når du kutter prisen, kjører kampanjer og tar markedet. Ved 80 kan de prøve å kjøpe deg opp.'],
+    ['Motivasjon', 'Motiverte ansatte jobber mer. Lønn over markedslønn, godt omdømme og en personalleder hjelper.'],
+    ['Lojalitet', 'Lojale ansatte lar seg ikke lokke bort av konkurrentene. Stiger sakte over tid og ved lønnsøkning.'],
+    ['Papirarbeid', 'Regninger, fakturaer og skjemaer. Hoper det seg opp, blir regninger betalt for sent og butikkene får ikke fakturaer.'],
+    ['Aksjekurs', 'Prisen på én aksje. Følger resultatene og forventningene til selskapet.']
+  ];
+
+  function glossaryFor(label) {
+    var t = label.trim().toLowerCase();
+    for (var i = 0; i < GLOSSARY.length; i++) {
+      if (t.indexOf(GLOSSARY[i][0].toLowerCase()) === 0) return GLOSSARY[i];
+    }
+    return null;
+  }
+
+  // Legger et «i» bak etiketter med et kjent begrep inne i root. Trygg å kalle ofte.
+  function addInfo(root) {
+    if (!root) return;
+    root.querySelectorAll('dt, .kpi-label, .rival-meter > span, .person .bars > span').forEach(function (lab) {
+      if (lab.querySelector('.info')) return;
+      var g = glossaryFor(lab.textContent);
+      if (!g) return;
+      lab.appendChild(h('button', { class: 'info', type: 'button', 'data-info': g[0], 'aria-label': 'Hva betyr ' + g[0].toLowerCase() + '?', text: 'i' }));
+    });
+  }
+
+  // Ett felles forklaringsvindu, åpnes ved klikk/trykk på et «i».
+  var infoBox = null;
+  function initInfo() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.info');
+      if (!b) { if (infoBox) { infoBox.remove(); infoBox = null; } return; }
+      e.preventDefault();
+      e.stopPropagation();
+      var same = infoBox && infoBox.dataset.term === b.dataset.info;
+      if (infoBox) { infoBox.remove(); infoBox = null; }
+      if (same) return;
+      var g = GLOSSARY.find(function (x) { return x[0] === b.dataset.info; });
+      infoBox = h('div', { class: 'info-box', role: 'tooltip', 'data-term': g[0] }, [h('strong', { text: g[0] }), h('div', { text: g[1] })]);
+      document.body.appendChild(infoBox);
+      var r = b.getBoundingClientRect();
+      var w = Math.min(300, window.innerWidth - 24);
+      infoBox.style.width = w + 'px';
+      infoBox.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+      var top = r.bottom + 8;
+      if (top + infoBox.offsetHeight > window.innerHeight - 8) top = r.top - infoBox.offsetHeight - 8;
+      infoBox.style.top = top + 'px';
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && infoBox) { infoBox.remove(); infoBox = null; } });
+    window.addEventListener('scroll', function () { if (infoBox) { infoBox.remove(); infoBox = null; } }, { passive: true });
+  }
+
+  // Kopierer kolonneoverskriftene inn i hver celle (data-label), så tabellen kan vises som kort på mobil.
+  function labelCells(table) {
+    if (!table) return;
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (heads[i]) td.setAttribute('data-label', heads[i]); else td.removeAttribute('data-label');
+      });
+    });
+  }
+
+  // Liten statuslapp på høyre side av et valgkort: «Lansert», «Bygget», «12 d igjen».
+  function pill(text, tone) { return h('span', { class: 'pill ' + (tone || 'good'), text: text }); }
+
   return {
+    labelCells: labelCells, pill: pill, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart
   };

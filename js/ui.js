@@ -83,6 +83,7 @@ var UI = (function () {
     initTabs();
     initTabHeads();
     initSubnav();
+    K.initInfo();
     document.addEventListener('click', function (e) {
       // composedPath: klikket kan ha tegnet varslene på nytt, så målet er ikke lenger i siden
       if (alertPanelOpen && e.composedPath().indexOf(el.alerts) < 0 && lastState) { alertPanelOpen = false; renderAlerts(lastState); }
@@ -305,7 +306,7 @@ var UI = (function () {
     if (c.shown === null || !animationsOn() || Math.abs(value - c.shown) < 500) {
       if (c.raf) cancelAnimationFrame(c.raf);
       c.raf = 0; c.shown = value; c.to = value;
-      el.money.textContent = fmt(value);
+      el.money.textContent = Engine.formatMoney(value);
       return;
     }
     if (value === c.to && c.raf) return;
@@ -315,7 +316,7 @@ var UI = (function () {
       var t = Math.min(1, (now - c.start) / 450);
       var eased = 1 - Math.pow(1 - t, 3);
       c.shown = t >= 1 ? c.to : c.from + (c.to - c.from) * eased;
-      el.money.textContent = fmt(c.shown);
+      el.money.textContent = Engine.formatMoney(c.shown);
       c.raf = t < 1 ? requestAnimationFrame(step) : 0;
     };
     c.raf = requestAnimationFrame(step);
@@ -381,6 +382,8 @@ var UI = (function () {
       if (panel) panel.render(state);
       renderTabHead(state, activeTab);
       markSubnav();
+      K.addInfo($('layout'));
+      K.addInfo($('kpis'));
     }
     renderDecision(state);
     renderHint(state);
@@ -535,6 +538,7 @@ var UI = (function () {
     // Poengsum, og plass på dynastitavlen (registreres én gang per spill).
     var box = $('game-over-score');
     renderScore(box, state);
+    K.addInfo(box);
     if (state.ui.hallRank === undefined) {
       state.ui.hallRank = Save.addToHall(Score.entry(state, new Date().toLocaleDateString('nb-NO')));
     }

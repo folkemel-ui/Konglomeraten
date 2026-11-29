@@ -123,6 +123,7 @@ var UIMarket = (function () {
         h('td', null, [h('div', { class: 'actions' }, [useBtn, orderBtn])])
       ]));
     });
+    K.labelCells(el.suppliers.closest('table'));
   }
 
   function qualityText(q) {
@@ -185,8 +186,8 @@ var UIMarket = (function () {
         Config.products.qualityMaxLevel + ' ganger' });
     rows.forEach(function (row) {
       var running = c && c.id === row.id;
-      var btn = row.done ? h('span', { class: 'good small', text: 'Lansert' })
-        : running ? h('span', { class: 'good small', text: c.daysLeft + ' d igjen' })
+      var btn = row.done ? K.pill('Lansert')
+        : running ? K.pill(c.daysLeft + ' d igjen')
         : h('button', { class: 'small', 'data-research': row.id, text: fmt(row.cost) });
       var why = !row.done && !running ? Products.problem(state, row.id) : null;
       if (why) { btn.disabled = true; btn.title = why; }
@@ -258,7 +259,7 @@ var UIMarket = (function () {
       if (ch.brand) effects.push('+' + ch.brand + ' merkevare');
       if (ch.reputation) effects.push('+' + ch.reputation + ' omdømme');
       var btn = running
-        ? h('span', { class: 'good small', text: running.daysLeft + ' d igjen' })
+        ? K.pill(running.daysLeft + ' d igjen')
         : h('button', { class: 'small', 'data-campaign': ch.id, text: fmt(Marketing.cost(state, ch.id)) });
       if (!running && !Marketing.canStart(state, ch.id)) btn.disabled = true;
       el.channels.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [

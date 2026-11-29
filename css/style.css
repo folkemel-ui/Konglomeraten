@@ -908,3 +908,35 @@ body.no-anim .money-float { display: none; }
   .kpis { gap: 8px; }
   .kpi-label { font-size: 10px; }
 }
+
+/* Fase 13: tabeller som kort på mobil (navn på hver verdi), og felles valgkort */
+@media (max-width: 720px) {
+  .suppliers td[data-label]:not(:first-child):not(:last-child)::before,
+  .subs td[data-label]:not(:first-child):not(:last-child)::before {
+    content: attr(data-label); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+  }
+  .suppliers tr { grid-template-columns: 1fr 1fr 1fr; gap: 6px 0; padding: 10px 0; }
+}
+/* Valgkort (.channel): tittel til venstre, handling til høyre, forklaring under – likt overalt */
+.channel { grid-template-columns: minmax(0, 1fr) auto; }
+.channel > strong { min-width: 0; }
+.channel > .meta, .channel > p { grid-column: 1 / -1; margin: 0; }
+.channel > .actions, .channel > .buttons { justify-self: end; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pill { justify-self: end; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.pill.good { color: var(--good); border: 1px solid var(--good); }
+.pill.warn { color: var(--warn); border: 1px solid var(--warn); }
+.suppliers .actions, .subs .actions { align-items: center; }
+
+/* Fase 13: forklaringer («i») */
+.info {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; min-height: 0 !important; padding: 0 !important;
+  margin-left: 5px; vertical-align: 1px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2);
+  color: var(--muted); font: 700 10px/1 system-ui, sans-serif; font-style: normal; text-transform: none; letter-spacing: 0; cursor: help;
+}
+.info:hover, .info:focus-visible { color: var(--text); border-color: var(--muted); }
+@media (pointer: coarse) { .info { width: 22px; height: 22px; font-size: 12px; } }
+.info-box {
+  position: fixed; z-index: 90; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+.info-box strong { display: block; margin-bottom: 4px; }
