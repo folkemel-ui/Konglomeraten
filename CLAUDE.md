@@ -10,7 +10,10 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/config.js` – alle tall for balansering (bransjer i `Config.industries`, lån, investor, regninger). Juster tall her, ikke i logikken.
 - `js/engine.js` – ren spillogikk. Ingen DOM-tilgang. `Engine.tick(state)` simulerer én dag.
 - `js/staff.js`, `js/marketing.js`, `js/events.js`, `js/achievements.js`, `js/supply.js`, `js/competitors.js` – ren logikk for ansatte, markedsføring/omdømme, tilfeldige hendelser, prestasjoner, forsyningskjede og AI-konkurrenter. Kalles fra `Engine.tick`.
-- Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'` eller `'sold'`.
+- `js/world.js`, `js/group.js`, `js/stock.js` – markeder/valuta/kartdata, datterselskaper/direktører/oppkjøp og børs.
+- `js/ui-group.js` – visning av kart, konsern, oppkjøp og børs. Bruker `UI.helpers`. Knapper bruker `data-action` og går til `handlers.group(...)` i main.js.
+- Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'`, `'sold'` eller `'fired'`.
+- Python-serveren lar nettleseren mellomlagre JS. Etter endringer: hent filene med `fetch(url, {cache: 'reload'})` før `location.reload()` når du tester i panelet.
 - Hendelser som krever et valg legges i `state.decisions` og løses med `Engine.resolveDecision`; spillet pauser til spilleren har valgt.
 - `js/save.js` – lagring/lasting i `localStorage`. Nye felter legges til i `Engine.ensureFields`, så gamle lagringer fortsatt virker.
 - `js/ui.js` – tegner tilstanden og kobler knapper til handlinger. Leser state, kaller Engine.

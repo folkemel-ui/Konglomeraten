@@ -263,6 +263,38 @@ canvas { width: 100%; display: block; }
 .competitor dl { margin-top: 8px; font-size: 13px; }
 .competitor .status { margin-top: 6px; font-size: 13px; }
 
+/* Verdenskart */
+.world { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+.map { width: 100%; height: auto; display: block; background: #0d1219; border-radius: 8px; }
+.map .land { fill: #243042; stroke: #2f3d52; stroke-width: 1; }
+.map .route { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+.map .marker { cursor: pointer; }
+.map .marker .hit { fill: transparent; }
+.map .marker .dot { fill: var(--panel-2); stroke: var(--muted); stroke-width: 2; }
+.map .marker.owned .dot { fill: var(--good); stroke: #b9f0d0; }
+.map .marker.home .dot { fill: var(--accent); stroke: #f6d6a8; }
+.map .marker.selected .dot { stroke: #fff; stroke-width: 3; }
+.map .marker text { fill: var(--text); font-size: 17px; font-family: system-ui, sans-serif; paint-order: stroke; stroke: #0d1219; stroke-width: 3px; pointer-events: none; }
+.map .marker:focus { outline: none; }
+.map .marker:focus .dot { stroke: #fff; }
+#market-detail h3 { font-size: 17px; margin-bottom: 8px; }
+#market-detail dl { margin-bottom: 10px; }
+.establish label { display: block; margin: 12px 0 6px; font-weight: 600; }
+.establish select, .subs select, .person select {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px; max-width: 100%;
+}
+
+/* Konsern */
+.subs { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.subs th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.subs td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.subs .meta { color: var(--muted); font-size: 12px; }
+.subs .actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.subs tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.checklist { list-style: none; padding: 0; margin: 0 0 12px; font-size: 14px; }
+.checklist li { padding: 3px 0; }
+.spark { width: 100%; display: block; margin: 10px 0; }
+
 /* Prestasjoner */
 .achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 320px; overflow-y: auto; }
 .achievements li { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; opacity: .45; }
@@ -335,6 +367,12 @@ canvas { width: 100%; display: block; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; padding: 16px; }
   .finance, .industries, .achievements, .supply, .competitors { grid-template-columns: 1fr; }
+  .world { grid-template-columns: 1fr; }
+  .subs thead { display: none; }
+  .subs tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding: 6px 0; }
+  .subs td { border: 0; padding: 3px 6px; }
+  .subs td:first-child, .subs td:last-child { grid-column: 1 / -1; }
+  .subs .actions { justify-content: flex-start; }
   .suppliers thead { display: none; }
   .suppliers tr { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); padding: 6px 0; }
   .suppliers td { border: 0; padding: 2px 6px; }

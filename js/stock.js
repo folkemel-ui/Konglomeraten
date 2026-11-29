@@ -1,0 +1,162 @@
+// Børsnotering: aksjekurs, kvartalsrapporter, aksjonærpress, utbytte og emisjon.
+var Stock = (function () {
+  var fmt = function (n) { return Engine.formatMoney(n); };
+  function cfg() { return Config.stock; }
+
+  function requirements(state) {
+    var c = cfg();
+    var value = Engine.valuation(state);
+    return [
+      { text: 'Selskapsverdi minst ' + fmt(c.minValuation), ok: value >= c.minValuation, now: fmt(value) },
+      { text: 'Minst ' + c.minSubsidiaries + ' datterselskaper', ok: state.subsidiaries.length >= c.minSubsidiaries, now: String(state.subsidiaries.length) },
+      { text: 'Ingen forfalte regninger', ok: !state.bills.some(function (b) { return b.overdue; }), now: '' }
+    ];
+  }
+
+  function canIpo(state) {
+    return !state.stock.listed && requirements(state).every(function (r) { return r.ok; });
+  }
+
+  function marketCap(state) { return state.stock.price * state.stock.shares; }
+
+  function ipo(state, share) {
+    if (!canIpo(state) || cfg().shareOptions.indexOf(share) < 0) return false;
+    var st = state.stock;
+    var value = Engine.valuation(state);
+    var raised = Math.round(value * share / (1 - share) * cfg().ipoDiscount);
+    var preShares = Math.round(value / cfg().startPrice);
+    st.listed = true;
+    st.shares = Math.round(preShares / (1 - share));
+    st.price = cfg().startPrice;
+    st.ipoPrice = cfg().startPrice;
+    st.listedDay = state.day;
+    st.nextQuarterDay = state.day + cfg().quarterDays;
+    st.quarterProfit = 0;
+    st.lastQuarterProfit = null;
+    st.pressure = 0;
+    st.history = [st.price];
+    state.money += raised;
+    state.ownership = state.ownership * (1 - share);
+    state.stats.ipoDay = state.day;
+    Engine.log(state, 'good', '🔔 ' + state.business.name + ' er børsnotert! Du solgte ' + Math.round(share * 100) + ' % av selskapet til nye aksjonærer og hentet ' +
+      fmt(raised) + '. Du eier nå ' + Engine.formatPercent(state.ownership) + '.');
+    return true;
+  }
+
+  function tick(state, rand) {
+    var st = state.stock;
+    if (!st.listed) return;
+    var fundamental = Engine.valuation(state) / st.shares;
+    var drift = (fundamental / st.price - 1) * 0.02;
+    st.price = Math.max(1, st.price * (1 + drift + (rand() * 2 - 1) * cfg().dailyVolatility * 1.7));
+    st.history.push(Math.round(st.price * 100) / 100);
+    if (st.history.length > Config.historyLength) st.history.shift();
+
+    if (state.day % Config.monthLength === 0) st.quarterProfit += state.lastMonthProfit;
+    if (state.day >= st.nextQuarterDay) quarterReport(state, rand);
+  }
+
+  function quarterTarget(st) {
+    if (st.lastQuarterProfit === null) return null;
+    var last = st.lastQuarterProfit;
+    return last > 0 ? last * (1 + cfg().expectedGrowth) : last + Math.abs(last) * cfg().expectedGrowth + 1;
+  }
+
+  function quarterReport(state, rand) {
+    var st = state.stock;
+    var target = quarterTarget(st);
+    var q = st.quarterProfit;
+    if (target === null) {
+      Engine.log(state, 'info', 'Første kvartalsrapport: resultat ' + fmt(q) + '. Neste kvartal forventer aksjonærene minst ' +
+        Math.round(cfg().expectedGrowth * 100) + ' % vekst.');
+    } else if (q >= target) {
+      var up = 0.08 + rand() * 0.1;
+      st.price *= 1 + up;
+      st.pressure = Math.max(0, st.pressure - 1);
+      Engine.log(state, 'good', 'Kvartalsrapport: ' + fmt(q) + ' slo forventningene (' + fmt(target) + '). Aksjen steg ' + Math.round(up * 100) + ' %!');
+    } else {
+      var down = 0.08 + rand() * 0.14;
+      st.price *= 1 - down;
+      st.pressure += 1;
+      Engine.log(state, 'bad', 'Kvartalsrapport: ' + fmt(q) + ' var under forventningene (' + fmt(target) + '). Aksjen falt ' + Math.round(down * 100) + ' %.');
+      if (st.pressure >= cfg().pressureLimit) {
+        if (state.ownership < 50 && st.pressure > cfg().pressureLimit) {
+          Engine.endGame(state, 'fired', 'Aksjonærene har mistet tålmodigheten. Styret, der de har flertall, har sparket deg som toppsjef.');
+          Engine.log(state, 'bad', 'Du er sparket av styret!');
+          return;
+        }
+        shareholderRevolt(state);
+      }
+    }
+    st.lastQuarterProfit = q;
+    st.quarterProfit = 0;
+    st.nextQuarterDay = state.day + cfg().quarterDays;
+  }
+
+  function dividendSize(state) {
+    return Math.round(marketCap(state) * 0.03 / 1000) * 1000;
+  }
+
+  function shareholderRevolt(state) {
+    var div = dividendSize(state);
+    var choices = [
+      { id: 'dividend', label: 'Betal ekstra utbytte (' + fmt(div) + ')', hint: 'Roer aksjonærene. Du får selv din andel.' },
+      { id: 'cut', label: 'Selg det dårligste datterselskapet', hint: 'Viser handlekraft' },
+      { id: 'promise', label: 'Lov bedre tall neste kvartal', hint: 'Ingen kostnad nå, men aksjen faller' }
+    ];
+    var warning = state.ownership < 50 ? ' Aksjonærene eier over halvparten. Bommer du igjen, kan de sparke deg.' : '';
+    Engine.addDecision(state, 'shareholders', {
+      title: 'Misfornøyde aksjonærer',
+      text: 'Du har bommet på forventningene ' + state.stock.pressure + ' kvartaler på rad. Styret krever tiltak.' + warning,
+      choices: choices,
+      data: {}
+    });
+  }
+
+  function resolveShareholders(state, choice) {
+    var st = state.stock;
+    if (choice === 'dividend' && payDividend(state, dividendSize(state))) {
+      st.pressure = Math.max(0, st.pressure - 2);
+      return;
+    }
+    if (choice === 'cut' && state.subsidiaries.length) {
+      var worst = state.subsidiaries.slice().sort(function (a, b) { return a.lastMonthProfit - b.lastMonthProfit; })[0];
+      Group.sell(state, worst.id);
+      st.pressure = Math.max(0, st.pressure - 1);
+      return;
+    }
+    st.price *= 0.95;
+    Engine.log(state, 'warn', 'Du lovet bedre tall. Markedet er skeptisk, og aksjen falt 5 %.');
+  }
+
+  function payDividend(state, amount) {
+    var st = state.stock;
+    if (!st.listed || amount <= 0 || state.money < amount) return false;
+    state.money -= amount;
+    var yours = Math.round(amount * state.ownership / 100);
+    state.personalWealth += yours;
+    st.price *= 1 + amount / marketCap(state) * 0.5;
+    st.dividendsPaid = (st.dividendsPaid || 0) + amount;
+    Engine.log(state, 'info', 'Utbytte på ' + fmt(amount) + ' betalt til aksjonærene. Din andel: ' + fmt(yours) + '.');
+    return true;
+  }
+
+  function issueShares(state) {
+    var st = state.stock;
+    if (!st.listed) return false;
+    var newShares = Math.round(st.shares * cfg().issueShare);
+    var raised = Math.round(newShares * st.price * 0.95);
+    st.shares += newShares;
+    state.money += raised;
+    state.ownership = state.ownership / (1 + cfg().issueShare);
+    st.price *= 0.97;
+    Engine.log(state, 'info', 'Emisjon: ' + newShares.toLocaleString('nb-NO') + ' nye aksjer ga ' + fmt(raised) + '. Du eier nå ' + Engine.formatPercent(state.ownership) + '.');
+    return true;
+  }
+
+  return {
+    requirements: requirements, canIpo: canIpo, marketCap: marketCap, ipo: ipo, tick: tick,
+    quarterTarget: quarterTarget, dividendSize: dividendSize, payDividend: payDividend, issueShares: issueShares,
+    resolveShareholders: resolveShareholders
+  };
+})();
