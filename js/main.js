@@ -54,6 +54,11 @@
     setRole: act(function (id, role) { Staff.setRole(state, id, role); }),
     postJob: act(function () { Staff.postJob(state); }),
     startCampaign: act(function (id) { Marketing.start(state, id); }),
+    order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
+    setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
+    setAuto: act(function (on) { Supply.setAuto(state, on); }),
+    stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
+    upgradeStorage: act(function () { Supply.upgradeStorage(state); }),
     decide: function (decisionId, choiceId) {
       if (!state) return;
       Engine.resolveDecision(state, decisionId, choiceId);

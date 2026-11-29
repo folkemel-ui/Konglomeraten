@@ -29,8 +29,25 @@ var UI = (function () {
      'cashflow', 'cash-summary', 'loan-info', 'loan-buttons', 'loans', 'ownership', 'investor',
      'chart', 'log', 'save-status', 'game-over', 'game-over-text', 'start', 'industries', 'company-name',
      'garage-tag', 'hours-intro', 'employees', 'candidates', 'job-post', 'brand-facts', 'channels',
-     'achievements', 'achievement-count', 'decision', 'decision-title', 'decision-text', 'decision-choices'
+     'achievements', 'achievement-count', 'decision', 'decision-title', 'decision-text', 'decision-choices',
+     'supply-facts', 'raw-bar', 'storage', 'orders', 'auto-order', 'auto-hint', 'cover-days', 'order-qty',
+     'suppliers', 'market-summary', 'competitors'
     ].forEach(function (id) { el[id] = $(id); });
+
+    el.suppliers.addEventListener('click', function (e) {
+      var o = e.target.closest('[data-order]');
+      if (o) handlers.order(o.dataset.order, Number(o.dataset.qty));
+      var s = e.target.closest('[data-supplier]');
+      if (s) handlers.setSupplier(s.dataset.supplier);
+    });
+    el.storage.addEventListener('click', function (e) {
+      if (e.target.closest('[data-storage]') && confirm('Flytte til større lager? Det koster mer i måneden.')) handlers.upgradeStorage();
+    });
+    el['auto-order'].addEventListener('change', function () { handlers.setAuto(el['auto-order'].checked); });
+    document.querySelectorAll('[data-cover]').forEach(function (btn) {
+      btn.addEventListener('click', function () { handlers.stepCover(Number(btn.dataset.cover)); });
+    });
+    el['order-qty'].addEventListener('input', function () { if (lastState) renderSupply(lastState); });
 
     el.employees.addEventListener('click', function (e) {
       var b = e.target.closest('[data-raise],[data-fire]');
@@ -161,15 +178,127 @@ var UI = (function () {
     renderStaff(state);
     renderMarketing(state);
     renderAchievements(state);
+    renderSupply(state);
+    renderCompetitors(state);
     renderDecision(state);
     renderLog(state);
     drawChart(state);
 
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
-      el['game-over-text'].textContent = state.gameOverReason + ' ' + biz.name + ' overlevde ' + state.day +
+      var sold = state.gameOverKind === 'sold';
+      $('game-over-title').textContent = sold ? 'Selskapet er solgt' : 'Konkurs';
+      $('game-over-dialog').className = 'dialog ' + (sold ? 'sold' : 'bad');
+      el['game-over-text'].textContent = state.gameOverReason + ' ' + biz.name + ' holdt det gående i ' + state.day +
         ' dager og solgte ' + state.totals.sold.toLocaleString('nb-NO') + ' ' + b.unit + '.';
     }
+  }
+
+  // ---------- Forsyningskjede ----------
+
+  function renderSupply(state) {
+    var b = Engine.industry(state);
+    var sp = state.supply;
+    var cap = Supply.capacity(state);
+    var transit = Supply.inTransit(state);
+    var days = Supply.daysLeft(state);
+    setList(el['supply-facts'], [
+      ['Råvarer på lager (' + b.rawLabel + ')', sp.rawStock + ' / ' + cap + ' ' + b.unit],
+      ['Rekker ca.', days + (days === 1 ? ' dag' : ' dager'), days <= 2 ? 'bad' : days <= 4 ? 'warn' : ''],
+      ['På vei', transit + ' ' + b.unit],
+      ['Ledig plass', Supply.freeSpace(state) + ' ' + b.unit]
+    ]);
+    var fill = el['raw-bar'];
+    fill.firstChild.style.width = Math.min(100, sp.rawStock / cap * 100) + '%';
+    fill.className = 'bar' + (days <= 2 ? ' bad' : days <= 4 ? ' warn' : '');
+
+    el.storage.innerHTML = '';
+    var lvl = Supply.storageLevel(state);
+    el.storage.appendChild(h('span', { class: 'small', text: 'Lager: ' + lvl.label + (lvl.monthly ? ' (' + fmt(lvl.monthly) + '/mnd)' : '') }));
+    var next = Supply.nextStorageLevel(state);
+    if (next) {
+      el.storage.appendChild(h('button', { class: 'small', 'data-storage': '1',
+        text: 'Flytt til ' + next.label.toLowerCase() + ' (' + Math.round(b.storageBase * next.mult) + ' plass, ' + fmt(next.monthly) + '/mnd)' }));
+    }
+
+    el.orders.innerHTML = '';
+    if (!sp.orders.length) el.orders.appendChild(h('li', null, [h('span', { class: 'empty', text: 'Ingen bestillinger på vei.' })]));
+    sp.orders.slice().sort(function (a, c) { return a.arrival - c.arrival; }).forEach(function (o) {
+      var s = Supply.supplier(state, o.supplierId);
+      var left = o.delayed ? o.arrival - state.day : o.eta - state.day;
+      el.orders.appendChild(h('li', { class: o.delayed ? 'overdue' : '' }, [
+        h('span', { class: 'when', text: o.delayed ? 'Forsinket' : left <= 0 ? 'I dag' : 'Om ' + left + ' d' }),
+        h('span', { text: s.name }),
+        h('span', { class: 'amount', text: o.qty + ' ' + b.unit }),
+        h('span')
+      ]));
+    });
+
+    el['auto-order'].checked = sp.auto;
+    el['auto-hint'].textContent = sp.auto
+      ? 'Bestiller fra ' + Supply.supplier(state, sp.supplierId).name + ' når lageret bare rekker leveringstiden + ' + Config.supply.safetyDays + ' dager.'
+      : 'Du må bestille selv. Pass på at lageret ikke går tomt!';
+    el['cover-days'].textContent = sp.coverDays;
+
+    var qtyInput = Number(el['order-qty'].value);
+    el.suppliers.innerHTML = '';
+    Supply.list(state).forEach(function (s) {
+      var available = Supply.isAvailable(state, s.id);
+      var qty = qtyInput > 0 ? qtyInput : Supply.suggestedQty(state, s.id);
+      var problem = Supply.orderProblem(state, s.id, qty);
+      var orderBtn = h('button', { class: 'small', 'data-order': s.id, 'data-qty': qty,
+        text: 'Bestill ' + qty, title: problem || fmt(qty * Supply.price(state, s.id)) });
+      if (problem || qty <= 0) orderBtn.disabled = true;
+      var useBtn = s.id === sp.supplierId
+        ? h('span', { class: 'tag', text: 'Valgt' })
+        : h('button', { class: 'small secondary', 'data-supplier': s.id, text: 'Velg' });
+      el.suppliers.appendChild(h('tr', { class: (s.id === sp.supplierId ? 'selected' : '') + (available ? '' : ' unavailable') }, [
+        h('td', { text: s.name + (available ? '' : ' (stengt ' + (sp.unavailable[s.id] - state.day) + ' d)') }),
+        h('td', { text: fmt(Supply.price(state, s.id)) }),
+        h('td', { text: s.leadDays + ' d' }),
+        h('td', { text: Math.round(s.reliability * 100) + ' %' }),
+        h('td', { text: s.minOrder }),
+        h('td', { text: s.creditDays ? s.creditDays + ' d kreditt' : 'Forskudd' }),
+        h('td', null, [h('div', { class: 'actions' }, [useBtn, orderBtn])])
+      ]));
+    });
+  }
+
+  // ---------- Konkurrenter ----------
+
+  function renderCompetitors(state) {
+    var b = Engine.industry(state);
+    var comps = state.competitors;
+    if (!comps.length) {
+      el['market-summary'].textContent = 'Ingen konkurrenter i nærheten ennå.';
+      el.competitors.innerHTML = '';
+      return;
+    }
+    var lost = Math.round((1 - Competitors.demandMult(state)) * 100);
+    el['market-summary'].textContent = 'Din markedsandel: ca. ' + Math.round(Competitors.marketShare(state) * 100) +
+      ' %. Konkurrentene tar ' + lost + ' % av kundene du ellers ville hatt. Lavere pris, bedre omdømme og sterkere merkevare hjelper.';
+    el.competitors.innerHTML = '';
+    comps.forEach(function (c) {
+      var st = Competitors.strategy(c);
+      var status = [];
+      if (c.campaignDays > 0) status.push('Kjører kampanje (' + c.campaignDays + ' d)');
+      if (c.aggressiveDays > 0) status.push('Priskrig mot deg (' + c.aggressiveDays + ' d)');
+      if (c.strategy === 'lavpris' && c.price < state.business.price) status.push('Billigere enn deg');
+      if (c.strategy === 'holding') status.push('Kan prøve å kjøpe deg opp');
+      var priceDiff = c.price - state.business.price;
+      el.competitors.appendChild(h('div', { class: 'competitor' }, [
+        h('h3', { text: c.name }),
+        h('span', { class: 'tag', text: st.label }),
+        h('dl', null, [
+          h('dt', { text: 'Pris' }),
+          h('dd', { class: priceDiff < 0 ? 'bad' : '', text: fmt(c.price) + ' (' + (priceDiff >= 0 ? '+' : '−') + fmt(Math.abs(priceDiff)) + ')' }),
+          h('dt', { text: 'Omdømme' }), h('dd', { text: Math.round(c.reputation) }),
+          h('dt', { text: 'Størrelse' }), h('dd', { text: round1(c.size) }),
+          h('dt', { text: 'Tar av kundene dine' }), h('dd', { class: 'bad', text: Math.round(Competitors.steal(state, c) * 100) + ' %' })
+        ]),
+        status.length ? h('div', { class: 'status warn', text: status.join(' · ') }) : null
+      ]));
+    });
   }
 
   function renderAlerts(state) {
@@ -376,7 +505,7 @@ var UI = (function () {
     if (b.spoilRate > 0) rows.push(['Kastet', t.wasted + ' ' + b.unit, t.wasted > 0 ? 'warn' : '']);
     rows.push(['Salg', fmt(t.revenue), 'good']);
     if (t.creditSales) rows.push(['…hvorav betales senere', fmt(t.creditSales), 'muted']);
-    rows.push(['Varekostnad' + (b.supplierCreditDays > 0 ? ' (på kreditt)' : ''), '−' + fmt(t.materialCost), 'bad']);
+    if (t.ordered) rows.push(['Råvarer bestilt', '−' + fmt(t.ordered), 'bad']);
     if (t.cashIn) rows.push(['Innbetalt fra butikker', fmt(t.cashIn), 'good']);
     if (t.billsPaid) rows.push(['Betalte regninger', '−' + fmt(t.billsPaid), 'bad']);
     if (t.fees) rows.push(['Purregebyr', '−' + fmt(t.fees), 'bad']);

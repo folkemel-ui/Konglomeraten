@@ -75,6 +75,46 @@
     </section>
 
     <section class="card wide">
+      <h2>Forsyningskjede</h2>
+      <div class="supply">
+        <div>
+          <dl class="facts" id="supply-facts"></dl>
+          <div class="bar" id="raw-bar"><div></div></div>
+          <div class="buttons storage" id="storage"></div>
+          <h3 class="section-title">På vei</h3>
+          <ul class="flow" id="orders"></ul>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="auto-order"> Bestill automatisk</label>
+          <div class="hint" id="auto-hint"></div>
+          <div class="stepper cover">
+            <span>Bestill nok til</span>
+            <button class="small" data-cover="-1">−</button>
+            <span class="value" id="cover-days"></span>
+            <button class="small" data-cover="1">+</button>
+            <span>dager</span>
+          </div>
+          <div class="order-qty">
+            <label for="order-qty">Antall ved manuell bestilling</label>
+            <input id="order-qty" type="number" min="1" placeholder="forslag">
+          </div>
+        </div>
+      </div>
+      <table class="suppliers">
+        <thead>
+          <tr><th>Leverandør</th><th>Pris</th><th>Levering</th><th>Pålitelig</th><th>Min.</th><th>Betaling</th><th></th></tr>
+        </thead>
+        <tbody id="suppliers"></tbody>
+      </table>
+    </section>
+
+    <section class="card wide">
+      <h2>Konkurrenter</h2>
+      <p class="small" id="market-summary"></p>
+      <div class="competitors" id="competitors"></div>
+    </section>
+
+    <section class="card wide">
       <h2>Ansatte</h2>
       <div id="employees"></div>
       <h3 class="section-title">Søkere</h3>
@@ -146,8 +186,8 @@
   </div>
 
   <div class="overlay hidden" id="game-over">
-    <div class="dialog bad">
-      <h2>Konkurs</h2>
+    <div class="dialog bad" id="game-over-dialog">
+      <h2 id="game-over-title">Konkurs</h2>
       <p id="game-over-text"></p>
       <button id="restart" class="primary">Start på nytt</button>
     </div>
@@ -159,6 +199,8 @@
   <script src="js/marketing.js"></script>
   <script src="js/events.js"></script>
   <script src="js/achievements.js"></script>
+  <script src="js/supply.js"></script>
+  <script src="js/competitors.js"></script>
   <script src="js/save.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
