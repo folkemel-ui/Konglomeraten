@@ -14,7 +14,14 @@ var UIDrift = (function () {
   function init(hd) {
     handlers = hd;
     grab(['biz-name', 'biz-industry', 'price', 'price-label', 'price-hint', 'production', 'production-label',
-      'facts', 'today', 'hours', 'hours-total', 'cashflow', 'cash-summary', 'chart', 'garage-tag', 'hours-intro']);
+      'facts', 'today', 'hours', 'hours-total', 'cashflow', 'cash-summary', 'chart', 'garage-tag', 'hours-intro',
+      'growth', 'growth-intro']);
+    el.growth.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-growth]');
+      if (!b) return;
+      if (b.dataset.growth === 'outlet') handlers.openOutlet();
+      if (b.dataset.growth === 'premises') handlers.upgradePremises();
+    });
     el.chart.addEventListener('mousemove', chartHover);
     el.chart.addEventListener('mouseleave', chartLeave);
     $('chart-modes').addEventListener('click', function (e) {
@@ -52,7 +59,34 @@ var UIDrift = (function () {
     renderToday(state, b);
     renderHours(state, b);
     renderCashflow(state);
+    renderGrowth(state, b, biz);
     drawChart(state);
+  }
+
+  // Vekst hjemme: flere utsalgssteder og større lokale.
+  function renderGrowth(state, b, biz) {
+    var prem = Engine.premises(state), next = Engine.nextPremises(state);
+    el['growth-intro'].textContent = biz.outlets + ' ' + b.outletLabel + (biz.outlets > 1 ? 'er' : '') + ' · ' + prem.label +
+      ' · husleie ' + fmt(Engine.monthlyRent(state)) + '/mnd';
+    el.growth.innerHTML = '';
+    var full = biz.outlets >= Config.growth.maxOutlets;
+    var ob = full ? h('span', { class: 'muted small', text: 'Fullt' })
+      : h('button', { class: 'small', 'data-growth': 'outlet', text: fmt(b.outletCost) });
+    if (!full && state.money < b.outletCost) ob.disabled = true;
+    el.growth.appendChild(h('div', { class: 'channel' }, [
+      h('strong', { text: 'Ny ' + b.outletLabel }), ob,
+      h('span', { class: 'meta', text: '+' + Math.round(Config.growth.outletDemand * 100) + ' % kunder · +' +
+        fmt(b.outletRent) + ' husleie/mnd · mer papirarbeid' })
+    ]));
+    if (next) {
+      var pb = h('button', { class: 'small', 'data-growth': 'premises', text: fmt(next.cost) });
+      if (state.money < next.cost) pb.disabled = true;
+      el.growth.appendChild(h('div', { class: 'channel' }, [
+        h('strong', { text: next.label }), pb,
+        h('span', { class: 'meta', text: '+' + Math.round((next.productivity / prem.productivity - 1) * 100) +
+          ' % produksjon · husleie ×' + next.rentMult })
+      ]));
+    }
   }
 
   // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.

@@ -15,7 +15,7 @@ var Supply = (function () {
   }
 
   function price(state, id) {
-    return Math.round(supplier(state, id).price * Events.costMult(state));
+    return Math.round(supplier(state, id).price * Events.costMult(state) * Projects.unitCostFactor(state));
   }
 
   // Kostnad per enhet hos valgt leverandør (brukes til å vise fortjeneste per salg).

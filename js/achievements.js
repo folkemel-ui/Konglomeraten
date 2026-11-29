@@ -28,6 +28,8 @@ var Achievements = (function () {
     { id: 'employees-100000', title: '100 000 ansatte', text: 'Ha 100 000 ansatte i konsernet.', check: function (s) { return Group.employeeCount(s) >= 100000; } },
     { id: 'villa', title: 'Drømmehuset', text: 'Kjøp en villa.', check: function (s) { return !!s.person.possessions.villa; } },
     { id: 'yacht', title: 'Kaptein', text: 'Kjøp en yacht.', check: function (s) { return !!s.person.possessions.yacht; } },
+    { id: 'own-chain', title: 'Egen kjede', text: 'Ha 5 utsalgssteder hjemme.', check: function (s) { return s.business.outlets >= 5; } },
+    { id: 'megaproject', title: 'Byggherre', text: 'Fullfør et megaprosjekt.', check: function (s) { return Object.keys(s.megaprojects || {}).length >= 1; } },
     { id: 'family', title: 'Familiebedrift', text: 'Få ditt første barn.', check: function (s) { return s.person.children.length > 0 || s.person.generation > 1; } },
     { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },
     { id: 'generation-3', title: 'Dynasti', text: 'Nå tredje generasjon.', check: function (s) { return s.person.generation >= 3; } },

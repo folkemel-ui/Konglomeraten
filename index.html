@@ -101,6 +101,12 @@
           <div class="hours" id="hours"></div>
           <div class="hint" id="hours-total"></div>
         </section>
+
+        <section data-tab="drift" class="card">
+          <h2>Vekst</h2>
+          <p class="muted small" id="growth-intro"></p>
+          <div class="channels" id="growth"></div>
+        </section>
       </div>
 
       <div class="drift-col">
@@ -215,11 +221,18 @@
       <div id="stock-panel"></div>
     </section>
 
+    <section data-tab="konsern" class="card wide group-panel">
+      <h2>Megaprosjekter</h2>
+      <p class="muted small">Store engangskjøp som gir hele konsernet en varig fordel.</p>
+      <div class="channels" id="megaprojects"></div>
+    </section>
+
     <section data-tab="finans" class="card wide">
       <h2>Finansiering</h2>
       <div class="finance">
         <div>
           <h3>Banklån</h3>
+          <div class="buttons" id="loan-types" role="group" aria-label="Låntype"></div>
           <p class="muted small" id="loan-info"></p>
           <div class="buttons" id="loan-buttons"></div>
           <ul class="flow" id="loans"></ul>
@@ -397,6 +410,7 @@
   <script src="js/group.js"></script>
   <script src="js/stock.js"></script>
   <script src="js/personal.js"></script>
+  <script src="js/projects.js"></script>
   <script src="js/advisor.js"></script>
   <script src="js/save.js"></script>
   <script src="js/dev.js"></script>

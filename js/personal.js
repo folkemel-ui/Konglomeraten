@@ -389,7 +389,8 @@ var Personal = (function () {
     if (!heir) return;
     if (data.voluntary) recordGeneration(state, 'pensjonerte seg');
     // Formuen deles likt mellom barna. Arvingen får også eiendelene.
-    var share = Math.round(state.personalWealth / pr.children.length);
+    // Med en familiestiftelse holdes formuen samlet hos arvingen.
+    var share = Projects.keepsWealthTogether(state) ? state.personalWealth : Math.round(state.personalWealth / pr.children.length);
     var next = newPerson(heir.name, state.day);
     next.startAge = Math.floor(childAge(state, heir));
     next.lastBirthday = next.startAge;

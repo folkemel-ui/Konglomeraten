@@ -41,6 +41,7 @@ var Group = (function () {
     f *= Events.demandMult(state);
     if (sub.boostDays > 0) f *= 1.25;
     if (state.marketModifiers[sub.market]) f *= state.marketModifiers[sub.market].mult;
+    f *= Projects.subRevenueFactor(state);
     return f;
   }
 
@@ -54,7 +55,7 @@ var Group = (function () {
   function expected(state, sub) {
     var s = sector(sub.sector);
     var revenue = s.revenue * sub.level * revenueFactor(state, sub);
-    var cost = revenue * s.varCost + fixedPerDay(state, sub);
+    var cost = revenue * s.varCost * Projects.subVarCostFactor(state) + fixedPerDay(state, sub);
     return { revenue: revenue, cost: cost, profit: revenue - cost };
   }
 
@@ -259,7 +260,7 @@ var Group = (function () {
       var vol = s.volatility * (sub.director ? Config.personalities[sub.director.personality].volatility : 1);
       var e = expected(state, sub);
       var revenue = Math.max(0, e.revenue * (1 + (rand() * 2 - 1) * vol));
-      var cost = revenue * s.varCost + fixedPerDay(state, sub);
+      var cost = revenue * s.varCost * Projects.subVarCostFactor(state) + fixedPerDay(state, sub);
       var profit = revenue - cost;
       if (sub.director && sub.director.personality === 'gradig' && profit > 0) {
         var skim = profit * 0.08;
@@ -273,6 +274,7 @@ var Group = (function () {
       state.totals.revenue += revenue;
       state.totals.cost += cost;
       sub.monthProfit += profit;
+      state.month.subNet = (state.month.subNet || 0) + profit;   // skilles fra hjemmebedriftens skatt
       if (sub.boostDays > 0) sub.boostDays -= 1;
       var repTarget = sub.management === 'none' ? 40 : 55 + (sub.director && sub.director.personality === 'lojal' ? 5 : 0);
       sub.reputation += (repTarget - sub.reputation) * 0.01;
@@ -289,6 +291,7 @@ var Group = (function () {
         Engine.addBill(state, 'tax', 'Skatt i ' + m.name + ' (' + sub.name + ')', tax, state.day + 30);
         state.month.cost += tax;
         state.totals.cost += tax;
+        state.month.subTax = (state.month.subTax || 0) + tax;
       }
       sub.lastMonthProfit = sub.monthProfit;
       sub.monthProfit = 0;

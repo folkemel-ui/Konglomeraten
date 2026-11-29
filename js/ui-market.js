@@ -156,7 +156,7 @@ var UIMarket = (function () {
       if (ch.reputation) effects.push('+' + ch.reputation + ' omdømme');
       var btn = running
         ? h('span', { class: 'good small', text: running.daysLeft + ' d igjen' })
-        : h('button', { class: 'small', 'data-campaign': ch.id, text: fmt(ch.cost) });
+        : h('button', { class: 'small', 'data-campaign': ch.id, text: fmt(Marketing.cost(state, ch.id)) });
       if (!running && !Marketing.canStart(state, ch.id)) btn.disabled = true;
       el.channels.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [
         h('strong', { text: ch.label }),

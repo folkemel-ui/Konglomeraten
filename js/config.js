@@ -40,7 +40,10 @@ var Config = {
         { id: 'import', name: 'Direkteimport fra Brasil', price: 10, leadDays: 12, reliability: 0.7, minOrder: 400, creditDays: 0 }
       ],
       // Konkurrentenes navn i denne bransjen.
-      competitorNames: { lavpris: 'KaffeKupp', premium: 'Bønne & Børst', holding: 'Nordlys Holding' }
+      competitorNames: { lavpris: 'KaffeKupp', premium: 'Bønne & Børst', holding: 'Nordlys Holding' },
+      outletLabel: 'kaffebar',
+      outletCost: 90000,     // å åpne én kaffebar til
+      outletRent: 7000       // husleie per måned for hver ekstra kaffebar
     },
     klesmerke: {
       label: 'Klesmerke',
@@ -75,7 +78,10 @@ var Config = {
         { id: 'europa', name: 'Europeisk stoffgrossist', price: 120, leadDays: 5, reliability: 0.9, minOrder: 20, creditDays: 14 },
         { id: 'asia', name: 'Fabrikk i Asia', price: 80, leadDays: 25, reliability: 0.7, minOrder: 150, creditDays: 0 }
       ],
-      competitorNames: { lavpris: 'Kjappmote', premium: 'Atelier Fjell', holding: 'Konfeksjonsgruppen' }
+      competitorNames: { lavpris: 'Kjappmote', premium: 'Atelier Fjell', holding: 'Konfeksjonsgruppen' },
+      outletLabel: 'butikk',
+      outletCost: 120000,
+      outletRent: 6000
     }
   },
 
@@ -177,6 +183,34 @@ var Config = {
     months: 12
   },
 
+  // Låntyper. Alle lån teller mot samme lånegrense (loan.maxDebt / maxDebtShare).
+  loanTypes: [
+    { id: 'bank', label: 'Banklån', annualRate: 0.09, months: 12,
+      text: 'Vanlig lån, nedbetales på ett år.' },
+    { id: 'grunder', label: 'Gründerlån', annualRate: 0.05, months: 36, maxTotal: 100000, untilDay: 360,
+      text: 'Lav rente og tre år å betale på. Bare det første året, og høyst 100 000 kr.' },
+    { id: 'invest', label: 'Investeringslån', annualRate: 0.07, months: 60, minValuation: 1000000,
+      text: 'Til store investeringer: fem år å betale på. Krever at selskapet er verdt minst 1 million.' }
+  ],
+
+  // Skatt og rente
+  tax: {
+    homeRate: 0.22        // skatt på overskuddet i hjemmebedriften (underskudd kan trekkes fra senere)
+  },
+  cashInterestRate: 0.02, // årlig rente på penger i kassa, betales ved månedsslutt
+
+  // Hjemmebedriften kan vokse: flere utsalgssteder og større lokale.
+  growth: {
+    outletDemand: 0.8,     // hvert nytt utsalgssted gir +80 % av de opprinnelige kundene
+    outletAdmin: 0.5,      // ekstra papirarbeid per utsalgssted (timer/dag)
+    maxOutlets: 20,
+    premises: [
+      { label: 'Lite lokale', productivity: 1, rentMult: 1, cost: 0 },
+      { label: 'Større lokale', productivity: 1.25, rentMult: 1.4, cost: 60000 },
+      { label: 'Eget produksjonslokale', productivity: 1.6, rentMult: 2, cost: 250000 }
+    ]
+  },
+
   // Investor
   investor: {
     firstOfferDay: 20,
@@ -241,8 +275,24 @@ var Config = {
     directorCount: 3,
     directorRefreshDays: 30,
     directorBaseSalary: 12000,
-    directorSalaryPerSkill: 5000
+    directorSalaryPerSkill: 5000,
+    overheadBase: 4000,       // konsernadministrasjon per måned = overheadBase x antall datterselskaper^overheadExp
+    overheadExp: 1.3
   },
+
+  // Megaprosjekter: store engangskjøp med varig effekt, for når konsernet har mye penger.
+  megaprojects: [
+    { id: 'hovedkontor', label: 'Nytt hovedkontor', cost: 25000000,
+      text: 'Selskapet blir verdt 10 % mer. Bedre omdømme for selskapet og for deg som leder.' },
+    { id: 'logistikk', label: 'Eget logistikksenter', cost: 40000000,
+      text: 'Råvarene hjemme blir 20 % billigere, og varekostnaden i datterselskapene 5 % lavere.' },
+    { id: 'mediehus', label: 'Eget mediehus', cost: 60000000,
+      text: 'Kampanjer koster halvparten, og merkevaren holder seg dobbelt så lenge.' },
+    { id: 'forskning', label: 'Forskningssenter', cost: 75000000,
+      text: 'Alle datterselskapene får 10 % mer omsetning.' },
+    { id: 'stiftelse', label: 'Familiestiftelse', cost: 100000000,
+      text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' }
+  ],
 
   // Direktørpersonligheter. factor = hvor mye bedre selskapet går, volatility = hvor mye resultatene svinger.
   personalities: {

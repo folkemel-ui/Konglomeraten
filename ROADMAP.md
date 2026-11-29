@@ -120,11 +120,17 @@ Fanen skal svare på «hva bør jeg gjøre nå?». Forslag og skisser i designsy
 Numrene viser til gjennomgangen av hele spillet. Foreslått rekkefølge: kode og ytelse først (18, 19), så økonomi og innhold (10, 3, 6, 11, 9, 8, 12), og til slutt grensesnitt (14, 15, 16, 17).
 
 Spillmekanikk og innhold
-- [ ] 3 Hjemmebedriften kan vokse – flere utsalgssteder, større lokale, egen kjede, så starten ikke blir uviktig når konsernet tar over
-- [ ] 6 Balanse senere i spillet – større mål og dyrere muligheter etter hvert, så pengene ikke bare hoper seg opp når konsernet flater ut
+- [x] 3 Hjemmebedriften kan vokse – flere utsalgssteder, større lokale, egen kjede, så starten ikke blir uviktig når konsernet tar over
+  - Kortet «Vekst» i Drift: opptil 20 utsalgssteder (+80 % kunder hver, egen husleie og papirarbeid) og tre størrelser lokale (mer produksjon, høyere husleie)
+- [x] 6 Balanse senere i spillet – større mål og dyrere muligheter etter hvert, så pengene ikke bare hoper seg opp når konsernet flater ut
+  - Konsernadministrasjon koster mer jo flere selskaper (4 000 kr × antall^1,3 i måneden)
+  - Fem megaprosjekter i Konsern (25–100 mill.): hovedkontor, logistikksenter, mediehus, forskningssenter og familiestiftelse
 - [ ] 8 Flere og bedre hendelser – hendelser som henger sammen over tid (rettssak, storkunde), og hendelser knyttet til sesong og bransje
 - [ ] 9 Ansatte når det blir mange – flere roller, opplæring, og team/avdelinger eller en leder for de ansatte, så listen ikke blir uhåndterlig
-- [ ] 10 Økonomi som henger sammen – skatt også for hjemmebedriften, flere typer lån, rente på penger i kassa
+- [x] 10 Økonomi som henger sammen – skatt også for hjemmebedriften, flere typer lån, rente på penger i kassa
+  - 22 % skatt på overskuddet i Norge, med fradrag for tidligere underskudd. Datterselskapene skattes fortsatt i sine land
+  - Banklån, gründerlån (5 %, bare første år) og investeringslån (7 %, fem år, krever verdi på 1 mill.)
+  - 2 % rente i året på penger i kassa
 - [ ] 11 Forsyningskjede med flere valg – faste avtaler med leverandører og forskjell på billig og god kvalitet
 - [ ] 12 Privatliv med mer historie – hendelser knyttet til familien og eiendelene, barn med mer personlighet
 
