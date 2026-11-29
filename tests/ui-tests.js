@@ -1,0 +1,165 @@
+// Tester for visningen. Laster spillet i en ramme, bygger et rikt testspill og går gjennom
+// alle faner og dialoger. Feiler hvis noe kaster en feil, eller hvis et panel står tomt.
+// Resultatet vises på siden og ligger i window.uiTestResults (til automatisk avlesing).
+(function () {
+  var results = [];
+  window.uiTestResults = { done: false, passed: 0, failed: 0, results: results };
+
+  var KEY_PREFIX = 'konglomerat';
+  var backup = {};
+  Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) backup[k] = localStorage.getItem(k); });
+
+  function restore() {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) localStorage.removeItem(k); });
+    Object.keys(backup).forEach(function (k) { localStorage.setItem(k, backup[k]); });
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function report(name, ok, detail) {
+    results.push({ name: name, ok: ok, detail: detail || '' });
+    var li = document.createElement('li');
+    li.className = ok ? 'ok' : 'fail';
+    li.textContent = name + (ok || !detail ? '' : ' – ' + detail);
+    document.getElementById('results').appendChild(li);
+  }
+
+  // Et nytt, rent spill i rammen. Returnerer vinduet i rammen.
+  function loadGame(storage) {
+    return new Promise(function (resolve) {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) localStorage.removeItem(k); });
+      Object.keys(storage || {}).forEach(function (k) { localStorage.setItem(k, storage[k]); });
+      var frame = document.getElementById('game');
+      frame.onload = function () {
+        var w = frame.contentWindow;
+        w.__errors = [];
+        w.addEventListener('error', function (e) { w.__errors.push(e.message); });
+        setTimeout(function () { resolve(w); }, 300);
+      };
+      frame.src = '../index.html?test=' + Date.now();
+    });
+  }
+
+  function text(w, id) { var n = w.document.getElementById(id); return n ? n.textContent.trim() : ''; }
+  function visible(w, id) { var n = w.document.getElementById(id); return !!n && !n.closest('[hidden]') && !n.classList.contains('hidden'); }
+
+  // Et spill med mye innhold: ansatte, konkurrenter, datterselskaper, børs, familie.
+  function richSave(w) {
+    var s = w.Engine.newGame('kaffebar', 'Testkaffe', 'Test Testesen');
+    s.ui.hintStep = -1;
+    var rand = function () { return 0.5; };
+    w.DevTools.apply(s, 'unlock');
+    for (var i = 0; i < 40; i++) {
+      w.Engine.tick(s, rand);
+      while (s.decisions.length) { var d = s.decisions[0]; w.Engine.resolveDecision(s, d.id, d.choices[d.choices.length - 1].id); }
+    }
+    s.money = 5000000;
+    w.Staff.hire(s, s.candidates[0].id);
+    w.Marketing.start(s, 'plakater');
+    w.DevTools.apply(s, 'ipoReady', null, rand);
+    w.Group.establish(s, 'app', 'usa');
+    w.Stock.ipo(s, 0.3);
+    w.DevTools.apply(s, 'child');
+    s.personalWealth = 20000000;
+    w.Personal.buy(s, 'hytte');
+    return JSON.stringify({ version: w.Save.VERSION, savedAt: Date.now(), state: s });
+  }
+
+  var TABS = {
+    drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary'],
+    marked: ['supply-facts', 'suppliers', 'competitors', 'channels'],
+    ansatte: ['employees', 'candidates'],
+    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel'],
+    finans: ['loan-buttons', 'investor'],
+    privat: ['person', 'family', 'possessions'],
+    logg: ['log', 'log-stats', 'achievements']
+  };
+
+  async function run() {
+    try {
+      // 1. Nytt spill fra startskjermen
+      var w = await loadGame();
+      report('Startskjermen vises uten lagring', visible(w, 'start'));
+      w.document.getElementById('start-game').click();
+      await wait(100);
+      report('Nytt spill starter', !visible(w, 'start') && /januar/.test(text(w, 'day')), text(w, 'day'));
+      report('Nytt spill har bare tre faner', w.document.querySelectorAll('[data-tab-button]:not([hidden])').length === 3);
+      report('Innføringen vises', visible(w, 'coach'));
+      report('Ingen feil ved oppstart', w.__errors.length === 0, w.__errors.join(' | '));
+
+      // 2. Et rikt spill: alle faner skal tegnes med innhold
+      var save = richSave(w);
+      w = await loadGame({ 'konglomerat-active-slot': '1', 'konglomerat-save-1': save });
+      report('Lagret spill lastes', !visible(w, 'start') && text(w, 'money').length > 0);
+      Object.keys(TABS).forEach(function (tab) {
+        var btn = w.document.querySelector('[data-tab-button="' + tab + '"]');
+        if (!btn || btn.hidden) { report('Fanen ' + tab + ' er synlig', false, 'mangler'); return; }
+        btn.click();
+        var empty = TABS[tab].filter(function (id) {
+          var n = w.document.getElementById(id);
+          return !n || (n.children.length === 0 && !n.textContent.trim());
+        });
+        report('Fanen ' + tab + ' tegnes med innhold', empty.length === 0, empty.length ? 'tomt: ' + empty.join(', ') : '');
+        var shown = Array.prototype.filter.call(w.document.querySelectorAll('#layout > [data-tab]'), function (s) { return !s.hidden; });
+        report('Fanen ' + tab + ' viser bare sine egne paneler', shown.every(function (s) { return s.dataset.tab === tab; }));
+      });
+      report('Ingen feil i fanene', w.__errors.length === 0, w.__errors.join(' | '));
+
+      // 3. Tastatur: 1 = Drift
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      report('Tast 1 viser Drift', w.document.querySelector('[data-tab-button="drift"]').getAttribute('aria-selected') === 'true');
+
+      // 4. Grafvisningene
+      ['months', 'share', 'cash'].forEach(function (mode) {
+        w.document.querySelector('[data-chart="' + mode + '"]').click();
+        report('Grafen «' + mode + '» tegnes', text(w, 'chart-title').length > 0 && w.__errors.length === 0);
+      });
+
+      // 5. Handlinger i Drift
+      var price = Number(w.document.getElementById('price').value);
+      w.document.querySelector('[data-step="price"][data-delta="1"]').click();
+      report('Prisknappen virker', Number(w.document.getElementById('price').value) === price + 1);
+      var auto = w.document.getElementById('auto-production');
+      auto.checked = true; auto.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('«Lag det kundene trenger» sperrer produksjonen', w.document.getElementById('production').disabled);
+
+      // 6. Utviklerpanelet: spol fram til en månedsslutt
+      w.UIDev.toggle(true);
+      report('Utviklerpanelet åpnes', visible(w, 'dev-panel'));
+      w.document.querySelector('[data-dev="days"][data-arg="30"]').click();
+      await wait(50);
+      report('Spoling fungerer', /Spolte/.test(text(w, 'dev-status')), text(w, 'dev-status'));
+      w.UIDev.toggle(false);
+
+      // 7. Månedsrapport
+      w.UI.showMonthReport(w.Save.load());
+      report('Månedsrapporten vises', visible(w, 'month-report') && text(w, 'report-title').length > 0);
+      w.document.getElementById('report-continue').click();
+      report('Månedsrapporten lukkes', !visible(w, 'month-report'));
+
+      // 8. Innstillinger
+      w.document.getElementById('open-settings').click();
+      report('Innstillingene åpnes med lagringsplasser', visible(w, 'settings') && w.document.querySelectorAll('#slots .slot').length === 3);
+      w.document.querySelector('[data-theme-choice="light"]').click();
+      report('Lyst tema kan velges', w.document.documentElement.getAttribute('data-theme') === 'light');
+      w.document.querySelector('[data-theme-choice="system"]').click();
+      w.document.getElementById('close-settings').click();
+      report('Innstillingene lukkes', !visible(w, 'settings'));
+
+      report('Ingen feil til slutt', w.__errors.length === 0, w.__errors.join(' | '));
+    } catch (e) {
+      report('Testene krasjet', false, e && e.stack ? e.stack.split('\n')[0] : String(e));
+    } finally {
+      restore();
+      var failed = results.filter(function (r) { return !r.ok; }).length;
+      window.uiTestResults.done = true;
+      window.uiTestResults.passed = results.length - failed;
+      window.uiTestResults.failed = failed;
+      var sum = document.getElementById('summary');
+      sum.textContent = (results.length - failed) + ' av ' + results.length + ' tester bestod.';
+      sum.className = failed ? 'fail' : 'ok';
+    }
+  }
+
+  run();
+})();

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konglomerat – tester for visningen</title>
+  <style>
+    body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #11151c; color: #e6e9ef; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { margin: 0 0 12px; color: #8b95a7; }
+    #summary { font-weight: 700; margin: 8px 0; }
+    #summary.ok { color: #5cc28a; } #summary.fail { color: #e06c6c; }
+    ul { list-style: none; padding: 0; margin: 0 0 16px; font-family: ui-monospace, monospace; font-size: 13px; }
+    li.ok::before { content: '✓ '; color: #5cc28a; }
+    li.fail { color: #e06c6c; } li.fail::before { content: '✗ '; }
+    iframe { width: 1200px; height: 800px; border: 1px solid #2c3544; background: #fff; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Tester for visningen</h1>
+  <p>Kjøres fra en webserver (f.eks. <code>python -m http.server 8123</code>) og åpnes på <code>http://localhost:8123/tests/ui.html</code>. Lagringene i nettleseren tas vare på og legges tilbake etterpå.</p>
+  <div id="summary">Kjører …</div>
+  <ul id="results"></ul>
+  <iframe id="game" title="Spillet under test"></iframe>
+  <script src="ui-tests.js"></script>
+</body>
+</html>
