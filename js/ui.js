@@ -131,6 +131,7 @@ var UI = (function () {
     Object.keys(Config.industries).forEach(function (id) {
       var ind = Config.industries[id];
       var card = h('button', { class: 'industry', 'data-industry': id, type: 'button' }, [
+        h('div', { class: 'industry-icon', 'aria-hidden': 'true', text: ind.icon || '' }),
         h('h3', { text: ind.label }),
         h('p', { text: ind.description }),
         h('ul', null, ind.pros.map(function (p) { return h('li', { class: 'good', text: p }); })

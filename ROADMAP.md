@@ -237,8 +237,10 @@ Følelsen av å spille
   - Fortsett-knappen får fokus uten å rulle. Det samme i Del dynastiet
 
 Utseende
-- [ ] 13 Illustrasjoner og ikoner – små tegninger for bransjer, land, eiendeler og produkter
-- [ ] 14 Bedre lyst tema – gå gjennom kontrast og farger i det lyse temaet
+- [x] 13 Illustrasjoner og ikoner – små tegninger for bransjer, land, eiendeler og produkter
+  - Emoji-ikoner (`icon` i config) for bransjer, sektorer, eiendeler, produkter og megaprosjekter; land får et merke med landkode (flagg vises ikke på Windows). `UIKit.icon/titled/countryBadge`
+- [x] 14 Bedre lyst tema – gå gjennom kontrast og farger i det lyse temaet
+  - Oransje, grønt og gult er gjort mørkere i lyst tema, så all tekst har minst 4,5:1 kontrast mot panel og bakgrunn (før 3,3–4,5)
 
 ## Senere
 - Mål underveis med tidsfrist og belønning

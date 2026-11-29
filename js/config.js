@@ -6,7 +6,7 @@ var Config = {
   // Bransjer spilleren kan starte i. Flere kommer senere (app-utvikling, matbil, verksted).
   industries: {
     kaffebar: {
-      label: 'Kaffebar',
+      label: 'Kaffebar', icon: '☕',
       defaultName: 'Kaffebaren',
       description: 'Jevn strøm av kunder som betaler med en gang. Lav margin, og kaffe som ikke selges må kastes.',
       pros: ['Kundene betaler kontant', 'Mange kunder i helgen'],
@@ -48,7 +48,7 @@ var Config = {
       outletRent: 7000       // husleie per måned for hver ekstra kaffebar
     },
     klesmerke: {
-      label: 'Klesmerke',
+      label: 'Klesmerke', icon: '👕',
       defaultName: 'Sømfabrikken',
       description: 'Høy fortjeneste per plagg og ingenting blir dårlig. Men butikkene betaler først etter 30 dager, og stoffet kjøpes på kreditt.',
       pros: ['Høy margin', 'Lageret holder seg', 'Stoff på 14 dagers kreditt'],
@@ -292,13 +292,13 @@ var Config = {
   // revenue = omsetning per dag, varCost = andel av omsetningen som går til varer,
   // fixed = faste kostnader per måned, setup = kostnad for å starte, volatility = hvor mye det svinger.
   sectors: {
-    kaffebar: { label: 'Kaffebar', revenue: 2000, varCost: 0.35, fixed: 26000, setup: 60000, volatility: 0.15, employees: 6 },
-    klesmerke: { label: 'Klesmerke', revenue: 2600, varCost: 0.4, fixed: 32000, setup: 80000, volatility: 0.2, employees: 8 },
-    app: { label: 'App-utvikling', revenue: 3800, varCost: 0.2, fixed: 95000, setup: 120000, volatility: 0.35, employees: 10 },
-    matbil: { label: 'Matbil', revenue: 1400, varCost: 0.35, fixed: 16000, setup: 40000, volatility: 0.2, employees: 3 },
-    verksted: { label: 'Verksted', revenue: 3000, varCost: 0.45, fixed: 34000, setup: 90000, volatility: 0.12, employees: 8 },
-    bakeri: { label: 'Bakeri', revenue: 2100, varCost: 0.38, fixed: 26000, setup: 70000, volatility: 0.12, employees: 7 },
-    hotell: { label: 'Hotell', revenue: 9000, varCost: 0.3, fixed: 150000, setup: 450000, volatility: 0.2, employees: 40 }
+    kaffebar: { icon: '☕', label: 'Kaffebar', revenue: 2000, varCost: 0.35, fixed: 26000, setup: 60000, volatility: 0.15, employees: 6 },
+    klesmerke: { icon: '👕', label: 'Klesmerke', revenue: 2600, varCost: 0.4, fixed: 32000, setup: 80000, volatility: 0.2, employees: 8 },
+    app: { icon: '📱', label: 'App-utvikling', revenue: 3800, varCost: 0.2, fixed: 95000, setup: 120000, volatility: 0.35, employees: 10 },
+    matbil: { icon: '🚚', label: 'Matbil', revenue: 1400, varCost: 0.35, fixed: 16000, setup: 40000, volatility: 0.2, employees: 3 },
+    verksted: { icon: '🔧', label: 'Verksted', revenue: 3000, varCost: 0.45, fixed: 34000, setup: 90000, volatility: 0.12, employees: 8 },
+    bakeri: { icon: '🥐', label: 'Bakeri', revenue: 2100, varCost: 0.38, fixed: 26000, setup: 70000, volatility: 0.12, employees: 7 },
+    hotell: { icon: '🏨', label: 'Hotell', revenue: 9000, varCost: 0.3, fixed: 150000, setup: 450000, volatility: 0.2, employees: 40 }
   },
 
   group: {
@@ -326,18 +326,18 @@ var Config = {
   // høyere normalpris (price ganges med referanseprisen). Ett prosjekt om gangen.
   products: {
     kaffebar: [
-      { id: 'bakst', label: 'Bakst i disken', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'Boller og croissanter som frister med kaffen.' },
-      { id: 'blanding', label: 'Egen kaffeblanding', cost: 80000, days: 30, demand: 0.05, price: 0.1, text: 'Din egen brente blanding – kundene betaler litt mer.' },
-      { id: 'app', label: 'Bestilling i app', cost: 200000, days: 45, demand: 0.15, price: 0, text: 'Bestill og hent uten kø.' },
-      { id: 'abonnement', label: 'Kaffeabonnement', cost: 500000, days: 60, demand: 0.12, price: 0.05, text: 'Faste kunder som kommer hver dag.' },
-      { id: 'butikk', label: 'Egen serie i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'Kaffen din i hyllene – merkevaren blir kjent overalt.' }
+      { id: 'bakst', icon: '🥐', label: 'Bakst i disken', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'Boller og croissanter som frister med kaffen.' },
+      { id: 'blanding', icon: '🫘', label: 'Egen kaffeblanding', cost: 80000, days: 30, demand: 0.05, price: 0.1, text: 'Din egen brente blanding – kundene betaler litt mer.' },
+      { id: 'app', icon: '📲', label: 'Bestilling i app', cost: 200000, days: 45, demand: 0.15, price: 0, text: 'Bestill og hent uten kø.' },
+      { id: 'abonnement', icon: '🔁', label: 'Kaffeabonnement', cost: 500000, days: 60, demand: 0.12, price: 0.05, text: 'Faste kunder som kommer hver dag.' },
+      { id: 'butikk', icon: '🛒', label: 'Egen serie i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'Kaffen din i hyllene – merkevaren blir kjent overalt.' }
     ],
     klesmerke: [
-      { id: 'basis', label: 'Basiskolleksjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Enkle plagg folk kjøper igjen og igjen.' },
-      { id: 'sport', label: 'Sportslinje', cost: 120000, days: 40, demand: 0.12, price: 0, text: 'Nye kunder som trener.' },
-      { id: 'baerekraft', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer – kundene betaler mer for god samvittighet.' },
-      { id: 'nettbutikk', label: 'Nettbutikk', cost: 600000, days: 60, demand: 0.25, price: 0, text: 'Selg til hele landet.' },
-      { id: 'designer', label: 'Samarbeid med kjent designer', cost: 2500000, days: 90, demand: 0.15, price: 0.2, text: 'En kolleksjon alle snakker om.' }
+      { id: 'basis', icon: '👚', label: 'Basiskolleksjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Enkle plagg folk kjøper igjen og igjen.' },
+      { id: 'sport', icon: '🏃', label: 'Sportslinje', cost: 120000, days: 40, demand: 0.12, price: 0, text: 'Nye kunder som trener.' },
+      { id: 'baerekraft', icon: '♻️', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer – kundene betaler mer for god samvittighet.' },
+      { id: 'nettbutikk', icon: '🛍️', label: 'Nettbutikk', cost: 600000, days: 60, demand: 0.25, price: 0, text: 'Selg til hele landet.' },
+      { id: 'designer', icon: '✨', label: 'Samarbeid med kjent designer', cost: 2500000, days: 90, demand: 0.15, price: 0.2, text: 'En kolleksjon alle snakker om.' }
     ],
     // Kvalitetsforbedring kan gjøres flere ganger: +qualityStep kunder per nivå, kostnaden ganges med qualityCostGrowth.
     qualityStep: 0.04, qualityMaxLevel: 5, qualityBaseCost: 50000, qualityCostGrowth: 2.5, qualityDays: 20
@@ -364,15 +364,15 @@ var Config = {
 
   // Megaprosjekter: store engangskjøp med varig effekt, for når konsernet har mye penger.
   megaprojects: [
-    { id: 'hovedkontor', label: 'Nytt hovedkontor', cost: 25000000,
+    { id: 'hovedkontor', icon: '🏛️', label: 'Nytt hovedkontor', cost: 25000000,
       text: 'Selskapet blir verdt 10 % mer. Bedre omdømme for selskapet og for deg som leder.' },
-    { id: 'logistikk', label: 'Eget logistikksenter', cost: 40000000,
+    { id: 'logistikk', icon: '🏭', label: 'Eget logistikksenter', cost: 40000000,
       text: 'Råvarene hjemme blir 20 % billigere, og varekostnaden i datterselskapene 5 % lavere.' },
-    { id: 'mediehus', label: 'Eget mediehus', cost: 60000000,
+    { id: 'mediehus', icon: '📺', label: 'Eget mediehus', cost: 60000000,
       text: 'Kampanjer koster halvparten, og merkevaren holder seg dobbelt så lenge.' },
-    { id: 'forskning', label: 'Forskningssenter', cost: 75000000,
+    { id: 'forskning', icon: '🔬', label: 'Forskningssenter', cost: 75000000,
       text: 'Alle datterselskapene får 10 % mer omsetning.' },
-    { id: 'stiftelse', label: 'Familiestiftelse', cost: 100000000,
+    { id: 'stiftelse', icon: '🤝', label: 'Familiestiftelse', cost: 100000000,
       text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' }
   ],
 
@@ -438,14 +438,14 @@ var Config = {
   lifeEventChance: 0.12,   // sjanse per måned for en hendelse i privatlivet
 
   possessions: [
-    { id: 'leilighet', label: 'Leilighet i byen', price: 2000000, upkeep: 0.002, relief: 0.1, prestige: 1 },
-    { id: 'sportsbil', label: 'Sportsbil', price: 1500000, upkeep: 0.004, relief: 0.1, prestige: -1 },
-    { id: 'hytte', label: 'Hytte på fjellet', price: 3000000, upkeep: 0.002, relief: 0.35, prestige: 1 },
-    { id: 'villa', label: 'Villa med sjøutsikt', price: 12000000, upkeep: 0.002, relief: 0.2, prestige: 3 },
-    { id: 'kunst', label: 'Kunstsamling', price: 20000000, upkeep: 0.0005, relief: 0.05, prestige: 4, appreciation: 0.04 },
-    { id: 'yacht', label: 'Yacht', price: 40000000, upkeep: 0.004, relief: 0.4, prestige: -2 },
-    { id: 'privatfly', label: 'Privatfly', price: 150000000, upkeep: 0.003, relief: 0.2, prestige: -3 },
-    { id: 'oy', label: 'Privat øy', price: 500000000, upkeep: 0.001, relief: 0.6, prestige: -2 }
+    { id: 'leilighet', icon: '🏢', label: 'Leilighet i byen', price: 2000000, upkeep: 0.002, relief: 0.1, prestige: 1 },
+    { id: 'sportsbil', icon: '🏎️', label: 'Sportsbil', price: 1500000, upkeep: 0.004, relief: 0.1, prestige: -1 },
+    { id: 'hytte', icon: '🏔️', label: 'Hytte på fjellet', price: 3000000, upkeep: 0.002, relief: 0.35, prestige: 1 },
+    { id: 'villa', icon: '🏡', label: 'Villa med sjøutsikt', price: 12000000, upkeep: 0.002, relief: 0.2, prestige: 3 },
+    { id: 'kunst', icon: '🖼️', label: 'Kunstsamling', price: 20000000, upkeep: 0.0005, relief: 0.05, prestige: 4, appreciation: 0.04 },
+    { id: 'yacht', icon: '🛥️', label: 'Yacht', price: 40000000, upkeep: 0.004, relief: 0.4, prestige: -2 },
+    { id: 'privatfly', icon: '✈️', label: 'Privatfly', price: 150000000, upkeep: 0.003, relief: 0.2, prestige: -3 },
+    { id: 'oy', icon: '🏝️', label: 'Privat øy', price: 500000000, upkeep: 0.001, relief: 0.6, prestige: -2 }
   ],
 
   demandNoise: 0.2,

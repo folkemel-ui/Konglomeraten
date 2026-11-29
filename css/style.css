@@ -23,12 +23,13 @@
 }
 
 /* Lyst tema: når systemet er lyst (og du ikke har valgt mørkt), eller når du har valgt lyst */
+/* Lyst tema: farger justert i fase 13 så all tekst har minst 4,5:1 kontrast mot panel og bakgrunn (WCAG AA) */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
     --bg: #f4f1ec; --panel: #ffffff; --panel-2: #f1ede6; --border: #ddd4c6;
-    --text: #1f2328; --muted: #5e6672; --accent: #b8732a; --on-accent: #ffffff;
-    --good: #1d7f46; --bad: #c0392b; --warn: #946c00;
+    --text: #1f2328; --muted: #5e6672; --accent: #935c22; --on-accent: #ffffff;
+    --good: #1b7742; --bad: #c0392b; --warn: #886300;
     --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
     --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
   }
@@ -36,8 +37,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f4f1ec; --panel: #ffffff; --panel-2: #f1ede6; --border: #ddd4c6;
-  --text: #1f2328; --muted: #5e6672; --accent: #b8732a; --on-accent: #ffffff;
-  --good: #1d7f46; --bad: #c0392b; --warn: #946c00;
+  --text: #1f2328; --muted: #5e6672; --accent: #935c22; --on-accent: #ffffff;
+  --good: #1b7742; --bad: #c0392b; --warn: #886300;
   --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
   --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
 }
@@ -947,3 +948,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .shortcuts-list dt { color: var(--text); }
 .shortcuts-button { font-weight: 700; }
 @media (pointer: coarse) { .shortcuts-button { display: none; } }
+
+/* Fase 13: ikoner */
+.with-icon { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.with-icon > span:last-child { min-width: 0; }
+.emoji-icon { flex: none; font-size: 1.15em; line-height: 1; width: 1.4em; text-align: center; }
+.industry-icon { font-size: 34px; line-height: 1; margin-bottom: 6px; }
+.country-code {
+  flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 5px; border-radius: 5px;
+  font: 700 12px/1 system-ui, sans-serif; letter-spacing: .04em; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+}
