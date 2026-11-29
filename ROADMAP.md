@@ -161,8 +161,10 @@ Teknisk
 Numrene viser til forslagslisten etter fase 10. Foreslått rekkefølge: balanse først (9, 8, 10), så innhold (6, 7), opplevelse (11, 12) og til slutt deling (14).
 
 Mer innhold
-- [ ] 6 Forskning og produkter – bruk penger på nye produkter eller bedre kvalitet, så du har mer å konkurrere på enn pris
-- [ ] 7 Eiendom og investeringer privat – aksjer i andre selskaper eller utleiebolig med den private formuen, med egen risiko og avkastning
+- [x] 6 Forskning og produkter – bruk penger på nye produkter eller bedre kvalitet, så du har mer å konkurrere på enn pris
+  - Kortet «Produktutvikling» i Marked: fem produkter per bransje (flere kunder og/eller høyere pris) og fem nivåer bedre kvalitet. Ett prosjekt om gangen
+- [x] 7 Eiendom og investeringer privat – aksjer i andre selskaper eller utleiebolig med den private formuen, med egen risiko og avkastning
+  - Kortet «Investeringer» i Privatliv: aksjefond (ca. 7 % i året, svinger), utleieboliger (leie + verdiøkning) og oppstartsselskaper (de fleste går konkurs, noen blir en suksess). Teller i formuen og deles ved arv
 
 Balanse og kvalitet
 - [x] 8 Klesmerket må gå an å vinne med – simuleringsboten går konkurs med klesmerket hver gang; undersøk om det er boten eller balansen, og juster
@@ -172,6 +174,7 @@ Balanse og kvalitet
 - [x] 9 Bedre simuleringsbot – en bot som spiller fornuftig med begge bransjer, brukt i en fast balansetest som varsler når spillet blir mye lettere eller vanskeligere
   - `tests/bot.js` og `node tests/balance.js`. Grensene ligger i `BANDS`
 - [ ] 10 Gå gjennom fase 10-tallene – skatt, utsalgssteder, megaprosjekter og faste avtaler, etter egen testspilling
+  - Funn fra boten: megaprosjektene nås ikke de første 5 årene (kassa topper rundt 30 mill. fordi pengene går til datterselskaper), og skatt i utlandet tar nesten halvparten av resultatet. Venter på egen testspilling
 
 Utseende og opplevelse
 - [ ] 11 Animasjoner – tall som teller opp, kort som glir inn, små effekter ved milepæler og prestasjoner

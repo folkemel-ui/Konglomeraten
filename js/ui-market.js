@@ -11,7 +11,11 @@ var UIMarket = (function () {
   function init(hd) {
     handlers = hd;
     grab(['supply-facts', 'raw-bar', 'storage', 'orders', 'auto-order', 'auto-hint', 'cover-days', 'order-qty',
-      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels', 'contract']);
+      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels', 'contract', 'products', 'research-status']);
+    el.products.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-research]');
+      if (b) handlers.research(b.dataset.research);
+    });
     el.contract.addEventListener('click', function (e) {
       var b = e.target.closest('[data-contract]');
       if (!b) return;
@@ -45,6 +49,7 @@ var UIMarket = (function () {
     lastState = state;
     renderSupply(state);
     renderContract(state);
+    renderProducts(state);
     renderCompetitors(state);
     renderMarketing(state);
   }
@@ -153,6 +158,42 @@ var UIMarket = (function () {
       row.appendChild(btn);
     });
     box.appendChild(row);
+  }
+
+  // Produktutvikling: ett prosjekt om gangen, produktene i rekkefølge og kvalitet i nivåer.
+  var productsKey = null;
+  function renderProducts(state) {
+    var r = state.research, c = r.current;
+    var key = (c ? c.id + c.daysLeft : '') + '|' + Object.keys(r.done).join() + '|' + r.qualityLevel + '|' +
+      Products.list(state).map(function (p) { return Products.problem(state, p.id) ? 0 : 1; }).join('') + (Products.problem(state, 'quality') ? 0 : 1);
+    if (key === productsKey) return;
+    productsKey = key;
+    var done = Object.keys(r.done).length;
+    el['research-status'].textContent = c
+      ? 'Utvikler ' + Products.label(state, c.id).toLowerCase() + ': ' + c.daysLeft + ' av ' + c.days + ' dager igjen.'
+      : 'Utvikle nye produkter for flere kunder, eller bedre kvalitet. Ett prosjekt om gangen. Lansert: ' + done + ' av ' +
+        Products.list(state).length + ', kvalitetsnivå ' + r.qualityLevel + ' av ' + Config.products.qualityMaxLevel + '.';
+    el.products.innerHTML = '';
+    var rows = Products.list(state).map(function (p) {
+      return { id: p.id, label: p.label, cost: p.cost, days: p.days, meta: Products.effectText(p) + ' · ' + p.days + ' dager · ' + p.text,
+        done: Products.has(state, p.id) };
+    });
+    var maxQ = r.qualityLevel >= Config.products.qualityMaxLevel;
+    rows.push({ id: 'quality', label: 'Bedre kvalitet (nivå ' + Math.min(r.qualityLevel + 1, Config.products.qualityMaxLevel) + ')',
+      cost: Products.qualityCost(state), days: Config.products.qualityDays, done: maxQ,
+      meta: '+' + Math.round(Config.products.qualityStep * 100) + ' % kunder · ' + Config.products.qualityDays + ' dager · kan gjøres ' +
+        Config.products.qualityMaxLevel + ' ganger' });
+    rows.forEach(function (row) {
+      var running = c && c.id === row.id;
+      var btn = row.done ? h('span', { class: 'good small', text: 'Lansert' })
+        : running ? h('span', { class: 'good small', text: c.daysLeft + ' d igjen' })
+        : h('button', { class: 'small', 'data-research': row.id, text: fmt(row.cost) });
+      var why = !row.done && !running ? Products.problem(state, row.id) : null;
+      if (why) { btn.disabled = true; btn.title = why; }
+      el.products.appendChild(h('div', { class: 'channel' + (row.done || running ? ' running' : '') }, [
+        h('strong', { text: row.label }), btn, h('span', { class: 'meta', text: row.meta })
+      ]));
+    });
   }
 
   function renderCompetitors(state) {

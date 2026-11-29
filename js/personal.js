@@ -82,7 +82,7 @@ var Personal = (function () {
 
   function netWorth(state) {
     var company = state.gameOverKind === 'sold' ? 0 : Engine.valuation(state) * state.ownership / 100;
-    return state.personalWealth + possessionValue(state) + company;
+    return state.personalWealth + possessionValue(state) + Investments.value(state) + company;
   }
 
   // Omdømmet ditt som leder påvirker selskapets omdømme og verdi.
@@ -226,6 +226,7 @@ var Personal = (function () {
     pr.children.forEach(function (ch) {
       if (ch.trainee) ch.talent = Math.min(5, ch.talent + traitOf(ch).trainGrowth);
     });
+    Investments.monthly(state, rand);
     if (rand() < Config.lifeEventChance) lifeEvent(state, rand);
   }
 
@@ -507,6 +508,11 @@ var Personal = (function () {
     // Formuen deles likt mellom barna. Arvingen får også eiendelene.
     // Med en familiestiftelse holdes formuen samlet hos arvingen.
     var share = Projects.keepsWealthTogether(state) ? state.personalWealth : Math.round(state.personalWealth / pr.children.length);
+    // Investeringene deles på samme måte (søsknene får sin del av fondet og boligene).
+    var keep = Projects.keepsWealthTogether(state) ? 1 : 1 / pr.children.length;
+    state.investments.fund *= keep;
+    state.investments.fundPaid *= keep;
+    state.investments.properties = state.investments.properties.slice(0, Math.round(state.investments.properties.length * keep));
     var next = newPerson(heir.name, state.day);
     next.startAge = Math.floor(childAge(state, heir));
     next.lastBirthday = next.startAge;

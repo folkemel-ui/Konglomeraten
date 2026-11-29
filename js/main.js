@@ -64,6 +64,7 @@
     order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
     signContract: act(function (id) { Supply.signContract(state, id); }),
+    research: act(function (id) { Products.start(state, id); }),
     cancelContract: act(function () { Supply.cancelContract(state); }),
     setAuto: act(function (on) { Supply.setAuto(state, on); }),
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
@@ -78,6 +79,11 @@
         case 'sell': Personal.sell(state, a); break;
         case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
         case 'retire': Personal.retire(state); break;
+        case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a)); break;
+        case 'withdraw': Investments.withdraw(state, a === 'all' ? state.investments.fund : Number(a)); break;
+        case 'buyProperty': Investments.buyProperty(state); break;
+        case 'sellProperty': Investments.sellProperty(state, Number(a)); break;
+        case 'startup': Investments.invest(state); break;
       }
       Achievements.check(state);
     }),

@@ -29,6 +29,8 @@ var Achievements = (function () {
     { id: 'villa', title: 'Drømmehuset', text: 'Kjøp en villa.', check: function (s) { return !!s.person.possessions.villa; } },
     { id: 'yacht', title: 'Kaptein', text: 'Kjøp en yacht.', check: function (s) { return !!s.person.possessions.yacht; } },
     { id: 'own-chain', title: 'Egen kjede', text: 'Ha 5 utsalgssteder hjemme.', check: function (s) { return s.business.outlets >= 5; } },
+    { id: 'first-product', title: 'Lansering', text: 'Lanser ditt første nye produkt.', check: function (s) { return Object.keys(s.research.done).length >= 1; } },
+    { id: 'all-products', title: 'Innovatør', text: 'Lanser alle produktene i bransjen din.', check: function (s) { return Products.list(s).every(function (p) { return Products.has(s, p.id); }); } },
     { id: 'megaproject', title: 'Byggherre', text: 'Fullfør et megaprosjekt.', check: function (s) { return Object.keys(s.megaprojects || {}).length >= 1; } },
     { id: 'family', title: 'Familiebedrift', text: 'Få ditt første barn.', check: function (s) { return s.person.children.length > 0 || s.person.generation > 1; } },
     { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },

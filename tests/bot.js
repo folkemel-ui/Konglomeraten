@@ -128,6 +128,14 @@ function considerGrowth(w, s) {
     var gain = tryWith(w, s, function () { s.business.outlets = o + 1; }, function () { s.business.outlets = o; }) - dayValue(w, s);
     if (gain * 30 > b.outletRent * 2) E.openOutlet(s);
   }
+  // Produktutvikling: start det billigste som er igjen når det er god råd
+  if (!w.Products.busy(s)) {
+    var options = w.Products.list(s).filter(function (p) { return !w.Products.has(s, p.id); }).map(function (p) { return { id: p.id, cost: p.cost }; });
+    options.push({ id: 'quality', cost: w.Products.qualityCost(s) });
+    options = options.filter(function (o) { return !w.Products.problem(s, o.id) && s.money > o.cost * 2 + reserve; })
+      .sort(function (a, b) { return a.cost - b.cost; });
+    if (options.length) w.Products.start(s, options[0].id);
+  }
   // Større lager når lageret er flaskehalsen
   var nextStore = w.Supply.nextStorageLevel(s);
   if (nextStore) {
@@ -202,6 +210,8 @@ function manageLife(w, s) {
     if (s.personalWealth > x.price * 3) P.buy(s, id);
   });
   P.adultChildren(s).forEach(function (ch) { if (!ch.trainee) P.setTrainee(s, ch.id, true); });
+  if (s.personalWealth > 2e6) w.Investments.deposit(s, s.personalWealth / 2);
+  if (s.personalWealth > 2e7) w.Investments.buyProperty(s);
   if (P.age(s) >= 65 && P.adultChildren(s).length) P.retire(s);
 }
 

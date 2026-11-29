@@ -161,6 +161,12 @@ var Advisor = (function () {
           action: { label: 'Til leverandørene', tab: 'marked', focus: 'suppliers' } };
       },
       function (s) {
+        if (Products.busy(s) || s.day < 60) return;
+        var next = Products.list(s).filter(function (p) { return !Products.has(s, p.id); })[0];
+        if (next && s.money > next.cost * 3) return { tone: 'good', text: 'Du har råd til å utvikle ' + next.label.toLowerCase() + ' (' +
+          fmt(next.cost) + '): ' + Products.effectText(next) + '.', action: { label: 'Til produktutvikling', tab: 'marked', focus: 'products' } };
+      },
+      function (s) {
         if (!s.supply.contract && s.day > 90 && s.employees.length >= 2) return { tone: 'good', text: 'Salget er jevnt. En fast avtale med en leverandør gir 10 % lavere pris.',
           action: { label: 'Til fast avtale', tab: 'marked', focus: 'contract' } };
       }

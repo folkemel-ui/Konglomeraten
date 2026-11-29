@@ -90,6 +90,8 @@ var Engine = (function () {
     if (state.supply.contract === undefined) state.supply.contract = null;
     if (state.pendingEvents === undefined) state.pendingEvents = [];
     if (state.yearHistory === undefined) state.yearHistory = [];
+    if (state.research === undefined) state.research = { current: null, done: {}, qualityLevel: 0 };
+    if (state.investments === undefined) state.investments = { fund: 0, fundPaid: 0, properties: [], startups: [] };
     if (state.ui.intros === undefined) {
       // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
       state.ui.intros = {};
@@ -287,7 +289,8 @@ var Engine = (function () {
   // Forventet antall kunder i dag (uten tilfeldig støy).
   function expectedDemand(state) {
     var b = industry(state);
-    var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(state.business.price, 1), b.elasticity);
+    var d = b.baseDemand * Math.pow(b.referencePrice * Products.priceFactor(state) / Math.max(state.business.price, 1), b.elasticity);
+    d *= Products.demandFactor(state);
     d *= salesMultiplier(effectiveSalesHours(state));
     d *= outletDemandFactor(state);
     d *= 1 + Marketing.demandBonus(state);
@@ -397,6 +400,7 @@ var Engine = (function () {
     }
 
     // 5. Bestill nye råvarer ved behov, og ukentlig fakturering til butikker
+    Products.tick(state);
     Supply.contractTick(state, rand);
     Supply.autoOrder(state, rand);
     if (state.day % Config.invoiceEveryDays === 0) {
