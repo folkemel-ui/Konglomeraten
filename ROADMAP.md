@@ -205,5 +205,5 @@ Deling
 - Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
 - Flere startbransjer (app-utvikling, matbil, verksted)
-- Tilgjengelighet og mobil: full gjennomgang med tastatur, skjermleser og små skjermer
+- Tilgjengelighet: full gjennomgang med tastatur og skjermleser
 - Pakke inn i Electron hvis spillet skal på Steam
