@@ -110,11 +110,19 @@ var UI = (function () {
     if (window.UIGroup) UIGroup.init(handlers);
 
     document.addEventListener('keydown', function (e) {
-      if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+      var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
+      if (e.code === 'Space' && !typing) {
         e.preventDefault();
         handlers.togglePause();
       }
+      // Tast 1–6 bytter fane.
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+        var btn = document.querySelectorAll('[data-tab-button]')[Number(e.key) - 1];
+        if (btn) showTab(btn.dataset.tabButton);
+      }
     });
+
+    initTabs();
 
     window.addEventListener('resize', function () { if (lastState) drawChart(lastState); });
   }
@@ -156,9 +164,83 @@ var UI = (function () {
 
   // ---------- Tegning ----------
 
+  // ---------- Faner ----------
+
+  var TAB_KEY = 'konglomerat-tab';
+  var activeTab = 'drift';
+  var lastSpeed = 0;
+  var seenLogTop = null; // siste loggmelding du har sett i loggfanen
+
+  function initTabs() {
+    try { activeTab = localStorage.getItem(TAB_KEY) || 'drift'; } catch (e) { /* ignorer */ }
+    var tabs = document.querySelectorAll('[data-tab-button]');
+    if (!document.querySelector('[data-tab-button="' + activeTab + '"]')) activeTab = 'drift';
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () { showTab(btn.dataset.tabButton); });
+    });
+    // Piltaster flytter mellom faner når en fane har fokus.
+    $('tabs').addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var list = Array.prototype.slice.call(tabs);
+      var i = list.findIndex(function (b) { return b.dataset.tabButton === activeTab; });
+      var next = list[(i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
+      showTab(next.dataset.tabButton);
+      next.focus();
+    });
+    applyTab();
+  }
+
+  function showTab(name) {
+    activeTab = name;
+    try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* ignorer */ }
+    applyTab();
+    window.scrollTo(0, 0);
+    if (lastState) render(lastState, lastSpeed); // tegn grafer som var skjult
+  }
+
+  function applyTab() {
+    document.querySelectorAll('[data-tab-button]').forEach(function (btn) {
+      var on = btn.dataset.tabButton === activeTab;
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('#layout > [data-tab]').forEach(function (sec) {
+      sec.hidden = sec.dataset.tab !== activeTab;
+    });
+  }
+
+  // Små merker på fanene når noe trenger oppmerksomhet.
+  function renderBadges(state) {
+    if (activeTab === 'logg' || seenLogTop === null) seenLogTop = state.log[0];
+    var unseenLog = 0;
+    for (var i = 0; i < state.log.length && state.log[i] !== seenLogTop; i++) unseenLog++;
+    // Lagrede spill lager nye objekter, så sammenlign også innhold.
+    if (unseenLog === state.log.length && seenLogTop) {
+      unseenLog = state.log.findIndex(function (l) { return l.day === seenLogTop.day && l.text === seenLogTop.text; });
+      if (unseenLog < 0) unseenLog = state.log.length;
+    }
+    var counts = {
+      drift: { n: state.bills.filter(function (b) { return b.overdue; }).length + (Engine.adminOk(state) ? 0 : 1), cls: '' },
+      marked: { n: (Supply.daysLeft(state) <= 2 ? 1 : 0) + state.supply.orders.filter(function (o) { return o.delayed; }).length, cls: '' },
+      ansatte: { n: state.employees.filter(function (e) { return e.motivation < 40; }).length, cls: '' },
+      konsern: { n: state.subsidiaries.filter(function (s) { return s.management === 'none'; }).length + (state.stock.pressure >= 2 ? 1 : 0), cls: '' },
+      finans: { n: Engine.investorOffer(state) ? 1 : 0, cls: 'info' },
+      logg: { n: unseenLog, cls: 'info' }
+    };
+    Object.keys(counts).forEach(function (k) {
+      var badge = document.querySelector('[data-tab-button="' + k + '"] .badge');
+      if (!badge) return;
+      var c = counts[k];
+      badge.textContent = c.n > 0 && k !== activeTab ? (c.n > 9 ? '9+' : String(c.n)) : '';
+      badge.className = 'badge ' + c.cls;
+    });
+  }
+
   function render(state, speed) {
     lastState = state;
+    if (speed !== undefined) lastSpeed = speed;
     if (!state) return;
+    renderBadges(state);
     var b = Engine.industry(state);
     var biz = state.business;
 
