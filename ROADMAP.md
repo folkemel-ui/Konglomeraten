@@ -186,16 +186,24 @@ Deling
 - [x] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren
   - https://folkemel-ui.github.io/Konglomeraten/ (repository folkemel-ui/Konglomeraten, grenen main). `git push` oppdaterer siden
 
-## Fase 12 – Bedre kart
-Numrene viser til forslagslisten etter fase 11.
+## Fase 12 – Mål, rivaler, mobil og deling
+Numrene viser til forslagslisten etter fase 11. Foreslått rekkefølge: mål først (1), så rivaler (6) og kart (14), deretter mobil (11) og til slutt deling (15, 16).
 
+Mål og innhold
+- [ ] 1 Poengsum og dynastitavle – familiens formue og prestasjoner blir til en poengsum ved slutten av spillet, med en liste over dine beste dynastier på denne maskinen
+- [ ] 6 Rivaler med personlighet – konkurrentene får navn og ansikt, svarer på priskutt og kampanjer, og kan prøve å kjøpe deg opp
 - [ ] 14 Bedre kart – zoom og flere detaljer på verdenskartet, og en animasjon når du etablerer deg i et nytt land
 
+Opplevelse
+- [ ] 11 Mobil og nettbrett – full gjennomgang på liten skjerm og med berøring, nå som spillet ligger på nettet
+
+Deling
+- [ ] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke
+- [ ] 16 Del dynastiet – et lite «kort» med familiens historie og nøkkeltall som kan deles med andre
+
 ## Senere
-- Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
+- Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
 - Flere startbransjer (app-utvikling, matbil, verksted)
-- Rivaler med personlighet som svarer på det du gjør
 - Tilgjengelighet og mobil: full gjennomgang med tastatur, skjermleser og små skjermer
-- Skylagring eller lagringskode for å flytte spill mellom enheter
 - Pakke inn i Electron hvis spillet skal på Steam
