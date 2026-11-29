@@ -23,6 +23,7 @@ var UIDrift = (function () {
       if (b.dataset.growth === 'premises') handlers.upgradePremises();
     });
     el.chart.addEventListener('mousemove', chartHover);
+    el.chart.addEventListener('pointerdown', chartHover);   // trykk på mobil viser verdien
     el.chart.addEventListener('mouseleave', chartLeave);
     $('chart-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-chart]');
