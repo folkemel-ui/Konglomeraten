@@ -84,3 +84,25 @@ test('ensureFields er trygt å kjøre flere ganger', function () {
   assert.equal(s.employees.length, employees);
   assert.equal(s.bills.length, bills);
 });
+
+test('Lagringskode: spillet kan pakkes i en kode og hentes ut igjen', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar', 'Kodefirma');
+  T.run(w, s, 120);
+  var c = w.Save.compact(s);
+  assert.ok(c.log.length <= 30, 'loggen er kortet ned');
+  assert.equal(c.money, s.money);
+  // Node har btoa/atob, TextEncoder og CompressionStream; gi dem til verdenen og test hele veien.
+  ['btoa', 'atob', 'TextEncoder', 'TextDecoder', 'CompressionStream', 'DecompressionStream', 'Blob', 'Response'].forEach(function (k) { w[k] = global[k]; });
+  return w.Save.toCode(s).then(function (code) {
+    assert.ok(/^K1\./.test(code), 'komprimert kode');
+    return w.Save.fromCode('https://x.test/#spill=' + code);
+  }).then(function (back) {
+    assert.equal(back.business.name, 'Kodefirma');
+    assert.equal(back.day, s.day);
+    assert.equal(Math.round(back.money), Math.round(s.money));
+    return w.Save.fromCode('tull');
+  }).then(function (bad) {
+    assert.equal(bad, null, 'ugyldig kode gir null');
+  });
+});

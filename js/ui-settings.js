@@ -58,6 +58,8 @@ var UISettings = (function () {
 
     $('export-save').addEventListener('click', exportSave);
     $('import-file').addEventListener('change', importSave);
+    $('copy-save-link').addEventListener('click', copySaveLink);
+    $('load-save-code').addEventListener('click', loadSaveCode);
     $('default-speed').addEventListener('change', function () {
       settings.defaultSpeed = Number($('default-speed').value);
       store();
@@ -150,6 +152,43 @@ var UISettings = (function () {
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     $('import-status').textContent = 'Lagringen er lastet ned.';
+  }
+
+  // Lagringslenke: hele spillet i adressen, så det kan åpnes på en annen enhet.
+  function saveLink(code) {
+    return location.href.split('#')[0] + '#spill=' + code;
+  }
+
+  function copySaveLink() {
+    var state = handlers.currentState();
+    var status = $('code-status');
+    if (!state) { status.textContent = 'Det er ikke noe spill å flytte.'; return; }
+    status.textContent = 'Lager lenken …';
+    Save.toCode(state).then(function (code) {
+      var link = saveLink(code);
+      $('save-code').value = link;
+      var done = function () { status.textContent = 'Lenken er kopiert (' + Math.round(link.length / 1000) + ' 000 tegn). Åpne den på den andre enheten.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(done, function () {
+          $('save-code').select();
+          status.textContent = 'Kunne ikke kopiere automatisk – lenken er markert i feltet, kopier den selv.';
+        });
+      } else {
+        $('save-code').select();
+        status.textContent = 'Lenken står i feltet – kopier den selv.';
+      }
+    });
+  }
+
+  function loadSaveCode() {
+    var status = $('code-status');
+    Save.fromCode($('save-code').value).then(function (state) {
+      if (!state) { status.textContent = 'Fant ingen gyldig lagring i koden.'; return; }
+      if (!confirm('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?')) return;
+      handlers.importState(state);
+      status.textContent = 'Spillet er hentet inn.';
+      renderSlots();
+    });
   }
 
   function importSave() {
