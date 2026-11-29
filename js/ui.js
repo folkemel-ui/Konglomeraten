@@ -86,6 +86,10 @@ var UI = (function () {
 
     // Tid: én spill/pause-knapp og en hastighetsvelger.
     $('play').addEventListener('click', togglePlay);
+    $('report-continue').addEventListener('click', closeMonthReport);
+    document.addEventListener('keydown', function (e) {
+      if (reportOpen && e.key === 'Escape') closeMonthReport();
+    });
     $('coach').addEventListener('click', coachClick);
     $('speed-select').addEventListener('change', function () {
       handlers.setSpeed(Number($('speed-select').value));
@@ -272,7 +276,54 @@ var UI = (function () {
   }
 
   function togglePlay() {
+    if (reportOpen) { closeMonthReport(); return; }
     handlers.setSpeed(lastSpeed > 0 ? 0 : Number($('speed-select').value));
+  }
+
+  // ---------- Månedsrapport ----------
+
+  var reportOpen = false;
+
+  function showMonthReport(state) {
+    var r = Advisor.monthReport(state);
+    if (!r) return;
+    $('report-title').textContent = r.title;
+    var cards = $('report-cards');
+    cards.innerHTML = '';
+    var tr = trend(r.profit, r.prevProfit);
+    [
+      { label: 'Inntekt', value: short(r.revenue), cls: 'good' },
+      { label: 'Kostnader', value: '−' + short(r.cost), cls: 'bad' },
+      { label: 'Resultat', value: (r.profit >= 0 ? '+' : '') + short(r.profit), cls: r.profit >= 0 ? 'good' : 'bad',
+        note: tr.sign ? tr.sign + ' mot måneden før' : '', noteCls: tr.cls },
+      { label: 'Kassa nå', value: short(r.cash), note: (r.cashChange >= 0 ? '▲ +' : '▼ ') + short(r.cashChange) + ' denne måneden', noteCls: r.cashChange >= 0 ? 'good' : 'bad' }
+    ].forEach(function (k) {
+      cards.appendChild(h('div', { class: 'kpi-card' }, [
+        h('span', { class: 'kpi-label', text: k.label }),
+        h('span', { class: 'kpi-big ' + (k.cls || ''), text: k.value }),
+        k.note ? h('span', { class: 'kpi-trend ' + (k.noteCls || ''), text: k.note }) : null
+      ]));
+    });
+    var list = $('report-events');
+    list.innerHTML = '';
+    if (!r.events.length) list.appendChild(h('li', { class: 'muted', text: 'En rolig måned.' }));
+    r.events.forEach(function (ev) {
+      list.appendChild(h('li', { class: ev.type }, [
+        h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
+        h('span', { text: ev.text })
+      ]));
+    });
+    $('report-advice').textContent = r.advice;
+    $('report-toggle').checked = true;
+    $('month-report').classList.remove('hidden');
+    reportOpen = true;
+    $('report-continue').focus();
+  }
+
+  function closeMonthReport() {
+    $('month-report').classList.add('hidden');
+    reportOpen = false;
+    handlers.resumeAfterReport();
   }
 
   // Pil og farge for endring: ▲ opp, ▼ ned, ▬ uendret. Tegnet gjør at det ikke bare er fargen som forteller.
@@ -293,11 +344,9 @@ var UI = (function () {
   }
 
   function renderTopbar(state, speed) {
-    var year = Math.floor((state.day - 1) / Config.person.daysPerYear) + 1;
-    var dayOfYear = (state.day - 1) % Config.person.daysPerYear + 1;
-    el.day.textContent = 'År ' + year + ' · dag ' + dayOfYear;
+    el.day.textContent = Engine.dateText(state.day);
     el.day.title = 'Dag ' + state.day + ' totalt';
-    el.weekday.textContent = Engine.weekday(state.day) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
+    el.weekday.textContent = Engine.capitalize(Engine.weekday(state.day)) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
     el.money.textContent = fmt(state.money);
     el.money.classList.toggle('negative', state.money < 0);
 
@@ -380,29 +429,14 @@ var UI = (function () {
   }
 
   // Fanene låses opp etter hvert som spillet utvikler seg.
-  var TAB_LABELS = { marked: 'Marked og forsyning', ansatte: 'Ansatte', konsern: 'Konsern og børs', privat: 'Privatliv' };
-  var TAB_UNLOCK = {
-    marked: function (s) { return s.day >= 7 || s.competitors.length > 1; },
-    ansatte: function (s) { return s.day >= 20 || s.money >= 15000 || s.employees.length > 0; },
-    konsern: function (s) { return s.money >= 40000 || s.subsidiaries.length > 0; },
-    privat: function (s) { return s.day >= 60 || s.personalWealth > 0 || !!s.person.partner; }
-  };
+  // Reglene for når fanene låses opp, ligger i Advisor (TAB_MILESTONES).
 
   function isUnlocked(state, tab) {
     return !state.ui || !!state.ui.unlocked[tab];
   }
 
   function checkUnlocks(state) {
-    var changed = false;
-    Object.keys(TAB_UNLOCK).forEach(function (tab) {
-      if (!state.ui.unlocked[tab] && TAB_UNLOCK[tab](state)) {
-        state.ui.unlocked[tab] = state.day;
-        state.ui.newTabs[tab] = true;
-        Engine.log(state, 'good', 'Ny fane: «' + TAB_LABELS[tab] + '» er låst opp.');
-        changed = true;
-      }
-    });
-    if (changed) applyTab();
+    if (Advisor.unlockTabs(state).length) applyTab();
   }
 
   // Små merker på fanene når noe trenger oppmerksomhet.
@@ -1000,7 +1034,7 @@ var UI = (function () {
     el.log.innerHTML = '';
     state.log.forEach(function (entry) {
       el.log.appendChild(h('li', null, [
-        h('span', { class: 'day', text: 'Dag ' + entry.day }),
+        h('span', { class: 'day', text: Engine.dateText(entry.day, true), title: 'Dag ' + entry.day }),
         h('span', { class: entry.type, text: entry.text })
       ]));
     });
@@ -1128,7 +1162,10 @@ var UI = (function () {
       ctx.fillStyle = p.col.muted;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(String(m.month), cx, p.h);
+      // Månedsnavn (kort), med året under januar.
+      var cal = Engine.calendar((m.month - 1) * Config.monthLength + 1);
+      var name = Config.monthNames[cal.month].slice(0, 3);
+      ctx.fillText(cal.month === 0 ? name + ' ' + cal.year : name, cx, p.h);
     });
     ctx.strokeStyle = p.col.accent;
     ctx.lineWidth = 2;
@@ -1165,7 +1202,7 @@ var UI = (function () {
   function setSaveStatus(text) { el['save-status'].textContent = text; }
 
   return {
-    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus,
+    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
     // Hjelpefunksjoner som andre visningsfiler (ui-group.js) bruker.
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: bar, stars: stars,
       short: short, trend: trend, lineChart: lineChart, showTab: function (t) { showTab(t); } }

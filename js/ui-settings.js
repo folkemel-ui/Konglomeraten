@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, defaultSpeed: 1, theme: 'system' };
+  var settings = { sound: false, defaultSpeed: 1, theme: 'system', monthlyReport: true };
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
@@ -61,6 +61,8 @@ var UISettings = (function () {
       settings.defaultSpeed = Number($('default-speed').value);
       store();
     });
+    $('report-setting').addEventListener('change', function () { setMonthlyReport($('report-setting').checked); });
+    $('report-toggle').addEventListener('change', function () { setMonthlyReport($('report-toggle').checked); });
     $('sound-toggle').addEventListener('change', function () {
       settings.sound = $('sound-toggle').checked;
       store();
@@ -90,6 +92,7 @@ var UISettings = (function () {
   function open() {
     $('default-speed').value = String(settings.defaultSpeed);
     $('sound-toggle').checked = settings.sound;
+    $('report-setting').checked = settings.monthlyReport;
     $('import-status').textContent = '';
     renderSlots();
     $('settings').classList.remove('hidden');
@@ -204,5 +207,13 @@ var UISettings = (function () {
 
   function defaultSpeed() { return settings.defaultSpeed; }
 
-  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed };
+  function monthlyReport() { return settings.monthlyReport; }
+  function setMonthlyReport(on) {
+    settings.monthlyReport = !!on;
+    store();
+    $('report-setting').checked = settings.monthlyReport;
+    $('report-toggle').checked = settings.monthlyReport;
+  }
+
+  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport };
 })();

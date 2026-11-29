@@ -8,6 +8,7 @@
   var lastTime = performance.now();
   var AUTOSAVE_EVERY = 5;    // dager
   var resumeAfterDecision = false;
+  var speedAfterReport = 0;
 
   function render() { UI.render(state, speed); }
 
@@ -141,6 +142,12 @@
       UI.showStart(false);
       render();
     },
+    // Fortsett i samme hastighet som før månedsrapporten.
+    resumeAfterReport: function () {
+      var s = speedAfterReport;
+      speedAfterReport = 0;
+      setSpeed(s);
+    },
     // Utviklerpanelet (F9). Returnerer en tekst om hva som skjedde.
     dev: function (action, arg) {
       if (!state) return 'Start et spill først.';
@@ -174,6 +181,15 @@
           resumeAfterDecision = true;
           speed = 0;
           persist();
+          break;
+        }
+        // Månedsslutt: pause og vis månedsrapporten (kan slås av i innstillingene).
+        if (Advisor.monthJustEnded(state) && UISettings.monthlyReport()) {
+          speedAfterReport = speed;
+          speed = 0;
+          persist();
+          render();
+          UI.showMonthReport(state);
           break;
         }
       }
