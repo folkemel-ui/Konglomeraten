@@ -194,6 +194,7 @@ var Config = {
   lateFeeRate: 0.05,     // purregebyr som andel av beløpet
   lateFeeMin: 100,
   graceDays: 14,         // dager en regning kan være forfalt før konkurs
+  partialPayShare: 0.25,  // delbetaling på minst så stor del av en forfalt regning gir ny frist
   invoiceEveryDays: 7,   // leverandører og butikker faktureres ukentlig
 
   // Banklån
@@ -226,11 +227,14 @@ var Config = {
     outletDemand: 0.8,     // hvert nytt utsalgssted gir +80 % av de opprinnelige kundene
     outletAdmin: 0.5,      // ekstra papirarbeid per utsalgssted (timer/dag)
     maxOutlets: 20,
+    // maxHours: så mange produksjonstimer lokalet har plass til. Timer ut over det gir bare overflowShare.
     premises: [
-      { label: 'Lite lokale', productivity: 1, rentMult: 1, cost: 0 },
-      { label: 'Større lokale', productivity: 1.25, rentMult: 1.4, cost: 60000 },
-      { label: 'Eget produksjonslokale', productivity: 1.6, rentMult: 2, cost: 250000 }
-    ]
+      { label: 'Lite lokale', productivity: 1, rentMult: 1, cost: 0, maxHours: 30 },
+      { label: 'Større lokale', productivity: 1.25, rentMult: 1.4, cost: 60000, maxHours: 70 },
+      { label: 'Eget produksjonslokale', productivity: 1.6, rentMult: 2, cost: 250000, maxHours: 160 }
+    ],
+    salesHoursPerOutlet: 30,  // salgstimer hvert utsalgssted har plass til
+    overflowShare: 0.2
   },
 
   // Investor

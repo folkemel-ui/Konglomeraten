@@ -127,3 +127,21 @@ test('Første salg gir prestasjon', function () {
   T.run(w, s, 2);
   assert.ok(s.achievements['first-sale']);
 });
+
+test('Delbetaling av forfalt regning gir ny frist i stedet for konkurs', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 0;
+  w.Engine.addBill(s, 'salary', 'Lønn til ansatte', 80000, s.day);
+  T.run(w, s, 5);
+  var bill = s.bills.find(function (b) { return b.text === 'Lønn til ansatte'; });
+  assert.ok(bill && bill.overdue, 'regningen er forfalt');
+  s.money = 60000;
+  T.run(w, s, 1);
+  bill = s.bills.find(function (b) { return b.text === 'Lønn til ansatte'; });
+  assert.ok(bill, 'resten står igjen');
+  assert.below(bill.amount, 40000);
+  assert.ok(s.log.some(function (l) { return /Kreditor venter/.test(l.text); }));
+  T.run(w, s, 12);
+  assert.ok(!s.gameOver || !/Lønn/.test(s.gameOverReason), 'ingen konkurs på grunn av den delbetalte lønna');
+});

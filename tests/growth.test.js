@@ -145,3 +145,20 @@ test('Gamle lagringer får feltene for vekst og skatt', function () {
   assert.equal(s.taxLossCarry, 0);
   assert.ok(s.megaprojects);
 });
+
+test('Lokalet og utsalgsstedene har begrenset plass til timer', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  for (var i = 0; i < 6; i++) s.employees.push({ id: 900 + i, name: 'S ' + i, role: 'sales', skill: 3, salary: 13500, motivation: 100, loyalty: 50, hiredDay: 1, sickDays: 0 });
+  var hours = w.Engine.totalHours(s, 'sales');
+  assert.above(hours, w.Engine.salesRoom(s));
+  assert.below(w.Engine.effectiveSalesHours(s), hours * 0.75, 'timer over plassen gir lite');
+  var d1 = w.Engine.expectedDemand(s);
+  s.money = 1e6;
+  w.Engine.openOutlet(s);
+  assert.equal(w.Engine.effectiveSalesHours(s), hours, 'nytt utsalgssted gir plass');
+  assert.above(w.Engine.expectedDemand(s), d1);
+  assert.equal(w.Advisor.tabStatus(s, 'ansatte') && /plass/.test(w.Advisor.tabStatus(s, 'ansatte').text), false);
+  s.business.outlets = 1;
+  assert.ok(/plass til/.test(w.Advisor.tabStatus(s, 'ansatte').text));
+});
