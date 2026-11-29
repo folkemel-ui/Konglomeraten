@@ -116,6 +116,28 @@ Fanen skal svare på «hva bør jeg gjøre nå?». Forslag og skisser i designsy
 - [x] 7 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
 - [x] 8 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
 
+## Fase 10 – Oppgradering av spillet
+Numrene viser til gjennomgangen av hele spillet. Foreslått rekkefølge: kode og ytelse først (18, 19), så økonomi og innhold (10, 3, 6, 11, 9, 8, 12), og til slutt grensesnitt (14, 15, 16, 17).
+
+Spillmekanikk og innhold
+- [ ] 3 Hjemmebedriften kan vokse – flere utsalgssteder, større lokale, egen kjede, så starten ikke blir uviktig når konsernet tar over
+- [ ] 6 Balanse senere i spillet – større mål og dyrere muligheter etter hvert, så pengene ikke bare hoper seg opp når konsernet flater ut
+- [ ] 8 Flere og bedre hendelser – hendelser som henger sammen over tid (rettssak, storkunde), og hendelser knyttet til sesong og bransje
+- [ ] 9 Ansatte når det blir mange – flere roller, opplæring, og team/avdelinger eller en leder for de ansatte, så listen ikke blir uhåndterlig
+- [ ] 10 Økonomi som henger sammen – skatt også for hjemmebedriften, flere typer lån, rente på penger i kassa
+- [ ] 11 Forsyningskjede med flere valg – faste avtaler med leverandører og forskjell på billig og god kvalitet
+- [ ] 12 Privatliv med mer historie – hendelser knyttet til familien og eiendelene, barn med mer personlighet
+
+Grensesnitt
+- [ ] 14 De andre fanene får samme løft som Drift – statusfelt og råd i Marked, Konsern og Privatliv
+- [ ] 15 Forklaring når nye faner låses opp – kort innføring for konsern, børs og arv når de dukker opp
+- [ ] 16 Bedre logg – filter på type og søk
+- [ ] 17 Statistikkside – historikk over år og generasjoner: omsetning, ansatte og formue over tid
+
+Teknisk
+- [ ] 18 Ryddigere kode – dele opp `js/ui.js` (ca. 1 500 linjer) og legge til tester for visningen
+- [ ] 19 Ytelse senere i spillet – test og forbedre med 30+ datterselskaper på 20x hastighet
+
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
 - Flere startbransjer (app-utvikling, matbil, verksted) og mer innhold
