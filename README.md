@@ -4,7 +4,9 @@ Tycoon-spill i nettleseren: start en liten bedrift og bygg et konglomerat over f
 
 ## Spille
 
-Åpne `index.html` i nettleseren. Ingen installasjon, ingen byggesteg. Spillet lagres i nettleseren (3 lagringsplasser, med eksport og import under Innstillinger).
+Spill i nettleseren: https://folkemel-ui.github.io/Konglomeraten/
+
+Eller åpne `index.html` lokalt. Ingen installasjon, ingen byggesteg. Spillet lagres i nettleseren (3 lagringsplasser, med eksport og import under Innstillinger).
 
 ## Dele spillet via GitHub Pages
 
