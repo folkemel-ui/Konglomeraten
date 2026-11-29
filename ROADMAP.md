@@ -201,9 +201,34 @@ Deling
 - [ ] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke
 - [ ] 16 Del dynastiet – et lite «kort» med familiens historie og nøkkeltall som kan deles med andre
 
+## Fase 13 – Bedre grensesnitt
+Numrene viser til listen over forbedringer av grensesnittet etter fase 12 (sjekket i mobilbredde, 375 px). Passer godt sammen med punkt 11 (mobil) i fase 12.
+
+Oversikt og rekkefølge
+- [ ] 1 Kortere faner med undermeny – hopp rett til Forsyning, Produkter, Konkurrenter eller Markedsføring i Marked (Marked er nesten tre skjermhøyder lang på mobil). Det samme i Konsern og Privatliv
+- [ ] 3 Mindre toppfelt på mobil – toppfelt, varsel og nøkkeltall tar nesten en tredel av skjermen. Samle varslene i én linje med teller og nøkkeltallene i én kompakt rad
+- [ ] 4 Samlet varselsenter – én bjelle med alle varsler, råd og frister i stedet for «+5 flere varsler» øverst på hver fane
+
+Lesbarhet
+- [ ] 5 Leverandørtabellen på mobil – kolonneoverskriftene forsvinner; vis hver leverandør som et lite kort med navn på verdiene
+- [ ] 6 Ett felles kortformat for valg – kampanjer, produkter, megaprosjekter, eiendeler og investeringer får samme oppsett for tittel, knapper og tekst
+- [ ] 7 Forklaring ved å holde over eller trykke – små «i»-merker ved begreper som omdømme, merkevare, papirarbeid og lånegrense
+- [ ] 8 Tydeligere tall – samme format overalt (1,2 mill., 350 k), farge bare der den betyr noe, og pil opp/ned ved tall som endrer seg
+
+Følelsen av å spille
+- [ ] 9 Bedre grafer – verdier når du holder over eller trykker i statistikkgrafen, og flere linjer samtidig (for eksempel omsetning mot kostnader)
+- [ ] 10 Hurtigtaster og snarveier – mellomrom for pause, tall for hastighet, og en oversikt under «?»
+- [ ] 12 Månedsrapporten åpner øverst – nå hopper den ned til Fortsett-knappen, så du må rulle opp for å se tallene
+
+Utseende
+- [ ] 13 Illustrasjoner og ikoner – små tegninger for bransjer, land, eiendeler og produkter
+- [ ] 14 Bedre lyst tema – gå gjennom kontrast og farger i det lyse temaet
+
 ## Senere
 - Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
 - Flere startbransjer (app-utvikling, matbil, verksted)
 - Tilgjengelighet: full gjennomgang med tastatur og skjermleser
+- Egen bekreftelsesdialog i spillets stil og «Angre» ved små handlinger
+- Kort som kan foldes sammen, og oppdatere designsystemet etter fase 9
 - Pakke inn i Electron hvis spillet skal på Steam
