@@ -75,6 +75,10 @@ var UISettings = (function () {
       var state = handlers.currentState();
       if (state) UI.render(state); // tegn grafer på nytt med nye farger
     });
+    $('open-dev').addEventListener('click', function () {
+      close();
+      if (window.UIDev) UIDev.toggle(true);
+    });
     $('restart-game').addEventListener('click', function () {
       if (confirm('Starte på nytt? Spillet på den aktive plassen blir slettet.')) {
         close();

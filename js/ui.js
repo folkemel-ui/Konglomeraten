@@ -131,6 +131,7 @@ var UI = (function () {
     if (window.UIGroup) UIGroup.init(handlers);
     if (window.UIPersonal) UIPersonal.init(handlers);
     if (window.UISettings) UISettings.init(handlers);
+    if (window.UIDev) UIDev.init(handlers);
 
     document.addEventListener('keydown', function (e) {
       var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
