@@ -198,7 +198,8 @@ Mål og innhold
   - Zoom med musehjul, klyping og +/−, dra for å flytte (`World.zoomView/panView/clampView`). Land der selskapene går med underskudd er røde, høykonjunktur og uro får en pulserende ring, og verktøytipset viser marked, konkurranse og skatt. Nytt land: ruten tegnes, prikken spretter og en toast vises
 
 Opplevelse
-- [ ] 11 Mobil og nettbrett – full gjennomgang på liten skjerm og med berøring, nå som spillet ligger på nettet
+- [x] 11 Mobil og nettbrett – full gjennomgang på liten skjerm og med berøring, nå som spillet ligger på nettet
+  - Sjekket alle faner i 375 px (mobil) og 768 px (nettbrett): ingen vannrett rulling. På berøringsskjerm er knappene minst 36–40 px høye og feltene 16 px (ellers zoomer iPhone inn). Én finger ruller siden over kartet, to fingre flytter og zoomer det. Trykk i grafen i Drift viser verdien, varsler (toasts) ligger nederst over fanelinjen, og fanelinjen tar hensyn til hjem-linjen på iPhone. Barn-raden i Familie krymper på nettbrett. Resten av mobilarbeidet ligger i fase 13 (undermeny, mindre toppfelt, leverandørkort)
 
 Deling
 - [x] 15 Lagringskode – flytt et spill mellom PC og mobil med en kort kode eller lenke

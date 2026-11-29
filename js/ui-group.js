@@ -163,6 +163,7 @@ var UIGroup = (function () {
         view = World.zoomView(start.view, d0 / d, mid.x, mid.y);
         dragged = true;
       } else {
+        if (e.pointerType === 'touch') return;   // én finger ruller siden; bruk to fingre på kartet
         var dx = e.clientX - p0.x, dy = e.clientY - p0.y;
         if (Math.abs(dx) + Math.abs(dy) < 5 && !dragged) return;
         if (!dragged) { try { root.setPointerCapture(e.pointerId); } catch (err) { /* ignorer */ } }

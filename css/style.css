@@ -836,3 +836,25 @@ body.no-anim .money-float { display: none; }
 .share-preview { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0 12px; display: block; }
 .end-buttons { justify-content: center; }
 #share-dialog { z-index: 70; }
+
+/* Fase 12: mobil og nettbrett */
+.map { touch-action: pan-x pan-y; }   /* én finger ruller siden, to fingre styres av kartet */
+@media (pointer: coarse), (max-width: 600px) {
+  /* Store nok trykkflater for fingre, og ingen innzooming i felt på iPhone */
+  button, .button-like, select { min-height: 40px; }
+  button.small, .segmented button { min-height: 36px; padding-left: 12px; padding-right: 12px; }
+  input:not([type=checkbox]), select, textarea { font-size: 16px !important; }   /* iPhone zoomer inn i felt under 16 px */
+  input[type=checkbox] { width: 22px; height: 22px; }
+  .toasts { top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); right: 12px; left: 12px; max-width: none; }
+  .dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .map-hint { display: block; }
+}
+.map-hint { display: none; font-size: 12px; color: var(--muted); margin-top: 6px; }
+@media (min-width: 601px) and (max-width: 1024px) {
+  /* Nettbrett: litt luftigere kort og to kolonner der det er plass */
+  .layout { gap: 14px; }
+}
+/* Personrader skal kunne krympe i smale kort (for eksempel Familie på nettbrett) */
+.person { grid-template-columns: minmax(120px, 1.3fr) minmax(0, 130px) minmax(0, 1fr) auto; }
+.person > * { min-width: 0; }
+@media (max-width: 1024px) { .personal-panel .person { grid-template-columns: 1fr auto; } .personal-panel .person .meta { grid-column: 1 / -1; } }
