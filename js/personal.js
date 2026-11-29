@@ -215,16 +215,132 @@ var Personal = (function () {
         var child = {
           id: state.nextId++, name: pick(FIRST, rand) + ' ' + surname(pr.name), birthDay: state.day,
           talent: Math.max(1, Math.min(5, Math.round(1 + rand() * 2 + rand() * 2))), trainee: false,
-          interest: pick(Object.keys(Config.sectors), rand)
+          interest: pick(Object.keys(Config.sectors), rand),
+          trait: pick(Object.keys(Config.childTraits), rand)
         };
         pr.children.push(child);
         Engine.log(state, 'good', '👶 Du og ' + pr.partner.name + ' har fått et barn: ' + child.name.split(' ')[0] + '!');
       }
     }
-    // Barn i lære blir flinkere
+    // Barn i lære blir flinkere (raskere for de ambisiøse)
     pr.children.forEach(function (ch) {
-      if (ch.trainee) ch.talent = Math.min(5, ch.talent + 0.08);
+      if (ch.trainee) ch.talent = Math.min(5, ch.talent + traitOf(ch).trainGrowth);
     });
+    if (rand() < Config.lifeEventChance) lifeEvent(state, rand);
+  }
+
+  function traitOf(ch) { return Config.childTraits[ch.trait] || Config.childTraits.kreativ; }
+
+  // ---------- Hendelser i privatlivet ----------
+  // when = betingelse; run = hva som skjer. Velges tilfeldig blant de som passer.
+
+  var LIFE_EVENTS = [
+    { id: 'hytte-tur', when: function (s) { return own(s, 'hytte') && p(s).partner; },
+      run: function (s) {
+        p(s).stress = Math.max(0, p(s).stress - 15);
+        p(s).partner.happiness = Math.min(100, p(s).partner.happiness + 10);
+        Engine.log(s, 'good', '🏔️ En lang helg på hytta med familien. Du kommer hjem med ny energi (−15 stress).');
+      } },
+    { id: 'hytte-skade', when: function (s) { return own(s, 'hytte'); },
+      run: function (s) {
+        var cost = Math.round(p(s).possessions.hytte.value * 0.03);
+        s.personalWealth -= cost;
+        Engine.log(s, 'bad', '🏔️ Snøtyngde knuste taket på hytta. Reparasjonen kostet ' + fmt(cost) + '.');
+      } },
+    { id: 'fartsbot', when: function (s) { return own(s, 'sportsbil'); },
+      run: function (s) {
+        s.personalWealth -= 25000;
+        changeRep(s, -3);
+        Engine.log(s, 'bad', '🏎️ Du ble tatt for å kjøre for fort i sportsbilen. Bot på ' + fmt(25000) + ', og det havnet i avisen.');
+      } },
+    { id: 'kunst-funn', when: function (s) { return own(s, 'kunst'); },
+      run: function (s, rand) {
+        var own2 = p(s).possessions.kunst;
+        if (rand() < 0.6) {
+          own2.value *= 1.2;
+          Engine.log(s, 'good', '🖼️ En av kunstnerne i samlingen din ble verdensberømt. Samlingen er verdt 20 % mer.');
+        } else {
+          own2.value *= 0.75;
+          Engine.log(s, 'bad', '🖼️ Et av maleriene viste seg å være en forfalskning. Samlingen er verdt 25 % mindre.');
+        }
+      } },
+    { id: 'villa-middag', when: function (s) { return own(s, 'villa'); },
+      run: function (s) {
+        changeRep(s, 3);
+        Engine.log(s, 'good', '🏡 Middagsselskapet i villaen ble et samtaleemne i næringslivet. Omdømmet ditt som leder steg.');
+      } },
+    { id: 'yacht-fest', when: function (s) { return own(s, 'yacht'); },
+      run: function (s, rand) {
+        if (rand() < 0.5) {
+          changeRep(s, 4);
+          Engine.log(s, 'good', '🛥️ Du inviterte viktige kunder på yachten. Det ga nye kontakter.');
+        } else {
+          changeRep(s, -5);
+          Engine.log(s, 'bad', '🛥️ Bilder fra en vill fest på yachten din spres på nett.');
+        }
+      } },
+    { id: 'bryllupsdag', when: function (s) { return p(s).partner && s.day - p(s).partner.sinceDay > 360; },
+      run: function (s) {
+        var pr = p(s);
+        if (Engine.freeHours(s) >= 2) {
+          pr.partner.happiness = Math.min(100, pr.partner.happiness + 10);
+          Engine.log(s, 'good', '❤️ Du og ' + pr.partner.name + ' feiret jubileum. Det var godt å ha tid til hverandre.');
+        } else {
+          pr.partner.happiness = Math.max(0, pr.partner.happiness - 15);
+          Engine.log(s, 'bad', '💔 Du glemte jubileet med ' + pr.partner.name + ' fordi du jobbet. Det falt ikke i god jord.');
+        }
+      } },
+    // Barn i oppveksten, etter personlighet
+    { id: 'barn-grunder', when: function (s) { return teens(s, 'ambisios').length; },
+      run: function (s, rand) {
+        var ch = pick(teens(s, 'ambisios'), rand);
+        ch.talent = Math.min(5, ch.talent + 0.5);
+        Engine.log(s, 'good', '🏆 ' + first(ch) + ' vant en gründerkonkurranse på skolen. Talentet vokser!');
+      } },
+    { id: 'barn-ide', when: function (s) { return teens(s, 'kreativ').length; },
+      run: function (s, rand) {
+        var ch = pick(teens(s, 'kreativ'), rand);
+        s.brand = Math.min(100, s.brand + 5);
+        Engine.log(s, 'good', '💡 ' + first(ch) + ' kom med en idé til ' + s.business.name + ' som kundene elsker (+5 merkevare).');
+      } },
+    { id: 'barn-skulk', when: function (s) { return teens(s, 'lat').length; },
+      run: function (s, rand) {
+        var ch = pick(teens(s, 'lat'), rand);
+        if (Engine.freeHours(s) >= 2) {
+          ch.talent = Math.min(5, ch.talent + 0.3);
+          Engine.log(s, 'good', '📚 ' + first(ch) + ' slet på skolen, men du hadde tid til å hjelpe. Det går bedre nå.');
+        } else {
+          ch.talent = Math.max(1, ch.talent - 0.3);
+          p(s).stress = Math.min(100, p(s).stress + 5);
+          Engine.log(s, 'bad', '📚 ' + first(ch) + ' skulker skolen, og du har ikke tid til å følge opp. Frigjør litt tid til familien.');
+        }
+      } },
+    { id: 'barn-elevrad', when: function (s) { return teens(s, 'sosial').length; },
+      run: function (s, rand) {
+        var ch = pick(teens(s, 'sosial'), rand);
+        ch.talent = Math.min(5, ch.talent + 0.2);
+        Engine.log(s, 'good', '🎤 ' + first(ch) + ' ble leder for elevrådet. Folk liker ' + first(ch) + '.');
+      } }
+  ];
+
+  function own(state, id) { return !!p(state).possessions[id]; }
+  function first(ch) { return ch.name.split(' ')[0]; }
+  function teens(state, trait) {
+    return p(state).children.filter(function (ch) {
+      var a = childAge(state, ch);
+      return ch.trait === trait && a >= 10 && a < cfg().adultAge;
+    });
+  }
+
+  function lifeEvent(state, rand) {
+    var possible = LIFE_EVENTS.filter(function (e) { return e.when(state); });
+    if (!possible.length) return;
+    pick(possible, rand).run(state, rand);
+  }
+
+  function triggerLifeEvent(state, id, rand) {
+    var e = LIFE_EVENTS.find(function (x) { return x.id === id; });
+    if (e) e.run(state, rand || Math.random);
   }
 
   function surname(name) {
@@ -395,7 +511,7 @@ var Personal = (function () {
     next.startAge = Math.floor(childAge(state, heir));
     next.lastBirthday = next.startAge;
     next.talent = Math.round(heir.talent);
-    next.leaderRep = 40 + heir.talent * 4 + (heir.trainee ? 10 : 0);
+    next.leaderRep = Math.max(0, Math.min(100, 40 + heir.talent * 4 + (heir.trainee ? 10 : 0) + traitOf(heir).successorRep));
     next.stress = 20;
     next.salary = pr.salary;
     next.possessions = pr.possessions;
@@ -410,6 +526,7 @@ var Personal = (function () {
     efficiency: efficiency, workload: workload, stressChange: stressChange, relief: relief, possessionValue: possessionValue,
     netWorth: netWorth, repBonus: repBonus, valuationFactor: valuationFactor, changeRep: changeRep,
     tick: tick, buy: buy, sell: sell, vacation: vacation, donate: donate, setSalary: setSalary, setTrainee: setTrainee,
-    retire: retire, resolveSuccession: resolveSuccession, resolvePartner: resolvePartner
+    retire: retire, resolveSuccession: resolveSuccession, resolvePartner: resolvePartner,
+    traitOf: traitOf, triggerLifeEvent: triggerLifeEvent, LIFE_EVENTS: LIFE_EVENTS
   };
 })();

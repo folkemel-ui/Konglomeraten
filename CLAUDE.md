@@ -24,6 +24,7 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - Spillet slutter via `Engine.endGame(state, kind, reason)` – `kind` er `'bankrupt'`, `'sold'`, `'fired'`, `'retired'` eller `'died'`.
 - Python-serveren lar nettleseren mellomlagre JS. Etter endringer: hent filene med `fetch(url, {cache: 'reload'})` før `location.reload()` når du tester i panelet.
 - Hendelser som krever et valg legges i `state.decisions` og løses med `Engine.resolveDecision`; spillet pauser til spilleren har valgt.
+- Hendelser som henger sammen over tid: `Events.schedule(state, id, dager, data)` legger en oppfølging i `state.pendingEvents`, som kjøres fra `Events.FOLLOWUPS`. Sesong: `Config.industries[x].season` og `Config.calendarDays` (`Engine.seasonFactor`). Hendelser i privatlivet ligger i `Personal.LIFE_EVENTS`.
 - `js/save.js` – lagring i `localStorage` med 3 lagringsplasser (`konglomerat-save-1..3`, aktiv plass i `konglomerat-active-slot`), eksport og import. Nye felter legges til i `Engine.ensureFields`, så gamle lagringer fortsatt virker.
 - Tegning: bare fanen som vises tegnes. Fra spill-løkken kalles `UI.render(state, speed, { lazy: true })`: toppfeltet tegnes hver gang, men fanene høyst hvert 200. ms. Handlinger og pause tegner alt med en gang.
 - `js/advisor.js` – månedsrapport, rådgiver og milepælene som låser opp faner (`Advisor.TAB_MILESTONES`). Ren logikk, testes.

@@ -122,7 +122,7 @@ var UIPersonal = (function () {
         list.appendChild(h('li', { class: 'person' }, [
           h('div', { class: 'who' }, [h('strong', { text: ch.name }), h('span', { class: 'stars', text: H.stars(Math.round(ch.talent)), title: 'Talent' })]),
           h('span', { text: Math.floor(age) + ' år' }),
-          h('span', { class: 'meta', text: 'Interessert i ' + Config.sectors[ch.interest].label.toLowerCase() + (ch.trainee ? ' · lærling (' + fmt(Config.person.traineeSalary) + '/mnd)' : '') }),
+          h('span', { class: 'meta', title: Personal.traitOf(ch).text, text: Personal.traitOf(ch).label + ' · interessert i ' + Config.sectors[ch.interest].label.toLowerCase() + (ch.trainee ? ' · lærling (' + fmt(Config.person.traineeSalary) + '/mnd)' : '') }),
           h('div', { class: 'actions' }, [btn])
         ]));
       });
