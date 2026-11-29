@@ -60,7 +60,8 @@ var Marketing = (function () {
       else if (lostShare === 0 && state.business.price <= Engine.industry(state).referencePrice) changeReputation(state, 0.05);
     }
     // Omdømmet glir sakte tilbake mot 50.
-    changeReputation(state, (Config.marketing.startReputation - state.reputation) * 0.003);
+    // Omdømmet ditt som leder trekker selskapets omdømme opp eller ned.
+    changeReputation(state, (Config.marketing.startReputation + Personal.repBonus(state) - state.reputation) * 0.003);
   }
 
   return {

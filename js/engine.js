@@ -6,10 +6,11 @@ var Engine = (function () {
 
   // ---------- Nytt spill ----------
 
-  function newGame(industryId, companyName) {
+  function newGame(industryId, companyName, playerName) {
     var b = Config.industries[industryId];
     var name = (companyName || '').trim() || b.defaultName;
     return ensureFields({
+      person: Personal.newPerson(playerName, 1),
       day: 1,
       money: Config.startMoney,
       gameOver: false,
@@ -58,7 +59,10 @@ var Engine = (function () {
       // Fase 4
       subsidiaries: [], directorCandidates: [], directorsNextDay: 0, forSale: [], forSaleNextDay: 0,
       fx: {}, marketModifiers: {}, personalWealth: 0,
-      stock: { listed: false, price: 0, shares: 0, history: [], pressure: 0 }
+      stock: { listed: false, price: 0, shares: 0, history: [], pressure: 0 },
+      // Fase 5 (gamle lagringer: du er 25 år fra i dag)
+      person: Personal.newPerson(null, state.day || 1),
+      dynasty: []
     };
     Object.keys(defaults).forEach(function (k) { if (state[k] === undefined) state[k] = defaults[k]; });
     ['competitorsBeaten', 'established', 'acquisitions'].forEach(function (k) {
@@ -83,7 +87,8 @@ var Engine = (function () {
   // Hva selskapet er verdt (brukes av investorer og oppkjøpere).
   function valuation(state) {
     var c = Config.investor;
-    return Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
+    var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
+    return base * Personal.valuationFactor(state);
   }
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
@@ -116,7 +121,7 @@ var Engine = (function () {
 
   // Dine timer + de ansattes effektive timer i en rolle.
   function totalHours(state, role) {
-    return state.hours[role] + Staff.hours(state, role);
+    return state.hours[role] * Personal.efficiency(state) + Staff.hours(state, role);
   }
 
   function capacity(state) {
@@ -355,6 +360,7 @@ var Engine = (function () {
       Events.tick(state, rand);
       Competitors.tick(state, rand);
       Stock.tick(state, rand);
+      Personal.tick(state, rand);
       Achievements.check(state);
     }
 

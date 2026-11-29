@@ -59,6 +59,19 @@
     setAuto: act(function (on) { Supply.setAuto(state, on); }),
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
     upgradeStorage: act(function () { Supply.upgradeStorage(state); }),
+    // Fase 5: privatliv og arv.
+    personal: act(function (action, a, b) {
+      switch (action) {
+        case 'salary': Personal.setSalary(state, Number(a)); break;
+        case 'vacation': Personal.vacation(state); break;
+        case 'donate': Personal.donate(state); break;
+        case 'buy': Personal.buy(state, a); break;
+        case 'sell': Personal.sell(state, a); break;
+        case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
+        case 'retire': Personal.retire(state); break;
+      }
+      Achievements.check(state);
+    }),
     // Fase 4: én handler for konsern, oppkjøp og børs.
     group: act(function (action, a, b) {
       switch (action) {
@@ -88,8 +101,8 @@
         render();
       }
     },
-    startGame: function (industryId, name) {
-      state = Engine.newGame(industryId, name);
+    startGame: function (industryId, name, playerName) {
+      state = Engine.newGame(industryId, name, playerName);
       UI.showStart(false);
       setSpeed(0);
       persist();

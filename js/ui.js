@@ -108,6 +108,7 @@ var UI = (function () {
 
     buildStartScreen();
     if (window.UIGroup) UIGroup.init(handlers);
+    if (window.UIPersonal) UIPersonal.init(handlers);
 
     document.addEventListener('keydown', function (e) {
       var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
@@ -143,7 +144,7 @@ var UI = (function () {
       el.industries.appendChild(card);
     });
     $('start-game').addEventListener('click', function () {
-      handlers.startGame(selectedIndustry, el['company-name'].value);
+      handlers.startGame(selectedIndustry, el['company-name'].value, $('player-name').value);
     });
     selectIndustry(Object.keys(Config.industries)[0]);
   }
@@ -225,6 +226,8 @@ var UI = (function () {
       ansatte: { n: state.employees.filter(function (e) { return e.motivation < 40; }).length, cls: '' },
       konsern: { n: state.subsidiaries.filter(function (s) { return s.management === 'none'; }).length + (state.stock.pressure >= 2 ? 1 : 0), cls: '' },
       finans: { n: Engine.investorOffer(state) ? 1 : 0, cls: 'info' },
+      privat: { n: (state.person.stress >= 80 ? 1 : 0) + (state.person.health < 30 ? 1 : 0) +
+        (state.person.partner && state.person.partner.happiness < 30 ? 1 : 0), cls: '' },
       logg: { n: unseenLog, cls: 'info' }
     };
     Object.keys(counts).forEach(function (k) {
@@ -264,17 +267,26 @@ var UI = (function () {
     renderSupply(state);
     renderCompetitors(state);
     if (window.UIGroup) UIGroup.render(state);
+    if (window.UIPersonal) UIPersonal.render(state);
     renderDecision(state);
     renderLog(state);
     drawChart(state);
 
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
-      var sold = state.gameOverKind === 'sold';
-      $('game-over-title').textContent = sold ? 'Selskapet er solgt' : state.gameOverKind === 'fired' ? 'Du er sparket' : 'Konkurs';
-      $('game-over-dialog').className = 'dialog ' + (sold ? 'sold' : 'bad');
-      el['game-over-text'].textContent = state.gameOverReason + ' ' + biz.name + ' holdt det gående i ' + state.day +
-        ' dager og solgte ' + state.totals.sold.toLocaleString('nb-NO') + ' ' + b.unit + '.';
+      var kind = state.gameOverKind;
+      var titles = { sold: 'Selskapet er solgt', fired: 'Du er sparket', retired: 'God pensjonisttilværelse!', died: 'Slutten på en æra', bankrupt: 'Konkurs' };
+      $('game-over-title').textContent = titles[kind] || 'Spillet er over';
+      $('game-over-dialog').className = 'dialog ' + (kind === 'sold' || kind === 'retired' ? 'sold' : 'bad');
+      el['game-over-text'].textContent = state.gameOverReason;
+      var years = Math.floor(state.day / Config.person.daysPerYear);
+      setList($('game-over-summary'), [
+        ['Tid i drift', years + ' år og ' + (state.day % Config.person.daysPerYear) + ' dager'],
+        ['Generasjoner', String(state.person.generation)],
+        ['Ansatte i konsernet', Group.employeeCount(state).toLocaleString('nb-NO')],
+        ['Prestasjoner', Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length],
+        ['Familiens formue', fmt(Personal.netWorth(state)), 'good total']
+      ]);
     }
   }
 

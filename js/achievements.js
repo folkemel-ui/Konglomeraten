@@ -26,6 +26,13 @@ var Achievements = (function () {
     { id: 'ipo', title: 'Ringte i bjella', text: 'Børsnoter selskapet.', check: function (s) { return s.stock.listed; } },
     { id: 'employees-1000', title: 'Tusen ansatte', text: 'Ha 1 000 ansatte i konsernet.', check: function (s) { return Group.employeeCount(s) >= 1000; } },
     { id: 'employees-100000', title: '100 000 ansatte', text: 'Ha 100 000 ansatte i konsernet.', check: function (s) { return Group.employeeCount(s) >= 100000; } },
+    { id: 'villa', title: 'Drømmehuset', text: 'Kjøp en villa.', check: function (s) { return !!s.person.possessions.villa; } },
+    { id: 'yacht', title: 'Kaptein', text: 'Kjøp en yacht.', check: function (s) { return !!s.person.possessions.yacht; } },
+    { id: 'family', title: 'Familiebedrift', text: 'Få ditt første barn.', check: function (s) { return s.person.children.length > 0 || s.person.generation > 1; } },
+    { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },
+    { id: 'generation-3', title: 'Dynasti', text: 'Nå tredje generasjon.', check: function (s) { return s.person.generation >= 3; } },
+    { id: 'philanthropist', title: 'Filantrop', text: 'Gi bort 1 000 000 kr til veldedighet.', check: function (s) { return (s.stats.donated || 0) >= 1000000; } },
+    { id: 'rich-100m', title: 'Privat formue', text: 'Ha 100 millioner kr i privat formue.', check: function (s) { return s.personalWealth >= 100000000; } },
     { id: 'year-1', title: 'Ett år i drift', text: 'Hold bedriften i live i 360 dager.', check: function (s) { return s.day > 360; } },
     { id: 'millionaire', title: 'Første million', text: 'Ha 1 000 000 kr i kassa.', check: function (s) { return s.money >= 1000000; } }
   ];
