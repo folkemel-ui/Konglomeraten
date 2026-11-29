@@ -62,7 +62,16 @@ var Engine = (function () {
       stock: { listed: false, price: 0, shares: 0, history: [], pressure: 0 },
       // Fase 5 (gamle lagringer: du er 25 år fra i dag)
       person: Personal.newPerson(null, state.day || 1),
-      dynasty: []
+      dynasty: [],
+      // Fase 6: historikk til grafer og nøkkeltall, og visningsvalg som lagres med spillet
+      prevToday: null, prevMonthProfit: 0, monthHistory: [], shareHistory: [],
+      ui: {
+        // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
+        unlocked: (state.day || 1) > 1
+          ? { drift: 1, marked: 1, ansatte: 1, konsern: 1, finans: 1, privat: 1, logg: 1 }
+          : { drift: 1, finans: 1, logg: 1 },
+        newTabs: {}, dismissed: {}, hintStep: (state.day || 1) > 1 ? -1 : 0
+      }
     };
     Object.keys(defaults).forEach(function (k) { if (state[k] === undefined) state[k] = defaults[k]; });
     ['competitorsBeaten', 'established', 'acquisitions'].forEach(function (k) {
@@ -345,7 +354,10 @@ var Engine = (function () {
       addLog(state, profit >= 0 ? 'good' : 'bad',
         'Måned ' + (state.day / Config.monthLength) + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
         ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
+      state.prevMonthProfit = state.lastMonthProfit;
       state.lastMonthProfit = profit;
+      state.monthHistory.push({ month: state.day / Config.monthLength, revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit) });
+      if (state.monthHistory.length > 36) state.monthHistory.shift();
       state.month = { revenue: 0, cost: 0, startCash: state.money };
     }
 
@@ -366,7 +378,12 @@ var Engine = (function () {
 
     t.ordered = state.supply.orderedTotal - orderedBefore;
     t.cashChange = state.money - startMoney;
+    state.prevToday = state.today;
     state.today = t;
+    if (state.day % 7 === 0) {
+      state.shareHistory.push(Math.round(Competitors.marketShare(state) * 1000) / 10);
+      if (state.shareHistory.length > 104) state.shareHistory.shift();
+    }
     state.history.push(state.money);
     if (state.history.length > Config.historyLength) state.history.shift();
 
