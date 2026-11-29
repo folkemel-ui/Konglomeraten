@@ -84,8 +84,20 @@ var UI = (function () {
       if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
     });
 
-    document.querySelectorAll('[data-speed]').forEach(function (btn) {
-      btn.addEventListener('click', function () { handlers.setSpeed(Number(btn.dataset.speed)); });
+    // Tid: én spill/pause-knapp og en hastighetsvelger.
+    $('play').addEventListener('click', togglePlay);
+    $('speed-select').addEventListener('change', function () {
+      handlers.setSpeed(Number($('speed-select').value));
+    });
+    $('kpis').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-kpi-tab]');
+      if (b) showTab(b.dataset.kpiTab);
+    });
+    $('chart-modes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-chart]');
+      if (!b) return;
+      chartMode = b.dataset.chart;
+      if (lastState) drawChart(lastState);
     });
     document.querySelectorAll('[data-step]').forEach(function (btn) {
       btn.addEventListener('click', function () { handlers.step(btn.dataset.step, Number(btn.dataset.delta)); });
@@ -124,7 +136,12 @@ var UI = (function () {
       var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
       if (e.code === 'Space' && !typing) {
         e.preventDefault();
-        handlers.togglePause();
+        togglePlay();
+      }
+      if (!typing && (e.key === '+' || e.key === '-')) {
+        var sel = $('speed-select');
+        sel.selectedIndex = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + (e.key === '+' ? 1 : -1)));
+        if (lastSpeed > 0) handlers.setSpeed(Number(sel.value));
       }
       // Tast 1–7 bytter mellom fanene som er låst opp.
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
@@ -182,6 +199,68 @@ var UI = (function () {
   var lastSpeed = 0;
   var seenLogTop = null; // siste loggmelding du har sett i loggfanen
   var showAllAlerts = false;
+  var chartMode = 'cash';
+
+  function togglePlay() {
+    handlers.setSpeed(lastSpeed > 0 ? 0 : Number($('speed-select').value));
+  }
+
+  // Pil og farge for endring: ▲ opp, ▼ ned, ▬ uendret. Tegnet gjør at det ikke bare er fargen som forteller.
+  function trend(now, before) {
+    if (before === undefined || before === null) return { sign: '', cls: '' };
+    if (now > before) return { sign: '▲', cls: 'good' };
+    if (now < before) return { sign: '▼', cls: 'bad' };
+    return { sign: '▬', cls: 'muted' };
+  }
+
+  // Kompakte beløp: 3,6 mill., 12 k
+  function short(n) {
+    var a = Math.abs(n), s = n < 0 ? '−' : '';
+    if (a >= 1e9) return s + (Math.round(a / 1e8) / 10).toLocaleString('nb-NO') + ' mrd.';
+    if (a >= 1e6) return s + (Math.round(a / 1e5) / 10).toLocaleString('nb-NO') + ' mill.';
+    if (a >= 1e4) return s + Math.round(a / 1e3).toLocaleString('nb-NO') + ' k';
+    return s + Math.round(a).toLocaleString('nb-NO') + ' kr';
+  }
+
+  function renderTopbar(state, speed) {
+    var year = Math.floor((state.day - 1) / Config.person.daysPerYear) + 1;
+    var dayOfYear = (state.day - 1) % Config.person.daysPerYear + 1;
+    el.day.textContent = 'År ' + year + ' · dag ' + dayOfYear;
+    el.day.title = 'Dag ' + state.day + ' totalt';
+    el.weekday.textContent = Engine.weekday(state.day) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
+    el.money.textContent = fmt(state.money);
+    el.money.classList.toggle('negative', state.money < 0);
+
+    var play = $('play');
+    play.textContent = speed > 0 ? '⏸' : '▶';
+    play.setAttribute('aria-label', speed > 0 ? 'Pause' : 'Start');
+    play.classList.toggle('active', speed > 0);
+    if (speed > 0) $('speed-select').value = String(speed);
+
+    var kp = $('kpis');
+    kp.innerHTML = '';
+    var hasMonth = state.day > Config.monthLength;
+    var value = hasMonth ? state.lastMonthProfit : state.month.revenue - state.month.cost;
+    var tr = hasMonth ? trend(state.lastMonthProfit, state.day > Config.monthLength * 2 ? state.prevMonthProfit : null) : { sign: '', cls: '' };
+    kp.appendChild(h('span', { class: 'kpi', title: hasMonth ? 'Resultat forrige måned' : 'Resultat hittil denne måneden' }, [
+      h('span', { class: 'kpi-label', text: hasMonth ? 'Forrige mnd' : 'Denne mnd' }),
+      h('span', { class: 'kpi-value ' + (value >= 0 ? 'good' : 'bad'), text: (value >= 0 ? '+' : '') + short(value) + (tr.sign ? ' ' + tr.sign : '') })
+    ]));
+    var pr = state.person;
+    kp.appendChild(h('span', { class: 'kpi', title: pr.name }, [
+      h('span', { class: 'kpi-label', text: 'Alder' }),
+      h('span', { class: 'kpi-value', text: Math.floor(Personal.age(state)) + ' år' })
+    ]));
+    var stressCls = pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good';
+    var stressBtn = h('button', { class: 'kpi stress-kpi', title: 'Stress ' + Math.round(pr.stress) + ' av 100', 'aria-label': 'Stress ' + Math.round(pr.stress) + ' av 100',
+      'data-kpi-tab': isUnlocked(state, 'privat') ? 'privat' : '' }, [
+      h('span', { class: 'kpi-label', text: 'Stress' }),
+      h('span', { class: 'stress-meter ' + stressCls }, [h('span')])
+    ]);
+    stressBtn.querySelector('.stress-meter span').style.width = Math.round(pr.stress) + '%';
+    if (!isUnlocked(state, 'privat')) stressBtn.removeAttribute('data-kpi-tab');
+    kp.appendChild(stressBtn);
+  }
 
   function initTabs() {
     try { activeTab = localStorage.getItem(TAB_KEY) || 'drift'; } catch (e) { /* ignorer */ }
@@ -299,13 +378,7 @@ var UI = (function () {
     var b = Engine.industry(state);
     var biz = state.business;
 
-    el.day.textContent = 'Dag ' + state.day;
-    el.weekday.textContent = Engine.weekday(state.day) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
-    el.money.textContent = fmt(state.money);
-    el.money.classList.toggle('negative', state.money < 0);
-    document.querySelectorAll('[data-speed]').forEach(function (btn) {
-      btn.classList.toggle('active', Number(btn.dataset.speed) === speed);
-    });
+    renderTopbar(state, lastSpeed);
 
     applyTab();
     renderAlerts(state);
@@ -684,12 +757,28 @@ var UI = (function () {
 
   function renderToday(state, b) {
     var t = state.today;
+    var cards = $('today-cards');
+    cards.innerHTML = '';
     if (!t) {
+      cards.appendChild(h('p', { class: 'muted small', text: 'Trykk ▶ (eller mellomrom) for å åpne dørene.' }));
       el.today.innerHTML = '';
-      el.today.appendChild(h('dt', { text: 'Trykk 1x for å åpne dørene.' }));
-      el.today.appendChild(h('dd'));
       return;
     }
+    var p = state.prevToday;
+    var startCash = state.money - t.cashChange;
+    [
+      { label: 'Kunder', value: String(t.demand), now: t.demand, before: p && p.demand },
+      { label: 'Solgt', value: t.sold + ' ' + b.unit, now: t.sold, before: p && p.sold },
+      { label: 'Endring i kassa', value: (t.cashChange >= 0 ? '+' : '') + short(t.cashChange), now: t.cashChange, before: p && p.cashChange, valueCls: t.cashChange >= 0 ? 'good' : 'bad' },
+      { label: 'Kassa', value: short(state.money), now: state.money, before: startCash }
+    ].forEach(function (k) {
+      var tr = trend(k.now, k.before);
+      cards.appendChild(h('div', { class: 'kpi-card' }, [
+        h('span', { class: 'kpi-label', text: k.label }),
+        h('span', { class: 'kpi-big ' + (k.valueCls || ''), text: k.value }),
+        tr.sign ? h('span', { class: 'kpi-trend ' + tr.cls, text: tr.sign + ' mot dagen før', 'aria-label': tr.cls === 'good' ? 'opp fra dagen før' : tr.cls === 'bad' ? 'ned fra dagen før' : 'uendret' }) : null
+      ]));
+    });
     var rows = [
       ['Laget', t.produced + ' ' + b.unit, t.limited ? 'warn' : ''],
       ['Kunder', t.demand],
@@ -860,60 +949,144 @@ var UI = (function () {
 
   function round1(n) { return (Math.round(n * 10) / 10).toLocaleString('nb-NO'); }
 
-  function drawChart(state) {
-    var c = el.chart;
+  // ---------- Grafer ----------
+
+  function colors() {
+    var css = getComputedStyle(document.documentElement);
+    function v(n) { return css.getPropertyValue(n).trim(); }
+    return { muted: v('--muted'), border: v('--border'), accent: v('--accent'), good: v('--good'), bad: v('--bad'), text: v('--text') };
+  }
+
+  function prepCanvas(c, hgt) {
     var dpr = window.devicePixelRatio || 1;
-    var w = c.clientWidth, hgt = 180;
-    if (!w) return;
+    var w = c.clientWidth;
+    if (!w) return null;
     c.width = w * dpr;
     c.height = hgt * dpr;
+    c.style.height = hgt + 'px';
     var ctx = c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, hgt);
-
-    var data = state.history;
-    var css = getComputedStyle(document.documentElement);
-    var colMuted = css.getPropertyValue('--muted').trim();
-    var colBorder = css.getPropertyValue('--border').trim();
-    var colAccent = css.getPropertyValue('--accent').trim();
-    var colBad = css.getPropertyValue('--bad').trim();
-
-    var padL = 70, padR = 8, padT = 12, padB = 20;
-    var min = Math.min(0, Math.min.apply(null, data));
-    var max = Math.max(1000, Math.max.apply(null, data));
-    var range = max - min || 1;
-    var plotW = w - padL - padR, plotH = hgt - padT - padB;
-    function x(i) { return padL + (data.length <= 1 ? 0 : i / (Config.historyLength - 1) * plotW); }
-    function y(v) { return padT + (1 - (v - min) / range) * plotH; }
-
     ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = colMuted;
-    ctx.strokeStyle = colBorder;
+    return { ctx: ctx, w: w, h: hgt, col: colors() };
+  }
+
+  // Y-akse med rutenett. Returnerer funksjon som gjør verdi om til y-posisjon.
+  function axis(p, min, max, pad, fmtY) {
+    var range = max - min || 1;
+    var plotH = p.h - pad.t - pad.b;
+    function y(v) { return pad.t + (1 - (v - min) / range) * plotH; }
+    var ctx = p.ctx;
+    ctx.fillStyle = p.col.muted;
+    ctx.strokeStyle = p.col.border;
     ctx.lineWidth = 1;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (var g = 0; g <= 3; g++) {
       var v = min + range * g / 3;
       var gy = Math.round(y(v)) + 0.5;
-      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
-      ctx.fillText(fmt(v), padL - 6, gy);
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(p.w - pad.r, gy); ctx.stroke();
+      ctx.fillText(fmtY(v), pad.l - 6, gy);
     }
     if (min < 0) {
-      ctx.strokeStyle = colBad;
+      ctx.strokeStyle = p.col.bad;
       var zy = Math.round(y(0)) + 0.5;
-      ctx.beginPath(); ctx.moveTo(padL, zy); ctx.lineTo(w - padR, zy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, zy); ctx.lineTo(p.w - pad.r, zy); ctx.stroke();
     }
+    return y;
+  }
 
-    ctx.strokeStyle = colAccent;
+  // Linjegraf. opts: height, fmtY, color, slots (antall plasser på x-aksen), minZero, label
+  function lineChart(canvas, data, opts) {
+    var p = prepCanvas(canvas, opts.height || 200);
+    if (!p) return;
+    var pad = { l: 64, r: 8, t: 12, b: 20 };
+    if (!data.length) {
+      p.ctx.fillStyle = p.col.muted;
+      p.ctx.fillText(opts.empty || 'Ingen data ennå', pad.l, p.h / 2);
+      return;
+    }
+    var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
+    if (opts.minZero) min = Math.min(0, min);
+    if (opts.minMax !== undefined) max = Math.max(opts.minMax, max);
+    if (min === max) { max += 1; min -= opts.minZero ? 0 : 1; }
+    var y = axis(p, min, max, pad, opts.fmtY);
+    var slots = Math.max(data.length, opts.slots || data.length);
+    var plotW = p.w - pad.l - pad.r;
+    function x(i) { return pad.l + (slots <= 1 ? 0 : i / (slots - 1) * plotW); }
+    var ctx = p.ctx;
+    ctx.strokeStyle = opts.color || p.col.accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
     data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); });
     ctx.stroke();
+    if (opts.label) {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = p.col.muted;
+      ctx.fillText(opts.label, pad.l, p.h);
+    }
+  }
 
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = colMuted;
-    ctx.fillText('Siste ' + data.length + ' dager', padL, hgt);
+  // Søylegraf for inntekt og kostnad per måned, med resultatet som linje.
+  function monthChart(canvas, months) {
+    var p = prepCanvas(canvas, 200);
+    if (!p) return;
+    var pad = { l: 64, r: 8, t: 12, b: 20 };
+    var ctx = p.ctx;
+    if (!months.length) {
+      ctx.fillStyle = p.col.muted;
+      ctx.fillText('Den første måneden er ikke ferdig ennå.', pad.l, p.h / 2);
+      return;
+    }
+    var data = months.slice(-12);
+    var max = Math.max.apply(null, data.map(function (m) { return Math.max(m.revenue, m.cost); }));
+    var min = Math.min(0, Math.min.apply(null, data.map(function (m) { return m.profit; })));
+    var y = axis(p, min, max, pad, short);
+    var plotW = p.w - pad.l - pad.r;
+    var slot = plotW / data.length;
+    var bw = Math.max(3, Math.min(18, slot / 3));
+    data.forEach(function (m, i) {
+      var cx = pad.l + slot * i + slot / 2;
+      ctx.fillStyle = p.col.good;
+      ctx.fillRect(cx - bw - 1, y(m.revenue), bw, y(0) - y(m.revenue));
+      ctx.fillStyle = p.col.bad;
+      ctx.fillRect(cx + 1, y(m.cost), bw, y(0) - y(m.cost));
+      ctx.fillStyle = p.col.muted;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(String(m.month), cx, p.h);
+    });
+    ctx.strokeStyle = p.col.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach(function (m, i) {
+      var cx = pad.l + slot * i + slot / 2;
+      if (i === 0) ctx.moveTo(cx, y(m.profit)); else ctx.lineTo(cx, y(m.profit));
+    });
+    ctx.stroke();
+  }
+
+  function drawChart(state) {
+    document.querySelectorAll('[data-chart]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.chart === chartMode ? 'true' : 'false');
+    });
+    var title = $('chart-title'), note = $('chart-note');
+    if (chartMode === 'months') {
+      title.textContent = 'Inntekt og kostnad per måned';
+      note.textContent = 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat. Tallene under er månedsnummer.';
+      monthChart(el.chart, state.monthHistory);
+    } else if (chartMode === 'share') {
+      title.textContent = 'Markedsandel i hjemmemarkedet';
+      note.textContent = 'Målt hver uke. Konkurrentene, prisen din og merkevaren avgjør hvor stor andel du får.';
+      lineChart(el.chart, state.shareHistory, { fmtY: function (v) { return Math.round(v) + ' %'; }, minZero: true, minMax: 10,
+        label: 'Siste ' + state.shareHistory.length + ' uker', empty: 'Markedsandelen måles første gang etter én uke.' });
+    } else {
+      title.textContent = 'Kassa siste dager';
+      note.textContent = '';
+      lineChart(el.chart, state.history, { fmtY: short, minZero: true, minMax: 1000, slots: Config.historyLength,
+        label: 'Siste ' + state.history.length + ' dager' });
+    }
   }
 
   function setSaveStatus(text) { el['save-status'].textContent = text; }
@@ -921,6 +1094,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus,
     // Hjelpefunksjoner som andre visningsfiler (ui-group.js) bruker.
-    helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: bar, stars: stars }
+    helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: bar, stars: stars,
+      short: short, trend: trend, lineChart: lineChart, showTab: function (t) { showTab(t); } }
   };
 })();

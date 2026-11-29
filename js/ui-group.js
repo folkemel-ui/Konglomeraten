@@ -313,9 +313,14 @@ var UIGroup = (function () {
       ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
     ]);
     box.appendChild(facts);
-    var canvas = h('canvas', { class: 'spark', height: '60' });
+    var canvas = h('canvas', { class: 'spark', 'aria-label': 'Aksjekursen de siste dagene' });
     box.appendChild(canvas);
-    drawSpark(canvas, st.history);
+    var up = st.history.length > 1 && st.history[st.history.length - 1] >= st.history[0];
+    H.lineChart(canvas, st.history, {
+      height: 170, fmtY: function (v) { return H.round1(v) + ' kr'; },
+      color: getComputedStyle(document.documentElement).getPropertyValue(up ? '--good' : '--bad').trim(),
+      slots: Config.historyLength, label: 'Aksjekurs siste ' + st.history.length + ' dager'
+    });
     var div = Stock.dividendSize(state);
     var divBtn = h('button', { 'data-action': 'dividend', text: 'Betal utbytte (' + fmt(div) + ')' });
     if (state.money < div) divBtn.disabled = true;
@@ -323,26 +328,6 @@ var UIGroup = (function () {
       divBtn,
       h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (+' + Math.round(Config.stock.issueShare * 100) + ' %)' })
     ]));
-  }
-
-  function drawSpark(canvas, data) {
-    requestAnimationFrame(function () {
-      var w = canvas.clientWidth, hh = 60, dpr = window.devicePixelRatio || 1;
-      if (!w || data.length < 2) return;
-      canvas.width = w * dpr; canvas.height = hh * dpr;
-      var ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var min = Math.min.apply(null, data), max = Math.max.apply(null, data), range = max - min || 1;
-      var css = getComputedStyle(document.documentElement);
-      ctx.strokeStyle = css.getPropertyValue(data[data.length - 1] >= data[0] ? '--good' : '--bad').trim();
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      data.forEach(function (v, i) {
-        var x = i / (data.length - 1) * w, y = 4 + (1 - (v - min) / range) * (hh - 8);
-        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-      });
-      ctx.stroke();
-    });
   }
 
   var lastState = null;
