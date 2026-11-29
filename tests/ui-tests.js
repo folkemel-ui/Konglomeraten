@@ -72,7 +72,7 @@
     konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
     privat: ['person', 'family', 'possessions', 'investments'],
-    logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list']
+    logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list', 'live-score']
   };
 
   async function run() {
@@ -233,6 +233,19 @@
       report('Animasjoner kan slås av og på', off && !w.document.body.classList.contains('no-anim'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
+
+      // 9. Sluttskjerm med poengsum og dynastitavle (et eget spill som avsluttes)
+      var gs = w.Engine.newGame('kaffebar', 'Sluttfirma', 'Ola Slutt');
+      gs.personalWealth = 5e6;
+      w.Engine.endGame(gs, 'retired', 'Test av sluttskjermen.');
+      w.UI.render(gs, 0);
+      report('Sluttskjermen viser poengsum', visible(w, 'game-over') && /Poengsum/.test(text(w, 'game-over-score')), text(w, 'game-over-score').slice(0, 60));
+      report('Spillet kom på dynastitavlen', w.Save.hall().some(function (r) { return r.family === 'Familien Slutt'; }) &&
+        !!w.document.querySelector('#game-over-score .hall-list li.current'));
+      w.UI.render(gs, 0);
+      report('Samme spill registreres bare én gang', w.Save.hall().filter(function (r) { return r.family === 'Familien Slutt'; }).length === 1);
+      w.UI.showStart(true);
+      report('Dynastitavlen vises på startskjermen', /Dine beste dynastier/.test(text(w, 'start-hall')));
 
       report('Ingen feil til slutt', w.__errors.length === 0, w.__errors.join(' | '));
     } catch (e) {

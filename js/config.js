@@ -337,6 +337,16 @@ var Config = {
       outcomes: [{ p: 0.55, mult: 0 }, { p: 0.3, mult: 2 }, { p: 0.12, mult: 5 }, { p: 0.03, mult: 25 }] }
   },
 
+  // Poengsum for et dynasti (Score.calc). Sluttmåten ganges med summen.
+  score: {
+    krPerPoint: 50000,        // 50 000 kr i familiens formue = 1 poeng
+    perAchievement: 100,
+    perGeneration: 500,       // for hver generasjon etter den første
+    perYear: 20,
+    endMultiplier: { bankrupt: 0.75, fired: 0.9, retired: 1.1 },
+    hallSize: 20              // så mange dynastier dynastitavlen husker
+  },
+
   // Megaprosjekter: store engangskjøp med varig effekt, for når konsernet har mye penger.
   megaprojects: [
     { id: 'hovedkontor', label: 'Nytt hovedkontor', cost: 25000000,

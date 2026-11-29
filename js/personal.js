@@ -81,7 +81,7 @@ var Personal = (function () {
   }
 
   function netWorth(state) {
-    var company = state.gameOverKind === 'sold' ? 0 : Engine.valuation(state) * state.ownership / 100;
+    var company = state.gameOverKind === 'sold' || state.gameOverKind === 'bankrupt' ? 0 : Engine.valuation(state) * state.ownership / 100;
     return state.personalWealth + possessionValue(state) + Investments.value(state) + company;
   }
 

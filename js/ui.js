@@ -140,7 +140,46 @@ var UI = (function () {
 
   function showStart(show) {
     el.start.classList.toggle('hidden', !show);
+    if (show) renderHall($('start-hall'), null);
     window.scrollTo(0, 0);
+  }
+
+  // Dynastitavlen: dine beste avsluttede spill (lagres i nettleseren, på tvers av lagringsplassene).
+  function renderHall(box, highlightRank) {
+    if (!box) return;
+    var list = Save.hall();
+    box.innerHTML = '';
+    if (!list.length) return;
+    box.appendChild(h('h3', { class: 'section-title', text: 'Dine beste dynastier' }));
+    var ol = h('ol', { class: 'hall-list' });
+    list.slice(0, 10).forEach(function (r, i) {
+      ol.appendChild(h('li', { class: highlightRank === i + 1 ? 'current' : '' }, [
+        h('span', { class: 'hall-rank', text: (i + 1) + '.' }),
+        h('span', { class: 'hall-name' }, [
+          h('strong', { text: r.family }),
+          h('span', { class: 'muted small', text: ' ' + r.business + ' · ' + r.industry + ' · ' + r.years + ' år · ' +
+            r.generations + ' gen. · ' + r.ending + (r.dev ? ' · utviklerverktøy' : '') })
+        ]),
+        h('span', { class: 'hall-score', text: r.score.toLocaleString('nb-NO') })
+      ]));
+    });
+    box.appendChild(ol);
+  }
+
+  function renderScore(box, state) {
+    var sc = Score.calc(state);
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'score-total' }, [
+      h('span', { class: 'kpi-label', text: 'Poengsum' }),
+      h('span', { class: 'kpi-big', text: sc.total.toLocaleString('nb-NO') })
+    ]));
+    var dl = h('dl', { class: 'facts score-parts' });
+    sc.parts.forEach(function (p) {
+      dl.appendChild(h('dt', { text: p.label + ' (' + p.detail + ')' }));
+      dl.appendChild(h('dd', { class: p.points < 0 ? 'bad' : '', text: (p.points >= 0 ? '+' : '−') + Math.abs(p.points).toLocaleString('nb-NO') }));
+    });
+    box.appendChild(dl);
+    return sc;
   }
 
   // ---------- Faner ----------
@@ -213,6 +252,7 @@ var UI = (function () {
     var fresh = Advisor.unlockTabs(state);
     if (!fresh.length) return;
     applyTab();
+    if (state.gameOver) return;
     fresh.forEach(function (tab) {
       var m = Advisor.TAB_MILESTONES.find(function (x) { return x.tab === tab; });
       toast('✨ Ny fane: ' + (m ? m.label : tab), 'good');
@@ -239,6 +279,7 @@ var UI = (function () {
       knownAchievements = ids.length; knownGame = state; return;
     }
     if (ids.length === knownAchievements) return;
+    if (state.gameOver) { knownAchievements = ids.length; return; }
     ids.sort(function (a, b) { return state.achievements[b] - state.achievements[a]; }).slice(0, ids.length - knownAchievements)
       .forEach(function (id) {
         var a = Achievements.LIST.find(function (x) { return x.id === id; });
@@ -419,6 +460,18 @@ var UI = (function () {
       ['Prestasjoner', Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length],
       ['Familiens formue', fmt(Personal.netWorth(state)), 'good total']
     ]);
+    // Poengsum, og plass på dynastitavlen (registreres én gang per spill).
+    var box = $('game-over-score');
+    renderScore(box, state);
+    if (state.ui.hallRank === undefined) {
+      state.ui.hallRank = Save.addToHall(Score.entry(state, new Date().toLocaleDateString('nb-NO')));
+    }
+    var rank = state.ui.hallRank;
+    box.appendChild(h('p', { class: 'small', text: rank === 1 ? '🏆 Ny rekord – ditt beste dynasti!' :
+      rank ? 'Plass ' + rank + ' på dynastitavlen.' : 'Ikke blant dine beste dynastier denne gangen.' }));
+    var hallBox = h('div', { class: 'hall' });
+    box.appendChild(hallBox);
+    renderHall(hallBox, rank);
   }
 
   // ---------- Toppfeltet ----------
@@ -714,7 +767,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
-    statusStrip: statusStrip, goTo: goTo, toast: toast,
+    statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: K.bar, stars: K.stars,
       short: short, trend: trend, lineChart: K.lineChart, showTab: function (t) { showTab(t); } }
