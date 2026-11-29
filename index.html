@@ -20,12 +20,20 @@
       <button data-speed="2">2x</button>
       <button data-speed="5">5x</button>
     </div>
+    <nav class="tabs" role="tablist" aria-label="Deler av spillet" id="tabs">
+      <button role="tab" data-tab-button="drift" title="Tast 1">Drift<span class="badge"></span></button>
+      <button role="tab" data-tab-button="marked" title="Tast 2">Marked og forsyning<span class="badge"></span></button>
+      <button role="tab" data-tab-button="ansatte" title="Tast 3">Ansatte<span class="badge"></span></button>
+      <button role="tab" data-tab-button="konsern" title="Tast 4">Konsern og børs<span class="badge"></span></button>
+      <button role="tab" data-tab-button="finans" title="Tast 5">Finansiering<span class="badge"></span></button>
+      <button role="tab" data-tab-button="logg" title="Tast 6">Logg og prestasjoner<span class="badge"></span></button>
+    </nav>
   </header>
 
   <div class="alerts" id="alerts"></div>
 
-  <main class="layout">
-    <section class="card">
+  <main class="layout" id="layout">
+    <section data-tab="drift" class="card">
       <h2 id="biz-name">Bedriften</h2>
       <div class="muted small" id="biz-industry"></div>
 
@@ -56,25 +64,25 @@
       <dl class="facts" id="facts"></dl>
     </section>
 
-    <section class="card">
+    <section data-tab="drift" class="card">
       <h2>I går</h2>
       <dl class="stats" id="today"></dl>
     </section>
 
-    <section class="card">
+    <section data-tab="drift" class="card">
       <h2>Din tid <span class="tag" id="garage-tag">Garasjefasen</span></h2>
       <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
       <div class="hours" id="hours"></div>
       <div class="hint" id="hours-total"></div>
     </section>
 
-    <section class="card">
+    <section data-tab="drift" class="card">
       <h2>Kontantstrøm – neste 30 dager</h2>
       <ul class="flow" id="cashflow"></ul>
       <dl class="facts" id="cash-summary"></dl>
     </section>
 
-    <section class="card wide">
+    <section data-tab="marked" class="card wide">
       <h2>Forsyningskjede</h2>
       <div class="supply">
         <div>
@@ -108,13 +116,13 @@
       </table>
     </section>
 
-    <section class="card wide">
+    <section data-tab="marked" class="card wide">
       <h2>Konkurrenter</h2>
       <p class="small" id="market-summary"></p>
       <div class="competitors" id="competitors"></div>
     </section>
 
-    <section class="card wide">
+    <section data-tab="ansatte" class="card wide">
       <h2>Ansatte</h2>
       <div id="employees"></div>
       <h3 class="section-title">Søkere</h3>
@@ -122,18 +130,18 @@
       <div class="buttons" id="job-post"></div>
     </section>
 
-    <section class="card">
+    <section data-tab="marked" class="card wide">
       <h2>Markedsføring</h2>
       <dl class="facts" id="brand-facts"></dl>
       <div class="channels" id="channels"></div>
     </section>
 
-    <section class="card">
+    <section data-tab="logg" class="card wide">
       <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
       <ul class="achievements" id="achievements"></ul>
     </section>
 
-    <section class="card wide group-panel">
+    <section data-tab="konsern" class="card wide group-panel">
       <h2>Verdenskart</h2>
       <div class="world">
         <div class="map-wrap" id="world-map"></div>
@@ -141,7 +149,7 @@
       </div>
     </section>
 
-    <section class="card wide group-panel">
+    <section data-tab="konsern" class="card wide group-panel">
       <h2>Konsern</h2>
       <p class="small" id="group-summary"></p>
       <div id="subsidiaries"></div>
@@ -149,7 +157,7 @@
       <div id="directors"></div>
     </section>
 
-    <section class="card group-panel">
+    <section data-tab="konsern" class="card group-panel">
       <h2>Oppkjøp</h2>
       <h3 class="section-title">Selskaper til salgs</h3>
       <div class="channels" id="for-sale"></div>
@@ -157,12 +165,12 @@
       <div class="channels" id="buy-competitors"></div>
     </section>
 
-    <section class="card group-panel">
+    <section data-tab="konsern" class="card group-panel">
       <h2>Børs</h2>
       <div id="stock-panel"></div>
     </section>
 
-    <section class="card wide">
+    <section data-tab="finans" class="card wide">
       <h2>Finansiering</h2>
       <div class="finance">
         <div>
@@ -179,12 +187,12 @@
       </div>
     </section>
 
-    <section class="card wide">
+    <section data-tab="drift" class="card wide">
       <h2>Penger siste dager</h2>
       <canvas id="chart" height="180"></canvas>
     </section>
 
-    <section class="card wide">
+    <section data-tab="logg" class="card wide">
       <h2>Logg</h2>
       <ul class="log" id="log"></ul>
     </section>

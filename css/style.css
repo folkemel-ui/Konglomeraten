@@ -93,6 +93,50 @@ input[type=number] { width: 70px; text-align: center; }
 .money.negative { color: var(--bad); }
 .speed { display: flex; gap: 4px; }
 
+/* Faner */
+.topbar { flex-wrap: wrap; row-gap: 10px; }
+.tabs {
+  flex-basis: 100%;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 -4px -12px;
+  padding: 0 4px;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  flex: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 12px 10px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabs button:hover { color: var(--text); border-color: transparent; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.badge:empty { display: none; }
+.badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.badge.info { background: var(--accent); color: #1a1205; }
+.layout > [hidden] { display: none; }
+/* I loggfanen kommer loggen først. */
+.layout > section[data-tab="logg"]:has(#achievements) { order: 2; }
+
 /* Varsler */
 .alerts { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
 .alerts:empty { display: none; }
