@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, defaultSpeed: 1, theme: 'system', monthlyReport: true };
+  var settings = { sound: false, defaultSpeed: 1, theme: 'system', monthlyReport: true, animations: true };
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
@@ -35,6 +35,7 @@ var UISettings = (function () {
     H = UI.helpers;
     load();
     applyTheme();
+    applyAnimations();
     $('speed-select').value = String(settings.defaultSpeed);
 
     $('open-settings').addEventListener('click', open);
@@ -63,6 +64,11 @@ var UISettings = (function () {
     });
     $('report-setting').addEventListener('change', function () { setMonthlyReport($('report-setting').checked); });
     $('report-toggle').addEventListener('change', function () { setMonthlyReport($('report-toggle').checked); });
+    $('anim-toggle').addEventListener('change', function () {
+      settings.animations = $('anim-toggle').checked;
+      store();
+      applyAnimations();
+    });
     $('sound-toggle').addEventListener('change', function () {
       settings.sound = $('sound-toggle').checked;
       store();
@@ -93,6 +99,7 @@ var UISettings = (function () {
     $('default-speed').value = String(settings.defaultSpeed);
     $('sound-toggle').checked = settings.sound;
     $('report-setting').checked = settings.monthlyReport;
+    $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
     renderSlots();
     $('settings').classList.remove('hidden');
@@ -207,6 +214,14 @@ var UISettings = (function () {
 
   function defaultSpeed() { return settings.defaultSpeed; }
 
+  function applyAnimations() { document.body.classList.toggle('no-anim', settings.animations === false); }
+
+  // Animasjoner er på hvis innstillingen tillater det og systemet ikke ber om redusert bevegelse.
+  function animations() {
+    if (settings.animations === false) return false;
+    try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; }
+  }
+
   function monthlyReport() { return settings.monthlyReport; }
   function setMonthlyReport(on) {
     settings.monthlyReport = !!on;
@@ -215,5 +230,5 @@ var UISettings = (function () {
     $('report-toggle').checked = settings.monthlyReport;
   }
 
-  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport };
+  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, animations: animations, applyAnimations: applyAnimations };
 })();

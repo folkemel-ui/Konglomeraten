@@ -198,7 +198,8 @@
           break;
         }
         // Månedsslutt: pause og vis månedsrapporten (kan slås av i innstillingene).
-        if (Advisor.monthJustEnded(state) && UISettings.monthlyReport()) {
+        // Ved nyttår vises rapporten alltid (med årsoppsummering).
+        if (Advisor.monthJustEnded(state) && (UISettings.monthlyReport() || Advisor.yearJustEnded(state))) {
           speedAfterReport = speed;
           speed = 0;
           persist();

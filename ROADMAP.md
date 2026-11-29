@@ -177,8 +177,10 @@ Balanse og kvalitet
   - Funn fra boten: megaprosjektene nås ikke de første 5 årene (kassa topper rundt 30 mill. fordi pengene går til datterselskaper), og skatt i utlandet tar nesten halvparten av resultatet. Venter på egen testspilling
 
 Utseende og opplevelse
-- [ ] 11 Animasjoner – tall som teller opp, kort som glir inn, små effekter ved milepæler og prestasjoner
-- [ ] 12 Årsrapport – egen oppsummering ved nyttår med høydepunkter, grafer og hvordan det går
+- [x] 11 Animasjoner – tall som teller opp, kort som glir inn, små effekter ved milepæler og prestasjoner
+  - Pengene teller seg fram, fanene og dialogene glir inn, og små varsler (toasts) ved prestasjoner og nye faner. Kan slås av i innstillingene, og følger systemets «redusert bevegelse»
+- [x] 12 Årsrapport – egen oppsummering ved nyttår med høydepunkter, grafer og hvordan det går
+  - Ved nyttår blir månedsrapporten en årsrapport: omsetning, resultat, verdi og ansatte mot året før, årets prestasjoner og største hendelser. Vises alltid ved nyttår, også når månedsrapporten er slått av
 
 Deling
 - [ ] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren

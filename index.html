@@ -341,6 +341,7 @@
   </footer>
 
   <aside class="coach" id="coach" hidden aria-live="polite"></aside>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <div class="overlay hidden" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="dialog settings">
@@ -376,6 +377,10 @@
       <div class="setting-row">
         <label for="sound-toggle">Lyd</label>
         <input type="checkbox" id="sound-toggle">
+      </div>
+      <div class="setting-row">
+        <label for="anim-toggle">Animasjoner</label>
+        <input type="checkbox" id="anim-toggle">
       </div>
       <div class="setting-row">
         <label for="report-setting">Pause med månedsrapport</label>
@@ -415,8 +420,13 @@
 
   <div class="overlay hidden" id="month-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <div class="dialog report">
-      <div class="report-kicker">Månedsrapport</div>
+      <div class="report-kicker" id="report-kicker">Månedsrapport</div>
       <h2 id="report-title"></h2>
+      <div class="report-year" id="report-year" hidden>
+        <div class="kpi-cards" id="report-year-cards"></div>
+        <ul class="report-events" id="report-year-list"></ul>
+        <h3 id="report-month-title">Desember</h3>
+      </div>
       <div class="kpi-cards" id="report-cards"></div>
       <h3>Hendelser</h3>
       <ul class="report-events" id="report-events"></ul>
