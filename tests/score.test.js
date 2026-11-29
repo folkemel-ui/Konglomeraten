@@ -42,3 +42,16 @@ test('Dynastitavlen holder de beste og sier hvilken plass du fikk', function () 
   assert.equal(w.Save.hall().length, w.Config.score.hallSize, 'tavla har et tak');
   assert.equal(w.Save.addToHall({ score: 1, family: 'Lav' }), null, 'for lav til å komme på tavla');
 });
+
+test('Dynastikortet har nøkkeltall og generasjoner', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar', 'Kortfirma', 'Kari Nordmann');
+  T.run(w, s, 100);
+  var c = w.Score.card(s);
+  assert.equal(c.title, 'Familien Nordmann');
+  assert.equal(c.stats.length, 6);
+  assert.equal(c.generations.length, 1);
+  assert.ok(/leder nå/.test(c.generations[0].text));
+  var text = w.Score.cardText(s, 'https://eksempel.test/');
+  assert.ok(/Familien Nordmann/.test(text) && /Poengsum/.test(text) && /Spill selv: https:\/\/eksempel.test\//.test(text));
+});

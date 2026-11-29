@@ -59,5 +59,52 @@ var Score = (function () {
     return { list: out, rank: rank <= out.length ? rank : null };
   }
 
-  return { calc: calc, entry: entry, addTo: addTo, endLabel: endLabel };
+  // Innholdet i dynastikortet som kan deles: nøkkeltall og generasjonene.
+  function card(state) {
+    var row = entry(state);
+    var gens = state.dynasty.map(function (g) {
+      return { generation: g.generation, name: g.name, text: g.how + ' som ' + g.age + '-åring' };
+    });
+    if (!state.gameOver || state.gameOverKind === 'retired') {
+      gens.push({ generation: state.person.generation, name: state.person.name,
+        text: state.gameOver ? 'ga stafettpinnen videre' : 'leder nå, ' + Math.floor(Personal.age(state)) + ' år' });
+    }
+    var markets = {};
+    state.subsidiaries.forEach(function (s) { markets[s.market] = true; });
+    markets.norge = true;
+    return {
+      title: row.family,
+      subtitle: row.business + ' · ' + row.industry + (state.gameOver ? ' · ' + row.ending : ''),
+      stats: [
+        { label: 'Poengsum', value: row.score.toLocaleString('nb-NO') },
+        { label: 'Familiens formue', value: short(row.netWorth) },
+        { label: 'År', value: String(row.years) },
+        { label: 'Generasjoner', value: String(row.generations) },
+        { label: 'Ansatte', value: Group.employeeCount(state).toLocaleString('nb-NO') },
+        { label: 'Land', value: String(Object.keys(markets).length) }
+      ],
+      generations: gens.slice(-5),
+      achievements: Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length + ' prestasjoner'
+    };
+  }
+
+  function short(n) {
+    var a = Math.abs(n);
+    if (a >= 1e9) return (Math.round(n / 1e8) / 10).toLocaleString('nb-NO') + ' mrd. kr';
+    if (a >= 1e6) return (Math.round(n / 1e5) / 10).toLocaleString('nb-NO') + ' mill. kr';
+    return Engine.formatMoney(n);
+  }
+
+  // Samme innhold som tekst (til å lime inn i en melding).
+  function cardText(state, link) {
+    var c = card(state);
+    var lines = ['🏛️ ' + c.title + ' – Konglomerat', c.subtitle, ''];
+    c.stats.forEach(function (s) { lines.push(s.label + ': ' + s.value); });
+    lines.push(c.achievements, '');
+    c.generations.forEach(function (g) { lines.push(g.generation + '. ' + g.name + ' – ' + g.text); });
+    if (link) lines.push('', 'Spill selv: ' + link);
+    return lines.join('\n');
+  }
+
+  return { calc: calc, entry: entry, addTo: addTo, endLabel: endLabel, card: card, cardText: cardText };
 })();
