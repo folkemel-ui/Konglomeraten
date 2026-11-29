@@ -1,0 +1,204 @@
+// Innstillinger (lagringsplasser, eksport/import, lyd, hastighet, tema, start på nytt),
+// pluss lydeffekter og beskjeder til skjermlesere.
+// Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
+var UISettings = (function () {
+  var KEY = 'konglomerat-settings';
+  var settings = { sound: false, defaultSpeed: 1, theme: 'system' };
+  var handlers, H;
+  var lastLogTop = null;
+  var lastDecisionId = null;
+  var audio = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function load() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+      Object.keys(settings).forEach(function (k) { if (saved[k] !== undefined) settings[k] = saved[k]; });
+    } catch (e) { /* bruk standardvalg */ }
+  }
+
+  function store() {
+    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignorer */ }
+  }
+
+  function applyTheme() {
+    if (settings.theme === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', settings.theme);
+    document.querySelectorAll('[data-theme-choice]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.themeChoice === settings.theme ? 'true' : 'false');
+    });
+  }
+
+  function init(hd) {
+    handlers = hd;
+    H = UI.helpers;
+    load();
+    applyTheme();
+    $('speed-select').value = String(settings.defaultSpeed);
+
+    $('open-settings').addEventListener('click', open);
+    $('close-settings').addEventListener('click', close);
+    $('settings').addEventListener('click', function (e) { if (e.target.id === 'settings') close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) close();
+    });
+
+    $('slots').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-slot-action]');
+      if (!b) return;
+      var slot = Number(b.dataset.slot);
+      if (b.dataset.slotAction === 'switch') { handlers.switchSlot(slot); close(); }
+      if (b.dataset.slotAction === 'delete' && confirm('Slette spillet på plass ' + slot + '? Det kan ikke angres.')) {
+        handlers.deleteSlot(slot);
+        if (slot === Save.activeSlot()) close(); else renderSlots();
+      }
+    });
+
+    $('export-save').addEventListener('click', exportSave);
+    $('import-file').addEventListener('change', importSave);
+    $('default-speed').addEventListener('change', function () {
+      settings.defaultSpeed = Number($('default-speed').value);
+      store();
+    });
+    $('sound-toggle').addEventListener('change', function () {
+      settings.sound = $('sound-toggle').checked;
+      store();
+      if (settings.sound) beep('good');
+    });
+    $('theme-choice').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-theme-choice]');
+      if (!b) return;
+      settings.theme = b.dataset.themeChoice;
+      store();
+      applyTheme();
+      var state = handlers.currentState();
+      if (state) UI.render(state); // tegn grafer på nytt med nye farger
+    });
+    $('restart-game').addEventListener('click', function () {
+      if (confirm('Starte på nytt? Spillet på den aktive plassen blir slettet.')) {
+        close();
+        handlers.newGame();
+      }
+    });
+  }
+
+  function open() {
+    $('default-speed').value = String(settings.defaultSpeed);
+    $('sound-toggle').checked = settings.sound;
+    $('import-status').textContent = '';
+    renderSlots();
+    $('settings').classList.remove('hidden');
+    $('close-settings').focus();
+  }
+
+  function close() {
+    $('settings').classList.add('hidden');
+    $('open-settings').focus();
+  }
+
+  function renderSlots() {
+    var h = H.h;
+    var box = $('slots');
+    box.innerHTML = '';
+    var active = Save.activeSlot();
+    Save.listSlots().forEach(function (s) {
+      var isActive = s.slot === active;
+      var info = s.empty
+        ? 'Tom'
+        : s.company + ' · ' + s.person + ' · år ' + (Math.floor((s.day - 1) / Config.person.daysPerYear) + 1) + ' · ' + H.short(s.money) +
+          (s.gameOver ? ' · avsluttet' : '');
+      var buttons = [];
+      if (!isActive) buttons.push(h('button', { class: 'small', 'data-slot-action': 'switch', 'data-slot': s.slot, text: s.empty ? 'Start nytt spill her' : 'Bytt til' }));
+      if (!s.empty) buttons.push(h('button', { class: 'small secondary', 'data-slot-action': 'delete', 'data-slot': s.slot, text: 'Slett' }));
+      box.appendChild(h('div', { class: 'slot' + (isActive ? ' active' : '') }, [
+        h('div', null, [
+          h('strong', { text: 'Plass ' + s.slot + (isActive ? ' (aktiv)' : '') }),
+          h('div', { class: 'muted small', text: info + (s.savedAt ? ' · lagret ' + new Date(s.savedAt).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }) : '') })
+        ]),
+        h('div', { class: 'actions' }, buttons)
+      ]));
+    });
+  }
+
+  function exportSave() {
+    var text = handlers.exportState();
+    var state = handlers.currentState();
+    if (!text || !state) { $('import-status').textContent = 'Det er ikke noe spill å laste ned.'; return; }
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var safe = state.business.name.toLowerCase().replace(/[^a-z0-9æøå]+/g, '-');
+    a.href = url;
+    a.download = 'konglomerat-' + safe + '-dag' + state.day + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    $('import-status').textContent = 'Lagringen er lastet ned.';
+  }
+
+  function importSave() {
+    var file = $('import-file').files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var state = Save.importText(String(reader.result));
+      $('import-file').value = '';
+      if (!state) {
+        $('import-status').textContent = 'Filen er ikke en gyldig lagring fra Konglomerat.';
+        return;
+      }
+      if (!confirm('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?')) return;
+      handlers.importState(state);
+      $('import-status').textContent = 'Lagringen er hentet inn.';
+      renderSlots();
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------- Lyd ----------
+
+  function beep(kind) {
+    if (!settings.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var notes = { good: [660, 880], bad: [220, 165], ping: [880], achievement: [523, 659, 784] }[kind] || [440];
+      notes.forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        var t = audio.currentTime + i * 0.11;
+        o.type = kind === 'bad' ? 'triangle' : 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g).connect(audio.destination);
+        o.start(t);
+        o.stop(t + 0.2);
+      });
+    } catch (e) { /* lyd ikke tilgjengelig */ }
+  }
+
+  // Kalles etter hver tegning: spiller lyd og gir skjermlesere beskjed om viktige nye hendelser.
+  function onRender(state) {
+    if (lastLogTop === null) { lastLogTop = state.log[0]; return; }
+    var fresh = [];
+    for (var i = 0; i < state.log.length && state.log[i] !== lastLogTop; i++) fresh.push(state.log[i]);
+    if (fresh.length === state.log.length) fresh = []; // nytt eller byttet spill
+    lastLogTop = state.log[0];
+    var important = fresh.filter(function (l) { return l.type === 'good' || l.type === 'bad'; });
+    if (important.length) {
+      var top = important[0];
+      $('sr-live').textContent = top.text;
+      if (/🏆/.test(top.text)) beep('achievement');
+      else beep(top.type);
+    }
+    var d = state.decisions[0];
+    if (d && d.id !== lastDecisionId) beep('ping');
+    lastDecisionId = d ? d.id : null;
+  }
+
+  function defaultSpeed() { return settings.defaultSpeed; }
+
+  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed };
+})();

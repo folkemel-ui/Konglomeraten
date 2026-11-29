@@ -113,7 +113,36 @@
       setSpeed(0);
       UI.setSaveStatus('');
       UI.showStart(true);
-    }
+    },
+    // Innstillinger: bytt lagringsplass, importer og eksporter.
+    switchSlot: function (slot) {
+      if (state) persist();
+      setSpeed(0);
+      Save.setActive(slot);
+      state = Save.load();
+      if (state) {
+        Engine.ensureFields(state);
+        UI.showStart(false);
+        UI.setSaveStatus('Plass ' + slot + ' lastet');
+        render();
+      } else {
+        UI.setSaveStatus('');
+        UI.showStart(true);
+      }
+    },
+    deleteSlot: function (slot) {
+      if (slot === Save.activeSlot()) { this.newGame(); return; }
+      Save.clear(slot);
+    },
+    importState: function (imported) {
+      setSpeed(0);
+      state = Engine.ensureFields(imported);
+      persist();
+      UI.showStart(false);
+      render();
+    },
+    exportState: function () { return state ? Save.exportText(state) : null; },
+    currentState: function () { return state; }
   });
 
   function loop(now) {
