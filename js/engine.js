@@ -54,10 +54,17 @@ var Engine = (function () {
       },
       competitors: [],
       competitorNext: JSON.parse(JSON.stringify(Config.competitors.entryDays)),
-      competitorEntries: {}
+      competitorEntries: {},
+      // Fase 4
+      subsidiaries: [], directorCandidates: [], directorsNextDay: 0, forSale: [], forSaleNextDay: 0,
+      fx: {}, marketModifiers: {}, personalWealth: 0,
+      stock: { listed: false, price: 0, shares: 0, history: [], pressure: 0 }
     };
     Object.keys(defaults).forEach(function (k) { if (state[k] === undefined) state[k] = defaults[k]; });
-    if (state.stats.competitorsBeaten === undefined) state.stats.competitorsBeaten = 0;
+    ['competitorsBeaten', 'established', 'acquisitions'].forEach(function (k) {
+      if (state.stats[k] === undefined) state.stats[k] = 0;
+    });
+    if (state.upgrades.marketBoost === undefined) state.upgrades.marketBoost = 0;
     if (!state.candidates.length) Staff.refreshCandidates(state);
     // Fra fase 1–2: stoff tatt på kreditt som ikke var fakturert ennå blir en vanlig regning.
     if (state.supplierOpen > 0) {
@@ -76,7 +83,16 @@ var Engine = (function () {
   // Hva selskapet er verdt (brukes av investorer og oppkjøpere).
   function valuation(state) {
     var c = Config.investor;
-    return Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple);
+    return Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
+  }
+
+  // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
+  function freeHours(state) {
+    return Config.hoursPerDay - Config.group.manualHours * Group.manualCount(state) - hoursUsed(state);
+  }
+
+  function maxDebt(state) {
+    return Math.max(Config.loan.maxDebt, Math.round(valuation(state) * Config.loan.maxDebtShare / 1000) * 1000);
   }
 
   function endGame(state, kind, reason) {
@@ -112,7 +128,8 @@ var Engine = (function () {
   }
 
   function adminNeeded(state) {
-    return industry(state).adminNeeded + Config.staff.adminPerEmployee * state.employees.length;
+    return industry(state).adminNeeded + Config.staff.adminPerEmployee * state.employees.length +
+      Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0);
   }
 
   // Forventet antall kunder i dag (uten tilfeldig støy).
@@ -124,6 +141,7 @@ var Engine = (function () {
     d *= Marketing.reputationMultiplier(state);
     d *= Events.demandMult(state);
     d *= Competitors.demandMult(state);
+    d *= 1 + state.upgrades.marketBoost;
     if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
   }
@@ -245,6 +263,10 @@ var Engine = (function () {
     });
     if (t.cashIn > 0) addLog(state, 'good', 'Butikkene betalte ' + formatMoney(t.cashIn) + '.');
 
+    // 6b. Datterselskaper og valuta
+    World.tick(state, rand);
+    Group.tick(state, rand);
+
     // 7. Nye regninger: husleie, lønn og lån
     if (state.day % Config.monthLength === 0) {
       addBill(state, 'rent', 'Husleie', b.rent, state.day);
@@ -332,6 +354,7 @@ var Engine = (function () {
       Marketing.tick(state, t);
       Events.tick(state, rand);
       Competitors.tick(state, rand);
+      Stock.tick(state, rand);
       Achievements.check(state);
     }
 
@@ -358,7 +381,8 @@ var Engine = (function () {
   // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
   function setHours(state, key, value) {
     var others = hoursUsed(state) - state.hours[key];
-    state.hours[key] = clamp(Math.round(value), 0, Config.hoursPerDay - others);
+    var available = Config.hoursPerDay - Config.group.manualHours * Group.manualCount(state);
+    state.hours[key] = clamp(Math.round(value), 0, Math.max(0, available - others));
   }
 
   function payBill(state, id) {
@@ -371,7 +395,7 @@ var Engine = (function () {
   }
 
   function canTakeLoan(state, amount) {
-    return debt(state) + amount <= Config.loan.maxDebt;
+    return debt(state) + amount <= maxDebt(state);
   }
 
   function loanPayment(amount) {
@@ -393,7 +417,7 @@ var Engine = (function () {
 
   function investorOffer(state) {
     var c = Config.investor;
-    if (state.day < state.investorNextDay || state.ownership <= c.minOwnership) return null;
+    if (state.stock.listed || state.day < state.investorNextDay || state.ownership <= c.minOwnership) return null;
     var value = valuation(state);
     var amount = Math.round(value * c.shareTaken / (1 - c.shareTaken) / 1000) * 1000;
     return { amount: amount, share: c.shareTaken, valuation: value };
@@ -462,6 +486,8 @@ var Engine = (function () {
     newGame: newGame,
     ensureFields: ensureFields,
     valuation: valuation,
+    freeHours: freeHours,
+    maxDebt: maxDebt,
     endGame: endGame,
     tick: tick,
     log: addLog,

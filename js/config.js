@@ -170,8 +170,9 @@ var Config = {
 
   // Banklån
   loan: {
-    options: [10000, 25000, 50000],
-    maxDebt: 50000,
+    options: [10000, 25000, 50000, 250000, 1000000],
+    maxDebt: 50000,        // minste lånegrense
+    maxDebtShare: 0.3,     // større selskaper kan låne opp til 30 % av selskapsverdien
     annualRate: 0.09,
     months: 12
   },
@@ -184,6 +185,87 @@ var Config = {
     profitMultiple: 12,  // selskapsverdi = 12 x forrige måneds overskudd
     shareTaken: 0.25,    // investoren tar 25 % av selskapet per runde
     minOwnership: 50     // ingen nye tilbud når du eier 50 % eller mindre
+  },
+
+  // ---------- Fase 4: konsern, verden og børs ----------
+
+  // Markeder. lon/lat brukes til verdenskartet.
+  // size = hvor mye mer omsetning enn Norge, costLevel = kostnadsnivå, competition = andel som går til lokale aktører,
+  // setupMult = hvor dyrt det er å etablere seg, culture = hvor godt hver bransje passer i landet.
+  markets: [
+    { id: 'norge', name: 'Norge', city: 'Oslo', lon: 10.7, lat: 59.9, currency: 'NOK', size: 1.0, costLevel: 1.0, tax: 0.22, competition: 0.15, setupMult: 1.0, fxVolatility: 0,
+      culture: { kaffebar: 1.2, klesmerke: 1.0, app: 1.0, matbil: 0.9, verksted: 1.0, bakeri: 1.0, hotell: 1.1 } },
+    { id: 'sverige', name: 'Sverige', city: 'Stockholm', lon: 18.1, lat: 59.3, currency: 'SEK', size: 1.2, costLevel: 0.95, tax: 0.206, competition: 0.2, setupMult: 1.0, fxVolatility: 0.003,
+      culture: { kaffebar: 1.3, klesmerke: 1.2, app: 1.2, matbil: 0.9, verksted: 1.0, bakeri: 1.1, hotell: 0.9 } },
+    { id: 'danmark', name: 'Danmark', city: 'København', lon: 12.6, lat: 55.7, currency: 'DKK', size: 0.9, costLevel: 1.0, tax: 0.22, competition: 0.2, setupMult: 1.0, fxVolatility: 0.002,
+      culture: { kaffebar: 1.0, klesmerke: 1.2, app: 1.0, matbil: 1.0, verksted: 0.9, bakeri: 1.4, hotell: 1.0 } },
+    { id: 'tyskland', name: 'Tyskland', city: 'Berlin', lon: 13.4, lat: 52.5, currency: 'EUR', size: 1.8, costLevel: 0.9, tax: 0.3, competition: 0.3, setupMult: 1.3, fxVolatility: 0.003,
+      culture: { kaffebar: 1.0, klesmerke: 1.0, app: 1.1, matbil: 1.1, verksted: 1.4, bakeri: 1.3, hotell: 1.0 } },
+    { id: 'uk', name: 'Storbritannia', city: 'London', lon: -0.1, lat: 51.5, currency: 'GBP', size: 1.7, costLevel: 1.1, tax: 0.25, competition: 0.35, setupMult: 1.4, fxVolatility: 0.004,
+      culture: { kaffebar: 0.9, klesmerke: 1.3, app: 1.2, matbil: 1.0, verksted: 0.9, bakeri: 0.9, hotell: 1.2 } },
+    { id: 'usa', name: 'USA', city: 'New York', lon: -74.0, lat: 40.7, currency: 'USD', size: 2.2, costLevel: 1.15, tax: 0.21, competition: 0.4, setupMult: 1.8, fxVolatility: 0.004,
+      culture: { kaffebar: 1.1, klesmerke: 1.1, app: 1.3, matbil: 1.3, verksted: 1.0, bakeri: 0.8, hotell: 1.1 } },
+    { id: 'japan', name: 'Japan', city: 'Tokyo', lon: 139.7, lat: 35.7, currency: 'JPY', size: 2.0, costLevel: 1.1, tax: 0.31, competition: 0.35, setupMult: 1.7, fxVolatility: 0.005,
+      culture: { kaffebar: 0.9, klesmerke: 1.3, app: 1.3, matbil: 0.8, verksted: 1.2, bakeri: 1.1, hotell: 1.2 } },
+    { id: 'brasil', name: 'Brasil', city: 'São Paulo', lon: -46.6, lat: -23.5, currency: 'BRL', size: 1.4, costLevel: 0.6, tax: 0.34, competition: 0.25, setupMult: 0.9, fxVolatility: 0.008,
+      culture: { kaffebar: 1.4, klesmerke: 1.0, app: 0.9, matbil: 1.3, verksted: 0.9, bakeri: 0.9, hotell: 1.0 } },
+    { id: 'australia', name: 'Australia', city: 'Sydney', lon: 151.2, lat: -33.9, currency: 'AUD', size: 1.3, costLevel: 1.05, tax: 0.3, competition: 0.25, setupMult: 1.5, fxVolatility: 0.004,
+      culture: { kaffebar: 1.4, klesmerke: 1.0, app: 1.0, matbil: 1.1, verksted: 1.0, bakeri: 0.9, hotell: 1.3 } }
+  ],
+
+  // Bransjer for datterselskaper (forenklet: tall per nivå).
+  // revenue = omsetning per dag, varCost = andel av omsetningen som går til varer,
+  // fixed = faste kostnader per måned, setup = kostnad for å starte, volatility = hvor mye det svinger.
+  sectors: {
+    kaffebar: { label: 'Kaffebar', revenue: 2000, varCost: 0.35, fixed: 26000, setup: 60000, volatility: 0.15, employees: 6 },
+    klesmerke: { label: 'Klesmerke', revenue: 2600, varCost: 0.4, fixed: 32000, setup: 80000, volatility: 0.2, employees: 8 },
+    app: { label: 'App-utvikling', revenue: 3800, varCost: 0.2, fixed: 95000, setup: 120000, volatility: 0.35, employees: 10 },
+    matbil: { label: 'Matbil', revenue: 1400, varCost: 0.35, fixed: 16000, setup: 40000, volatility: 0.2, employees: 3 },
+    verksted: { label: 'Verksted', revenue: 3000, varCost: 0.45, fixed: 34000, setup: 90000, volatility: 0.12, employees: 8 },
+    bakeri: { label: 'Bakeri', revenue: 2100, varCost: 0.38, fixed: 26000, setup: 70000, volatility: 0.12, employees: 7 },
+    hotell: { label: 'Hotell', revenue: 9000, varCost: 0.3, fixed: 150000, setup: 450000, volatility: 0.2, employees: 40 }
+  },
+
+  group: {
+    maxLevel: 20,
+    upgradeCostFactor: 0.8,   // utvidelse koster setup x landets faktor x nivå^upgradeCostExp x denne
+    upgradeCostExp: 1.4,
+    levelEmployeeExp: 2,      // ansatte = sektorens ansatte x nivå^denne
+    manualHours: 2,           // timer per dag det koster å lede et datterselskap selv
+    adminPerSubsidiary: 0.5,  // ekstra papirarbeid i hovedkontoret per datterselskap
+    unmanagedFactor: 0.6,     // resultat uten leder
+    manualFactor: 1.0,        // resultat når du leder selv
+    saleFactor: 0.85,         // du får 85 % av verdien når du selger et datterselskap
+    forSaleCount: 4,
+    forSaleRefreshDays: 45,
+    directorCount: 3,
+    directorRefreshDays: 30,
+    directorBaseSalary: 12000,
+    directorSalaryPerSkill: 5000
+  },
+
+  // Direktørpersonligheter. factor = hvor mye bedre selskapet går, volatility = hvor mye resultatene svinger.
+  personalities: {
+    forsiktig: { label: 'Forsiktig', text: 'Jevne resultater, lite risiko.', factor: -0.05, volatility: 0.5 },
+    aggressiv: { label: 'Aggressiv', text: 'Presser på for vekst, men tar sjanser.', factor: 0.12, volatility: 1.6 },
+    visjonaer: { label: 'Visjonær', text: 'Av og til et stort gjennombrudd.', factor: 0.03, volatility: 1.2 },
+    gradig: { label: 'Grådig', text: 'Dyktig, men kan forsyne seg selv.', factor: 0.1, volatility: 1.0 },
+    lojal: { label: 'Lojal', text: 'Følger dine føringer og jobber hardt.', factor: 0.04, volatility: 0.8 }
+  },
+
+  // Børsnotering
+  stock: {
+    minValuation: 2000000,
+    minSubsidiaries: 2,
+    shareOptions: [0.2, 0.3, 0.4],
+    ipoDiscount: 0.95,        // du får 95 % av verdien (resten går til banker og meglere)
+    startPrice: 100,
+    quarterDays: 90,
+    expectedGrowth: 0.05,     // aksjonærene forventer 5 % vekst per kvartal
+    pressureLimit: 3,         // så mange bomskudd på rad før styret reagerer
+    adminHours: 2,            // ekstra papirarbeid som børsnotert
+    dailyVolatility: 0.012,
+    issueShare: 0.1           // emisjon: nye aksjer tilsvarende 10 %
   },
 
   demandNoise: 0.2,

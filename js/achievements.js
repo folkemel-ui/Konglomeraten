@@ -16,6 +16,16 @@ var Achievements = (function () {
     { id: 'own-warehouse', title: 'Lagersjef', text: 'Flytt inn i eget lager.', check: function (s) { return s.supply.storageLevel >= 2; } },
     { id: 'competitor-beaten', title: 'Siste mann på banen', text: 'Se en konkurrent gå konkurs.', check: function (s) { return s.stats.competitorsBeaten >= 1; } },
     { id: 'market-leader', title: 'Markedsleder', text: 'Ha over halvparten av markedet.', check: function (s) { return s.competitors.length > 0 && Competitors.marketShare(s) > 0.5; } },
+    { id: 'first-subsidiary', title: 'Konsern', text: 'Start eller kjøp ditt første datterselskap.', check: function (s) { return s.subsidiaries.length >= 1; } },
+    { id: 'first-abroad', title: 'Første utenlandskontor', text: 'Etabler deg i et annet land.', check: function (s) { return s.subsidiaries.some(function (x) { return x.market !== 'norge'; }); } },
+    { id: 'first-acquisition', title: 'Oppkjøper', text: 'Kjøp opp et annet selskap.', check: function (s) { return s.stats.acquisitions >= 1; } },
+    { id: 'conglomerate', title: 'Ekte konglomerat', text: 'Ha selskaper i 3 ulike bransjer.', check: function (s) {
+      var set = {}; set[s.industry] = 1; s.subsidiaries.forEach(function (x) { set[x.sector] = 1; }); return Object.keys(set).length >= 3; } },
+    { id: 'five-markets', title: 'Verdensomspennende', text: 'Vær til stede i 5 land.', check: function (s) {
+      var set = { norge: 1 }; s.subsidiaries.forEach(function (x) { set[x.market] = 1; }); return Object.keys(set).length >= 5; } },
+    { id: 'ipo', title: 'Ringte i bjella', text: 'Børsnoter selskapet.', check: function (s) { return s.stock.listed; } },
+    { id: 'employees-1000', title: 'Tusen ansatte', text: 'Ha 1 000 ansatte i konsernet.', check: function (s) { return Group.employeeCount(s) >= 1000; } },
+    { id: 'employees-100000', title: '100 000 ansatte', text: 'Ha 100 000 ansatte i konsernet.', check: function (s) { return Group.employeeCount(s) >= 100000; } },
     { id: 'year-1', title: 'Ett år i drift', text: 'Hold bedriften i live i 360 dager.', check: function (s) { return s.day > 360; } },
     { id: 'millionaire', title: 'Første million', text: 'Ha 1 000 000 kr i kassa.', check: function (s) { return s.money >= 1000000; } }
   ];

@@ -44,9 +44,17 @@ Endringer i fase 3:
 - Simulering: uten vekst ca. 5–17k/mnd (konkurrentene tar ~25 %), med vekst og markedsføring ca. 10–70k/mnd. Klesmerket går fortsatt av og til tomt for kontanter når det vokser.
 
 ## Fase 4 – Ekspansjon
-- [ ] 8 Nye markeder + 14 Verdenskart
-- [ ] 9 Oppkjøp og fusjoner + 11 Datterselskaper
-- [ ] 10 Børsnotering (IPO)
+- [x] 8 Nye markeder + 14 Verdenskart – 9 land med valuta (svinger daglig), skatt, kostnadsnivå, konkurranse og kultur per bransje. Klikkbart SVG-kart med ruter fra Oslo.
+- [x] 11 Datterselskaper – 7 bransjer, nivå 1–20, ledes av deg selv (koster 2 t/dag), en direktør med personlighet (forsiktig, aggressiv, visjonær, grådig, lojal) eller ingen
+- [x] 9 Oppkjøp og fusjoner – selskaper til salgs i hele verden, kjøp konkurrenter og slå dem sammen med hovedbedriften eller behold dem som datterselskap
+- [x] 10 Børsnotering – krav (verdi 2 mill., 2 datterselskaper), selg 20/30/40 %, aksjekurs, kvartalsrapporter med 5 % vekstkrav, aksjonærpress, utbytte, emisjon, og du kan bli sparket hvis aksjonærene har flertall
+
+Endringer i fase 4:
+- Lånegrensen vokser med selskapet (30 % av verdien), med lån på 250k og 1 mill.
+- Selskapsverdien inkluderer nå datterselskapenes eiendeler.
+- Utbytte gir deg privat formue (brukes i fase 5).
+- Simulering (enkel strategi): ca. 1 mill./mnd etter 4 år, børsnotert etter 2–3 år, noen tusen ansatte.
+- Siden har blitt lang – vurder faner eller meny for å dele opp visningen.
 
 ## Fase 5 – Sent i spillet
 - [ ] 17 Personlig liv

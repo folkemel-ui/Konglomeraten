@@ -142,6 +142,32 @@ var Events = (function () {
       }
     },
 
+    {
+      id: 'fx-shock', weight: 0.7,
+      when: function (state) { return state.subsidiaries.some(function (s) { return s.market !== 'norge'; }); },
+      run: function (state, rand) {
+        var abroad = state.subsidiaries.filter(function (s) { return s.market !== 'norge'; });
+        var m = World.market(abroad[Math.floor(rand() * abroad.length)].market);
+        var up = rand() < 0.4;
+        state.fx[m.id] = Math.max(0.6, Math.min(1.4, World.fx(state, m.id) * (up ? 1.12 : 0.85)));
+        Engine.log(state, up ? 'good' : 'bad', 'Valutauro: ' + m.currency + ' ' + (up ? 'styrket seg 12 %' : 'falt 15 %') +
+          ' mot kronen. Det påvirker alt du tjener i ' + m.name + '.');
+      }
+    },
+    {
+      id: 'market-swing', weight: 0.7,
+      when: function (state) { return state.subsidiaries.length > 0; },
+      run: function (state, rand) {
+        var sub = state.subsidiaries[Math.floor(rand() * state.subsidiaries.length)];
+        var m = World.market(sub.market);
+        var good = rand() < 0.5;
+        state.marketModifiers[m.id] = { mult: good ? 1.25 : 0.7, days: 45, label: good ? 'Høykonjunktur' : 'Politisk uro' };
+        Engine.log(state, good ? 'good' : 'bad', good
+          ? 'Høykonjunktur i ' + m.name + '! Alle selskapene dine der går 25 % bedre i 45 dager.'
+          : 'Politisk uro i ' + m.name + '. Selskapene dine der får 30 % mindre omsetning i 45 dager.');
+      }
+    },
+
     // ---- Hendelser der du må velge ----
     {
       id: 'scandal', weight: 0.8,
@@ -260,6 +286,8 @@ var Events = (function () {
     rand = rand || Math.random;
     if (decision.type === 'headhunt') return Staff.resolveHeadhunt(state, choiceId, decision.data);
     if (decision.type === 'takeover') return Competitors.resolveTakeover(state, choiceId, decision.data);
+    if (decision.type === 'greedy-director') return Group.resolveGreedy(state, choiceId, decision.data);
+    if (decision.type === 'shareholders') return Stock.resolveShareholders(state, choiceId, decision.data);
     var ev = byId(decision.type);
     if (ev && ev.resolve) ev.resolve(state, choiceId, decision.data, rand);
   }

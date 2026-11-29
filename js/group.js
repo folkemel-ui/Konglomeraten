@@ -1,0 +1,341 @@
+// Konsernet: datterselskaper i ulike land og bransjer, direktører og oppkjøp.
+var Group = (function () {
+  var fmt = function (n) { return Engine.formatMoney(n); };
+  function cfg() { return Config.group; }
+
+  var FIRST = ['Anna', 'Bjørn', 'Carla', 'David', 'Elif', 'Finn', 'Grace', 'Hiro', 'Ines', 'Jamal', 'Kenji', 'Lena', 'Marco',
+    'Nadia', 'Oskar', 'Priya', 'Rafael', 'Sofia', 'Tomás', 'Vera', 'William', 'Yuki', 'Zara', 'Henrik', 'Maren'];
+  var LAST = ['Andersson', 'Becker', 'Costa', 'Dahl', 'Evans', 'Fischer', 'García', 'Hansen', 'Ito', 'Jensen', 'Kim',
+    'Lindqvist', 'Müller', 'Nakamura', 'Oliveira', 'Park', 'Rossi', 'Schmidt', 'Tanaka', 'Walker'];
+  var COMPANY = {
+    kaffebar: ['Kaffehjørnet', 'Bryggeriet', 'Morgenkoppen', 'Bønnen'],
+    klesmerke: ['Søm & Snitt', 'Tråd', 'Nordvind Klær', 'Lappen'],
+    app: ['Pixelfabrikken', 'Kodeverket', 'Appetitt', 'Skyløs'],
+    matbil: ['Gatekjøkkenet', 'Hjulmat', 'Rullende Gryte', 'Smak på Hjul'],
+    verksted: ['Skrutrekkeren', 'Motorhuset', 'Fiksern', 'Mekka'],
+    bakeri: ['Brødboden', 'Surdeigen', 'Kringla', 'Steinovnen'],
+    hotell: ['Fjordhotellet', 'Nattlys', 'Grand Nord', 'Havnehotellet']
+  };
+
+  function pick(arr, rand) { return arr[Math.floor(rand() * arr.length)]; }
+  function sector(id) { return Config.sectors[id]; }
+  function find(state, id) { return state.subsidiaries.find(function (s) { return s.id === id; }); }
+
+  // ---------- Økonomi ----------
+
+  function managementFactor(sub) {
+    if (sub.management === 'manual') return cfg().manualFactor;
+    if (sub.management === 'director' && sub.director) {
+      return 0.75 + 0.07 * sub.director.skill + Config.personalities[sub.director.personality].factor;
+    }
+    return cfg().unmanagedFactor;
+  }
+
+  function revenueFactor(state, sub) {
+    var m = World.market(sub.market);
+    var f = managementFactor(sub) * m.size * (1 - m.competition) * (m.culture[sub.sector] || 1);
+    f *= World.fx(state, sub.market);
+    f *= 0.6 + 0.8 * sub.reputation / 100;
+    f *= Events.demandMult(state);
+    if (sub.boostDays > 0) f *= 1.25;
+    if (state.marketModifiers[sub.market]) f *= state.marketModifiers[sub.market].mult;
+    return f;
+  }
+
+  function fixedPerDay(state, sub) {
+    var m = World.market(sub.market);
+    var f = sector(sub.sector).fixed * Math.pow(sub.level, 0.9) * m.costLevel * World.fx(state, sub.market) / Config.monthLength;
+    if (sub.management === 'director' && sub.director) f += sub.director.salary / Config.monthLength;
+    return f;
+  }
+
+  function expected(state, sub) {
+    var s = sector(sub.sector);
+    var revenue = s.revenue * sub.level * revenueFactor(state, sub);
+    var cost = revenue * s.varCost + fixedPerDay(state, sub);
+    return { revenue: revenue, cost: cost, profit: revenue - cost };
+  }
+
+  function expectedMonthlyProfit(state, sub) {
+    return expected(state, sub).profit * Config.monthLength;
+  }
+
+  function assetValue(sub) {
+    var m = World.market(sub.market);
+    return sector(sub.sector).setup * m.setupMult * sub.level * 0.6;
+  }
+
+  function saleValue(state, sub) {
+    return Math.round((assetValue(sub) + Math.max(0, expectedMonthlyProfit(state, sub)) * 10) * cfg().saleFactor / 1000) * 1000;
+  }
+
+  function totalAssetValue(state) {
+    return state.subsidiaries.reduce(function (s, sub) { return s + assetValue(sub); }, 0);
+  }
+
+  function employees(sub) {
+    return Math.round(sector(sub.sector).employees * Math.pow(sub.level, cfg().levelEmployeeExp));
+  }
+
+  function employeeCount(state) {
+    return 1 + state.employees.length + state.subsidiaries.reduce(function (s, sub) { return s + employees(sub); }, 0);
+  }
+
+  function manualCount(state) {
+    return state.subsidiaries.filter(function (s) { return s.management === 'manual'; }).length;
+  }
+
+  function setupCost(sectorId, marketId) {
+    return Math.round(sector(sectorId).setup * World.market(marketId).setupMult / 1000) * 1000;
+  }
+
+  function upgradeCost(sub) {
+    return Math.round(sector(sub.sector).setup * World.market(sub.market).setupMult *
+      Math.pow(sub.level, cfg().upgradeCostExp) * cfg().upgradeCostFactor / 1000) * 1000;
+  }
+
+  // ---------- Handlinger ----------
+
+  function addSubsidiary(state, opts) {
+    var sub = {
+      id: state.nextId++, name: opts.name, sector: opts.sector, market: opts.market, level: opts.level || 1,
+      management: 'none', director: opts.director || null, reputation: opts.reputation || 50,
+      monthProfit: 0, lastMonthProfit: 0, boostDays: 0, skimmed: 0, foundedDay: state.day, acquired: !!opts.acquired
+    };
+    if (sub.director) sub.management = 'director';
+    else if (Engine.freeHours(state) >= cfg().manualHours) sub.management = 'manual';
+    state.subsidiaries.push(sub);
+    return sub;
+  }
+
+  function establish(state, sectorId, marketId) {
+    var cost = setupCost(sectorId, marketId);
+    if (state.money < cost) return false;
+    state.money -= cost;
+    var m = World.market(marketId);
+    var sub = addSubsidiary(state, { name: state.business.name + ' ' + sector(sectorId).label + ' ' + m.city, sector: sectorId, market: marketId });
+    state.stats.established += 1;
+    Engine.log(state, 'good', 'Du startet ' + sub.name + ' for ' + fmt(cost) + '.' +
+      (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + cfg().manualHours + ' t/dag).' : ' Det trenger en leder!'));
+    return true;
+  }
+
+  function upgrade(state, id) {
+    var sub = find(state, id);
+    if (!sub || sub.level >= cfg().maxLevel) return false;
+    var cost = upgradeCost(sub);
+    if (state.money < cost) return false;
+    state.money -= cost;
+    sub.level += 1;
+    Engine.log(state, 'good', sub.name + ' er utvidet til nivå ' + sub.level + ' (' + fmt(cost) + ').');
+    return true;
+  }
+
+  function sell(state, id) {
+    var sub = find(state, id);
+    if (!sub) return false;
+    var value = saleValue(state, sub);
+    state.money += value;
+    state.subsidiaries = state.subsidiaries.filter(function (s) { return s.id !== id; });
+    Engine.log(state, 'info', 'Du solgte ' + sub.name + ' for ' + fmt(value) + '.');
+    return true;
+  }
+
+  function setManagement(state, id, mode) {
+    var sub = find(state, id);
+    if (!sub) return false;
+    if (mode === 'manual' && sub.management !== 'manual' && Engine.freeHours(state) < cfg().manualHours) {
+      Engine.log(state, 'warn', 'Du trenger ' + cfg().manualHours + ' ledige timer for å lede ' + sub.name + ' selv. Frigjør tid først.');
+      return false;
+    }
+    if (mode === 'director' && !sub.director) return false;
+    if (mode !== 'director' && sub.director) {
+      Engine.log(state, 'info', sub.director.name + ' er ikke lenger direktør i ' + sub.name + '.');
+      sub.director = null;
+    }
+    sub.management = mode;
+    return true;
+  }
+
+  function makeDirector(state, rand) {
+    var keys = Object.keys(Config.personalities);
+    var skill = Math.max(1, Math.min(5, Math.round(1 + rand() * 2 + rand() * 2)));
+    return {
+      id: state.nextId++, name: pick(FIRST, rand) + ' ' + pick(LAST, rand), skill: skill,
+      personality: pick(keys, rand),
+      salary: Math.round((cfg().directorBaseSalary + cfg().directorSalaryPerSkill * skill) * (0.9 + rand() * 0.25) / 1000) * 1000
+    };
+  }
+
+  function hireDirector(state, candidateId, subId) {
+    var c = state.directorCandidates.find(function (d) { return d.id === candidateId; });
+    var sub = find(state, subId);
+    if (!c || !sub) return false;
+    state.directorCandidates = state.directorCandidates.filter(function (d) { return d.id !== candidateId; });
+    sub.director = c;
+    sub.management = 'director';
+    Engine.log(state, 'good', c.name + ' (' + Config.personalities[c.personality].label.toLowerCase() + ') er ny direktør i ' + sub.name + '.');
+    return true;
+  }
+
+  function makeForSale(state, rand) {
+    var sectors = Object.keys(Config.sectors);
+    var markets = Config.markets.map(function (m) { return m.id; });
+    var sectorId = pick(sectors, rand);
+    var marketId = pick(markets, rand);
+    var maxLevel = Math.min(6, 1 + Math.floor(state.day / 180));
+    var level = 1 + Math.floor(rand() * maxLevel);
+    var director = rand() < 0.5 ? makeDirector(state, rand) : null;
+    var tmp = { sector: sectorId, market: marketId, level: level, management: director ? 'director' : 'none', director: director, reputation: 40 + Math.round(rand() * 30), boostDays: 0 };
+    var price = Math.round((assetValue(tmp) + Math.max(0, expectedMonthlyProfit(state, tmp)) * 10) * (0.9 + rand() * 0.4) / 1000) * 1000;
+    return {
+      id: state.nextId++, name: pick(COMPANY[sectorId], rand) + ' ' + World.market(marketId).city,
+      sector: sectorId, market: marketId, level: level, director: director, reputation: tmp.reputation, price: price
+    };
+  }
+
+  function buy(state, id) {
+    var c = state.forSale.find(function (x) { return x.id === id; });
+    if (!c || state.money < c.price) return false;
+    state.money -= c.price;
+    state.forSale = state.forSale.filter(function (x) { return x.id !== id; });
+    addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
+    state.stats.acquisitions += 1;
+    Engine.log(state, 'good', 'Oppkjøp! ' + c.name + ' er nå en del av konsernet (' + fmt(c.price) + ').');
+    return true;
+  }
+
+  // Konkurrenter i hjemmemarkedet kan kjøpes. Oppkjøperen er for stor.
+  function competitorPrice(state, comp) {
+    if (comp.strategy === 'holding') return null;
+    var mult = comp.strategy === 'premium' ? 1.3 : 1;
+    return Math.round((comp.size * 120000 * mult + Math.max(0, comp.cash) * 0.5) / 1000) * 1000;
+  }
+
+  function buyCompetitor(state, compId, merge) {
+    var comp = state.competitors.find(function (c) { return c.id === compId; });
+    if (!comp) return false;
+    var price = competitorPrice(state, comp);
+    if (price === null || state.money < price) return false;
+    state.money -= price;
+    state.competitors = state.competitors.filter(function (c) { return c.id !== compId; });
+    state.competitorNext[comp.strategy] = state.day + Config.competitors.reentryDays * 2;
+    state.stats.acquisitions += 1;
+    if (merge) {
+      state.upgrades.marketBoost = (state.upgrades.marketBoost || 0) + 0.12 * comp.size;
+      Marketing.changeReputation(state, (comp.reputation - state.reputation) * 0.3);
+      Engine.log(state, 'good', 'Fusjon! ' + comp.name + ' er slått sammen med ' + state.business.name + ' (' + fmt(price) + '). Kundene deres er nå dine.');
+    } else {
+      addSubsidiary(state, { name: comp.name, sector: state.industry, market: 'norge', level: Math.max(1, Math.round(comp.size * 1.5)), reputation: comp.reputation, acquired: true });
+      Engine.log(state, 'good', 'Oppkjøp! ' + comp.name + ' er nå et datterselskap (' + fmt(price) + ').');
+    }
+    return true;
+  }
+
+  // ---------- Dag for dag ----------
+
+  function tick(state, rand) {
+    if (state.day >= state.directorsNextDay) {
+      state.directorCandidates = [];
+      for (var i = 0; i < cfg().directorCount; i++) state.directorCandidates.push(makeDirector(state, rand));
+      state.directorsNextDay = state.day + cfg().directorRefreshDays;
+    }
+    if (state.day >= state.forSaleNextDay) {
+      state.forSale = [];
+      for (var j = 0; j < cfg().forSaleCount; j++) state.forSale.push(makeForSale(state, rand));
+      state.forSaleNextDay = state.day + cfg().forSaleRefreshDays;
+    }
+
+    Object.keys(state.marketModifiers).forEach(function (k) {
+      var mm = state.marketModifiers[k];
+      mm.days -= 1;
+      if (mm.days <= 0) delete state.marketModifiers[k];
+    });
+
+    state.subsidiaries.forEach(function (sub) {
+      var s = sector(sub.sector);
+      var vol = s.volatility * (sub.director ? Config.personalities[sub.director.personality].volatility : 1);
+      var e = expected(state, sub);
+      var revenue = Math.max(0, e.revenue * (1 + (rand() * 2 - 1) * vol));
+      var cost = revenue * s.varCost + fixedPerDay(state, sub);
+      var profit = revenue - cost;
+      if (sub.director && sub.director.personality === 'gradig' && profit > 0) {
+        var skim = profit * 0.08;
+        sub.skimmed += skim;
+        profit -= skim;
+        cost += skim;
+      }
+      state.money += profit;
+      state.month.revenue += revenue;
+      state.month.cost += cost;
+      state.totals.revenue += revenue;
+      state.totals.cost += cost;
+      sub.monthProfit += profit;
+      if (sub.boostDays > 0) sub.boostDays -= 1;
+      var repTarget = sub.management === 'none' ? 40 : 55 + (sub.director && sub.director.personality === 'lojal' ? 5 : 0);
+      sub.reputation += (repTarget - sub.reputation) * 0.01;
+    });
+
+    if (state.day % Config.monthLength === 0) monthEnd(state, rand);
+  }
+
+  function monthEnd(state, rand) {
+    state.subsidiaries.forEach(function (sub) {
+      var m = World.market(sub.market);
+      if (sub.monthProfit > 0) {
+        var tax = Math.round(sub.monthProfit * m.tax);
+        Engine.addBill(state, 'tax', 'Skatt i ' + m.name + ' (' + sub.name + ')', tax, state.day + 30);
+        state.month.cost += tax;
+        state.totals.cost += tax;
+      }
+      sub.lastMonthProfit = sub.monthProfit;
+      sub.monthProfit = 0;
+
+      if (!sub.director) return;
+      var p = sub.director.personality;
+      var r = rand();
+      if (p === 'aggressiv' && r < 0.04) {
+        sub.reputation = Math.max(0, sub.reputation - 15);
+        Engine.log(state, 'bad', sub.director.name + ' presset de ansatte i ' + sub.name + ' for hardt, og det ble skriverier. (omdømmet faller)');
+      } else if (p === 'visjonaer' && r < 0.06) {
+        sub.boostDays = 30;
+        Engine.log(state, 'good', sub.director.name + ' fikk til et gjennombrudd i ' + sub.name + '! (+25 % i 30 dager)');
+      } else if (p === 'gradig' && r < 0.05 && sub.skimmed > 0) {
+        Engine.addDecision(state, 'greedy-director', {
+          title: 'Penger på avveie',
+          text: 'Revisoren har oppdaget at ' + sub.director.name + ', direktør i ' + sub.name + ', har tatt ' + fmt(sub.skimmed) + ' fra selskapet.',
+          choices: [
+            { id: 'fire', label: 'Spark ' + sub.director.name.split(' ')[0], hint: 'Du får tilbake halvparten av pengene' },
+            { id: 'keep', label: 'La det passere', hint: sub.director.name.split(' ')[0] + ' er tross alt dyktig' }
+          ],
+          data: { subId: sub.id }
+        });
+      }
+    });
+  }
+
+  function resolveGreedy(state, choice, data) {
+    var sub = find(state, data.subId);
+    if (!sub || !sub.director) return;
+    if (choice === 'fire') {
+      var back = Math.round(sub.skimmed * 0.5);
+      state.money += back;
+      Engine.log(state, 'info', sub.director.name + ' ble sparket. Du fikk tilbake ' + fmt(back) + '.');
+      sub.director = null;
+      sub.management = 'none';
+      sub.skimmed = 0;
+    } else {
+      Engine.log(state, 'warn', 'Du lot det passere. ' + sub.director.name + ' fortsetter som før.');
+      sub.skimmed = 0;
+    }
+  }
+
+  return {
+    find: find, sector: sector, managementFactor: managementFactor, expected: expected,
+    expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
+    saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
+    setupCost: setupCost, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
+    setManagement: setManagement, hireDirector: hireDirector, buy: buy, competitorPrice: competitorPrice,
+    buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy
+  };
+})();

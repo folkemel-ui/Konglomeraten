@@ -1,0 +1,360 @@
+// Visning for fase 4: verdenskart, konsern (datterselskaper og direktører), oppkjøp og børs.
+var UIGroup = (function () {
+  var H, el = {}, handlers;
+  var selectedMarket = 'norge';
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  function $(id) { return document.getElementById(id); }
+
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+
+  function init(hd) {
+    handlers = hd;
+    H = UI.helpers;
+    ['world-map', 'market-detail', 'subsidiaries', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
+     'group-summary'].forEach(function (id) { el[id] = $(id); });
+    buildMap();
+
+    // Alle knapper i fase 4-panelene bruker data-action.
+    document.querySelectorAll('.group-panel').forEach(function (panel) {
+      panel.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-action]');
+        if (!b || b.disabled) return;
+        var a = b.dataset.action;
+        if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
+        if (a === 'sell' && !confirm('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
+        if (a === 'establish') {
+          var sel = $('establish-sector');
+          handlers.group('establish', sel.value, selectedMarket);
+          return;
+        }
+        if (a === 'hire-director') {
+          var target = $('director-target-' + b.dataset.id);
+          if (target && target.value) handlers.group('hireDirector', Number(b.dataset.id), Number(target.value));
+          return;
+        }
+        handlers.group(a, b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, b.dataset.arg2);
+      });
+      panel.addEventListener('change', function (e) {
+        if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
+        if (e.target.id === 'establish-sector' && lastState) { e.target.blur(); render(lastState); }
+      });
+    });
+  }
+
+  // ---------- Verdenskart ----------
+
+  function buildMap() {
+    var M = World.MAP;
+    var root = svg('svg', { viewBox: '0 0 ' + M.width + ' ' + M.height, class: 'map', role: 'img', 'aria-label': 'Verdenskart over konsernet' });
+    World.CONTINENTS.forEach(function (poly) {
+      var d = poly.map(function (p, i) {
+        var q = World.project(p[0], p[1]);
+        return (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+      }).join(' ') + ' Z';
+      root.appendChild(svg('path', { d: d, class: 'land' }));
+    });
+    root.appendChild(svg('g', { id: 'map-lines' }));
+    root.appendChild(svg('g', { id: 'map-markers' }));
+    el['world-map'].appendChild(root);
+    el.lines = root.querySelector('#map-lines');
+    el.markers = root.querySelector('#map-markers');
+    el.markers.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-market]');
+      if (g) { selectedMarket = g.dataset.market; if (lastState) render(lastState); }
+    });
+  }
+
+  function renderMap(state) {
+    var home = World.project(10.7, 59.9);
+    el.lines.innerHTML = '';
+    el.markers.innerHTML = '';
+    Config.markets.forEach(function (m) {
+      var p = World.project(m.lon, m.lat);
+      var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
+      var levels = subs.reduce(function (s, x) { return s + x.level; }, 0);
+      var isHome = m.id === 'norge';
+      if (subs.length && !isHome) {
+        var mx = (home.x + p.x) / 2, my = Math.min(home.y, p.y) - Math.abs(home.x - p.x) * 0.15;
+        el.lines.appendChild(svg('path', { d: 'M' + home.x + ' ' + home.y + ' Q' + mx + ' ' + my + ' ' + p.x + ' ' + p.y, class: 'route' }));
+      }
+      var g = svg('g', { 'data-market': m.id, class: 'marker' + (isHome ? ' home' : subs.length ? ' owned' : '') + (m.id === selectedMarket ? ' selected' : ''), tabindex: '0' });
+      var r = 6 + Math.min(14, Math.sqrt(levels) * 2.5) + (isHome ? 2 : 0);
+      g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r + 8, class: 'hit' }));
+      g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r, class: 'dot' }));
+      var off = World.LABELS[m.id];
+      var label = off
+        ? svg('text', { x: p.x + off[0], y: p.y + off[1], 'text-anchor': off[2] })
+        : svg('text', { x: p.x, y: p.y - r - 6, 'text-anchor': 'middle' });
+      label.textContent = m.name + (subs.length ? ' (' + subs.length + ')' : '');
+      g.appendChild(label);
+      var title = svg('title');
+      title.textContent = m.name + ': ' + (subs.length ? subs.length + ' selskaper' : 'ingen selskaper ennå');
+      g.appendChild(title);
+      el.markers.appendChild(g);
+    });
+  }
+
+  function renderMarketDetail(state) {
+    if (document.activeElement && document.activeElement.id === 'establish-sector') return; // ikke lukk listen mens du velger
+    var h = H.h, fmt = H.fmt;
+    var m = World.market(selectedMarket);
+    var fxv = World.fx(state, m.id);
+    var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
+    var best = Object.keys(m.culture).sort(function (a, b) { return m.culture[b] - m.culture[a]; }).slice(0, 2)
+      .map(function (k) { return Config.sectors[k].label.toLowerCase(); });
+    var mod = state.marketModifiers[m.id];
+
+    el['market-detail'].innerHTML = '';
+    var box = el['market-detail'];
+    box.appendChild(h('h3', { text: m.name + ' · ' + m.city }));
+    var facts = h('dl', { class: 'facts' });
+    H.setList(facts, [
+      ['Valuta', m.currency + (m.fxVolatility ? ' (' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen)' : ''), fxv > 1.02 ? 'good' : fxv < 0.98 ? 'bad' : ''],
+      ['Markedsstørrelse', H.round1(m.size) + ' x Norge'],
+      ['Kostnadsnivå', Math.round(m.costLevel * 100) + ' %'],
+      ['Skatt på overskudd', Math.round(m.tax * 100) + ' %'],
+      ['Lokal konkurranse', Math.round(m.competition * 100) + ' %'],
+      ['Passer best for', best.join(' og ')]
+    ].concat(mod ? [[mod.label, mod.days + ' d igjen', mod.mult > 1 ? 'good' : 'bad']] : []));
+    box.appendChild(facts);
+
+    if (subs.length) {
+      box.appendChild(h('p', { class: 'small', text: 'Dine selskaper her: ' + subs.map(function (s) { return s.name + ' (nivå ' + s.level + ')'; }).join(', ') }));
+    }
+
+    // Etabler ny virksomhet
+    var prev = $('establish-sector') ? $('establish-sector').value : 'kaffebar';
+    var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
+    Object.keys(Config.sectors).forEach(function (k) {
+      var o = h('option', { value: k, text: Config.sectors[k].label + ' (passer ' + Math.round((m.culture[k] || 1) * 100) + ' %)' });
+      if (k === prev) o.selected = true;
+      select.appendChild(o);
+    });
+    var sectorId = select.value || prev;
+    var cost = Group.setupCost(sectorId, m.id);
+    var preview = { sector: sectorId, market: m.id, level: 1, management: 'manual', reputation: 50, boostDays: 0 };
+    var profit = Group.expectedMonthlyProfit(state, preview);
+    var btn = h('button', { class: 'primary small', 'data-action': 'establish', text: 'Start for ' + fmt(cost) });
+    if (state.money < cost) btn.disabled = true;
+    box.appendChild(h('div', { class: 'establish' }, [
+      h('label', { for: 'establish-sector', text: 'Start ny virksomhet i ' + m.name }),
+      h('div', { class: 'buttons' }, [select, btn]),
+      h('div', { class: 'hint', text: 'Ca. ' + fmt(profit) + ' i måneden før skatt hvis du leder det selv (nivå 1).' })
+    ]));
+  }
+
+  // ---------- Konsern ----------
+
+  function renderSubsidiaries(state) {
+    var h = H.h, fmt = H.fmt;
+    var total = state.subsidiaries.reduce(function (s, x) { return s + x.lastMonthProfit; }, 0);
+    el['group-summary'].textContent = state.subsidiaries.length
+      ? state.subsidiaries.length + ' datterselskaper · ' + Group.employeeCount(state).toLocaleString('nb-NO') + ' ansatte totalt · ' +
+        'resultat forrige måned ' + fmt(total)
+      : 'Ingen datterselskaper ennå. Velg et land på kartet for å starte, eller kjøp et selskap under «Oppkjøp».';
+
+    var active = document.activeElement;
+    if (active && active.tagName === 'SELECT' && el.subsidiaries.contains(active)) return;
+    el.subsidiaries.innerHTML = '';
+    if (!state.subsidiaries.length) return;
+
+    var table = h('table', { class: 'subs' });
+    table.appendChild(h('thead', null, [h('tr', null, ['Selskap', 'Nivå', 'Ledelse', 'Forrige mnd', 'Forventet/mnd', ''].map(function (t) {
+      return h('th', { text: t });
+    }))]));
+    var body = h('tbody');
+    state.subsidiaries.forEach(function (sub) {
+      var m = World.market(sub.market);
+      var manage = h('select', { 'data-manage': sub.id, 'aria-label': 'Ledelse for ' + sub.name });
+      [['none', 'Ingen leder'], ['manual', 'Deg selv (' + Config.group.manualHours + ' t/dag)']]
+        .concat(sub.director ? [['director', sub.director.name + ' (' + Config.personalities[sub.director.personality].label.toLowerCase() + ')']] : [])
+        .forEach(function (o) {
+          var opt = h('option', { value: o[0], text: o[1] });
+          if (o[0] === sub.management) opt.selected = true;
+          manage.appendChild(opt);
+        });
+      var exp = Group.expectedMonthlyProfit(state, sub);
+      var upCost = Group.upgradeCost(sub);
+      var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: 'Utvid (' + fmt(upCost) + ')' });
+      if (state.money < upCost || sub.level >= Config.group.maxLevel) up.disabled = true;
+      var value = Group.saleValue(state, sub);
+      body.appendChild(h('tr', { class: sub.management === 'none' ? 'warn-row' : '' }, [
+        h('td', null, [h('strong', { text: sub.name }), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
+        h('td', { text: String(sub.level) }),
+        h('td', null, [manage]),
+        h('td', { class: sub.lastMonthProfit >= 0 ? 'good' : 'bad', text: fmt(sub.lastMonthProfit) }),
+        h('td', { class: exp >= 0 ? '' : 'bad', text: fmt(exp) }),
+        h('td', null, [h('div', { class: 'actions' }, [
+          up,
+          h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, 'data-value': fmt(value), text: 'Selg' })
+        ])])
+      ]));
+    });
+    table.appendChild(body);
+    el.subsidiaries.appendChild(table);
+  }
+
+  function renderDirectors(state) {
+    var h = H.h, fmt = H.fmt;
+    var active = document.activeElement;
+    if (active && active.tagName === 'SELECT' && el.directors.contains(active)) return;
+    el.directors.innerHTML = '';
+    if (!state.subsidiaries.length) {
+      el.directors.appendChild(h('p', { class: 'muted small', text: 'Direktører kan ansettes når du har datterselskaper.' }));
+      return;
+    }
+    var list = h('ul', { class: 'people' });
+    state.directorCandidates.forEach(function (d) {
+      var p = Config.personalities[d.personality];
+      var target = h('select', { id: 'director-target-' + d.id, 'aria-label': 'Selskap for ' + d.name });
+      state.subsidiaries.forEach(function (sub) {
+        target.appendChild(h('option', { value: sub.id, text: sub.name + (sub.director ? ' (bytt ut ' + sub.director.name.split(' ')[0] + ')' : '') }));
+      });
+      var noLeader = state.subsidiaries.find(function (s) { return s.management === 'none'; });
+      if (noLeader) target.value = noLeader.id;
+      list.appendChild(h('li', { class: 'person' }, [
+        h('div', { class: 'who' }, [
+          h('strong', { text: d.name }),
+          h('span', { class: 'stars', text: H.stars(d.skill), title: 'Ferdighet ' + d.skill + ' av 5' }),
+          h('div', { class: 'meta', text: fmt(d.salary) + '/mnd' })
+        ]),
+        h('div', null, [h('span', { class: 'tag', text: p.label }), h('div', { class: 'meta', text: p.text })]),
+        target,
+        h('div', { class: 'actions' }, [h('button', { class: 'small', 'data-action': 'hire-director', 'data-id': d.id, text: 'Ansett' })])
+      ]));
+    });
+    if (!state.directorCandidates.length) list.appendChild(h('li', { class: 'muted small', text: 'Ingen kandidater akkurat nå.' }));
+    el.directors.appendChild(list);
+    el.directors.appendChild(h('p', { class: 'hint', text: 'Nye kandidater om ' + Math.max(0, state.directorsNextDay - state.day) + ' dager.' }));
+  }
+
+  // ---------- Oppkjøp ----------
+
+  function renderAcquisitions(state) {
+    var h = H.h, fmt = H.fmt;
+    el['for-sale'].innerHTML = '';
+    state.forSale.forEach(function (c) {
+      var tmp = { sector: c.sector, market: c.market, level: c.level, management: c.director ? 'director' : 'none', director: c.director, reputation: c.reputation, boostDays: 0 };
+      var exp = Group.expectedMonthlyProfit(state, tmp);
+      var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(c.price) });
+      if (state.money < c.price) btn.disabled = true;
+      el['for-sale'].appendChild(h('div', { class: 'channel' }, [
+        h('strong', { text: c.name }),
+        btn,
+        h('span', { class: 'meta', text: Config.sectors[c.sector].label + ' · ' + World.market(c.market).name + ' · nivå ' + c.level +
+          ' · ' + (c.director ? 'direktør ' + c.director.name + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ')' : 'ingen leder') +
+          ' · ca. ' + fmt(exp) + '/mnd' })
+      ]));
+    });
+    if (!state.forSale.length) el['for-sale'].appendChild(h('p', { class: 'muted small', text: 'Ingen selskaper til salgs akkurat nå.' }));
+
+    el['buy-competitors'].innerHTML = '';
+    state.competitors.forEach(function (c) {
+      var price = Group.competitorPrice(state, c);
+      if (price === null) {
+        el['buy-competitors'].appendChild(h('div', { class: 'channel' }, [h('strong', { text: c.name }), h('span', { class: 'muted small', text: 'For stor til å kjøpes' })]));
+        return;
+      }
+      var merge = h('button', { class: 'small', 'data-action': 'buyComp', 'data-id': c.id, 'data-arg2': 'merge', text: 'Kjøp og slå sammen (' + fmt(price) + ')' });
+      var keep = h('button', { class: 'small secondary', 'data-action': 'buyComp', 'data-id': c.id, 'data-arg2': 'keep', text: 'Som datterselskap' });
+      if (state.money < price) { merge.disabled = true; keep.disabled = true; }
+      el['buy-competitors'].appendChild(h('div', { class: 'channel' }, [
+        h('strong', { text: c.name }),
+        h('div', { class: 'actions' }, [merge, keep]),
+        h('span', { class: 'meta', text: 'Fusjon gir deg kundene deres (+' + Math.round(12 * c.size) + ' % kunder) og fjerner konkurrenten.' })
+      ]));
+    });
+    if (!state.competitors.length) el['buy-competitors'].appendChild(h('p', { class: 'muted small', text: 'Ingen konkurrenter å kjøpe.' }));
+  }
+
+  // ---------- Børs ----------
+
+  function renderStock(state) {
+    var h = H.h, fmt = H.fmt;
+    var st = state.stock;
+    var box = el['stock-panel'];
+    box.innerHTML = '';
+    if (!st.listed) {
+      box.appendChild(h('p', { class: 'small', text: 'Ved børsnotering selger du en del av selskapet til nye aksjonærer og får mye kapital. Men aksjonærene forventer ' +
+        Math.round(Config.stock.expectedGrowth * 100) + ' % vekst hvert kvartal.' }));
+      var req = h('ul', { class: 'checklist' });
+      Stock.requirements(state).forEach(function (r) {
+        req.appendChild(h('li', { class: r.ok ? 'good' : 'muted', text: (r.ok ? '✓ ' : '○ ') + r.text + (r.now ? ' (nå: ' + r.now + ')' : '') }));
+      });
+      box.appendChild(req);
+      var btns = h('div', { class: 'buttons' });
+      var value = Engine.valuation(state);
+      Config.stock.shareOptions.forEach(function (share) {
+        var raised = value * share / (1 - share) * Config.stock.ipoDiscount;
+        var b = h('button', { 'data-action': 'ipo', 'data-arg': String(share), text: 'Selg ' + Math.round(share * 100) + ' % (ca. ' + fmt(raised) + ')' });
+        if (!Stock.canIpo(state)) b.disabled = true;
+        btns.appendChild(b);
+      });
+      box.appendChild(btns);
+      return;
+    }
+    var cap = Stock.marketCap(state);
+    var change = st.price / st.ipoPrice - 1;
+    var target = Stock.quarterTarget(st);
+    var facts = h('dl', { class: 'facts' });
+    H.setList(facts, [
+      ['Aksjekurs', H.round1(st.price) + ' kr (' + (change >= 0 ? '+' : '−') + Math.abs(Math.round(change * 100)) + ' % siden notering)', change >= 0 ? 'good' : 'bad'],
+      ['Børsverdi', fmt(cap)],
+      ['Dine aksjer er verdt', fmt(cap * state.ownership / 100)],
+      ['Din private formue (utbytte)', fmt(state.personalWealth)],
+      ['Neste kvartalsrapport', 'om ' + Math.max(0, st.nextQuarterDay - state.day) + ' dager'],
+      ['Resultat hittil i kvartalet', fmt(st.quarterProfit)],
+      ['Aksjonærene forventer', target === null ? 'første rapport' : 'minst ' + fmt(target), ''],
+      ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
+    ]);
+    box.appendChild(facts);
+    var canvas = h('canvas', { class: 'spark', height: '60' });
+    box.appendChild(canvas);
+    drawSpark(canvas, st.history);
+    var div = Stock.dividendSize(state);
+    var divBtn = h('button', { 'data-action': 'dividend', text: 'Betal utbytte (' + fmt(div) + ')' });
+    if (state.money < div) divBtn.disabled = true;
+    box.appendChild(h('div', { class: 'buttons' }, [
+      divBtn,
+      h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (+' + Math.round(Config.stock.issueShare * 100) + ' %)' })
+    ]));
+  }
+
+  function drawSpark(canvas, data) {
+    requestAnimationFrame(function () {
+      var w = canvas.clientWidth, hh = 60, dpr = window.devicePixelRatio || 1;
+      if (!w || data.length < 2) return;
+      canvas.width = w * dpr; canvas.height = hh * dpr;
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var min = Math.min.apply(null, data), max = Math.max.apply(null, data), range = max - min || 1;
+      var css = getComputedStyle(document.documentElement);
+      ctx.strokeStyle = css.getPropertyValue(data[data.length - 1] >= data[0] ? '--good' : '--bad').trim();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      data.forEach(function (v, i) {
+        var x = i / (data.length - 1) * w, y = 4 + (1 - (v - min) / range) * (hh - 8);
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+    });
+  }
+
+  var lastState = null;
+  function render(state) {
+    lastState = state;
+    renderMap(state);
+    renderMarketDetail(state);
+    renderSubsidiaries(state);
+    renderDirectors(state);
+    renderAcquisitions(state);
+    renderStock(state);
+  }
+
+  return { init: init, render: render };
+})();

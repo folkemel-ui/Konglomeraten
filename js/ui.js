@@ -107,6 +107,7 @@ var UI = (function () {
     $('restart').addEventListener('click', handlers.newGame);
 
     buildStartScreen();
+    if (window.UIGroup) UIGroup.init(handlers);
 
     document.addEventListener('keydown', function (e) {
       if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
@@ -180,6 +181,7 @@ var UI = (function () {
     renderAchievements(state);
     renderSupply(state);
     renderCompetitors(state);
+    if (window.UIGroup) UIGroup.render(state);
     renderDecision(state);
     renderLog(state);
     drawChart(state);
@@ -187,7 +189,7 @@ var UI = (function () {
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
       var sold = state.gameOverKind === 'sold';
-      $('game-over-title').textContent = sold ? 'Selskapet er solgt' : 'Konkurs';
+      $('game-over-title').textContent = sold ? 'Selskapet er solgt' : state.gameOverKind === 'fired' ? 'Du er sparket' : 'Konkurs';
       $('game-over-dialog').className = 'dialog ' + (sold ? 'sold' : 'bad');
       el['game-over-text'].textContent = state.gameOverReason + ' ' + biz.name + ' holdt det gående i ' + state.day +
         ' dager og solgte ' + state.totals.sold.toLocaleString('nb-NO') + ' ' + b.unit + '.';
@@ -560,7 +562,10 @@ var UI = (function () {
       }
       el.hours.appendChild(row);
     });
-    el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' + (free > 0 ? ' · ' + free + ' t fri' : '');
+    var manual = Group.manualCount(state) * Config.group.manualHours;
+    free = Engine.freeHours(state);
+    el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
+      (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '');
   }
 
   function renderCashflow(state) {
@@ -596,9 +601,10 @@ var UI = (function () {
   function renderFinance(state) {
     var debt = Engine.debt(state);
     el['loan-info'].textContent = Math.round(Config.loan.annualRate * 100) + ' % rente, nedbetales over ' + Config.loan.months +
-      ' måneder. Gjeld nå: ' + fmt(debt) + ' av maks ' + fmt(Config.loan.maxDebt) + '.';
+      ' måneder. Gjeld nå: ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) + '.';
     el['loan-buttons'].innerHTML = '';
     Config.loan.options.forEach(function (amount) {
+      if (amount > Engine.maxDebt(state)) return;
       var b = h('button', { 'data-loan': amount, text: 'Lån ' + fmt(amount),
         title: fmt(Engine.loanPayment(amount)) + ' i måneden' });
       if (!Engine.canTakeLoan(state, amount)) b.disabled = true;
@@ -720,5 +726,9 @@ var UI = (function () {
 
   function setSaveStatus(text) { el['save-status'].textContent = text; }
 
-  return { init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus };
+  return {
+    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus,
+    // Hjelpefunksjoner som andre visningsfiler (ui-group.js) bruker.
+    helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: bar, stars: stars }
+  };
 })();

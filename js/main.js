@@ -59,6 +59,22 @@
     setAuto: act(function (on) { Supply.setAuto(state, on); }),
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
     upgradeStorage: act(function () { Supply.upgradeStorage(state); }),
+    // Fase 4: én handler for konsern, oppkjøp og børs.
+    group: act(function (action, a, b) {
+      switch (action) {
+        case 'establish': Group.establish(state, a, b); break;
+        case 'upgrade': Group.upgrade(state, a); break;
+        case 'sell': Group.sell(state, a); break;
+        case 'manage': Group.setManagement(state, a, b); break;
+        case 'hireDirector': Group.hireDirector(state, a, b); break;
+        case 'buy': Group.buy(state, a); break;
+        case 'buyComp': Group.buyCompetitor(state, a, b === 'merge'); break;
+        case 'ipo': Stock.ipo(state, Number(a)); break;
+        case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
+        case 'issue': Stock.issueShares(state); break;
+      }
+      Achievements.check(state);
+    }),
     decide: function (decisionId, choiceId) {
       if (!state) return;
       Engine.resolveDecision(state, decisionId, choiceId);
