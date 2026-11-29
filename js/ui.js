@@ -86,6 +86,7 @@ var UI = (function () {
 
     // Tid: én spill/pause-knapp og en hastighetsvelger.
     $('play').addEventListener('click', togglePlay);
+    $('coach').addEventListener('click', coachClick);
     $('speed-select').addEventListener('change', function () {
       handlers.setSpeed(Number($('speed-select').value));
     });
@@ -188,6 +189,7 @@ var UI = (function () {
 
   function showStart(show) {
     el.start.classList.toggle('hidden', !show);
+    window.scrollTo(0, 0);
   }
 
   // ---------- Tegning ----------
@@ -200,6 +202,53 @@ var UI = (function () {
   var seenLogTop = null; // siste loggmelding du har sett i loggfanen
   var showAllAlerts = false;
   var chartMode = 'cash';
+
+  // ---------- Innføring for nye spillere ----------
+
+  var HINTS = [
+    { target: '#price', tab: 'drift', when: function () { return true; },
+      text: 'Velkommen! Dette er bedriften din. Sett prisen og hvor mye du vil lage hver dag. Lavere pris gir flere kunder, men mindre fortjeneste per salg.' },
+    { target: '#play', when: function () { return true; },
+      text: 'Trykk ▶ (eller mellomrom) for å la tiden gå. Med velgeren ved siden av kan du spole raskere.' },
+    { target: '#hours', tab: 'drift', when: function (s) { return s.day >= 3; },
+      text: 'Du har 10 timer om dagen. Fordel dem mellom produksjon, salg og administrasjon. Får du for lite tid til papirarbeid, hoper det seg opp.' },
+    { target: '#cashflow', tab: 'drift', when: function (s) { return s.day >= 6; },
+      text: 'Følg med på kontantstrømmen. En regning som står ubetalt i 14 dager gjør deg konkurs – selv om du tjener penger.' },
+    { target: '#tabs', when: function (s) { return !!s.ui.unlocked.marked; },
+      text: 'Nye faner låses opp etter hvert som bedriften vokser. Se etter «Ny!»-merket. Lykke til!' }
+  ];
+
+  function renderHint(state) {
+    var box = $('coach');
+    document.querySelectorAll('.coach-target').forEach(function (n) { n.classList.remove('coach-target'); });
+    var step = state.ui.hintStep;
+    var hint = step >= 0 ? HINTS[step] : null;
+    if (!hint || !hint.when(state) || state.gameOver || state.decisions.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    if (box.dataset.step !== String(step)) {
+      box.dataset.step = step;
+      box.innerHTML = '';
+      box.appendChild(h('div', { class: 'coach-step', text: 'Tips ' + (step + 1) + ' av ' + HINTS.length }));
+      box.appendChild(h('p', { text: hint.text }));
+      box.appendChild(h('div', { class: 'buttons' }, [
+        h('button', { class: 'primary small', 'data-coach': 'next', text: step === HINTS.length - 1 ? 'Ferdig' : 'Neste' }),
+        h('button', { class: 'small secondary', 'data-coach': 'skip', text: 'Hopp over innføringen' })
+      ]));
+    }
+    var target = (!hint.tab || hint.tab === activeTab) && document.querySelector(hint.target);
+    if (target) (target.closest('.card') || target).classList.add('coach-target');
+  }
+
+  function coachClick(e) {
+    var b = e.target.closest('[data-coach]');
+    if (!b || !lastState) return;
+    var ui = lastState.ui;
+    ui.hintStep = b.dataset.coach === 'skip' || ui.hintStep >= HINTS.length - 1 ? -1 : ui.hintStep + 1;
+    renderHint(lastState);
+  }
 
   function togglePlay() {
     handlers.setSpeed(lastSpeed > 0 ? 0 : Number($('speed-select').value));
@@ -406,6 +455,7 @@ var UI = (function () {
         break;
     }
     renderDecision(state);
+    renderHint(state);
 
     el['game-over'].classList.toggle('hidden', !state.gameOver);
     if (state.gameOver) {
