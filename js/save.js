@@ -2,7 +2,7 @@
 // så ignoreres gamle lagringer i stedet for å krasje spillet.
 var Save = (function () {
   var KEY = 'konglomerat-save';
-  var VERSION = 1;
+  var VERSION = 2;
 
   function save(state) {
     try {

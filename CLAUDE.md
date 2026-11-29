@@ -7,7 +7,7 @@ Tycoon-spill i nettleseren: start en liten bedrift og bygg et konglomerat. Plan 
 For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launch.json` (Python-server på port 8123) – panelet kjører ikke JS fra `file://`.
 
 ## Struktur
-- `js/config.js` – alle tall for balansering (priser, kostnader, etterspørsel). Juster tall her, ikke i logikken.
+- `js/config.js` – alle tall for balansering (bransjer i `Config.industries`, lån, investor, regninger). Juster tall her, ikke i logikken.
 - `js/engine.js` – ren spillogikk. Ingen DOM-tilgang. `Engine.tick(state)` simulerer én dag.
 - `js/save.js` – lagring/lasting i `localStorage`.
 - `js/ui.js` – tegner tilstanden og kobler knapper til handlinger. Leser state, kaller Engine.

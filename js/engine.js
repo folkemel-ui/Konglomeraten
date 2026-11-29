@@ -2,41 +2,80 @@
 var Engine = (function () {
   var WEEKDAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 
-  function newGame() {
-    var b = Config.business;
+  function industry(state) { return Config.industries[state.industry]; }
+
+  // ---------- Nytt spill ----------
+
+  function newGame(industryId, companyName) {
+    var b = Config.industries[industryId];
+    var name = (companyName || '').trim() || b.defaultName;
     return {
       day: 1,
       money: Config.startMoney,
       gameOver: false,
-      business: {
-        name: b.name,
-        price: b.startPrice,
-        production: b.startProduction,
-        stock: 0
-      },
+      gameOverReason: '',
+      industry: industryId,
+      business: { name: name, price: b.startPrice, production: b.startProduction, stock: 0 },
+      hours: { production: b.startHours.production, sales: b.startHours.sales, admin: b.startHours.admin },
+      adminBacklog: 0,
+      bills: [],          // { id, text, amount, dueDay, overdue }
+      receivables: [],    // { id, text, amount, dueDay }
+      supplierOpen: 0,    // råvarer tatt på kreditt, ikke fakturert ennå
+      salesOpen: 0,       // salg til butikker, ikke fakturert ennå
+      loans: [],          // { id, remaining, payment, paymentsLeft, nextDueDay }
+      ownership: 100,
+      investorNextDay: Config.investor.firstOfferDay,
+      nextId: 1,
       today: null,
-      month: { revenue: 0, cost: 0 },
+      month: { revenue: 0, cost: 0, startCash: Config.startMoney },
+      lastMonthProfit: 0,
       totals: { revenue: 0, cost: 0, sold: 0 },
       history: [Config.startMoney],
-      log: [{ day: 1, type: 'info', text: 'Du åpner ' + b.name.toLowerCase() + ' med ' + formatMoney(Config.startMoney) + ' i kassa.' }]
+      log: [{ day: 1, type: 'info', text: name + ' starter i garasjen med ' + formatMoney(Config.startMoney) + ' i kassa.' }]
     };
   }
 
-  function weekday(day) {
-    return WEEKDAYS[(day - 1) % 7];
-  }
+  // ---------- Hjelpefunksjoner ----------
+
+  function weekday(day) { return WEEKDAYS[(day - 1) % 7]; }
 
   function isWeekend(day) {
     var i = (day - 1) % 7;
     return i === 5 || i === 6;
   }
 
-  // Hvor mange kunder som vil kjøpe til en gitt pris (uten tilfeldig støy).
-  function expectedDemand(price, day) {
-    var b = Config.business;
-    var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(price, 1), b.elasticity);
-    if (isWeekend(day)) d *= Config.weekendBoost;
+  function salesMultiplier(hours) {
+    return Config.salesBase + Config.salesPerSqrtHour * Math.sqrt(Math.max(hours, 0));
+  }
+
+  function capacity(state) {
+    return Math.floor(state.hours.production * industry(state).unitsPerHour);
+  }
+
+  // Forventet antall kunder i dag (uten tilfeldig støy).
+  function expectedDemand(state) {
+    var b = industry(state);
+    var d = b.baseDemand * Math.pow(b.referencePrice / Math.max(state.business.price, 1), b.elasticity);
+    d *= salesMultiplier(state.hours.sales);
+    if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
+  }
+
+  function adminOk(state) {
+    return state.adminBacklog <= Config.adminBacklogThreshold;
+  }
+
+  function hoursUsed(state) {
+    return state.hours.production + state.hours.sales + state.hours.admin;
+  }
+
+  function debt(state) {
+    return state.loans.reduce(function (s, l) { return s + l.remaining; }, 0);
+  }
+
+  function supplierDebt(state) {
+    var billed = state.bills.reduce(function (s, b) { return s + (b.kind === 'supplier' ? b.amount : 0); }, 0);
+    return billed + state.supplierOpen;
   }
 
   function addLog(state, type, text) {
@@ -44,73 +83,177 @@ var Engine = (function () {
     if (state.log.length > Config.logLength) state.log.length = Config.logLength;
   }
 
-  // Simulerer én dag.
+  function addBill(state, kind, text, amount, dueDay) {
+    state.bills.push({ id: state.nextId++, kind: kind, text: text, amount: Math.round(amount), dueDay: dueDay, overdue: false });
+  }
+
+  function bankrupt(state, reason) {
+    state.gameOver = true;
+    state.gameOverReason = reason;
+    addLog(state, 'bad', 'Konkurs! ' + reason);
+  }
+
+  // ---------- Én dag ----------
+
   function tick(state, rand) {
     if (state.gameOver) return state;
     rand = rand || Math.random;
-    var b = Config.business;
+    var b = industry(state);
     var biz = state.business;
-
-    // 1. Produksjon – begrenset av kapasitet og hva du har råd til.
-    var affordable = Math.floor(Math.max(state.money, 0) / b.unitCost);
-    var produced = Math.min(biz.production, b.capacity, affordable);
-    var cost = produced * b.unitCost;
-    state.money -= cost;
-    biz.stock += produced;
-
-    // 2. Salg
-    var noise = 1 + (rand() * 2 - 1) * Config.demandNoise;
-    var demand = Math.round(expectedDemand(biz.price, state.day) * noise);
-    var sold = Math.min(biz.stock, demand);
-    var revenue = sold * biz.price;
-    state.money += revenue;
-    biz.stock -= sold;
-
-    // 3. Svinn – kaffe holder seg ikke.
-    var wasted = Math.ceil(biz.stock * b.spoilRate);
-    biz.stock -= wasted;
-
-    state.today = {
-      day: state.day,
-      produced: produced,
-      wantedProduction: biz.production,
-      demand: demand,
-      sold: sold,
-      lostCustomers: demand - sold,
-      wasted: wasted,
-      revenue: revenue,
-      cost: cost,
-      rent: 0
+    var startMoney = state.money;
+    var t = {
+      day: state.day, produced: 0, capacity: capacity(state), demand: 0, sold: 0, lostCustomers: 0,
+      wasted: 0, revenue: 0, creditSales: 0, materialCost: 0, cashIn: 0, billsPaid: 0, fees: 0, cashChange: 0
     };
 
-    state.month.revenue += revenue;
-    state.month.cost += cost;
-    state.totals.revenue += revenue;
-    state.totals.cost += cost;
-    state.totals.sold += sold;
+    // 1. Produksjon – begrenset av timer, ønsket mengde og penger/kreditt.
+    var wanted = Math.min(biz.production, t.capacity);
+    var affordable;
+    if (b.supplierCreditDays > 0) {
+      affordable = Math.floor(Math.max(b.supplierCreditLimit - supplierDebt(state), 0) / b.unitCost);
+    } else {
+      affordable = Math.floor(Math.max(state.money, 0) / b.unitCost);
+    }
+    t.produced = Math.min(wanted, affordable);
+    t.materialCost = t.produced * b.unitCost;
+    if (b.supplierCreditDays > 0) {
+      state.supplierOpen += t.materialCost;
+    } else {
+      state.money -= t.materialCost;
+    }
+    biz.stock += t.produced;
+    var limited = t.produced < wanted;
+    if (limited && !state.productionLimited) {
+      addLog(state, 'warn', b.supplierCreditDays > 0
+        ? 'Leverandøren stoppet leveransen – kredittgrensen på ' + formatMoney(b.supplierCreditLimit) + ' er nådd.'
+        : 'Du har ikke råd til å lage så mye som du vil (bare ' + t.produced + ' ' + b.unit + ' i dag).');
+    }
+    state.productionLimited = limited;
+    t.limited = limited;
 
-    if (produced < Math.min(biz.production, b.capacity)) {
-      addLog(state, 'warn', 'Du hadde bare råd til å lage ' + produced + ' ' + b.unit + '.');
+    // 2. Salg – noe betales med en gang, resten faktureres butikker.
+    var noise = 1 + (rand() * 2 - 1) * Config.demandNoise;
+    t.demand = Math.max(0, Math.round(expectedDemand(state) * noise));
+    t.sold = Math.min(biz.stock, t.demand);
+    t.lostCustomers = t.demand - t.sold;
+    biz.stock -= t.sold;
+    t.revenue = t.sold * biz.price;
+    t.creditSales = Math.round(t.revenue * b.creditShare);
+    state.money += t.revenue - t.creditSales;
+    state.salesOpen += t.creditSales;
+
+    // 3. Svinn
+    t.wasted = Math.ceil(biz.stock * b.spoilRate);
+    biz.stock -= t.wasted;
+
+    // 4. Papirarbeid
+    var wasOk = adminOk(state);
+    state.adminBacklog += b.adminNeeded - state.hours.admin;
+    state.adminBacklog = Math.min(Math.max(state.adminBacklog, 0), Config.adminBacklogMax);
+    if (wasOk && !adminOk(state)) {
+      addLog(state, 'warn', 'Papirarbeidet hoper seg opp! Regninger betales ikke automatisk, og butikkene får ikke fakturaer.');
+    } else if (!wasOk && adminOk(state)) {
+      addLog(state, 'good', 'Papirarbeidet er under kontroll igjen.');
     }
 
-    // 4. Månedsslutt: husleie og månedsrapport.
-    if (state.day % Config.monthLength === 0) {
-      state.money -= b.rent;
-      state.today.rent = b.rent;
-      state.month.cost += b.rent;
-      state.totals.cost += b.rent;
-      var result = state.month.revenue - state.month.cost;
-      addLog(state, 'info', 'Husleie betalt: ' + formatMoney(b.rent) + '.');
-      addLog(state, result >= 0 ? 'good' : 'bad',
-        'Måned ' + (state.day / Config.monthLength) + ': ' + (result >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(result)) + '.');
-      state.month = { revenue: 0, cost: 0 };
-
-      if (state.money < 0) {
-        state.gameOver = true;
-        addLog(state, 'bad', 'Konkurs! Du klarte ikke å betale regningene.');
+    // 5. Ukentlig fakturering
+    if (state.day % Config.invoiceEveryDays === 0) {
+      if (state.supplierOpen > 0) {
+        addBill(state, 'supplier', 'Stoffleverandør', state.supplierOpen, state.day + b.supplierCreditDays);
+        state.supplierOpen = 0;
+      }
+      if (state.salesOpen > 0) {
+        if (adminOk(state)) {
+          state.receivables.push({ id: state.nextId++, text: 'Faktura til butikker', amount: state.salesOpen, dueDay: state.day + b.creditDays });
+          state.salesOpen = 0;
+        } else {
+          addLog(state, 'warn', 'Du rakk ikke å sende faktura til butikkene denne uka (' + formatMoney(state.salesOpen) + ' venter).');
+        }
       }
     }
 
+    // 6. Innbetalinger fra kunder
+    state.receivables = state.receivables.filter(function (r) {
+      if (r.dueDay <= state.day) {
+        state.money += r.amount;
+        t.cashIn += r.amount;
+        return false;
+      }
+      return true;
+    });
+    if (t.cashIn > 0) addLog(state, 'good', 'Butikkene betalte ' + formatMoney(t.cashIn) + '.');
+
+    // 7. Nye regninger: husleie og lån
+    if (state.day % Config.monthLength === 0) {
+      addBill(state, 'rent', 'Husleie', b.rent, state.day);
+      state.month.cost += b.rent;
+      state.totals.cost += b.rent;
+    }
+    var r = Config.loan.annualRate / 12;
+    state.loans.forEach(function (loan) {
+      if (loan.nextDueDay === state.day) {
+        var interest = Math.round(loan.remaining * r);
+        var payment = Math.min(loan.payment, loan.remaining + interest);
+        loan.remaining = Math.max(0, loan.remaining - (payment - interest));
+        loan.paymentsLeft -= 1;
+        loan.nextDueDay += Config.monthLength;
+        if (loan.paymentsLeft <= 0) loan.remaining = 0;
+        addBill(state, 'loan', 'Banklån – avdrag og renter', payment, state.day);
+        state.month.cost += interest;
+        state.totals.cost += interest;
+      }
+    });
+    state.loans = state.loans.filter(function (l) { return l.remaining > 0; });
+
+    // 8. Betal regninger som har forfalt
+    var auto = adminOk(state);
+    state.bills.sort(function (a, c) { return a.dueDay - c.dueDay; });
+    state.bills = state.bills.filter(function (bill) {
+      if (bill.dueDay > state.day) return true;
+      if (auto && state.money >= bill.amount) {
+        state.money -= bill.amount;
+        t.billsPaid += bill.amount;
+        return false;
+      }
+      if (!bill.overdue) {
+        bill.overdue = true;
+        var fee = Math.max(Config.lateFeeMin, Math.round(bill.amount * Config.lateFeeRate));
+        bill.amount += fee;
+        t.fees += fee;
+        state.month.cost += fee;
+        state.totals.cost += fee;
+        addLog(state, 'bad', bill.text + ' ble ikke betalt' + (auto ? ' (for lite penger)' : ' (papirarbeidet hoper seg opp)') +
+          '. Purregebyr ' + formatMoney(fee) + '.');
+      }
+      if (state.day - bill.dueDay >= Config.graceDays) {
+        bankrupt(state, bill.text + ' har vært ubetalt i ' + Config.graceDays + ' dager, og kreditor begjærte deg konkurs.');
+      }
+      return true;
+    });
+
+    // 9. Regnskap
+    state.month.revenue += t.revenue;
+    state.month.cost += t.materialCost;
+    state.totals.revenue += t.revenue;
+    state.totals.cost += t.materialCost;
+    state.totals.sold += t.sold;
+
+    if (state.day % Config.monthLength === 0 && !state.gameOver) {
+      var profit = state.month.revenue - state.month.cost;
+      var cashChange = state.money - state.month.startCash;
+      addLog(state, profit >= 0 ? 'good' : 'bad',
+        'Måned ' + (state.day / Config.monthLength) + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
+        ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
+      state.lastMonthProfit = profit;
+      state.month = { revenue: 0, cost: 0, startCash: state.money };
+    }
+
+    if (state.day === state.investorNextDay && investorOffer(state)) {
+      addLog(state, 'info', 'En investor vil gjerne snakke med deg. Se «Finansiering».');
+    }
+
+    t.cashChange = state.money - startMoney;
+    state.today = t;
     state.history.push(state.money);
     if (state.history.length > Config.historyLength) state.history.shift();
 
@@ -118,31 +261,142 @@ var Engine = (function () {
     return state;
   }
 
+  // ---------- Spillerens handlinger ----------
+
   function setPrice(state, price) {
-    state.business.price = clamp(Math.round(price), 1, 500);
+    state.business.price = clamp(Math.round(price), 1, 5000);
   }
 
   function setProduction(state, amount) {
-    state.business.production = clamp(Math.round(amount), 0, Config.business.capacity);
+    state.business.production = clamp(Math.round(amount), 0, 999);
   }
 
-  function clamp(v, min, max) {
-    return Math.min(max, Math.max(min, v));
+  // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
+  function setHours(state, key, value) {
+    var others = hoursUsed(state) - state.hours[key];
+    state.hours[key] = clamp(Math.round(value), 0, Config.hoursPerDay - others);
   }
+
+  function payBill(state, id) {
+    var bill = state.bills.find(function (b) { return b.id === id; });
+    if (!bill || state.money < bill.amount) return false;
+    state.money -= bill.amount;
+    state.bills = state.bills.filter(function (b) { return b.id !== id; });
+    addLog(state, 'info', 'Du betalte ' + bill.text.toLowerCase() + ' manuelt: ' + formatMoney(bill.amount) + '.');
+    return true;
+  }
+
+  function canTakeLoan(state, amount) {
+    return debt(state) + amount <= Config.loan.maxDebt;
+  }
+
+  function loanPayment(amount) {
+    var r = Config.loan.annualRate / 12, n = Config.loan.months;
+    return Math.round(amount * r / (1 - Math.pow(1 + r, -n)));
+  }
+
+  function takeLoan(state, amount) {
+    if (!canTakeLoan(state, amount)) return false;
+    state.loans.push({
+      id: state.nextId++, principal: amount, remaining: amount, payment: loanPayment(amount),
+      paymentsLeft: Config.loan.months, nextDueDay: state.day + Config.monthLength
+    });
+    state.money += amount;
+    addLog(state, 'info', 'Banken lånte deg ' + formatMoney(amount) + '. Du betaler ' + formatMoney(loanPayment(amount)) + ' i måneden i ' + Config.loan.months + ' måneder.');
+    return true;
+  }
+
+  function investorOffer(state) {
+    var c = Config.investor;
+    if (state.day < state.investorNextDay || state.ownership <= c.minOwnership) return null;
+    var valuation = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple);
+    var amount = Math.round(valuation * c.shareTaken / (1 - c.shareTaken) / 1000) * 1000;
+    return { amount: amount, share: c.shareTaken, valuation: valuation };
+  }
+
+  function acceptInvestor(state) {
+    var offer = investorOffer(state);
+    if (!offer) return false;
+    state.money += offer.amount;
+    state.ownership = state.ownership * (1 - offer.share);
+    state.investorNextDay = state.day + Config.investor.daysBetweenOffers;
+    addLog(state, 'info', 'Investoren gikk inn med ' + formatMoney(offer.amount) + ' for ' + Math.round(offer.share * 100) +
+      ' % av selskapet. Du eier nå ' + formatPercent(state.ownership) + '.');
+    return true;
+  }
+
+  function declineInvestor(state) {
+    state.investorNextDay = state.day + Config.investor.daysBetweenOffers;
+    addLog(state, 'info', 'Du takket nei til investoren.');
+  }
+
+  // Kjente inn- og utbetalinger de neste dagene (ikke daglig salg).
+  function upcoming(state, days) {
+    var b = industry(state);
+    var end = state.day + days;
+    var items = [];
+    state.bills.forEach(function (bill) {
+      items.push({ day: bill.dueDay, text: bill.text, amount: -bill.amount, overdue: bill.overdue, billId: bill.id });
+    });
+    state.receivables.forEach(function (r) {
+      if (r.dueDay <= end) items.push({ day: r.dueDay, text: r.text, amount: r.amount });
+    });
+    var nextInvoice = Math.ceil(state.day / Config.invoiceEveryDays) * Config.invoiceEveryDays;
+    if (state.supplierOpen > 0 && nextInvoice + b.supplierCreditDays <= end) {
+      items.push({ day: nextInvoice + b.supplierCreditDays, text: 'Stoffleverandør (ikke fakturert ennå)', amount: -state.supplierOpen });
+    }
+    if (state.salesOpen > 0 && nextInvoice + b.creditDays <= end) {
+      items.push({ day: nextInvoice + b.creditDays, text: 'Butikker (ikke fakturert ennå)', amount: state.salesOpen });
+    }
+    for (var d = Math.ceil(state.day / Config.monthLength) * Config.monthLength; d <= end; d += Config.monthLength) {
+      items.push({ day: d, text: 'Husleie', amount: -b.rent });
+    }
+    state.loans.forEach(function (loan) {
+      for (var d2 = loan.nextDueDay, n = 0; d2 <= end && n < loan.paymentsLeft; d2 += Config.monthLength, n++) {
+        items.push({ day: d2, text: 'Banklån', amount: -loan.payment });
+      }
+    });
+    items.sort(function (a, c) { return a.day - c.day; });
+    return items;
+  }
+
+  // ---------- Formatering ----------
+
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
   function formatMoney(n) {
-    var s = Math.round(n).toLocaleString('nb-NO');
-    return s + ' kr';
+    return Math.round(n).toLocaleString('nb-NO') + ' kr';
+  }
+
+  function formatPercent(n) {
+    return (Math.round(n * 10) / 10).toLocaleString('nb-NO') + ' %';
   }
 
   return {
     newGame: newGame,
     tick: tick,
+    industry: industry,
     setPrice: setPrice,
     setProduction: setProduction,
+    setHours: setHours,
+    payBill: payBill,
+    takeLoan: takeLoan,
+    canTakeLoan: canTakeLoan,
+    loanPayment: loanPayment,
+    investorOffer: investorOffer,
+    acceptInvestor: acceptInvestor,
+    declineInvestor: declineInvestor,
+    upcoming: upcoming,
     expectedDemand: expectedDemand,
+    salesMultiplier: salesMultiplier,
+    capacity: capacity,
+    hoursUsed: hoursUsed,
+    adminOk: adminOk,
+    debt: debt,
+    supplierDebt: supplierDebt,
     weekday: weekday,
     isWeekend: isWeekend,
-    formatMoney: formatMoney
+    formatMoney: formatMoney,
+    formatPercent: formatPercent
   };
 })();

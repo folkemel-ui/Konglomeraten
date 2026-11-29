@@ -1,24 +1,21 @@
 // Spill-løkken: holder styr på tid, hastighet og autolagring.
 (function () {
-  var state = Save.load() || Engine.newGame();
-  var speed = 0;          // 0 = pause
-  var lastSpeed = 1;      // brukes når man trykker mellomrom
+  var state = Save.load();   // null = ingen lagring, vis startskjerm
+  var speed = 0;             // 0 = pause
+  var lastSpeed = 1;         // brukes når man trykker mellomrom
   var accumulator = 0;
   var lastTime = performance.now();
-  var AUTOSAVE_EVERY = 5; // dager
+  var AUTOSAVE_EVERY = 5;    // dager
 
   function render() { UI.render(state, speed); }
 
   function persist() {
-    if (Save.save(state)) {
-      UI.setSaveStatus('Lagret dag ' + state.day);
-    } else {
-      UI.setSaveStatus('Kunne ikke lagre i denne nettleseren');
-    }
+    if (!state) return;
+    UI.setSaveStatus(Save.save(state) ? 'Lagret dag ' + state.day : 'Kunne ikke lagre i denne nettleseren');
   }
 
   function setSpeed(s) {
-    if (state.gameOver) s = 0;
+    if (!state || state.gameOver) s = 0;
     if (s > 0) lastSpeed = s;
     if (speed > 0 && s === 0) persist();
     speed = s;
@@ -26,48 +23,70 @@
     render();
   }
 
+  // Kjører en handling på state, tegner på nytt og lagrer.
+  function act(fn) {
+    return function () {
+      if (!state) return;
+      fn.apply(null, arguments);
+      render();
+      if (speed === 0) persist();
+    };
+  }
+
   UI.init({
     setSpeed: setSpeed,
     togglePause: function () { setSpeed(speed === 0 ? lastSpeed : 0); },
-    setPrice: function (p) { Engine.setPrice(state, p); render(); },
-    setProduction: function (n) { Engine.setProduction(state, n); render(); },
-    step: function (field, delta) {
+    setPrice: act(function (p) { Engine.setPrice(state, p); }),
+    setProduction: act(function (n) { Engine.setProduction(state, n); }),
+    step: act(function (field, delta) {
       if (field === 'price') Engine.setPrice(state, state.business.price + delta);
       if (field === 'production') Engine.setProduction(state, state.business.production + delta);
-      render();
+    }),
+    stepHours: act(function (key, delta) { Engine.setHours(state, key, state.hours[key] + delta); }),
+    payBill: act(function (id) { Engine.payBill(state, id); }),
+    takeLoan: act(function (amount) { Engine.takeLoan(state, amount); }),
+    investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
+    startGame: function (industryId, name) {
+      state = Engine.newGame(industryId, name);
+      UI.showStart(false);
+      setSpeed(0);
+      persist();
     },
     newGame: function () {
       Save.clear();
-      state = Engine.newGame();
+      state = null;
       setSpeed(0);
-      persist();
+      UI.setSaveStatus('');
+      UI.showStart(true);
     }
   });
 
   function loop(now) {
     var dt = now - lastTime;
     lastTime = now;
-    if (speed > 0 && !state.gameOver) {
+    if (state && speed > 0 && !state.gameOver) {
       accumulator += dt;
       var msPerDay = Config.speeds[speed];
-      var ticked = false;
-      // Maks 5 dager per bilde, så fanen ikke henger etter å ha vært i bakgrunnen.
       var n = 0;
+      // Maks 5 dager per bilde, så fanen ikke henger etter å ha vært i bakgrunnen.
       while (accumulator >= msPerDay && n < 5) {
         accumulator -= msPerDay;
         Engine.tick(state);
-        ticked = true;
         n++;
         if (state.day % AUTOSAVE_EVERY === 0 || state.gameOver) persist();
         if (state.gameOver) { speed = 0; break; }
       }
       if (n >= 5) accumulator = 0;
-      if (ticked) render();
+      if (n > 0) render();
     }
     requestAnimationFrame(loop);
   }
 
-  render();
-  UI.setSaveStatus(state.day > 1 ? 'Fortsetter lagret spill' : '');
+  if (state) {
+    render();
+    UI.setSaveStatus('Fortsetter lagret spill');
+  } else {
+    UI.showStart(true);
+  }
   requestAnimationFrame(loop);
 })();

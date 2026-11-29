@@ -12,10 +12,14 @@ Den opprinnelige idélisten (med numrene under) ligger i `Documents/Claude/Ideer
 - [x] Graf over pengeutvikling og hendelseslogg
 
 ## Fase 1 – Tidlig spill
-- [ ] 7 Kontantstrøm (inntekter, utgifter, regninger med forfall, konkurs)
-- [ ] 3 Garasjefasen (fordele tid mellom produksjon, salg og administrasjon)
-- [ ] 1 Valg av startbransje (start med 2 bransjer)
-- [ ] 2 Startkapital, banklån og investor
+- [x] 7 Kontantstrøm – regninger med forfall, purregebyr, konkurs etter 14 dager ubetalt, fakturaer til butikker (30 dager), leverandørkreditt (14 dager), oversikt over neste 30 dager
+- [x] 3 Garasjefasen – 10 timer per dag fordelt på produksjon (kapasitet), salg (etterspørsel) og administrasjon (etterslep stopper automatisk betaling og fakturering)
+- [x] 1 Valg av startbransje – kaffebar og klesmerke, med startskjerm og eget firmanavn
+- [x] 2 Startkapital – banklån (10/25/50k, 9 %, 12 mnd) og investor (25 % per runde, verdi = 12 x månedsoverskudd)
+
+Notater til senere:
+- Balansering: begge bransjer gir ca. 17–20k overskudd i måneden med fornuftig spill. Trolig for lett – vurder strammere tall når flere utgifter (ansatte, markedsføring) kommer inn.
+- Flere bransjer (app-utvikling, matbil, verksted) kan legges til i `Config.industries`.
 
 ## Fase 2 – Drift og vekst
 - [ ] 4 Ansatte
