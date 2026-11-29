@@ -107,14 +107,14 @@ Fra testspilling: starten går for fort, og dagene går litt for raskt.
 
 ## Fase 9 – Bedre Drift-fane
 Fanen skal svare på «hva bør jeg gjøre nå?». Forslag og skisser i designsystemet: https://claude.ai/artifact/SSrPK4b5s41s35Rd7wJRim
-- [ ] 1 Statusfelt øverst – rådet fra `Advisor.advice` vises i Drift med tone (rød/gul/nøytral) og én knapp til løsningen (betal, til timene, til Finans). Reglene i rådgiveren må gi tone og handling, ikke bare tekst.
-- [ ] 2 Balanse i én figur – forventede kunder, ønsket produksjon og kapasitet som tre stolper, med lager og én setning om du lager for lite eller for mye. Erstatter «Forventede kunder» og «På lager» i fakta-listen og kapasitetshintet.
-- [ ] 3 Prisen viser hva den gjør – hintet viser margin i prosent, forventede kunder ved denne prisen og konkurrentenes snittpris (når Marked er låst opp)
-- [ ] 4 Fjerne det som står to steder – KPI-kortet «Kassa» byttes med «Tapte kunder», «Resultat denne måneden» tas ut av fakta-listen (står i toppfeltet), «Solgt totalt» flyttes til Logg
-- [ ] 5 «Lag det kundene trenger» – en bryter som setter produksjonen lik forventede kunder hver dag (+5 %), så du slipper å justere for helger og hendelser. Du kan fortsatt styre selv.
-- [ ] 6 Ingen tomrom mellom kortene – kortene i Drift har ulik høyde, så det blir hull i rutenettet. Pakk dem tettere, eller legg «Din tid» rett under «I går».
-- [ ] 7 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
-- [ ] 8 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
+- [x] 1 Statusfelt øverst – rådet fra `Advisor.advice` vises i Drift med tone (rød/gul/nøytral) og én knapp til løsningen (betal, til timene, til Finans). Reglene i rådgiveren må gi tone og handling, ikke bare tekst.
+- [x] 2 Balanse i én figur – forventede kunder, ønsket produksjon og kapasitet som tre stolper, med lager og én setning om du lager for lite eller for mye. Erstatter «Forventede kunder» og «På lager» i fakta-listen og kapasitetshintet.
+- [x] 3 Prisen viser hva den gjør – hintet viser margin i prosent, forventede kunder ved denne prisen og konkurrentenes snittpris (når Marked er låst opp)
+- [x] 4 Fjerne det som står to steder – KPI-kortet «Kassa» byttes med «Tapte kunder», «Resultat denne måneden» tas ut av fakta-listen (står i toppfeltet), «Solgt totalt» flyttes til Logg
+- [x] 5 «Lag det kundene trenger» – en bryter som setter produksjonen lik forventede kunder hver dag (+5 %), så du slipper å justere for helger og hendelser. Du kan fortsatt styre selv.
+- [x] 6 Ingen tomrom mellom kortene – kortene i Drift har ulik høyde, så det blir hull i rutenettet. Pakk dem tettere, eller legg «Din tid» rett under «I går».
+- [x] 7 Synlige pengebevegelser – kassa blinker kort grønt/rødt når den endres, og en liten «+1 350 kr» flyter opp ved saldoen
+- [x] 8 Verdier i grafen – dato og beløp når du holder musa over, en kort oppsummering under grafen («Kassa har økt fra … til … siste 30 dager»), og store hendelser merket som prikker
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier

@@ -18,6 +18,7 @@
   --map-sea: #0d1219;
   --map-land: #243042;
   --map-stroke: #2f3d52;
+  --demand: #3fb6b2;
   --radius: 10px;
 }
 
@@ -29,7 +30,7 @@
     --text: #1f2328; --muted: #5e6672; --accent: #b8732a; --on-accent: #ffffff;
     --good: #1d7f46; --bad: #c0392b; --warn: #946c00;
     --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
-    --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b;
+    --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
   }
 }
 :root[data-theme="light"] {
@@ -38,7 +39,7 @@
   --text: #1f2328; --muted: #5e6672; --accent: #b8732a; --on-accent: #ffffff;
   --good: #1d7f46; --bad: #c0392b; --warn: #946c00;
   --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
-  --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b;
+  --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
 }
 
 /* Farge per område (fane og seksjoner) */
@@ -182,6 +183,81 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 .segmented button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-size: 13px; }
 .segmented button + button { border-left: 1px solid var(--border); }
 .segmented button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); font-weight: 600; }
+
+/* Pengebevegelser i toppfeltet */
+.money-wrap { position: relative; }
+.money-wrap .money { border-radius: 6px; padding: 0 4px; }
+.money-wrap.money-up .money { animation: money-flash-up .7s ease-out; }
+.money-wrap.money-down .money { animation: money-flash-down .7s ease-out; }
+@keyframes money-flash-up { from { background: var(--tint-accent); color: var(--good); } }
+@keyframes money-flash-down { from { background: var(--tint-bad); color: var(--bad); } }
+.money-float {
+  position: absolute; right: 4px; top: 100%; pointer-events: none;
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+  animation: money-float 1.3s ease-out forwards;
+}
+@keyframes money-float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+@media (prefers-reduced-motion: reduce) {
+  .money-float { animation: money-fade 1.3s ease-out forwards; }
+  @keyframes money-fade { from { opacity: 1; } to { opacity: 0; } }
+}
+
+/* Verdier i grafen */
+.chart-wrap { position: relative; }
+.chart-wrap canvas { cursor: crosshair; }
+.chart-tip {
+  position: absolute; z-index: 2; pointer-events: none; min-width: 120px; max-width: 260px;
+  padding: 6px 9px; border-radius: 8px; font-size: 12px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.chart-tip strong { display: block; font-size: 13px; }
+.chart-dot {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; pointer-events: none;
+  background: var(--accent); border: 2px solid var(--text);
+}
+.chart-summary { margin: 8px 0 0; font-size: 14px; }
+
+/* Drift: to kolonner som stables hver for seg (ingen tomrom mellom kortene) */
+.drift-grid { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.drift-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+
+/* Statusfelt */
+.status-strip {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--panel);
+}
+.status-strip:empty { display: none; }
+.status-strip .status-sign {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; background: var(--panel-2); color: var(--muted);
+}
+.status-strip .status-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.status-strip .status-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.status-strip button { flex: none; }
+.status-strip.tone-bad { border-color: var(--bad); background: var(--tint-bad); }
+.status-strip.tone-bad .status-sign { background: var(--bad); color: #fff; }
+.status-strip.tone-warn { border-color: var(--warn); background: var(--tint-warn); }
+.status-strip.tone-warn .status-sign { background: var(--warn); color: var(--on-accent); }
+.status-strip.tone-good { border-color: var(--good); }
+.status-strip.tone-good .status-sign { background: var(--good); color: var(--on-accent); }
+.flash-target { outline: 2px solid var(--accent); outline-offset: 3px; transition: outline-color .4s; }
+
+/* Balanse: kunder, produksjon og kapasitet */
+.balance { margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; background: var(--panel-2); }
+.balance-rows { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: 13px; }
+.balance-label { color: var(--muted); }
+.balance-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 36px; }
+.balance-bar { height: 10px; border-radius: 5px; background: var(--bg); overflow: hidden; }
+.balance-bar span { display: block; height: 100%; border-radius: 5px; }
+.balance-bar.demand span { background: var(--demand); }
+.balance-bar.production span { background: var(--accent); }
+.balance-bar.capacity span { background: var(--muted); }
+.balance-note { margin: 8px 0 2px; font-size: 14px; font-weight: 600; }
+.balance-note.good { color: var(--text); }
+.balance .hint { margin: 0; }
+.auto-prod { margin-top: 6px; font-weight: 400; color: var(--muted); }
+input:disabled, .stepper button:disabled { opacity: .45; }
+.log-stats { margin-bottom: 12px; }
 
 /* Månedsrapport */
 .dialog.report { max-width: 520px; text-align: left; border-color: var(--accent); max-height: calc(100vh - 32px); overflow-y: auto; }
@@ -619,7 +695,8 @@ canvas { width: 100%; display: block; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; padding: 16px; }
   .finance, .industries, .achievements, .supply, .competitors { grid-template-columns: 1fr; }
-  .world, .possessions { grid-template-columns: 1fr; }
+  .world, .possessions, .drift-grid { grid-template-columns: 1fr; }
+  .status-strip { flex-wrap: wrap; }
   .subs thead { display: none; }
   .subs tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding: 6px 0; }
   .subs td { border: 0; padding: 3px 6px; }
