@@ -811,3 +811,20 @@ body.no-anim .money-float { display: none; }
 .rival-leader .meta { color: var(--muted); font-size: 12px; }
 .rival-quote { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--border); color: var(--muted); font-style: italic; font-size: 13px; }
 .rival-meter { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 4px 0 8px; }
+
+/* Fase 12: kart med zoom, farger og animasjon */
+.map { touch-action: none; cursor: grab; user-select: none; }
+.map:active { cursor: grabbing; }
+.map .marker.loss .dot { fill: var(--bad); stroke: #f3b4ab; }
+.map .marker .aura { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: .8; }
+.map .marker.boom .aura { stroke: var(--good); }
+.map .marker.unrest .aura { stroke: var(--bad); stroke-dasharray: 3 3; }
+#map-views button[data-map-zoom] { min-width: 34px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-anim) .map .route.new { stroke-dasharray: 100; animation: route-draw 1.4s ease-out both; }
+  body:not(.no-anim) .map .marker.new .dot { animation: marker-pop 1.2s ease-out 1s both; transform-box: fill-box; transform-origin: center; }
+  body:not(.no-anim) .map .marker.boom .aura, body:not(.no-anim) .map .marker.unrest .aura { animation: aura-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes route-draw { from { stroke-dashoffset: 100; opacity: 1; } to { stroke-dashoffset: 0; opacity: .7; } }
+@keyframes marker-pop { 0% { transform: scale(.3); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes aura-pulse { 50% { opacity: .25; } }
