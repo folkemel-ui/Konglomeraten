@@ -804,3 +804,10 @@ body.no-anim .money-float { display: none; }
 .dialog .hall { max-height: 40vh; overflow-y: auto; }
 .score-box { text-align: left; }
 .score-parts dt { text-align: left; }
+
+/* Fase 12: rivaler med personlighet */
+.rival-leader { display: flex; gap: 10px; align-items: center; margin: 8px 0 4px; }
+.rival-face { font-size: 28px; line-height: 1; }
+.rival-leader .meta { color: var(--muted); font-size: 12px; }
+.rival-quote { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--border); color: var(--muted); font-style: italic; font-size: 13px; }
+.rival-meter { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 4px 0 8px; }

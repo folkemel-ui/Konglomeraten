@@ -92,6 +92,7 @@ var Engine = (function () {
     if (state.yearHistory === undefined) state.yearHistory = [];
     if (state.research === undefined) state.research = { current: null, done: {}, qualityLevel: 0 };
     if (state.investments === undefined) state.investments = { fund: 0, fundPaid: 0, properties: [], startups: [] };
+    Competitors.ensureLeaders(state);   // konkurrenter fra gamle lagringer får en leder
     if (state.ui.intros === undefined) {
       // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
       state.ui.intros = {};

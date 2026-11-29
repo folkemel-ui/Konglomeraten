@@ -43,12 +43,104 @@ var Competitors = (function () {
     var c = {
       id: state.nextId++, strategy: key, name: b.competitorNames[key] + (suffix || ''),
       price: Math.round(b.referencePrice * st.priceFactor), reputation: st.reputation, size: st.size,
-      cash: st.cash, campaignDays: 0, aggressiveDays: 0, monthProfit: 0, priceWarLogged: false
+      cash: st.cash, campaignDays: 0, aggressiveDays: 0, monthProfit: 0, priceWarLogged: false,
+      rivalry: 20, lastSeenPrice: state.business.price, seenCampaignId: maxCampaignId(state),
+      seenProducts: Object.keys(state.research ? state.research.done : {}).length, quote: null
     };
+    c.leader = makeLeader(state, key, c.id + state.day);
     state.competitors.push(c);
     var what = { lavpris: 'og lover de laveste prisene i byen', premium: 'og satser på kvalitet og høye priser', holding: 'og har mye penger i ryggen' }[key];
-    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ' har åpnet ' + what + '.');
+    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ' har åpnet ' + what +
+      '. Sjefen er ' + c.leader.name + ' (' + cfg().personalities[c.leader.personality].label.toLowerCase() + ').');
   }
+
+  // ---------- Lederen og personligheten ----------
+
+  function personality(c) { return cfg().personalities[c.leader.personality]; }
+
+  function makeLeader(state, strategyKey, seed) {
+    var names = cfg().leaderNames, faces = cfg().leaderFaces;
+    var used = state.competitors.map(function (x) { return x.leader && x.leader.name; });
+    var free = names.filter(function (n) { return used.indexOf(n) < 0; });
+    var pool = cfg().strategyPersonalities[strategyKey];
+    return {
+      name: (free.length ? free : names)[seed % (free.length || names.length)],
+      face: faces[seed % faces.length],
+      personality: pool[seed % pool.length]
+    };
+  }
+
+  // Gamle lagringer: konkurrenter uten leder får en.
+  function ensureLeaders(state) {
+    state.competitors.forEach(function (c) {
+      if (c.leader) return;
+      c.leader = makeLeader(state, c.strategy, c.id);
+      c.rivalry = c.rivalry || 20;
+      c.lastSeenPrice = state.business.price;
+      c.seenCampaignId = maxCampaignId(state);
+      c.seenProducts = Object.keys(state.research ? state.research.done : {}).length;
+      c.quote = null;
+    });
+  }
+
+  function maxCampaignId(state) {
+    return state.campaigns.reduce(function (m, x) { return Math.max(m, x.id || 0); }, 0);
+  }
+
+  // En replikk fra lederen: vises på kortet og i loggen.
+  function say(state, comp, text, type) {
+    comp.quote = { text: text, day: state.day };
+    Engine.log(state, type || 'warn', comp.leader.face + ' «' + text + '» – ' + comp.leader.name + ', ' + comp.name);
+  }
+
+  function changeRivalry(comp, d) { comp.rivalry = Math.max(0, Math.min(100, comp.rivalry + d)); }
+
+  // Svar på det du gjør: priskutt, kampanjer og nye produkter.
+  function react(state, comp, rand) {
+    var pers = personality(comp);
+    // Priskutt (sjekkes hver tredje dag)
+    if (state.day % 3 === 0) {
+      var cut = (comp.lastSeenPrice - state.business.price) / Math.max(1, comp.lastSeenPrice);
+      if (cut >= cfg().priceCutReaction) {
+        changeRivalry(comp, 10);
+        if (pers.priceWar > 0 && comp.aggressiveDays === 0) {
+          comp.aggressiveDays = pers.priceWar;
+          say(state, comp, pick(rand, ['Vi lar oss ikke underby!', 'Billigst i byen? Det får vi se på.', 'Da kutter vi enda mer.']), 'bad');
+        } else if (comp.leader.personality === 'forsiktig') {
+          say(state, comp, 'Vi konkurrerer ikke på pris. Kundene våre vet hva de får.', 'info');
+        }
+      }
+      comp.lastSeenPrice = state.business.price;
+    }
+    // Kampanjer
+    var newest = maxCampaignId(state);
+    if (newest > comp.seenCampaignId) {
+      comp.seenCampaignId = newest;
+      changeRivalry(comp, 5);
+      if (pers.counterCampaign && comp.campaignDays === 0 && comp.cash > 15000) {
+        comp.cash -= 15000;
+        comp.campaignDays = 20;
+        comp.reputation = Math.min(100, comp.reputation + 3);
+        say(state, comp, pick(rand, ['Reklame kan vi også.', 'Ingen skal overdøve oss.', 'Vi svarer med en enda større kampanje.']));
+      }
+    }
+    // Nye produkter
+    var products = Object.keys(state.research.done).length;
+    if (products > comp.seenProducts) {
+      comp.seenProducts = products;
+      changeRivalry(comp, 5);
+      if (pers.copies) {
+        comp.reputation = Math.min(100, comp.reputation + 4);
+        comp.campaignDays = Math.max(comp.campaignDays, 10);
+        say(state, comp, 'Interessant produkt. Vi har noe lignende på gang …');
+      }
+    }
+    // Rivaliseringen glir ned, men stiger når du tar mye av markedet
+    changeRivalry(comp, -cfg().rivalryDecay);
+    if (state.day % Config.monthLength === 0 && marketShare(state) > 0.6) changeRivalry(comp, 6);
+  }
+
+  function pick(rand, list) { return list[Math.floor(rand() * list.length)]; }
 
   function stepToward(value, target, maxStep) {
     if (Math.abs(target - value) <= maxStep) return target;
@@ -58,6 +150,7 @@ var Competitors = (function () {
   function tick(state, rand) {
     var b = Engine.industry(state);
     var c = cfg();
+    ensureLeaders(state);
 
     // Nye konkurrenter etablerer seg
     Object.keys(c.entryDays).forEach(function (key) {
@@ -72,6 +165,7 @@ var Competitors = (function () {
       var st = strategy(comp);
       if (comp.campaignDays > 0) comp.campaignDays -= 1;
       if (comp.aggressiveDays > 0) comp.aggressiveDays -= 1;
+      react(state, comp, rand);
 
       // Prisstrategi (justeres hver tredje dag)
       if (state.day % 3 === 0) {
@@ -84,6 +178,10 @@ var Competitors = (function () {
           target = ref * st.priceFactor;
         } else {
           target = comp.aggressiveDays > 0 ? state.business.price * 0.85 : (ref + state.business.price) / 2;
+        }
+        // Priskrig: alle typer går under prisen din (premium holder seg litt over)
+        if (comp.aggressiveDays > 0 && comp.strategy !== 'holding') {
+          target = Math.min(target, state.business.price * (comp.strategy === 'premium' ? 1.05 : 0.88));
         }
         target = Math.max(floor, target);
         comp.price = Math.round(stepToward(comp.price, target, Math.max(1, comp.price * 0.05)));
@@ -130,7 +228,9 @@ var Competitors = (function () {
 
     // Fiendtlig oppkjøp
     if (state.day % Config.monthLength === 15 && state.day >= 180) {
-      var holding = state.competitors.find(function (x) { return x.strategy === 'holding'; });
+      // Oppkjøperen, eller en rival som har fått nok av deg
+      var holding = state.competitors.find(function (x) { return x.strategy === 'holding'; }) ||
+        state.competitors.find(function (x) { return x.rivalry >= c.rivalryTakeover; });
       var pending = state.decisions.some(function (d) { return d.type === 'takeover'; });
       if (holding && !pending && rand() < c.takeoverChancePerMonth) {
         var offer = Math.round(Engine.valuation(state) * c.takeoverPremium / 1000) * 1000;
@@ -146,7 +246,9 @@ var Competitors = (function () {
   function offerTakeover(state, holding, offer) {
     var yours = Math.round(offer * state.ownership / 100);
     var choices = [{ id: 'sell', label: 'Selg selskapet', hint: 'Spillet er over. Du får ' + fmt(yours) + ' for din andel.' }];
-    var text = holding.name + ' vil kjøpe hele ' + state.business.name + ' for ' + fmt(offer) + '.';
+    var text = holding.name + ' vil kjøpe hele ' + state.business.name + ' for ' + fmt(offer) + '.' +
+      (holding.leader ? ' ' + holding.leader.face + ' «' + (holding.rivalry >= cfg().rivalryTakeover ?
+        'Det er ikke plass til oss begge.' : 'Et godt tilbud. Jeg ville tatt det.') + '» – ' + holding.leader.name : '');
     if (state.ownership > 50) {
       choices.push({ id: 'refuse', label: 'Nei – jeg bygger videre', hint: holding.name + ' kan svare med priskrig.' });
     } else {
@@ -186,6 +288,7 @@ var Competitors = (function () {
 
   return {
     steal: steal, demandMult: demandMult, customers: customers, marketShare: marketShare,
-    tick: tick, resolveTakeover: resolveTakeover, strategy: strategy, offerTakeover: offerTakeover
+    tick: tick, resolveTakeover: resolveTakeover, strategy: strategy, offerTakeover: offerTakeover,
+    personality: personality, ensureLeaders: ensureLeaders
   };
 })();
