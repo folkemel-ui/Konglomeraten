@@ -790,3 +790,17 @@ canvas { width: 100%; display: block; }
 @keyframes toast-in { from { opacity: 0; transform: translateX(24px); } }
 body.no-anim .money-wrap .money { animation: none !important; }
 body.no-anim .money-float { display: none; }
+
+/* Fase 12: poengsum og dynastitavle */
+.score-box .score-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
+.score-box .score-total .kpi-big { color: var(--accent); }
+.score-parts { margin: 0 0 8px; }
+.hall-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.hall-list li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.hall-list li.current { background: var(--tint-accent); border-radius: 6px; padding-left: 6px; padding-right: 6px; }
+.hall-rank { color: var(--muted); width: 2em; flex: none; }
+.hall-name { flex: 1; min-width: 0; }
+.hall-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dialog .hall { max-height: 40vh; overflow-y: auto; }
+.score-box { text-align: left; }
+.score-parts dt { text-align: left; }

@@ -190,7 +190,8 @@ Deling
 Numrene viser til forslagslisten etter fase 11. Foreslått rekkefølge: mål først (1), så rivaler (6) og kart (14), deretter mobil (11) og til slutt deling (15, 16).
 
 Mål og innhold
-- [ ] 1 Poengsum og dynastitavle – familiens formue og prestasjoner blir til en poengsum ved slutten av spillet, med en liste over dine beste dynastier på denne maskinen
+- [x] 1 Poengsum og dynastitavle – familiens formue og prestasjoner blir til en poengsum ved slutten av spillet, med en liste over dine beste dynastier på denne maskinen
+  - `js/score.js`: formue (50 000 kr = 1 poeng), 100 per prestasjon, 500 per generasjon etter den første, 20 per år; pensjonert med arving +10 %, sparket −10 %, konkurs −25 %. Sluttskjermen viser poengene og plassen, startskjermen og Statistikk viser dynastitavla (`konglomerat-hall`, 20 beste)
 - [ ] 6 Rivaler med personlighet – konkurrentene får navn og ansikt, svarer på priskutt og kampanjer, og kan prøve å kjøpe deg opp
 - [ ] 14 Bedre kart – zoom og flere detaljer på verdenskartet, og en animasjon når du etablerer deg i et nytt land
 

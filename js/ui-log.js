@@ -115,6 +115,7 @@ var UILog = (function () {
     });
     table.appendChild(body);
 
+    UI.renderScore($('live-score'), state);
     var list = el['dynasty-list'];
     list.innerHTML = '';
     var gens = state.dynasty.concat([{ name: state.person.name, generation: state.person.generation, fromDay: state.person.startDay,

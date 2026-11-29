@@ -70,7 +70,21 @@ var Save = (function () {
     return data ? data.state : null;
   }
 
+  // Dynastitavlen: dine beste avsluttede spill, på tvers av lagringsplassene.
+  var HALL_KEY = 'konglomerat-hall';
+  function hall() {
+    try { var list = JSON.parse(get(HALL_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
+  }
+  // Legger til et avsluttet spill. Returnerer plassen (1 = best), eller null hvis det ikke kom på tavla.
+  function addToHall(row) {
+    var r = Score.addTo(hall(), row);
+    set(HALL_KEY, JSON.stringify(r.list));
+    return r.rank;
+  }
+  function clearHall() { remove(HALL_KEY); }
+
   return {
+    hall: hall, addToHall: addToHall, clearHall: clearHall,
     VERSION: VERSION, SLOTS: SLOTS, save: save, load: load, clear: clear,
     activeSlot: activeSlot, setActive: setActive, listSlots: listSlots,
     exportText: exportText, importText: importText

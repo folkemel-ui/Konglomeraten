@@ -13,6 +13,7 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/world.js`, `js/group.js`, `js/stock.js` – markeder/valuta, datterselskaper/direktører/oppkjøp og børs. Kartkonturene ligger i `js/map-data.js` (må lastes før world.js).
 - `js/products.js` – produktutvikling (`state.research`): `Products.demandFactor`/`priceFactor` brukes i `Engine.expectedDemand`.
 - `js/investments.js` – private investeringer (`state.investments`): fond, utleieboliger, oppstartsselskaper. Kjøres månedlig fra `Personal`.
+- `js/score.js` – poengsum (`Score.calc`) og rader til dynastitavlen. Tavla lagres av `Save.hall/addToHall` i `konglomerat-hall`; sluttskjermen registrerer et spill én gang (`state.ui.hallRank`).
 - `js/projects.js` – megaprosjekter (`state.megaprojects`). Andre moduler leser effektene via faktorene (`Projects.valuationFactor` osv.).
 - Økonomi: skatt for hjemmebedriften ved månedsslutt i `Engine.tick` (datterselskapenes tall holdes utenfor via `state.month.subNet`/`subTax`). Låntyper i `Config.loanTypes`; `Engine.takeLoan(state, beløp, typeId)`. Husleie via `Engine.monthlyRent` (utsalgssteder og lokale).
 - `js/personal.js` + `js/ui-personal.js` – personlig liv, familie og arv (`state.person`, `state.dynasty`, `state.personalWealth`).

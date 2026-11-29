@@ -316,6 +316,8 @@
       <div class="table-wrap"><table class="stats-table" id="stats-table"></table></div>
       <h3 class="section-title">Generasjoner</h3>
       <ul class="flow" id="dynasty-list"></ul>
+      <h3 class="section-title">Poeng så langt</h3>
+      <div class="score-box" id="live-score"></div>
     </section>
 
     <section data-tab="logg" class="card wide">
@@ -415,6 +417,7 @@
       <label for="player-name">Ditt navn</label>
       <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
       <button id="start-game" class="primary">Start bedriften</button>
+      <div class="hall" id="start-hall"></div>
     </div>
   </div>
 
@@ -454,6 +457,7 @@
       <h2 id="game-over-title">Konkurs</h2>
       <p id="game-over-text"></p>
       <dl class="facts summary" id="game-over-summary"></dl>
+      <div class="score-box" id="game-over-score"></div>
       <button id="restart" class="primary">Start på nytt</button>
     </div>
   </div>
@@ -474,6 +478,7 @@
   <script src="js/projects.js"></script>
   <script src="js/products.js"></script>
   <script src="js/investments.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/advisor.js"></script>
   <script src="js/save.js"></script>
   <script src="js/dev.js"></script>
