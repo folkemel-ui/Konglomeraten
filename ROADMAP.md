@@ -184,6 +184,7 @@ Utseende og opplevelse
 
 Deling
 - [ ] 14 Dele spillet via GitHub Pages – en lenke andre kan spille fra i nettleseren
+  - Forberedt: README.md med fremgangsmåte og `.nojekyll`. Gjenstår: GitHub-repository og opplasting (krever din GitHub-konto)
 
 ## Senere
 - Et mål med spillet: poengsum for familiens formue, mål å strekke seg etter, liste over dine beste dynastier
