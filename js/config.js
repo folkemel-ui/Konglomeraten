@@ -57,16 +57,52 @@ var Config = {
     }
   },
 
-  // Garasjefasen: du gjør alt selv.
+  // Dine egne timer per dag.
   hoursPerDay: 10,
-  // Salgseffekt: 0.4 + 0.3 * kvadratroten av salgstimer. 0 t = 40 %, 4 t = 100 %, 9 t = 130 %.
+  // Salgseffekt: 0.4 + 0.2 * timer^0.85. 0 t = 40 %, 4 t = 105 %, 12 t = 210 %, 20 t = 300 %.
   salesBase: 0.4,
-  salesPerSqrtHour: 0.3,
+  salesPerHour: 0.2,
+  salesExponent: 0.85,
+
+  // Ansatte
+  staff: {
+    hoursPerEmployee: 7.5,  // arbeidstimer per dag; effekt = timer x ferdighet/3 x motivasjonsfaktor
+    baseSalary: 6000,       // markedslønn per måned = baseSalary + salaryPerSkill x ferdighet
+    salaryPerSkill: 2500,
+    hiringCost: 2000,       // koster det å lyse ut stillingen på nytt
+    candidateCount: 3,
+    candidateRefreshDays: 14,
+    adminPerEmployee: 0.5,  // ekstra papirarbeid (timer/dag) per ansatt
+    raise: 0.1,             // lønnsøkning gir +10 %
+    startMotivation: 70,
+    headhuntChancePerDay: 0.004 // ganget med (1 - lojalitet/100) for ansatte med ferdighet 3+
+  },
+
+  // Markedsføring og omdømme
+  marketing: {
+    channels: [
+      { id: 'plakater', label: 'Plakater og flyers', cost: 1500, days: 14, demand: 0.15, brand: 1, reputation: 0 },
+      { id: 'sosiale', label: 'Sosiale medier', cost: 5000, days: 30, demand: 0.3, brand: 4, reputation: 1 },
+      { id: 'avis', label: 'Annonse i lokalavisen', cost: 9000, days: 30, demand: 0.45, brand: 6, reputation: 0 },
+      { id: 'sponsing', label: 'Sponse idrettslaget', cost: 7000, days: 60, demand: 0.1, brand: 3, reputation: 12 }
+    ],
+    brandDemand: 0.006,     // merkevare 50 = +30 % kunder
+    brandDecayPerDay: 0.05,
+    startReputation: 50     // omdømme 50 = normalt, 100 = +40 % kunder, 0 = −40 %
+  },
+
+  // Tilfeldige hendelser
+  events: {
+    chancePerDay: 0.07,
+    minDaysBetween: 5,
+    firstDay: 10
+  },
 
   // Papirarbeid som hoper seg opp. Over terskelen betales ikke regninger automatisk,
   // og fakturaer til kunder sendes ikke.
   adminBacklogThreshold: 3,
   adminBacklogMax: 30,
+  adminLatePayDays: 7,   // med etterslep betales regninger automatisk først når de er så mange dager forfalt
 
   // Regninger
   lateFeeRate: 0.05,     // purregebyr som andel av beløpet

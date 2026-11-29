@@ -1,11 +1,13 @@
 // Spill-løkken: holder styr på tid, hastighet og autolagring.
 (function () {
   var state = Save.load();   // null = ingen lagring, vis startskjerm
+  if (state) Engine.ensureFields(state);
   var speed = 0;             // 0 = pause
   var lastSpeed = 1;         // brukes når man trykker mellomrom
   var accumulator = 0;
   var lastTime = performance.now();
   var AUTOSAVE_EVERY = 5;    // dager
+  var resumeAfterDecision = false;
 
   function render() { UI.render(state, speed); }
 
@@ -15,7 +17,7 @@
   }
 
   function setSpeed(s) {
-    if (!state || state.gameOver) s = 0;
+    if (!state || state.gameOver || state.decisions.length) s = 0;
     if (s > 0) lastSpeed = s;
     if (speed > 0 && s === 0) persist();
     speed = s;
@@ -46,6 +48,25 @@
     payBill: act(function (id) { Engine.payBill(state, id); }),
     takeLoan: act(function (amount) { Engine.takeLoan(state, amount); }),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
+    hire: act(function (id) { Staff.hire(state, id); }),
+    fire: act(function (id) { Staff.fire(state, id); }),
+    raise: act(function (id) { Staff.giveRaise(state, id); }),
+    setRole: act(function (id, role) { Staff.setRole(state, id, role); }),
+    postJob: act(function () { Staff.postJob(state); }),
+    startCampaign: act(function (id) { Marketing.start(state, id); }),
+    decide: function (decisionId, choiceId) {
+      if (!state) return;
+      Engine.resolveDecision(state, decisionId, choiceId);
+      Achievements.check(state);
+      persist();
+      // Fortsett i samme hastighet når alle valg er tatt.
+      if (!state.decisions.length && resumeAfterDecision) {
+        resumeAfterDecision = false;
+        setSpeed(lastSpeed);
+      } else {
+        render();
+      }
+    },
     startGame: function (industryId, name) {
       state = Engine.newGame(industryId, name);
       UI.showStart(false);
@@ -75,6 +96,13 @@
         n++;
         if (state.day % AUTOSAVE_EVERY === 0 || state.gameOver) persist();
         if (state.gameOver) { speed = 0; break; }
+        // En hendelse krever et valg: pause til spilleren har svart.
+        if (state.decisions.length) {
+          resumeAfterDecision = true;
+          speed = 0;
+          persist();
+          break;
+        }
       }
       if (n >= 5) accumulator = 0;
       if (n > 0) render();
