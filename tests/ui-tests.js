@@ -336,6 +336,26 @@
       // 7. Månedsrapport
       w.UI.showMonthReport(w.Save.load());
       report('Månedsrapporten vises', visible(w, 'month-report') && text(w, 'report-title').length > 0);
+      // Fase 19: stemning, kostnader, privatlinje, grupperte hendelser og valg for visning
+      report('Rapporten har stemning i overskriften', text(w, 'report-mood').length > 0, text(w, 'report-mood'));
+      report('Hvor pengene gikk vises', visible(w, 'report-costs') && w.document.querySelectorAll('#report-costs .cost-seg').length > 0,
+        w.document.querySelectorAll('#report-costs .cost-seg').length + ' kategorier');
+      report('Konsernet vises for seg', visible(w, 'report-split') && w.document.querySelectorAll('#report-split .split-col').length === 2);
+      report('Privatøkonomien har en egen linje', /Formue/.test(text(w, 'report-personal')), text(w, 'report-personal'));
+      report('Hendelsene er gruppert', w.document.querySelectorAll('#report-events .event-group').length > 0 ||
+        /rolig/.test(text(w, 'report-events')));
+      var moreBtn = w.document.getElementById('report-more');
+      if (moreBtn) { var n0 = w.document.querySelectorAll('#report-events li').length; moreBtn.click();
+        report('«Vis alle» viser flere hendelser', w.document.querySelectorAll('#report-events li').length > n0); }
+      var mode = w.document.getElementById('report-toggle');
+      mode.value = 'toast';
+      mode.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Rapporten kan bli et lite varsel', w.UISettings.reportMode() === 'toast');
+      w.UI.reportToast(w.Save.load());
+      var rt = w.document.querySelector('#toasts .report-toast button');
+      report('Varselet har «Åpne»', !!rt);
+      mode.value = 'dialog';
+      mode.dispatchEvent(new w.Event('change', { bubbles: true }));
       w.document.getElementById('report-continue').click();
       report('Månedsrapporten lukkes', !visible(w, 'month-report'));
 

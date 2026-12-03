@@ -871,22 +871,136 @@ var UI = (function () {
         k.note ? h('span', { class: 'kpi-trend ' + (k.noteCls || ''), text: k.note }) : null
       ]));
     });
-    var list = $('report-events');
-    list.innerHTML = '';
-    if (!r.events.length) list.appendChild(h('li', { class: 'muted', text: 'En rolig måned.' }));
-    r.events.forEach(function (ev) {
-      list.appendChild(h('li', { class: ev.type }, [
-        h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
-        h('span', { text: ev.text })
-      ]));
-    });
+    renderMood(r);
+    renderSplit(r);
+    renderCosts(r);
+    renderPersonal(r);
+    renderReportEvents(r, false);
     renderYearReport(state);
     $('report-advice').textContent = r.advice;
-    $('report-toggle').checked = true;
+    $('report-toggle').value = UISettings.reportMode();
     $('month-report').classList.remove('hidden');
     reportOpen = true;
     $('report-continue').focus({ preventScroll: true });   // rapporten skal vises fra toppen
     document.querySelector('#month-report .dialog').scrollTop = 0;
+  }
+
+  // Fase 19: overskrift etter stemningen, og rekorder som merker.
+  function renderMood(r) {
+    var box = $('report-mood');
+    box.innerHTML = '';
+    box.className = 'report-mood tone-' + r.mood.tone;
+    $('month-report').querySelector('.dialog').dataset.mood = r.mood.tone;
+    box.appendChild(h('strong', { class: 'mood-text', text: r.mood.text }));
+    r.records.forEach(function (rec) {
+      box.appendChild(h('span', { class: 'record-badge', text: rec.icon + ' ' + rec.text }));
+    });
+  }
+
+  // Hjemmebedriften og datterselskapene hver for seg.
+  function renderSplit(r) {
+    var box = $('report-split');
+    box.hidden = !r.split;
+    box.innerHTML = '';
+    if (!r.split) return;
+    function col(title, x, note) {
+      return h('div', { class: 'split-col' }, [
+        h('div', { class: 'split-title' }, [h('strong', { text: title }), note ? h('span', { class: 'muted', text: note }) : null]),
+        h('dl', { class: 'split-facts' }, [
+          h('dt', { text: 'Inntekt' }), h('dd', { text: short(x.revenue) }),
+          h('dt', { text: 'Kostnader' }), h('dd', { text: '−' + short(x.cost) }),
+          h('dt', { text: 'Resultat' }), h('dd', { class: x.profit >= 0 ? 'good' : 'bad', text: (x.profit >= 0 ? '+' : '−') + short(Math.abs(x.profit)) })
+        ])
+      ]);
+    }
+    box.appendChild(col('🏪 Hjemmebedriften', r.split.home));
+    box.appendChild(col('🌍 Datterselskapene', r.split.group, r.split.count + ' stk., skatt medregnet'));
+  }
+
+  // Hvor pengene gikk: én stolpe, og den kostnaden som økte mest er markert.
+  function renderCosts(r) {
+    var box = $('report-costs');
+    box.hidden = !r.costs;
+    box.innerHTML = '';
+    if (!r.costs) return;
+    box.appendChild(h('h3', { text: 'Hvor pengene gikk' }));
+    var bar = h('div', { class: 'cost-bar', role: 'img', 'aria-label': 'Kostnader: ' + r.costs.list.map(function (c) {
+      return c.label + ' ' + Math.round(c.share * 100) + ' %'; }).join(', ') });
+    var legend = h('ul', { class: 'cost-legend' });
+    r.costs.list.slice().sort(function (a, b) { return b.value - a.value; }).forEach(function (c) {
+      legend.appendChild(h('li', { class: c.grew ? 'grew' : '' }, [
+        h('span', { class: 'cost-dot cost-' + c.color, 'aria-hidden': 'true' }),
+        h('span', { class: 'cost-label', text: c.label }),
+        h('span', { class: 'cost-value', text: short(c.value) }),
+        c.grew ? h('span', { class: 'pill warn', text: '▲ +' + short(c.change) + ' mot forrige mnd' }) : null
+      ]));
+    });
+    r.costs.list.forEach(function (c) {
+      var seg = h('span', { class: 'cost-seg cost-' + c.color + (c.grew ? ' grew' : ''), title: c.label + ': ' + short(c.value) });
+      seg.style.width = (c.share * 100) + '%';
+      bar.appendChild(seg);
+    });
+    box.appendChild(bar);
+    box.appendChild(legend);
+  }
+
+  // Privatøkonomien i én linje.
+  function renderPersonal(r) {
+    var box = $('report-personal'), p = r.personal;
+    box.hidden = !p;
+    box.innerHTML = '';
+    if (!p) return;
+    var parts = [
+      h('strong', { text: '🏠 Privat' }),
+      h('span', { text: 'Lønn ut ' + (p.salary ? short(p.salary) : '0') }),
+      h('span', { text: 'Formue ' + short(p.wealth) })
+    ];
+    if (p.invest !== null) parts.push(h('span', { class: p.invest >= 0 ? 'good' : 'bad', text: 'Investeringer ' + (p.invest >= 0 ? '+' : '−') + short(Math.abs(p.invest)) }));
+    parts.push(h('span', { class: p.stressTone, text: 'Stress ' + p.stress }));
+    parts.forEach(function (x) { box.appendChild(x); });
+  }
+
+  // Hendelsene gruppert etter område. Er det flere enn fem, vises de fem første og en «Vis alle».
+  var REPORT_EVENTS = 5;
+  function renderReportEvents(r, all) {
+    var box = $('report-events');
+    box.innerHTML = '';
+    var total = r.groups.reduce(function (s, g) { return s + g.events.length; }, 0);
+    if (!total) { box.appendChild(h('p', { class: 'muted', text: 'En rolig måned.' })); return; }
+    var left = all ? Infinity : REPORT_EVENTS;
+    r.groups.forEach(function (g) {
+      if (left <= 0) return;
+      var shown = g.events.slice(0, left);
+      left -= shown.length;
+      box.appendChild(h('h4', { class: 'event-group' }, [h('span', { 'aria-hidden': 'true', text: g.icon }), h('span', { text: ' ' + g.label })]));
+      box.appendChild(h('ul', { class: 'report-events' }, shown.map(function (ev) {
+        return h('li', { class: ev.type }, [
+          h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
+          h('span', { text: ev.text })
+        ]);
+      })));
+    });
+    if (!all && total > REPORT_EVENTS) {
+      var more = h('button', { class: 'small secondary', id: 'report-more', text: 'Vis alle (' + total + ')' });
+      more.addEventListener('click', function () { renderReportEvents(r, true); });
+      box.appendChild(more);
+    }
+  }
+
+  // Lite varsel ved månedsslutt (innstilling «Lite varsel med Åpne»), uten pause.
+  function reportToast(state) {
+    var r = Advisor.monthReport(state);
+    var box = $('toasts');
+    if (!r || !box) return;
+    var t = h('div', { class: 'toast report-toast ' + (r.mood.tone === 'bad' ? 'bad' : r.mood.tone === 'good' ? 'good' : ''), role: 'status' }, [
+      h('span', { text: r.title + ': ' + r.mood.text + ' ' + (r.profit >= 0 ? '+' : '−') + short(Math.abs(r.profit)) }),
+      h('button', { class: 'small', text: 'Åpne' })
+    ]);
+    t.querySelector('button').addEventListener('click', function () { t.remove(); handlers.openReport(); });
+    box.appendChild(t);
+    while (box.children.length > 4) box.removeChild(box.firstChild);
+    setTimeout(function () { t.classList.add('leaving'); }, 9000);
+    setTimeout(function () { t.remove(); }, 9500);
   }
 
   function r0(state) { var m = state.monthHistory[state.monthHistory.length - 1]; return m ? m.profit : 0; }
@@ -939,7 +1053,7 @@ var UI = (function () {
   function setSaveStatus(text) { el['save-status'].textContent = text; }
 
   return {
-    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
+    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport, reportToast: reportToast, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
     statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).

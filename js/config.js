@@ -811,5 +811,24 @@ var Config = {
   speeds: { 1: 2500, 2: 1250, 5: 500, 10: 250, 20: 125 },
 
   // Kalender: et spillår har 12 måneder à 30 dager (samme som monthLength og person.daysPerYear).
+  // Fase 19: kostnadene i månedsrapporten (Engine.addCost). Rekkefølgen er rekkefølgen i stolpen.
+  costCategories: [
+    { id: 'lonn', label: 'Lønn', color: 'accent' },
+    { id: 'varer', label: 'Varer', color: 'good' },
+    { id: 'husleie', label: 'Husleie', color: 'demand' },
+    { id: 'markedsforing', label: 'Markedsføring', color: 'warn' },
+    { id: 'utvikling', label: 'Utvikling', color: 'mix' },
+    { id: 'renter', label: 'Renter og gebyr', color: 'bad' },
+    { id: 'skatt', label: 'Skatt', color: 'muted' },
+    { id: 'konsern', label: 'Konsern', color: 'sub' },
+    { id: 'annet', label: 'Annet', color: 'other' }
+  ],
+  // Logg-områdene i månedsrapporten
+  logAreas: [
+    { id: 'drift', label: 'Drift', icon: '🏪' },
+    { id: 'ansatte', label: 'Ansatte', icon: '👥' },
+    { id: 'konsern', label: 'Konsern', icon: '🌍' },
+    { id: 'privat', label: 'Privat', icon: '🏠' }
+  ],
   monthNames: ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember']
 };

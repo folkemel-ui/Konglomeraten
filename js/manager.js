@@ -54,8 +54,7 @@ var Manager = (function () {
     var owed = Math.round(salary(state) * (state.day - start + 1) / Config.monthLength);
     if (owed > 0) {
       Engine.addBill(state, 'salary', 'Sluttlønn til daglig leder', owed, state.day + 7);
-      state.month.cost += owed;
-      state.totals.cost += owed;
+      Engine.addCost(state, owed, 'lonn');
     }
     state.business.manager = null;
     Engine.log(state, 'warn', name + ' har sluttet som daglig leder. Nå styrer du ' + state.business.name + ' selv igjen – husk å fordele timene dine.');
@@ -118,8 +117,7 @@ var Manager = (function () {
       var worked = state.day - Math.max(state.day - Config.monthLength + 1, m.hiredDay) + 1;
       var pay = Math.round(salary(state) * worked / Config.monthLength);
       Engine.addBill(state, 'salary', 'Lønn til daglig leder', pay, state.day);
-      state.month.cost += pay;
-      state.totals.cost += pay;
+      Engine.addCost(state, pay, 'lonn');
     }
   }
 

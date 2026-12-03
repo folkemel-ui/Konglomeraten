@@ -84,8 +84,7 @@ var Supply = (function () {
     } else {
       state.money -= cost;
     }
-    state.month.cost += cost;
-    state.totals.cost += cost;
+    Engine.addCost(state, cost, 'varer');
     state.supply.orderedTotal += cost;
     state.supply.orders.push({ id: state.nextId++, supplierId: id, qty: qty, unitPrice: unit, eta: eta, arrival: arrival, delayed: false });
     if (contract) return true;   // faste leveranser logges ikke hver uke
@@ -211,8 +210,7 @@ var Supply = (function () {
     if (!k) return false;
     var fee = cancelFee(state);
     state.money -= fee;
-    state.month.cost += fee;
-    state.totals.cost += fee;
+    Engine.addCost(state, fee, 'varer');
     state.supply.contract = null;
     Engine.log(state, 'warn', 'Du sa opp avtalen med ' + supplier(state, k.supplierId).name + '. Gebyr: ' + fmt(fee) + '.');
     return true;
@@ -237,8 +235,7 @@ var Supply = (function () {
     if (lost > 0) {
       var waste = Math.round(lost * k.unitPrice);
       state.money -= waste;
-      state.month.cost += waste;
-      state.totals.cost += waste;
+      Engine.addCost(state, waste, 'varer');
       Engine.log(state, 'warn', lost + ' ' + Engine.industry(state).unit + ' fra den faste avtalen fikk ikke plass på lageret. Du betalte ' +
         fmt(waste) + ' for ingenting.');
     }

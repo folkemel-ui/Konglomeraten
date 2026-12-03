@@ -83,8 +83,7 @@ var Space = (function () {
 
   function pay(state, amount) {
     state.money -= amount;
-    state.month.cost += amount;
-    state.totals.cost += amount;
+    Engine.addCost(state, amount, 'utvikling');
   }
 
   // ---------- Handlinger ----------
@@ -223,8 +222,7 @@ var Space = (function () {
       var days = Math.min(Config.monthLength, state.day - s.founded + 1);
       var cost = Math.round(monthlyCost(state) * days / Config.monthLength);
       Engine.addBill(state, 'other', 'Drift av ' + name(state), cost, state.day);
-      state.month.cost += cost;
-      state.totals.cost += cost;
+      Engine.addCost(state, cost, 'utvikling');
     }
   }
 

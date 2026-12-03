@@ -107,16 +107,14 @@ var Personal = (function () {
     var salary = pr.salary / Config.monthLength;
     if (salary > 0 && state.money >= salary) {
       state.money -= salary;
-      state.month.cost += salary;
-      state.totals.cost += salary;
+      Engine.addCost(state, salary, 'lonn');
       state.personalWealth += salary * (1 - c.incomeTax);
     }
     pr.children.forEach(function (ch) {
       if (!ch.trainee) return;
       var s = c.traineeSalary / Config.monthLength;
       state.money -= s;
-      state.month.cost += s;
-      state.totals.cost += s;
+      Engine.addCost(state, s, 'lonn');
     });
 
     // Eiendeler: vedlikehold, verdiøkning

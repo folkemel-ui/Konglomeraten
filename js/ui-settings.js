@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, defaultSpeed: 1, theme: 'system', monthlyReport: true, animations: true };
+  var settings = { sound: false, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true };
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
@@ -15,6 +15,8 @@ var UISettings = (function () {
     try {
       var saved = JSON.parse(localStorage.getItem(KEY) || '{}');
       Object.keys(settings).forEach(function (k) { if (saved[k] !== undefined) settings[k] = saved[k]; });
+      // Fase 19: «Pause med månedsrapport» av/på ble til tre valg.
+      if (saved.reportMode === undefined && saved.monthlyReport === false) settings.reportMode = 'off';
     } catch (e) { /* bruk standardvalg */ }
   }
 
@@ -65,8 +67,8 @@ var UISettings = (function () {
       settings.defaultSpeed = Number($('default-speed').value);
       store();
     });
-    $('report-setting').addEventListener('change', function () { setMonthlyReport($('report-setting').checked); });
-    $('report-toggle').addEventListener('change', function () { setMonthlyReport($('report-toggle').checked); });
+    $('report-setting').addEventListener('change', function () { setReportMode($('report-setting').value); });
+    $('report-toggle').addEventListener('change', function () { setReportMode($('report-toggle').value); });
     $('anim-toggle').addEventListener('change', function () {
       settings.animations = $('anim-toggle').checked;
       store();
@@ -101,7 +103,7 @@ var UISettings = (function () {
   function open() {
     $('default-speed').value = String(settings.defaultSpeed);
     $('sound-toggle').checked = settings.sound;
-    $('report-setting').checked = settings.monthlyReport;
+    $('report-setting').value = settings.reportMode;
     $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
     renderSlots();
@@ -262,12 +264,14 @@ var UISettings = (function () {
     try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; }
   }
 
-  function monthlyReport() { return settings.monthlyReport; }
-  function setMonthlyReport(on) {
-    settings.monthlyReport = !!on;
+  // Månedsrapporten: 'dialog' (pause), 'toast' (lite varsel med «Åpne») eller 'off'. Årsrapporten vises alltid.
+  function reportMode() { return settings.reportMode; }
+  function monthlyReport() { return settings.reportMode === 'dialog'; }
+  function setReportMode(mode) {
+    settings.reportMode = ['dialog', 'toast', 'off'].indexOf(mode) >= 0 ? mode : 'dialog';
     store();
-    $('report-setting').checked = settings.monthlyReport;
-    $('report-toggle').checked = settings.monthlyReport;
+    $('report-setting').value = settings.reportMode;
+    $('report-toggle').value = settings.reportMode;
   }
 
   // ---------- Installer som app (PWA) ----------
@@ -311,5 +315,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

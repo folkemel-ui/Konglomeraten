@@ -456,7 +456,7 @@ var Investments = (function () {
     i.history.push({
       fund: Math.round(fundTotal(state, 'fund')), safe: Math.round(fundTotal(state, 'safe')),
       property: Math.round(propertyValue(state) + projectValue(state)), collect: Math.round(collectionValue(state)), startup: i.startups.reduce(function (s, x) { return s + x.amount; }, 0),
-      debt: Math.round(totalLoan(state)),
+      debt: Math.round(totalLoan(state)), gain: Math.round(gain(state)),   // gain: månedsrapporten (fase 19)
       idx: Object.keys(i.fundIndex).reduce(function (o, k) { o[k] = Math.round(i.fundIndex[k] * 10000) / 10000; return o; }, {})
     });
     if (i.history.length > c.historyLength) i.history.splice(0, i.history.length - c.historyLength);
