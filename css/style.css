@@ -1054,6 +1054,26 @@ details.more[open] > summary { margin-bottom: 8px; }
 .alloc-safe { background: var(--muted); }
 .alloc-property { background: var(--area); }
 .alloc-startup { background: var(--accent); }
+.alloc-collect { background: var(--warn); }
+/* Fase 18: markedet, utbygging og samling */
+.market-strip { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 10px; border-radius: 10px;
+  background: var(--panel-2); border-left: 4px solid var(--muted); }
+.market-strip:empty { display: none; }
+.market-strip.tone-good { border-left-color: var(--good); }
+.market-strip.tone-warn { border-left-color: var(--warn); }
+.market-strip.tone-bad { border-left-color: var(--bad); }
+.market-icon { font-size: 22px; }
+.market-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: 13px; }
+.market-rates { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; white-space: nowrap; }
+.dividend-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.vcard.sold { opacity: 0.55; }
+.vcard .warn.small { color: var(--warn); margin: 4px 0 0; }
+@media (max-width: 720px) {
+  .market-strip { flex-wrap: wrap; }
+  .market-rates { flex-direction: row; gap: 12px; width: 100%; justify-content: flex-start; }
+  .inv-tabs { gap: 0; flex-wrap: wrap; }
+  .inv-tab { padding: 8px 8px; gap: 5px; flex: 1 1 40%; justify-content: center; }
+}
 
 /* Felles valgkort (.vcard): ikon i farget rute, tall øverst, noe til høyre, knapper og forklaring under */
 .vgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); margin-top: 8px; }

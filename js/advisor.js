@@ -385,6 +385,24 @@ var Advisor = (function () {
       list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
         text: 'Du er svært stresset (' + Math.round(s.person.stress) + '). Ta fri før du går på en smell.' });
     }
+    // Fase 18: investeringene. Lån nær taket, bygging som står stille, og ferdige prosjekter som venter.
+    if (s.investments && unlocked(s, 'privat')) {
+      var mframe = s.investments.properties.reduce(function (t, p) { return t + p.value * Config.investments.mortgage.maxShare; }, 0);
+      var mloan = Investments.totalLoan(s);
+      if (mloan > 0 && mloan > mframe * 0.8) {
+        list.push({ id: 'mortgage', topic: 'invest', cls: 'warn', icon: '⚠', tab: 'privat', focus: 'investments',
+          text: 'Boliglånene er ' + Math.round(mloan / mframe * 100) + ' % av lånerammen. Faller boligprisene, kan det bli trangt.' });
+      }
+      s.investments.projects.forEach(function (p) {
+        if (p.waiting > 0) {
+          list.push({ id: 'build-wait-' + p.id, topic: 'invest', cls: 'warn', icon: '⚠', tab: 'privat', focus: 'investments',
+            text: Build.name(p) + ' står stille: mangler ' + money(p.waiting) + ' i privat formue.' });
+        } else if (p.stage === 'ferdig') {
+          list.push({ id: 'build-done-' + p.id, topic: 'invest', cls: 'warn', icon: '🏗', tab: 'privat', focus: 'investments',
+            text: Build.name(p) + ' er ferdig – velg om du vil selge eller leie ut.' });
+        }
+      });
+    }
     if (s.person.health < 30) {
       list.push({ id: 'health', topic: 'health', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
         text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100).' });
@@ -492,7 +510,11 @@ var Advisor = (function () {
         return (d > 0 ? 'Gjeld ' + money(d) : 'Ingen banklån') + (s.stock.listed ? ' · aksjen ' + money(s.stock.price) : '');
       },
       privat: function () {
-        return 'Stress ' + Math.round(s.person.stress) + ' · helse ' + Math.round(s.person.health) + ' · formue ' + money(s.personalWealth);
+        // Fase 18: investeringene med, og avkastningen i år
+        var invd = s.investments ? Investments.value(s) : 0;
+        var gain = invd ? Investments.gainThisYear(s) : 0;
+        return 'Stress ' + Math.round(s.person.stress) + ' · formue ' + money(s.personalWealth) +
+          (invd ? ' · investert ' + money(invd) + ' (' + (gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + ' i år)' : '');
       },
       logg: function () {
         return Object.keys(s.achievements).length + ' prestasjoner · ' + s.log.length + ' linjer i loggen';

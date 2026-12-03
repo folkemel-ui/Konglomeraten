@@ -214,9 +214,28 @@
       inv.querySelector('[data-iaction="pick-type"][data-arg="feriebolig"]').click();
       inv.querySelector('[data-iaction="pick-market"][data-arg="japan"]').click();
       report('Valgt boligtype og land huskes', /feriebolig i Japan/.test(inv.querySelector('[data-iaction="buyProperty"]').textContent));
+      // Fase 18: utbygging, samling, markedet og utbytte
+      var plots = inv.querySelectorAll('[data-iaction="buyPlot"]');
+      report('Bygg selv viser prosjekttypene', plots.length === w.Config.investments.projects.length, plots.length + ' typer');
+      if (plots[0]) plots[0].click();
+      report('Kjøpt tomt vises med «Start bygging»', !!inv.querySelector('.vcard.project [data-iaction="startBuild"]') && w.__errors.length === 0);
+      inv.querySelector('[data-iaction="startBuild"]').click();
+      report('Byggingen starter og viser framdrift', !!inv.querySelector('.vcard.stage-bygger .vc-extra'));
+      inv.querySelector('[data-inv-tab="samling"]').click();
+      var lots = inv.querySelectorAll('[data-iaction="buyLot"]');
+      report('Samling viser månedens auksjon', lots.length === w.Config.investments.lotsPerMonth, lots.length + ' objekter');
+      var lot = inv.querySelector('[data-iaction="buyLot"]:not([disabled])');
+      if (lot) lot.click();
+      report('Samleobjekt kan kjøpes', inv.querySelectorAll('.vcard.collectible').length === 1 && !!inv.querySelector('[data-iaction="sellCollectible"]'));
+      report('Markedet vises i porteføljen', /Markedet:/.test(text(w, 'portfolio-market')) && /Boliglån/.test(text(w, 'portfolio-market')), text(w, 'portfolio-market'));
       inv.querySelector('[data-inv-tab="oppstart"]').click();
       report('Oppstart viser historikk', inv.querySelectorAll('.startup-log li').length === 1);
       inv.querySelector('[data-inv-tab="fond"]').click();
+      var cb = inv.querySelector('[data-reinvest]');
+      if (cb) { cb.checked = false; cb.dispatchEvent(new w.Event('change', { bubbles: true })); }
+      var cb2 = inv.querySelector('[data-reinvest]');
+      report('Utbytte kan tas ut i stedet for å reinvesteres', !!cb2 && !cb2.checked);
+      if (cb2) { cb2.checked = true; cb2.dispatchEvent(new w.Event('change', { bubbles: true })); }
       report('Porteføljen viser fire tall og fordeling', w.document.querySelectorAll('#portfolio-kpis .kpi-card').length === 4 &&
         w.document.querySelectorAll('#portfolio-alloc .alloc-seg').length >= 2, text(w, 'portfolio-alloc'));
       var share = w.document.getElementById('save-share');

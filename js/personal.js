@@ -57,11 +57,12 @@ var Personal = (function () {
   }
 
   function relief(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.relief; }, 0);
+    // Samleobjektene (fase 18) gir også litt ro.
+    return possessionList(state).reduce(function (s, x) { return s + x.relief; }, 0) + Collect.relief(state);
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0);
+    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state);
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.

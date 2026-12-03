@@ -112,6 +112,15 @@
         case 'borrow': Investments.borrow(state, Number(a)); break;
         case 'repay': Investments.repay(state, Number(a)); break;
         case 'autoSave': Investments.setAutoSave(state, a, b); break;
+        case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
+        case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
+        case 'startBuild': Build.start(state, Number(a)); break;
+        case 'sellPlot': Build.sellPlot(state, Number(a)); break;
+        case 'sellProject': Build.sell(state, Number(a)); break;
+        case 'keepProject': Build.keep(state, Number(a)); break;
+        case 'buyLot': Collect.buy(state, Number(a)); break;
+        case 'sellCollectible': Collect.sell(state, Number(a)); break;
+        case 'cancelSale': Collect.cancelSale(state, Number(a)); break;
         case 'startup': Investments.invest(state); break;
       }
       Achievements.check(state);

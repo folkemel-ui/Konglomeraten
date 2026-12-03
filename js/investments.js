@@ -11,6 +11,10 @@
 //   fundIndex:  { fondId: kurs }                             starter på 1 og følger avkastningen, også når du ikke eier fondet
 //   startupLog: [{ name, amount, mult, day }]                oppstartsselskaper som har gitt svar (nyeste sist)
 //   lastFx, lastRevenue                                      for fond som følger valuta og konsernet
+//   market:     { pos, period, propIndex, rate, prevRate }   fase 18: syklusen (pos i radianer), boligprisnivå og renta
+//   reinvest:   { fondId: false }                            utbytte tas ut i stedet for å reinvesteres (standard: reinvesteres)
+//   dividends:  { total, last: { fondId: beløp } }           utbytte tatt ut i alt, og sist utbetalte per fond
+//   projects, collection, lots                               fase 18: utbygging (Build) og samleobjekter (Collect)
 // }
 var Investments = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
@@ -23,14 +27,25 @@ var Investments = (function () {
     var funds = {}, index = {};
     cfg().funds.forEach(function (f) { funds[f.id] = { value: 0, paid: 0 }; index[f.id] = 1; });
     return { funds: funds, properties: [], startups: [], autoSave: { share: 0, target: 'indeks' }, paidIn: 0,
-      yearStart: null, history: [], lastFx: null, lastRevenue: null, fundIndex: index, startupLog: [] };
+      yearStart: null, history: [], lastFx: null, lastRevenue: null, fundIndex: index, startupLog: [],
+      market: null, reinvest: {}, dividends: { total: 0, last: {} }, projects: [], collection: [], lots: null };
   }
+
+  // Syklusen starter et tilfeldig sted (men likt for samme startdag).
+  function newMarket(state) {
+    var n = dayNoise(state.day + 7, 5), c = cfg().cycle;
+    var m = { pos: n() * 2 * Math.PI, period: Math.round(c.minMonths + n() * (c.maxMonths - c.minMonths)), propIndex: 1, rate: 0, prevRate: 0 };
+    m.rate = m.prevRate = rateAt(m.pos);
+    return m;
+  }
+  function rateAt(pos) { var c = cfg().cycle; return c.baseRate - c.rateAmp * Math.cos(pos); }
 
   // Gamle lagringer: ett aksjefond (fund/fundPaid) og boliger uten type. Kalles fra Engine.ensureFields.
   function migrate(state) {
-    if (!state.investments) { state.investments = newState(); return; }
+    if (!state.investments) state.investments = newState();
     var i = state.investments, fresh = newState();
     Object.keys(fresh).forEach(function (k) { if (i[k] === undefined) i[k] = fresh[k]; });
+    if (!i.market) i.market = newMarket(state);
     cfg().funds.forEach(function (f) {
       if (!i.funds[f.id]) i.funds[f.id] = { value: 0, paid: 0 };
       if (i.fundIndex[f.id] === undefined) i.fundIndex[f.id] = 1;
@@ -97,7 +112,8 @@ var Investments = (function () {
   function propertyPrice(state, typeId, marketId) {
     var t = typeDef(typeId || 'leilighet'), m = World.market(marketId || 'norge');
     // Boligprisene stiger over tid, og følger kostnadsnivået og valutaen i landet.
-    var raw = t.price * m.costLevel * World.fx(state, m.id) * Math.pow(1 + t.appreciation, state.day / 360);
+    var level = inv(state).market ? inv(state).market.propIndex : 1;   // boligmarkedet i syklusen
+    var raw = t.price * m.costLevel * World.fx(state, m.id) * Math.pow(1 + t.appreciation, state.day / 360) * level;
     return Math.round(raw / 10000) * 10000;
   }
 
@@ -235,6 +251,68 @@ var Investments = (function () {
     return Math.round(state.person.salary * (1 - Config.person.incomeTax) * a.share);
   }
 
+  // ---------- Syklus og rente (fase 18) ----------
+  // Flytter syklusen én måned. Støyen har eget frø, så rekka med tilfeldige tall i spillet er uendret.
+  function stepMarket(state) {
+    var mk = inv(state).market, c = cfg().cycle;
+    mk.pos += 2 * Math.PI / mk.period;
+    if (mk.pos >= 2 * Math.PI) {
+      mk.pos -= 2 * Math.PI;
+      mk.period = Math.round(c.minMonths + dayNoise(state.day, 50)() * (c.maxMonths - c.minMonths));
+    }
+    mk.prevRate = mk.rate;
+    mk.rate = rateAt(mk.pos);
+    return mk;
+  }
+
+  function mortgageRate(state) {
+    var mk = inv(state).market;
+    return (mk ? mk.rate : cfg().cycle.baseRate) + cfg().cycle.mortgageMargin;
+  }
+
+  // Hvor i syklusen markedet er, som tekst.
+  function marketPhase(state) {
+    var mk = inv(state).market;
+    var q = Math.floor(((mk.pos % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (Math.PI / 2));
+    return [
+      { id: 'opp', icon: '📈', label: 'Oppgang', tone: 'good', text: 'Børs og boliger stiger mer enn vanlig.' },
+      { id: 'topp', icon: '⛰️', label: 'Nær toppen', tone: 'warn', text: 'Prisene er høye og renta stiger. Godt tidspunkt å selge?' },
+      { id: 'ned', icon: '📉', label: 'Nedgang', tone: 'bad', text: 'Børs og boliger går dårligere enn vanlig.' },
+      { id: 'bunn', icon: '🌱', label: 'Nær bunnen', tone: 'good', text: 'Prisene er lave og renta faller. Godt tidspunkt å kjøpe?' }
+    ][Math.min(3, q)];
+  }
+
+  // ---------- Utbytte (fase 18) ----------
+  function reinvests(state, id) { return inv(state).reinvest[id] !== false; }
+  function setReinvest(state, id, on) {
+    if (!fundDef(id) || !fundDef(id).dividend) return false;
+    if (on) delete inv(state).reinvest[id]; else inv(state).reinvest[id] = false;
+    return true;
+  }
+
+  // Ved slutten av desember: fond med utbytte betaler ut en andel. Reinvesteres det, blir verdien den samme.
+  function payDividends(state) {
+    if (Engine.calendar(state.day).month !== cfg().dividendMonth) return;
+    var i = inv(state), out = 0, back = 0;
+    cfg().funds.forEach(function (f) {
+      var x = i.funds[f.id];
+      if (!f.dividend || x.value <= 0) return;
+      var d = Math.round(x.value * f.dividend);
+      i.dividends.last[f.id] = d;
+      if (reinvests(state, f.id)) { back += d; return; }
+      x.paid = x.paid * (1 - d / x.value);
+      x.value -= d;
+      state.personalWealth += d;
+      i.paidIn -= d;
+      i.dividends.total += d;
+      out += d;
+    });
+    if (out || back) {
+      Engine.log(state, 'good', '💰 Utbytte fra fondene: ' + [out ? fmt(out) + ' utbetalt til deg' : '', back ? fmt(back) + ' reinvestert' : '']
+        .filter(Boolean).join(', ') + '.');
+    }
+  }
+
   // ---------- Hver måned ----------
   function normal(rand) {
     // Omtrent normalfordelt (sum av uniforme)
@@ -277,6 +355,10 @@ var Investments = (function () {
       r += Math.max(-g, Math.min(g, ctx.groupChange * cfg().groupFollow));
     }
     if (f.follows === 'fx' && ctx.fxChange !== null) r += ctx.fxChange * cfg().fxFollow;
+    // Syklusen (fase 18): aksjefond går bedre i oppgang, rentefond følger renta, obligasjoner faller når renta stiger.
+    if (f.kind === 'fund') r += cfg().cycle.equity * ctx.cycle / 12;
+    if (f.followsRate) r += (ctx.rate - cfg().cycle.baseRate) * f.followsRate / 12;
+    if (f.rateDuration) r -= f.rateDuration * (ctx.rate - ctx.prevRate);
     return r;
   }
 
@@ -285,8 +367,9 @@ var Investments = (function () {
     var i = inv(state), c = cfg();
     var crisis = inCrisis(state);
     var fxNow = fxIndex(state), revNow = groupRevenue(state);
+    var mk = stepMarket(state);
     var ctx = {
-      crisis: crisis,
+      crisis: crisis, cycle: Math.sin(mk.pos), rate: mk.rate, prevRate: mk.prevRate,
       fxChange: i.lastFx ? fxNow / i.lastFx - 1 : null,
       groupChange: i.lastRevenue && revNow !== null ? revNow / i.lastRevenue - 1 : null
     };
@@ -301,12 +384,14 @@ var Investments = (function () {
       if (x.value > 0) x.value = Math.max(0, x.value * (1 + r));
     });
 
-    // Boliger: verdien, valutaen, leie, tomme måneder og skader.
+    // Boliger: verdien, valutaen, leie, tomme måneder og skader. Syklusen løfter eller senker prisene.
+    var propCycle = c.cycle.property * ctx.cycle / 12;
+    mk.propIndex *= 1 + propCycle;
     var rent = 0, empty = 0, damage = 0, interest = 0, done = [];
     i.properties.forEach(function (p) {
       var t = typeDef(p.type);
       var fx = World.fx(state, p.market);
-      p.value *= (1 + t.appreciation / 12 + normal(rand) * t.volatility / Math.sqrt(12)) * (p.fx ? fx / p.fx : 1);
+      p.value *= (1 + t.appreciation / 12 + propCycle + normal(rand) * t.volatility / Math.sqrt(12)) * (p.fx ? fx / p.fx : 1);
       p.fx = fx;
       p.lastEmpty = false;
       p.lastDamage = 0;
@@ -329,7 +414,7 @@ var Investments = (function () {
         damage += p.lastDamage;
       }
       if (p.loan > 0) {
-        var due = p.loan * c.mortgage.annualRate / 12;
+        var due = p.loan * mortgageRate(state) / 12;
         // Har du ikke penger til renta, legges den til lånet.
         if (state.personalWealth >= due) { state.personalWealth -= due; interest += due; i.paidIn += due; }
         else p.loan += due;
@@ -350,6 +435,10 @@ var Investments = (function () {
         ' er ferdig. Verdien steg, og leia blir høyere.');
     });
 
+    payDividends(state);
+    if (typeof Build !== 'undefined') Build.monthly(state, ctx);
+    if (typeof Collect !== 'undefined') Collect.monthly(state, ctx);
+
     var dueStartups = i.startups.filter(function (s) { return s.resolveDay <= state.day; });
     i.startups = i.startups.filter(function (s) { return s.resolveDay > state.day; });
     dueStartups.forEach(function (s) { resolveStartup(state, s, rand); });
@@ -366,7 +455,7 @@ var Investments = (function () {
     var i = inv(state), c = cfg();
     i.history.push({
       fund: Math.round(fundTotal(state, 'fund')), safe: Math.round(fundTotal(state, 'safe')),
-      property: Math.round(propertyValue(state)), startup: i.startups.reduce(function (s, x) { return s + x.amount; }, 0),
+      property: Math.round(propertyValue(state) + projectValue(state)), collect: Math.round(collectionValue(state)), startup: i.startups.reduce(function (s, x) { return s + x.amount; }, 0),
       debt: Math.round(totalLoan(state)),
       idx: Object.keys(i.fundIndex).reduce(function (o, k) { o[k] = Math.round(i.fundIndex[k] * 10000) / 10000; return o; }, {})
     });
@@ -383,7 +472,8 @@ var Investments = (function () {
   function value(state) {
     var i = inv(state);
     if (!i) return 0;
-    return fundTotal(state) + propertyValue(state) + i.startups.reduce(function (s, x) { return s + x.amount; }, 0) - totalLoan(state);
+    return fundTotal(state) + propertyValue(state) + i.startups.reduce(function (s, x) { return s + x.amount; }, 0) - totalLoan(state) +
+      projectValue(state) + collectionValue(state);
   }
 
   function gain(state) { return value(state) - inv(state).paidIn; }
@@ -393,6 +483,9 @@ var Investments = (function () {
     var year = Engine.calendar(state.day).year;
     return gain(state) - (i.yearStart && i.yearStart.year === year ? i.yearStart.gain : 0);
   }
+
+  function projectValue(state) { return typeof Build !== 'undefined' && inv(state).projects ? Build.value(state) : 0; }
+  function collectionValue(state) { return typeof Collect !== 'undefined' && inv(state).collection ? Collect.value(state) : 0; }
 
   function monthlyRent(state) {
     return inv(state).properties.reduce(function (s, p) { return s + propertyRent(p); }, 0);
@@ -404,6 +497,8 @@ var Investments = (function () {
     cfg().funds.forEach(function (f) { var v = i.funds[f.id].value; total += v; w += v * f.annualVolatility; });
     i.properties.forEach(function (p) { total += p.value; w += p.value * typeDef(p.type).volatility * 2; });
     i.startups.forEach(function (s) { total += s.amount; w += s.amount * 0.8; });
+    var pv = projectValue(state), cv = collectionValue(state);
+    total += pv + cv; w += pv * 0.3 + cv * 0.25;   // utbygging og samleobjekter svinger mye
     if (!total) return 0;
     var r = w / total / 0.3;                          // 30 % svingning = full skala
     var net = total - totalLoan(state);
@@ -429,7 +524,8 @@ var Investments = (function () {
     return [
       { id: 'fund', label: 'Fond', value: fundTotal(state, 'fund') },
       { id: 'safe', label: 'Trygt', value: fundTotal(state, 'safe') },
-      { id: 'property', label: 'Boliger', value: propertyValue(state) },
+      { id: 'property', label: 'Boliger', value: propertyValue(state) + projectValue(state) },
+      { id: 'collect', label: 'Samling', value: collectionValue(state) },
       { id: 'startup', label: 'Oppstart', value: i.startups.reduce(function (s, x) { return s + x.amount; }, 0) }
     ];
   }
@@ -441,6 +537,8 @@ var Investments = (function () {
     var i = inv(state);
     Object.keys(i.funds).forEach(function (id) { i.funds[id].value *= keep; i.funds[id].paid *= keep; });
     i.properties = i.properties.slice(0, Math.round(i.properties.length * keep));
+    i.projects = i.projects.slice(0, Math.round(i.projects.length * keep));
+    i.collection = i.collection.slice(0, Math.round(i.collection.length * keep));
     i.paidIn *= keep;
     i.yearStart = null;
   }
@@ -454,6 +552,8 @@ var Investments = (function () {
     totalLoan: totalLoan, propertyValue: propertyValue,
     invest: invest, setAutoSave: setAutoSave, autoSaveAmount: autoSaveAmount, inCrisis: inCrisis,
     monthly: monthly, value: value, gain: gain, gainThisYear: gainThisYear, monthlyRent: monthlyRent,
-    risk: risk, riskLabel: riskLabel, split: split, fundSeries: fundSeries, startupProgress: startupProgress, allocation: allocation
+    risk: risk, riskLabel: riskLabel, split: split, mortgageRate: mortgageRate, marketPhase: marketPhase,
+    reinvests: reinvests, setReinvest: setReinvest, projectValue: projectValue, collectionValue: collectionValue, dayNoise: dayNoise,
+    normal: normal, fundSeries: fundSeries, startupProgress: startupProgress, allocation: allocation
   };
 })();

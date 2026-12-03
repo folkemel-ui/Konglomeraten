@@ -1,9 +1,9 @@
-// Investeringer i Privat-fanen (fase 16–17): porteføljekortet og kortet med fond, boliger og oppstartsselskaper.
+// Investeringer i Privat-fanen (fase 16–18): porteføljekortet og kortet med fond, boliger, utbygging, samleobjekter og oppstartsselskaper.
 // Tegnes fra UIPersonal.render. Knappene bruker data-iaction og går til handlers.personal(...).
 var UIInvest = (function () {
   var K = UIKit, h = K.h, fmt = K.fmt, short = K.short;
   var el = {}, handlers, lastState = null;
-  var tab = 'fond';                                  // fanen i Investeringer-kortet: fond | boliger | oppstart
+  var tab = 'fond';                                  // fanen i Investeringer-kortet: fond | boliger | samling | oppstart
   var buyType = 'leilighet', buyMarket = 'norge';    // valgt boligtype og land
   var amountFor = null;                              // fondet der feltet for eget beløp er åpent
   var invKey = null, portKey = null, chartGeom = null;
@@ -13,7 +13,7 @@ var UIInvest = (function () {
 
   function init(hd) {
     handlers = hd;
-    ['investments', 'investments-summary', 'portfolio-kpis', 'portfolio-alloc', 'portfolio-chart', 'portfolio-summary', 'portfolio-save']
+    ['investments', 'investments-summary', 'portfolio-market', 'portfolio-kpis', 'portfolio-alloc', 'portfolio-chart', 'portfolio-summary', 'portfolio-save']
       .forEach(function (id) { el[id] = $(id); });
     var cards = [el.investments.closest('.card'), el['portfolio-kpis'].closest('.card')];
     cards.forEach(function (card) {
@@ -58,6 +58,9 @@ var UIInvest = (function () {
       case 'amount-go': depositAmount(arg); return;
       case 'buyProperty': handlers.personal('buyProperty', buyType, buyMarket); break;
       case 'sellProperty': if (!confirm('Selge ' + b.dataset.name + '?')) return; handlers.personal(a, arg); break;
+      case 'buyPlot': handlers.personal('buyPlot', arg, buyMarket); break;
+      case 'sellPlot': case 'sellProject': case 'sellCollectible':
+        if (!confirm(b.dataset.confirm)) return; handlers.personal(a, arg); break;
       default: handlers.personal(a, arg, arg2);
     }
     redraw();
@@ -65,6 +68,7 @@ var UIInvest = (function () {
 
   function onChange(e) {
     var t = e.target;
+    if (t.dataset.reinvest) { handlers.personal('reinvest', t.dataset.reinvest, t.checked ? '1' : '0'); redraw(); return; }
     if (t.id !== 'save-share' && t.id !== 'save-target') return;
     handlers.personal('autoSave', $('save-share').value, $('save-target').value);
     t.blur();
@@ -123,8 +127,29 @@ var UIInvest = (function () {
     { id: 'fund', label: 'Fond', color: 'good' },
     { id: 'safe', label: 'Trygt', color: 'muted' },
     { id: 'property', label: 'Boliger', color: 'area' },
+    { id: 'collect', label: 'Samling', color: 'warn' },
     { id: 'startup', label: 'Oppstart', color: 'accent' }
   ];
+  function netOf(r) { return SERIES.reduce(function (s, se) { return s + (r[se.id] || 0); }, 0) - (r.debt || 0); }
+
+  // Markedet nå (fase 18): fase i syklusen, styringsrente og boliglånsrente.
+  function renderMarket(state) {
+    var box = el['portfolio-market'];
+    if (!box || !state.investments.market) return;
+    var ph = Investments.marketPhase(state), mk = state.investments.market;
+    var dir = mk.prevRate === undefined || Math.abs(mk.rate - mk.prevRate) < 1e-5 ? '' : mk.rate > mk.prevRate ? ' ↑' : ' ↓';
+    box.innerHTML = '';
+    box.className = 'market-strip tone-' + ph.tone;
+    box.appendChild(h('span', { class: 'market-icon', 'aria-hidden': 'true', text: ph.icon }));
+    box.appendChild(h('div', { class: 'market-main' }, [
+      h('strong', { text: 'Markedet: ' + ph.label }),
+      h('span', { class: 'muted', text: ph.text })
+    ]));
+    box.appendChild(h('div', { class: 'market-rates' }, [
+      h('span', { title: 'Styringsrenta. Rentefondet og obligasjonene følger den.', text: 'Rente ' + pctText(mk.rate) + dir }),
+      h('span', { class: 'muted', title: 'Det du betaler på boliglån', text: 'Boliglån ' + pctText(Investments.mortgageRate(state)) })
+    ]));
+  }
 
   function renderPortfolio(state) {
     var inv = state.investments, c = Config.investments;
@@ -132,8 +157,10 @@ var UIInvest = (function () {
     var risk = Investments.risk(state), loan = Investments.totalLoan(state), rent = Investments.monthlyRent(state);
     var key = [Math.round(value / 1000), Math.round(year / 1000), Math.round(rent / 100), Math.round(risk * 100), loan, inv.history.length,
       inv.autoSave.share, inv.autoSave.target, state.person.salary, Math.floor(state.personalWealth / 10000)].join('|');
+    key += '|' + Investments.marketPhase(state).id + '|' + Math.round(inv.market.rate * 1000);
     if (key === portKey || busy(el['portfolio-save'])) return;
     portKey = key;
+    renderMarket(state);
 
     var k = el['portfolio-kpis'];
     k.innerHTML = '';
@@ -168,9 +195,11 @@ var UIInvest = (function () {
 
     // Stablet graf (13)
     var hist = inv.history;
-    var area = getComputedStyle(el['portfolio-chart']).getPropertyValue('--area').trim();
-    chartGeom = K.stackChart(el['portfolio-chart'], SERIES.map(function (se) {
-      return { label: se.label, color: se.color === 'area' ? area : se.color, data: hist.map(function (r) { return r[se.id] || 0; }) };
+    var cs = getComputedStyle(el['portfolio-chart']);
+    var area = cs.getPropertyValue('--area').trim(), warn = cs.getPropertyValue('--warn').trim();
+    var shown = SERIES.filter(function (se) { return se.id !== 'collect' || hist.some(function (r) { return r.collect > 0; }); });
+    chartGeom = K.stackChart(el['portfolio-chart'], shown.map(function (se) {
+      return { label: se.label, color: se.color === 'area' ? area : se.color === 'warn' ? warn : se.color, data: hist.map(function (r) { return r[se.id] || 0; }) };
     }), { height: 190, fmtY: short, slots: Math.max(12, hist.length), empty: 'Grafen fylles ut måned for måned når du har investert.' });
     if (chartGeom) {
       chartGeom.tip = function (i) {
@@ -178,11 +207,11 @@ var UIInvest = (function () {
         var lines = [back === 0 ? 'Denne måneden' : back + (back === 1 ? ' måned' : ' måneder') + ' siden'];
         SERIES.forEach(function (se) { if (r[se.id]) lines.push(se.label + ': ' + short(r[se.id])); });
         if (r.debt) lines.push('Boliglån: −' + short(r.debt));
-        lines.push('Netto: ' + short(r.fund + r.safe + r.property + r.startup - r.debt));
+        lines.push('Netto: ' + short(netOf(r)));
         return lines;
       };
     }
-    var net = hist.map(function (r) { return r.fund + r.safe + r.property + r.startup - r.debt; });
+    var net = hist.map(netOf);
     el['portfolio-summary'].textContent = hist.length > 1
       ? 'Netto har gått fra ' + fmt(net[0]) + ' til ' + fmt(net[net.length - 1]) + ' de siste ' + (hist.length - 1) + ' månedene.'
       : '';
@@ -217,7 +246,8 @@ var UIInvest = (function () {
     var inv = state.investments;
     var list = [
       ['fond', 'Fond', short(Investments.fundTotal(state))],
-      ['boliger', 'Boliger', String(inv.properties.length)],
+      ['boliger', 'Boliger', String(inv.properties.length + inv.projects.length)],
+      ['samling', 'Samling', String(inv.collection.length)],
       ['oppstart', 'Oppstart', String(inv.startups.length)]
     ];
     return h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': 'Typer investeringer' }, list.map(function (t) {
@@ -258,6 +288,14 @@ var UIInvest = (function () {
           actions.push(btn('withdraw', 'all', 'Ta ut alt', false, 'secondary', { 'data-arg2': f.id }));
         }
       }
+      var div = null;
+      if (f.dividend) {
+        var cb = h('input', { type: 'checkbox', 'data-reinvest': f.id });
+        cb.checked = Investments.reinvests(state, f.id);
+        var last = inv.dividends.last[f.id];
+        div = h('div', { class: 'vc-extra' }, [h('label', { class: 'check small dividend-check' }, [cb,
+          h('span', { text: ' Reinvester utbyttet (ca. ' + pctText(f.dividend) + ' i desember)' + (last ? ' · sist ' + short(last) : '') })])]);
+      }
       grid.appendChild(vcard({
         icon: f.icon, cls: 'fund kind-' + f.kind + (owned ? ' owned' : ' empty'),
         title: [h('span', { text: f.label }), h('span', { class: 'vc-sub', text: 'ca. ' + pctText(f.annualReturn) + '/år' })],
@@ -269,10 +307,12 @@ var UIInvest = (function () {
             text: change === null ? '12 mnd' : (change >= 0 ? '+' : '−') + pctText(Math.abs(change)) + ' 12 mnd' })
         ]),
         actions: actions,
+        extra: div,
         meta: f.text
       }));
     });
     box.appendChild(grid);
+    if (inv.dividends.total > 0) box.appendChild(h('p', { class: 'muted small', text: 'Utbytte tatt ut til nå: ' + fmt(inv.dividends.total) + '.' }));
   }
 
   function propertyCard(state, p) {
@@ -305,14 +345,53 @@ var UIInvest = (function () {
         btn('renovate', p.id, 'Pusse opp (' + short(cost) + ')', !!why, 'secondary', { title: why || 'Verdien stiger ca. ' + Math.round(c.renovation.valueGain * 100) + ' %, og leia øker' }),
         p.loan > 0
           ? btn('repay', p.id, 'Betal ned lån', w < 1, 'secondary')
-          : btn('borrow', p.id, 'Lån ' + short(maxLoan), maxLoan <= 0, 'secondary', { title: 'Boliglån til ' + pctText(c.mortgage.annualRate) + ' rente i året' }),
+          : btn('borrow', p.id, 'Lån ' + short(maxLoan), maxLoan <= 0, 'secondary', { title: 'Boliglån til ' + pctText(Investments.mortgageRate(state)) + ' rente i året nå (følger renta)' }),
         btn('sellProperty', p.id, 'Selg', false, 'secondary', { 'data-name': name + ' for ca. ' + fmt(p.value * c.property.sellShare - p.loan) })
       ]
     });
   }
 
+  // Utbygging (fase 18): ett kort per prosjekt, med knappene som passer til stadiet.
+  function projectCard(state, p) {
+    var c = Config.investments, k = Build.kindDef(p.kind), worth = Build.projectWorth(state, p), actions = [], extra = null, side = null;
+    if (p.stage === 'tomt') {
+      var why = Build.problem(state, 'start', p.id), cost = Build.buildPrice(state, p.kind, p.market);
+      actions.push(btn('startBuild', p.id, 'Start bygging (' + short(cost) + ')', !!why, 'primary', { title: why || k.months + ' måneder' }));
+      actions.push(btn('sellPlot', p.id, 'Selg tomta', false, 'secondary',
+        { 'data-confirm': 'Selge tomta i ' + World.market(p.market).name + ' for ca. ' + fmt(Build.plotPrice(state, p.kind, p.market) * c.plotSellShare) + '?' }));
+    } else if (p.stage === 'bygger') {
+      var total = k.months, done = Math.max(0, total - p.monthsLeft);
+      side = h('div', { class: 'vc-rent' }, [h('span', { class: 'vc-rent-value', text: p.monthsLeft + ' mnd' }), h('span', { class: 'muted', text: 'igjen' })]);
+      extra = h('div', { class: 'vc-extra' }, [
+        K.bar(done / total * 100, p.waiting ? 'bad' : 'good', done + ' av ' + total + ' måneder bygget'),
+        p.waiting ? h('p', { class: 'warn small', text: '⏸ Står stille: trenger ' + fmt(p.waiting) + ' i privat formue for å fortsette.' }) : null,
+        p.delays ? h('div', { class: 'vc-tags' }, [K.pill(p.delays + (p.delays === 1 ? ' forsinkelse' : ' forsinkelser'), 'warn')]) : null
+      ]);
+    } else {
+      var sellGot = Build.finishedValue(state, p.kind, p.market) * c.property.sellShare, keepWhy = Build.problem(state, 'keep', p.id);
+      actions.push(btn('sellProject', p.id, 'Selg (≈ ' + short(sellGot) + ')', false, 'primary',
+        { 'data-confirm': 'Selge ' + Build.name(p).toLowerCase() + ' for ca. ' + fmt(sellGot) + '?' }));
+      actions.push(btn('keepProject', p.id, 'Behold og lei ut', !!keepWhy, 'secondary',
+        { title: keepWhy || 'Blir ' + k.units + (k.units === 1 ? ' bolig' : ' boliger') + ' du kan leie ut' }));
+    }
+    var stage = { tomt: ['Tomt', 'muted'], bygger: ['Bygges', 'warn'], ferdig: ['Ferdig', 'good'] }[p.stage];
+    return vcard({
+      icon: k.icon, cls: 'project owned stage-' + p.stage,
+      title: [h('span', { text: k.label }), K.countryBadge(p.market), h('span', { class: 'vc-sub', text: World.market(p.market).name }), K.pill(stage[0], stage[1])],
+      value: short(worth), pill: gainPill(worth - p.paid, p.stage === 'bygger' ? 'Under bygging regnes verdien som det du har betalt' : 'Verdi nå mot det du har betalt'),
+      side: side, extra: extra, actions: actions.length ? actions : null,
+      meta: 'Betalt ' + short(p.paid) + '. Ferdig verdt ca. ' + short(Build.finishedValue(state, p.kind, p.market)) + ' i dag.'
+    });
+  }
+
   function renderProperties(state, box) {
     var c = Config.investments, inv = state.investments, w = state.personalWealth, n = inv.properties.length;
+    if (inv.projects.length) {
+      box.appendChild(h('h3', { class: 'section-title', text: 'Utbygging (' + inv.projects.length + ' av ' + c.maxProjects + ')' }));
+      var pg = h('div', { class: 'vgrid' });
+      inv.projects.forEach(function (p) { pg.appendChild(projectCard(state, p)); });
+      box.appendChild(pg);
+    }
     if (n) {
       box.appendChild(h('h3', { class: 'section-title', text: 'Dine boliger (' + n + ' av ' + c.property.max + ')' }));
       if (n >= GROUP_FROM) {
@@ -365,6 +444,66 @@ var UIInvest = (function () {
         t.text + (buyMarket !== 'norge' ? ' Verdien følger ' + World.market(buyMarket).currency + '.' : '') }),
       btn('buyProperty', '', 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name + ' – ' + short(price), w < price || full, 'primary')
     ]));
+
+    // Eller bygg selv: kjøp en tomt i landet du har valgt
+    box.appendChild(h('h3', { class: 'section-title', text: 'Eller bygg selv i ' + World.market(buyMarket).name }));
+    var bg = h('div', { class: 'vgrid' });
+    c.projects.forEach(function (k) {
+      var plot = Build.plotPrice(state, k.id, buyMarket), cost = Build.buildPrice(state, k.id, buyMarket), fin = Build.finishedValue(state, k.id, buyMarket);
+      var why = Build.problem(state, 'buy', { kind: k.id, market: buyMarket });
+      bg.appendChild(vcard({
+        icon: k.icon, cls: 'empty',
+        title: [h('span', { text: k.label }), h('span', { class: 'vc-sub', text: k.units + (k.units === 1 ? ' enhet' : ' enheter') + ' · ' + k.months + ' mnd' })],
+        value: short(plot), pill: K.pill('ferdig ≈ ' + short(fin), 'muted'),
+        actions: [btn('buyPlot', k.id, 'Kjøp tomt (' + short(plot) + ')', !!why, '', { title: why || '' })],
+        meta: k.text + ' Bygging ca. ' + short(cost) + ' til, og det kan bli forsinkelser som koster ekstra.'
+      }));
+    });
+    box.appendChild(bg);
+  }
+
+  // Samling (fase 18): månedens auksjon og samleobjektene du eier.
+  function renderCollection(state, box) {
+    var c = Config.investments, inv = state.investments, coll = inv.collection;
+    var relief = Collect.relief(state), prestige = Collect.prestige(state);
+    if (coll.length) {
+      var val = Collect.value(state), paid = coll.reduce(function (s, x) { return s + x.paid; }, 0);
+      box.appendChild(h('h3', { class: 'section-title', text: 'Din samling (' + coll.length + ' av ' + c.maxCollectibles + ') · ' + short(val) + ' · ' + signed(val - paid) }));
+      var g = h('div', { class: 'vgrid' });
+      coll.forEach(function (x) {
+        var t = Collect.typeDef(x.type);
+        var actions = x.selling > 0
+          ? [K.pill('På auksjon, svar om ' + x.selling + ' mnd', 'warn'), btn('cancelSale', x.id, 'Trekk tilbake', false, 'secondary')]
+          : [btn('sellCollectible', x.id, 'Selg på auksjon', false, 'secondary', {
+              title: 'Tar ' + t.sellMonths + ' mnd. Auksjonshuset tar ' + Math.round(t.fee * 100) + ' %.',
+              'data-confirm': 'Sende ' + x.name + ' til auksjon? Det tar ' + t.sellMonths + ' mnd, og auksjonshuset tar ' + Math.round(t.fee * 100) + ' %. Budene kan bli høyere eller lavere enn verdien.' })];
+        g.appendChild(vcard({
+          icon: t.icon, cls: 'collectible owned',
+          title: [h('span', { text: x.name }), h('span', { class: 'vc-sub', text: t.label })],
+          value: short(x.value), pill: gainPill(x.value - x.paid, 'Anslått verdi mot det du betalte'),
+          actions: actions,
+          meta: 'Kjøpt ' + Engine.dateText(x.boughtDay) + ' for ' + short(x.paid) + '.'
+        }));
+      });
+      box.appendChild(g);
+    }
+    var lots = Collect.lots(state);
+    box.appendChild(h('h3', { class: 'section-title', text: 'Månedens auksjon' }));
+    var lg = h('div', { class: 'vgrid' });
+    lots.forEach(function (lot) {
+      var t = Collect.typeDef(lot.type), est = Collect.estimate(lot), why = Collect.problem(state, lot.id);
+      lg.appendChild(vcard({
+        icon: t.icon, cls: lot.sold ? 'empty sold' : 'empty',
+        title: [h('span', { text: lot.name }), h('span', { class: 'vc-sub', text: t.label })],
+        value: short(lot.price), pill: lot.sold ? K.pill('Solgt', 'muted') : K.pill('anslag ' + short(est[0]) + '–' + short(est[1]), 'muted'),
+        actions: lot.sold ? null : [btn('buyLot', lot.id, 'Kjøp for ' + short(lot.price), !!why, 'primary', { title: why || 'Hva den egentlig er verdt, ser du først etter kjøpet' })],
+        meta: t.text
+      }));
+    });
+    box.appendChild(lg);
+    box.appendChild(h('p', { class: 'muted small', text: 'Nye objekter kommer hver måned. Samlingen stiger med ca. ' +
+      c.collectibles.map(function (t) { return t.label.toLowerCase() + ' ' + pctText(t.appreciation); }).join(', ') + ' i året, men svinger mye. ' +
+      (relief > 0 ? 'Nå gir den ' + Math.round(relief * 100) + ' % mindre stress og +' + prestige + ' i prestisje.' : 'Den gir litt mindre stress og noe prestisje.') }));
   }
 
   function renderStartups(state, box) {
@@ -411,7 +550,8 @@ var UIInvest = (function () {
   function renderInvestments(state) {
     var inv = state.investments, w = state.personalWealth;
     var key = JSON.stringify([tab, amountFor, buyType, buyMarket, inv.funds, inv.properties, inv.startups.length, (inv.startupLog || []).length,
-      inv.history.length, Math.floor(w / 1000), state.day >> 5, Investments.inCrisis(state)]);
+      inv.history.length, Math.floor(w / 1000), state.day >> 5, Investments.inCrisis(state), inv.projects, inv.collection, inv.lots, inv.reinvest,
+      inv.dividends.total, Investments.marketPhase(state).id]);
     if (key === invKey || busy(el.investments)) return;
     invKey = key;
     el['investments-summary'].textContent = 'Til rådighet: ' + fmt(w);
@@ -421,6 +561,7 @@ var UIInvest = (function () {
     var panel = h('div', { class: 'inv-panel', role: 'tabpanel' });
     if (tab === 'fond') renderFunds(state, panel);
     else if (tab === 'boliger') renderProperties(state, panel);
+    else if (tab === 'samling') renderCollection(state, panel);
     else renderStartups(state, panel);
     box.appendChild(panel);
   }
