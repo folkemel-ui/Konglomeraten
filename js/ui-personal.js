@@ -1,13 +1,16 @@
 // Visning for fase 5: deg selv (stress, helse, lønn), eiendeler, familie og arv.
 var UIPersonal = (function () {
-  var H, el = {}, handlers;
+  var H, el = {}, handlers, lastState = null;
+  var buyType = 'leilighet', buyMarket = 'norge';   // valgt boligtype og land (huskes mellom tegningene)
+  var invKey = null, portKey = null;
 
   function $(id) { return document.getElementById(id); }
 
   function init(hd) {
     handlers = hd;
     H = UI.helpers;
-    ['person', 'family', 'possessions', 'investments', 'investments-summary'].forEach(function (id) { el[id] = $(id); });
+    ['person', 'family', 'possessions', 'investments', 'investments-summary', 'portfolio-kpis', 'portfolio-chart',
+      'portfolio-summary', 'portfolio-save'].forEach(function (id) { el[id] = $(id); });
     document.querySelectorAll('.personal-panel').forEach(function (panel) {
       panel.addEventListener('click', function (e) {
         var b = e.target.closest('[data-paction]');
@@ -15,7 +18,21 @@ var UIPersonal = (function () {
         var a = b.dataset.paction;
         if (a === 'sell' && !confirm('Selge ' + b.dataset.name + '?')) return;
         if (a === 'retire' && !confirm('Vil du gi fra deg ledelsen av selskapet?')) return;
+        if (a === 'sellProperty' && !confirm('Selge ' + b.dataset.name + '?')) return;
+        if (a === 'buyProperty') { handlers.personal(a, buyType, buyMarket); return; }
         handlers.personal(a, b.dataset.arg, b.dataset.arg2);
+      });
+      // Valglister: valget huskes her, siden kortet tegnes på nytt.
+      panel.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.id === 'buy-type') buyType = t.value;
+        else if (t.id === 'buy-market') buyMarket = t.value;
+        else if (t.id === 'save-share' || t.id === 'save-target') {
+          handlers.personal('autoSave', $('save-share').value, $('save-target').value);
+        } else return;
+        t.blur();
+        invKey = null;
+        if (lastState) render(lastState);
       });
     });
   }
@@ -178,56 +195,182 @@ var UIPersonal = (function () {
   }
 
   function render(state) {
+    lastState = state;
     if (!state.person) return;
     renderPerson(state);
     renderFamily(state);
     renderPossessions(state);
+    renderPortfolio(state);
     renderInvestments(state);
   }
 
-  // Investeringer: aksjefond, utleieboliger og oppstartsselskaper.
+  function pctText(x) { return (Math.round(x * 1000) / 10).toString().replace('.', ',') + ' %'; }
+  function signed(n) { return (n >= 0 ? '+' : '−') + H.short(Math.abs(n)); }
+  function busy(box) { var a = document.activeElement; return a && a.tagName === 'SELECT' && box.contains(a); }
+
+  function pbtn(action, arg, text, disabled, cls, extra) {
+    var attrs = { class: 'small' + (cls ? ' ' + cls : ''), 'data-paction': action, 'data-arg': arg === undefined || arg === null ? '' : String(arg), text: text };
+    Object.keys(extra || {}).forEach(function (k) { attrs[k] = extra[k]; });
+    var b = H.h('button', attrs);
+    if (disabled) b.disabled = true;
+    return b;
+  }
+
+  function kpi(label, value, cls, note, noteCls) {
+    var h = H.h;
+    return h('div', { class: 'kpi-card' }, [
+      h('span', { class: 'kpi-label', text: label }),
+      h('span', { class: 'kpi-big ' + (cls || ''), text: value }),
+      note ? h('span', { class: 'kpi-trend ' + (noteCls || 'muted'), text: note }) : null
+    ]);
+  }
+
+  // Portefølje (fase 16): verdien øverst, graf per type, risiko og fast sparing.
+  function renderPortfolio(state) {
+    var h = H.h, fmt = H.fmt, short = H.short, inv = state.investments, c = Config.investments;
+    var value = Investments.value(state), year = Investments.gainThisYear(state), total = Investments.gain(state);
+    var risk = Investments.risk(state), loan = Investments.totalLoan(state), rent = Investments.monthlyRent(state);
+    var key = [Math.round(value / 1000), Math.round(year / 1000), Math.round(rent / 100), Math.round(risk * 100), loan, inv.history.length,
+      inv.autoSave.share, inv.autoSave.target, state.person.salary, Math.floor(state.personalWealth / 10000)].join('|');
+    if (key === portKey || busy(el['portfolio-save'])) return;
+    portKey = key;
+
+    var k = el['portfolio-kpis'];
+    k.innerHTML = '';
+    k.appendChild(kpi('Investert, netto', short(value), '', loan ? 'etter ' + short(loan) + ' i boliglån' : 'til rådighet: ' + short(state.personalWealth)));
+    k.appendChild(kpi('Avkastning i år', signed(year), year >= 0 ? 'good' : 'bad', 'totalt ' + signed(total), total >= 0 ? 'good' : 'bad'));
+    k.appendChild(kpi('Leie per måned', short(rent), '', inv.properties.length ? inv.properties.length + (inv.properties.length === 1 ? ' bolig' : ' boliger') : 'ingen boliger'));
+    var rk = kpi('Risiko', value > 0 ? Investments.riskLabel(risk) : '–', risk >= 0.7 ? 'bad' : risk >= 0.45 ? 'warn' : '');
+    rk.appendChild(H.bar(risk * 100, risk >= 0.7 ? 'bad' : risk >= 0.45 ? 'warn' : 'good', 'Risiko ' + Math.round(risk * 100) + ' av 100'));
+    k.appendChild(rk);
+
+    // Graf: samlet verdi og hver type for seg
+    var hist = inv.history, col = UIKit.colors();
+    // Boligene får fanens egen farge (--area), så de skiller seg fra totallinja.
+    var warn = getComputedStyle(el['portfolio-chart']).getPropertyValue('--area').trim() || 'muted';
+    var net = hist.map(function (r) { return r.fund + r.safe + r.property + r.startup - r.debt; });
+    UIKit.lineChart(el['portfolio-chart'], net, {
+      height: 180, fmtY: short, minZero: true, slots: Math.max(12, hist.length), empty: 'Grafen fylles ut måned for måned når du har investert.',
+      label: 'Investeringene de siste ' + hist.length + ' månedene',
+      extra: [
+        { data: hist.map(function (r) { return r.fund; }), color: col.good },
+        { data: hist.map(function (r) { return r.safe; }), color: 'muted', dash: true },
+        { data: hist.map(function (r) { return r.property; }), color: warn }
+      ],
+      legend: [{ label: 'Totalt', color: col.accent }, { label: 'Fond', color: col.good }, { label: 'Trygt', color: 'muted' }, { label: 'Boliger', color: warn }]
+    });
+    el['portfolio-summary'].textContent = hist.length > 1
+      ? 'Verdien har gått fra ' + fmt(net[0]) + ' til ' + fmt(net[net.length - 1]) + ' de siste ' + (hist.length - 1) + ' månedene.'
+      : '';
+
+    // Fast sparing
+    var box = el['portfolio-save'], a = inv.autoSave;
+    box.innerHTML = '';
+    var share = h('select', { id: 'save-share', 'aria-label': 'Andel av lønna' });
+    for (var x = 0; x <= c.autoSaveMax + 1e-9; x += 0.05) {
+      var o = h('option', { value: String(Math.round(x * 100) / 100), text: x ? Math.round(x * 100) + ' % av lønna' : 'Av' });
+      if (Math.abs(x - a.share) < 1e-6) o.selected = true;
+      share.appendChild(o);
+    }
+    var target = h('select', { id: 'save-target', 'aria-label': 'Fond for sparingen' });
+    c.funds.forEach(function (f) {
+      var o2 = h('option', { value: f.id, text: f.icon + ' ' + f.label });
+      if (f.id === a.target) o2.selected = true;
+      target.appendChild(o2);
+    });
+    var amount = Investments.autoSaveAmount(state);
+    box.appendChild(h('div', { class: 'channel' + (a.share ? ' running' : '') }, [
+      h('strong', { text: 'Fast sparing' + (amount ? ': ' + fmt(amount) + '/mnd' : '') }),
+      h('div', { class: 'actions' }, [share, target]),
+      h('span', { class: 'meta', text: state.person.salary
+        ? 'Går fra lønna etter skatt til fondet hver måned, så lenge du har pengene.'
+        : 'Du tar ikke ut lønn nå. Sett opp lønna i «Deg» for å spare fast.' })
+    ]));
+  }
+
+  // Investeringer: fond og trygge plasseringer, boliger og oppstartsselskaper.
   function renderInvestments(state) {
     var h = H.h, fmt = H.fmt, short = H.short, c = Config.investments, inv = state.investments;
-    var gain = inv.fund - inv.fundPaid;
-    el['investments-summary'].textContent = 'Investert: ' + fmt(Investments.value(state)) + ' · privat formue til rådighet: ' +
-      fmt(state.personalWealth) + '. Investeringer teller med i formuen din og arves.';
-    el.investments.innerHTML = '';
-    function btn(action, arg, text, disabled, cls) {
-      var b = h('button', { class: 'small' + (cls ? ' ' + cls : ''), 'data-paction': action, 'data-arg': arg === undefined ? '' : String(arg), text: text });
-      if (disabled) b.disabled = true;
-      return b;
-    }
-    // Aksjefond
     var w = state.personalWealth;
-    el.investments.appendChild(h('div', { class: 'channel' + (inv.fund > 0 ? ' running' : '') }, [
-      h('strong', { text: 'Aksjefond' + (inv.fund > 0 ? ': ' + fmt(inv.fund) : '') }),
-      h('div', { class: 'actions' }, [
-        btn('deposit', 100000, '+100 k', w < 100000),
-        btn('deposit', 1000000, '+1 mill.', w < 1000000),
-        btn('deposit', 'all', 'Alt', w < 1000),
-        btn('withdraw', 'all', 'Ta ut', inv.fund < 1, 'secondary')
-      ]),
-      h('span', { class: 'meta', text: 'Ca. ' + Math.round(c.fund.annualReturn * 100) + ' % i året i snitt, men kan falle mye enkelte år.' +
-        (inv.fund > 0 ? ' ' + (gain >= 0 ? 'Opp ' : 'Ned ') + fmt(Math.abs(gain)) + ' så langt.' : '') })
+    var key = JSON.stringify([inv.funds, inv.properties, inv.startups.length, Math.floor(w / 1000), buyType, buyMarket, state.day >> 5]);
+    if (key === invKey || busy(el.investments)) return;
+    invKey = key;
+    el['investments-summary'].textContent = 'Til rådighet: ' + fmt(w) + ' · fond ' + short(Investments.fundTotal(state)) +
+      ' · boliger ' + short(Investments.propertyValue(state)) + (inv.startups.length ? ' · oppstart ' + short(inv.startups.length * c.startup.ticket) : '');
+    var box = el.investments;
+    box.innerHTML = '';
+    var crisis = Investments.inCrisis(state);
+
+    // Fond og trygge plasseringer
+    box.appendChild(h('h3', { class: 'section-title', text: 'Fond og trygge plasseringer' + (crisis ? ' · krise nå' : '') }));
+    var grid = h('div', { class: 'channels inv-grid' });
+    c.funds.forEach(function (f) {
+      var x = inv.funds[f.id], g = x.value - x.paid;
+      grid.appendChild(h('div', { class: 'channel' + (x.value > 0 ? ' running' : '') }, [
+        h('strong', { text: f.icon + ' ' + f.label + (x.value > 0 ? ': ' + short(x.value) : '') }),
+        h('div', { class: 'actions' }, [
+          pbtn('deposit', 100000, '+100 k', w < 100000, '', { 'data-arg2': f.id }),
+          pbtn('deposit', 1000000, '+1 mill.', w < 1000000, '', { 'data-arg2': f.id }),
+          pbtn('withdraw', 'all', 'Ta ut', x.value < 1, 'secondary', { 'data-arg2': f.id })
+        ]),
+        h('span', { class: 'meta', text: f.text + ' Ca. ' + pctText(f.annualReturn) + ' i året.' +
+          (x.value > 0 ? ' ' + (g >= 0 ? 'Opp ' : 'Ned ') + fmt(Math.abs(g)) + '.' : '') })
+      ]));
+    });
+    box.appendChild(grid);
+
+    // Boliger
+    var n = inv.properties.length;
+    box.appendChild(h('h3', { class: 'section-title', text: 'Boliger' + (n ? ' (' + n + ' av ' + c.property.max + ')' : '') }));
+    var typeSel = h('select', { id: 'buy-type', 'aria-label': 'Boligtype' });
+    c.propertyTypes.forEach(function (t) {
+      var o = h('option', { value: t.id, text: t.icon + ' ' + t.label });
+      if (t.id === buyType) o.selected = true;
+      typeSel.appendChild(o);
+    });
+    var marketSel = h('select', { id: 'buy-market', 'aria-label': 'Land' });
+    c.propertyMarkets.forEach(function (id) {
+      var o = h('option', { value: id, text: World.market(id).name });
+      if (id === buyMarket) o.selected = true;
+      marketSel.appendChild(o);
+    });
+    var t = Investments.typeDef(buyType), price = Investments.propertyPrice(state, buyType, buyMarket);
+    box.appendChild(h('div', { class: 'channel' }, [
+      h('strong', { text: 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name }),
+      h('div', { class: 'actions' }, [typeSel, marketSel, pbtn('buyProperty', '', 'Kjøp (' + short(price) + ')', w < price || n >= c.property.max)]),
+      h('span', { class: 'meta', text: t.text + ' Leie ca. ' + pctText(t.rentYield) + ' av verdien i året, prisvekst ca. ' + pctText(t.appreciation) +
+        '. Står tom ca. ' + String(Math.round(t.vacancy * 12 * 10) / 10).replace('.', ',') + ' mnd i året.' + (buyMarket !== 'norge' ? ' Verdien følger valutaen.' : '') })
     ]));
-    // Utleieboliger
-    var price = Investments.propertyPrice(state), n = inv.properties.length;
-    var propValue = inv.properties.reduce(function (s2, p) { return s2 + p.value; }, 0);
-    el.investments.appendChild(h('div', { class: 'channel' + (n ? ' running' : '') }, [
-      h('strong', { text: 'Utleieboliger' + (n ? ': ' + n + ' (' + short(propValue) + ')' : '') }),
-      h('div', { class: 'actions' }, [
-        btn('buyProperty', '', 'Kjøp (' + short(price) + ')', w < price || n >= c.property.max),
-        n ? btn('sellProperty', inv.properties[0].id, 'Selg én', false, 'secondary') : null
-      ]),
-      h('span', { class: 'meta', text: 'Leie ca. ' + Math.round(c.property.rentYield * 100) + ' % av verdien i året' +
-        (n ? ' (' + fmt(Investments.monthlyRent(state)) + '/mnd nå)' : '') + ', og verdien stiger ca. ' + Math.round(c.property.appreciation * 100) +
-        ' % i året. Du får ' + Math.round(c.property.sellShare * 100) + ' % av verdien når du selger.' })
-    ]));
+    if (n) {
+      var list = h('div', { class: 'channels inv-grid' });
+      inv.properties.forEach(function (p) {
+        var pt = Investments.typeDef(p.type), name = pt.label.toLowerCase() + ' i ' + World.market(p.market).name;
+        var why = Investments.renovationProblem(state, p);
+        var cost = Investments.renovationCost(p), maxLoan = Investments.maxLoan(p);
+        var bits = [p.renovating > 0 ? 'Pusses opp, ' + p.renovating + ' mnd igjen' : 'Leie ' + fmt(Investments.propertyRent(p)) + '/mnd'];
+        if (p.level) bits.push('pusset opp ' + p.level + (p.level === 1 ? ' gang' : ' ganger'));
+        if (p.loan) bits.push('lån ' + fmt(p.loan));
+        list.appendChild(h('div', { class: 'channel running' }, [
+          h('strong', { text: pt.icon + ' ' + pt.label + ', ' + World.market(p.market).name + ': ' + short(p.value) }),
+          h('div', { class: 'actions' }, [
+            pbtn('renovate', p.id, 'Pusse opp (' + short(cost) + ')', !!why, 'secondary', { title: why || 'Verdien stiger ca. ' + Math.round(c.renovation.valueGain * 100) + ' %, og leia øker' }),
+            p.loan > 0
+              ? pbtn('repay', p.id, 'Betal ned', w < 1, 'secondary')
+              : pbtn('borrow', p.id, 'Lån ' + short(maxLoan), maxLoan <= 0, 'secondary', { title: 'Boliglån til ' + pctText(c.mortgage.annualRate) + ' rente i året' }),
+            pbtn('sellProperty', p.id, 'Selg', false, 'secondary', { 'data-name': name + ' for ca. ' + fmt(p.value * c.property.sellShare - p.loan) })
+          ]),
+          h('span', { class: 'meta', text: bits.join(' · ') + '.' })
+        ]));
+      });
+      box.appendChild(list);
+    }
+
     // Oppstartsselskaper
     var st = inv.startups;
-    el.investments.appendChild(h('div', { class: 'channel' + (st.length ? ' running' : '') }, [
-      h('strong', { text: 'Oppstartsselskaper' + (st.length ? ': ' + st.length : '') }),
-      btn('startup', '', 'Invester ' + short(c.startup.ticket), w < c.startup.ticket || st.length >= c.startup.max),
+    box.appendChild(h('h3', { class: 'section-title', text: 'Oppstartsselskaper' }));
+    box.appendChild(h('div', { class: 'channel' + (st.length ? ' running' : '') }, [
+      h('strong', { text: '🚀 Oppstartsselskaper' + (st.length ? ': ' + st.length : '') }),
+      pbtn('startup', '', 'Invester ' + short(c.startup.ticket), w < c.startup.ticket || st.length >= c.startup.max),
       h('span', { class: 'meta', text: (st.length ? st.map(function (x) { return x.name + ' (svar om ' + Math.max(1, Math.ceil((x.resolveDay - state.day) / 30)) + ' mnd)'; }).join(', ') + '. ' : '') +
         'De fleste går konkurs, noen blir kjøpt opp, og en sjelden gang blir det en suksess.' })
     ]));

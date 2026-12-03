@@ -103,10 +103,15 @@
         case 'sell': Personal.sell(state, a); break;
         case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
         case 'retire': Personal.retire(state); break;
-        case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a)); break;
-        case 'withdraw': Investments.withdraw(state, a === 'all' ? state.investments.fund : Number(a)); break;
-        case 'buyProperty': Investments.buyProperty(state); break;
+        // a = beløp (eller 'all'), b = fond
+        case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a), b); break;
+        case 'withdraw': Investments.withdraw(state, a === 'all' ? Infinity : Number(a), b); break;
+        case 'buyProperty': Investments.buyProperty(state, a, b); break;   // a = boligtype, b = land
         case 'sellProperty': Investments.sellProperty(state, Number(a)); break;
+        case 'renovate': Investments.renovate(state, Number(a)); break;
+        case 'borrow': Investments.borrow(state, Number(a)); break;
+        case 'repay': Investments.repay(state, Number(a)); break;
+        case 'autoSave': Investments.setAutoSave(state, a, b); break;
         case 'startup': Investments.invest(state); break;
       }
       Achievements.check(state);

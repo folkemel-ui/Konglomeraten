@@ -1034,3 +1034,20 @@ details.more[open] > summary { margin-bottom: 8px; }
 .card-summary { margin: 0 0 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
 .card-summary:empty { display: none; }
 .card > .hint:last-child { margin-top: 10px; }
+
+/* Fase 16: portefølje og investeringer */
+.portfolio-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.portfolio-kpis .bar { margin-top: 6px; }
+.portfolio-chart { margin-top: 12px; }
+.inv-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+#investments .section-title { margin-top: 16px; }
+#investments .section-title:first-child { margin-top: 4px; }
+#investments .actions select, #portfolio-save .actions select { font-size: 13px; padding: 3px 6px; }
+@media (max-width: 720px) {
+  .portfolio-kpis { grid-template-columns: 1fr 1fr; }
+  .inv-grid { grid-template-columns: 1fr; }
+  /* Knappene under tittelen, så tittelen får hele bredden */
+  #investments .channel, #portfolio-save .channel { grid-template-columns: minmax(0, 1fr); }
+  #investments .channel > .actions, #portfolio-save .channel > .actions,
+  #investments .channel > button { justify-self: start; justify-content: flex-start; }
+}

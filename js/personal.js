@@ -510,9 +510,7 @@ var Personal = (function () {
     var share = Projects.keepsWealthTogether(state) ? state.personalWealth : Math.round(state.personalWealth / pr.children.length);
     // Investeringene deles på samme måte (søsknene får sin del av fondet og boligene).
     var keep = Projects.keepsWealthTogether(state) ? 1 : 1 / pr.children.length;
-    state.investments.fund *= keep;
-    state.investments.fundPaid *= keep;
-    state.investments.properties = state.investments.properties.slice(0, Math.round(state.investments.properties.length * keep));
+    Investments.split(state, keep);
     var next = newPerson(heir.name, state.day);
     next.startAge = Math.floor(childAge(state, heir));
     next.lastBirthday = next.startAge;

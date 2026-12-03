@@ -546,7 +546,42 @@ var Config = {
 
   // Private investeringer (med den private formuen).
   investments: {
-    fund: { annualReturn: 0.07, annualVolatility: 0.16 },
+    // Fase 16: fond og trygge plasseringer. crisis = ekstra endring per måned under finanskrise eller pandemi.
+    //   follows: 'group' = bransjefondet følger omsetningen i konsernet, 'fx' = følger valutaene ute.
+    funds: [
+      { id: 'rente', icon: '🏦', label: 'Rentefond', kind: 'safe', annualReturn: 0.035, annualVolatility: 0.015, crisis: 0,
+        text: 'Trygt og jevnt, men lav avkastning.' },
+      { id: 'indeks', icon: '📈', label: 'Indeksfond', kind: 'fund', annualReturn: 0.07, annualVolatility: 0.16, crisis: -0.05,
+        text: 'Hele børsen. God avkastning over tid, men kan falle mye enkelte år.' },
+      { id: 'bransje', icon: '🏭', label: 'Bransjefond', kind: 'fund', annualReturn: 0.08, annualVolatility: 0.2, crisis: -0.07, follows: 'group',
+        text: 'Bransjene konsernet ditt er i. Går det godt for konsernet, går det godt her også – og motsatt.' },
+      { id: 'fremvoksende', icon: '🌏', label: 'Fremvoksende markeder', kind: 'fund', annualReturn: 0.1, annualVolatility: 0.26, crisis: -0.08, follows: 'fx',
+        text: 'Høy vekst, store svingninger, og verdien følger valutaene ute.' },
+      { id: 'gull', icon: '🥇', label: 'Gull', kind: 'safe', annualReturn: 0.02, annualVolatility: 0.12, crisis: 0.05,
+        text: 'Gir lite i vanlige tider, men stiger når det er krise.' },
+      { id: 'obligasjon', icon: '📜', label: 'Statsobligasjoner', kind: 'safe', annualReturn: 0.03, annualVolatility: 0.03, crisis: 0.015,
+        text: 'Staten betaler renter. Stiger litt når folk flykter fra aksjer.' }
+    ],
+    groupFollow: 0.5,        // bransjefondet: andel av konsernets endring i omsetning (maks ±groupFollowMax per måned)
+    groupFollowMax: 0.05,
+    fxFollow: 1.5,           // fremvoksende markeder: hvor mye valutaendringen slår inn
+    // Fase 16: boliger. Prisen ganges med kostnadsnivået i landet, og verdien følger valutaen.
+    propertyTypes: [
+      { id: 'leilighet', icon: '🏢', label: 'Leilighet', price: 3000000, rentYield: 0.045, appreciation: 0.03, volatility: 0.05, vacancy: 0.04,
+        text: 'Trygg leie og jevn prisvekst.' },
+      { id: 'feriebolig', icon: '🏖️', label: 'Feriebolig', price: 2000000, rentYield: 0.035, appreciation: 0.045, volatility: 0.07, vacancy: 0.18,
+        text: 'Leies ut til turister: står ofte tom, men stiger mest i verdi.' },
+      { id: 'naering', icon: '🏬', label: 'Næringsbygg', price: 12000000, rentYield: 0.065, appreciation: 0.015, volatility: 0.08, vacancy: 0.08,
+        text: 'Høy leie fra bedrifter, men står tomt oftere når tidene er dårlige.' }
+    ],
+    propertyMarkets: ['norge', 'sverige', 'danmark', 'tyskland', 'uk', 'usa', 'japan', 'brasil', 'australia'],
+    damageChance: 0.02,      // per bolig per måned: vannskade e.l.
+    damageShare: [0.02, 0.06], // kostnad som andel av verdien
+    crisisVacancy: 2,        // tomme måneder er så mye vanligere under krise
+    renovation: { share: 0.1, months: 2, valueGain: 0.15, yieldGain: 0.005, maxLevel: 2 },
+    mortgage: { maxShare: 0.6, annualRate: 0.05 },
+    autoSaveMax: 0.5,        // fast sparing: høyst halve lønna
+    historyLength: 120,      // måneder i porteføljegrafen
     property: { price: 3000000, rentYield: 0.04, appreciation: 0.03, volatility: 0.05, sellShare: 0.95, max: 20 },
     // Oppstartsselskaper: sjansen for hvert utfall (mult = hvor mange ganger pengene du får igjen).
     startup: { ticket: 1000000, minYears: 1, maxYears: 4, max: 10,

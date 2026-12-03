@@ -192,6 +192,20 @@
       if (dep) dep.click();
       report('Investeringer vises og kan brukes', !!w.document.querySelector('#investments .channel') && w.__errors.length === 0,
         text(w, 'investments-summary'));
+      // Fase 16: alle fondene, valg av boligtype som huskes, porteføljekortet og fast sparing
+      report('Alle fondene vises', w.document.querySelectorAll('#investments [data-paction="withdraw"]').length === w.Config.investments.funds.length);
+      var bt = w.document.getElementById('buy-type');
+      bt.value = 'feriebolig';
+      bt.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Valgt boligtype huskes', w.document.getElementById('buy-type').value === 'feriebolig');
+      report('Porteføljen viser fire tall', w.document.querySelectorAll('#portfolio-kpis .kpi-card').length === 4, text(w, 'portfolio-kpis'));
+      var share = w.document.getElementById('save-share');
+      share.value = '0.1';
+      share.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Fast sparing kan slås på', w.document.getElementById('save-share').value === '0.1' && w.__errors.length === 0);
+      share = w.document.getElementById('save-share');
+      share.value = '0';
+      share.dispatchEvent(new w.Event('change', { bubbles: true }));
 
       // 5d4. Kartet: zoom og tilbake til verden
       w.document.querySelector('[data-tab-button="konsern"]').click();
