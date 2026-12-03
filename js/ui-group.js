@@ -10,6 +10,7 @@ var UIGroup = (function () {
   var newMarkets = {};       // land du nettopp etablerte deg i: id -> tidspunkt
   var filterMarket = null;   // vis bare datterselskaper i dette landet
   var sortKey = 'problems';   // selskapene som trenger deg, øverst
+  var establishSector = 'kaffebar'; // valgt bransje for ny virksomhet (huskes når panelet tegnes på nytt)
   var groupBy = null;        // null = automatisk (land når det er mange), ellers 'none' | 'market' | 'sector'
   var SVG = 'http://www.w3.org/2000/svg';
 
@@ -69,7 +70,7 @@ var UIGroup = (function () {
         if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
-        if (e.target.id === 'establish-sector' && lastState) { e.target.blur(); render(lastState); }
+        if (e.target.id === 'establish-sector' && lastState) { establishSector = e.target.value; e.target.blur(); render(lastState); }
       });
     });
   }
@@ -327,7 +328,8 @@ var UIGroup = (function () {
     }
 
     // Etabler ny virksomhet
-    var prev = $('establish-sector') ? $('establish-sector').value : 'kaffebar';
+    // Valget huskes i establishSector: panelet er alt tømt her, så lista kan ikke leses.
+    var prev = Config.sectors[establishSector] ? establishSector : 'kaffebar';
     var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
     Object.keys(Config.sectors).forEach(function (k) {
       var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round((m.culture[k] || 1) * 100) + ' %)' });
