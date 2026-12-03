@@ -52,3 +52,20 @@ test('Oversikt: Drift gir bare råd om hjemmebedriften når oversikten finnes', 
   var st = w.Advisor.headStatus(s, 'drift');
   assert.ok(st.topic !== 'stress' && (!st.action || st.action.tab === 'drift'), JSON.stringify(st));
 });
+
+test('Fanemerker: antall og hvor det første som venter, ligger', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e7;
+  w.DevTools.apply(s, 'subsidiary', null, w.rand);
+  w.DevTools.apply(s, 'subsidiary', null, w.rand);
+  s.subsidiaries.forEach(function (x) { x.management = 'none'; });
+  w.Engine.addBill(s, 'other', 'Testregning', 5000, s.day - 1);
+  s.bills[s.bills.length - 1].overdue = true;
+  var c = w.Advisor.tabCounts(s);
+  assert.equal(c.konsern.n, 2);
+  assert.equal(c.konsern.focus, 'directors');
+  assert.ok(c.drift.n >= 1);
+  assert.equal(c.drift.focus, 'cashflow', 'regningen først');
+  assert.ok(!c.ansatte, 'ingenting i Ansatte');
+});
