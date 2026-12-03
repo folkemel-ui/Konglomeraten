@@ -292,6 +292,14 @@ Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i te
 - [x] 9 Tall i fanemerket – hvor mange ting som venter («Konsern 5»), og klikk på merket tar deg til den første
   - Tallene regnes nå i rådgiveren (`Advisor.tabCounts`), sammen med hvor det første som venter ligger. Klikk på en fane med tall åpner den der og viser kortet (f.eks. Konsern → direktørene). Antallet står også i navnet på fanen for skjermlesere
 
+## Fase 16 – Flere private investeringer
+Numrene er fra forslagslisten for investeringsmenyen i Privatliv.
+- [ ] 1 Fond med ulik risiko – rentefond (trygt, lav avkastning), indeksfond (som i dag), bransjefond som følger konsernets bransjer, og fond for fremvoksende markeder som svinger med valutaene
+- [ ] 3 Gull og statsobligasjoner – trygge plasseringer som stiger når «Finanskrise» eller «Pandemi» slår inn, så det lønner seg å spre risikoen
+- [ ] 5 Mer liv i boligene – hytte, leilighet eller næringsbygg i ulike land (valuta), oppussing som øker verdien, hendelser som vannskade og tomme måneder, og boliglån med boligen som sikkerhet
+- [ ] 10 Porteføljekort – formue og avkastning i år øverst, graf per type investering og en enkel risikomåler
+- [ ] 11 Fast sparing – en valgt andel av lønna går automatisk til fond hver måned
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
