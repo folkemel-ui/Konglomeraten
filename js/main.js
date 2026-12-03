@@ -9,6 +9,7 @@
   var AUTOSAVE_EVERY = 5;    // dager
   var resumeAfterDecision = false;
   var speedAfterReport = 0;
+  var catchStart = null;     // «Mens du spolte»: tilstanden da farten ble satt til 5x eller mer
 
   function render() { UI.render(state, speed); }
 
@@ -20,6 +21,14 @@
   function setSpeed(s) {
     if (!state || state.gameOver || state.decisions.length) s = 0;
     if (s > 0) lastSpeed = s;
+    // Oppsummering når farten settes ned etter rask spoling.
+    if (state && s >= 5 && !catchStart) catchStart = Advisor.catchUpStart(state);
+    if (state && s < 5 && catchStart) {
+      var summary = Advisor.catchUp(state, catchStart);
+      catchStart = null;
+      if (summary) UI.showCatchUp(summary);
+    }
+    if (s > 0) UI.hideCatchUp();
     if (speed > 0 && s === 0) persist();
     speed = s;
     accumulator = 0;
@@ -128,6 +137,7 @@
     },
     startGame: function (industryId, name, playerName) {
       state = Engine.newGame(industryId, name, playerName);
+      catchStart = null;
       UI.showStart(false);
       setSpeed(0);
       persist();
@@ -135,6 +145,7 @@
     newGame: function () {
       Save.clear();
       state = null;
+      catchStart = null;
       setSpeed(0);
       UI.setSaveStatus('');
       UI.showStart(true);
@@ -142,9 +153,11 @@
     // Innstillinger: bytt lagringsplass, importer og eksporter.
     switchSlot: function (slot) {
       if (state) persist();
+      catchStart = null;
       setSpeed(0);
       Save.setActive(slot);
       state = Save.load();
+      catchStart = null;
       if (state) {
         Engine.ensureFields(state);
         UI.showStart(false);
@@ -160,8 +173,10 @@
       Save.clear(slot);
     },
     importState: function (imported) {
+      catchStart = null;
       setSpeed(0);
       state = Engine.ensureFields(imported);
+      catchStart = null;
       persist();
       UI.showStart(false);
       render();
@@ -243,6 +258,7 @@
       if (!confirm('Hente inn ' + imported.business.name + ' fra lagringslenken? ' + where)) return;
       setSpeed(0);
       state = Engine.ensureFields(imported);
+      catchStart = null;
       persist();
       UI.showStart(false);
       render();

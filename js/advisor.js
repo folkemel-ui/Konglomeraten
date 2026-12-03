@@ -117,6 +117,51 @@ var Advisor = (function () {
     return { year: y.year, now: y, prev: prev, achievements: achievements, events: events };
   }
 
+  // ---------- «Mens du spolte» (fase 14) ----------
+  // catchUpStart tas når spilleren setter opp farten (5x eller mer); catchUp lager oppsummeringen
+  // når farten settes ned igjen. Null hvis det har gått for få dager til at det er verdt å vise.
+  var CATCHUP_MIN_DAYS = 7;
+  var ROUTINE = /^(Kundene betalte|Leveranse fra|Automatisk bestilling|Papirarbeidet er under kontroll)/;   // skjer hele tiden
+  var MONTH_LINE = /^[A-ZÆØÅ][a-zæøå]+ år \d+: /;   // «Mars år 4: overskudd …» står allerede i rapportene
+  function catchUpStart(state) {
+    return { day: state.day, money: state.money, valuation: Engine.valuation(state),
+      achievements: Object.keys(state.achievements).length, employees: state.employees.length + Group.employeeCount(state) };
+  }
+
+  function catchUp(state, start, minDays) {
+    if (!start) return null;
+    var days = state.day - start.day;
+    if (days < (minDays === undefined ? CATCHUP_MIN_DAYS : minDays)) return null;
+    var fmt = Engine.formatMoney;
+    var entries = state.log.filter(function (l) {
+      return l.day > start.day && l.type !== 'info' && !MONTH_LINE.test(l.text) && !ROUTINE.test(l.text);
+    });
+    var rank = { bad: 0, warn: 1, good: 2 };
+    var picked = entries.slice().sort(function (a, b) { return (rank[a.type] - rank[b.type]) || (b.day - a.day); }).slice(0, 6);
+    picked.sort(function (a, b) { return a.day - b.day; });
+    var value = Engine.valuation(state);
+    var employees = state.employees.length + Group.employeeCount(state);
+    var newAch = Object.keys(state.achievements).length - start.achievements;
+    var cards = [
+      { label: 'Kassa', value: fmt(state.money), raw: state.money, delta: state.money - start.money, money: true },
+      { label: 'Selskapets verdi', value: fmt(value), raw: value, delta: value - start.valuation, money: true },
+      { label: 'Ansatte i alt', value: String(employees), delta: employees - start.employees }
+    ];
+    if (newAch > 0) cards.push({ label: 'Nye prestasjoner', value: String(newAch), delta: 0 });
+    return {
+      days: days,
+      title: days + ' dager har gått',
+      cards: cards,
+      events: picked.map(function (l) { return { day: l.day, type: l.type, text: l.text }; }),
+      counts: {
+        good: entries.filter(function (l) { return l.type === 'good'; }).length,
+        bad: entries.filter(function (l) { return l.type === 'bad'; }).length,
+        warn: entries.filter(function (l) { return l.type === 'warn'; }).length
+      },
+      advice: advice(state)
+    };
+  }
+
   // Er dagen som nettopp ble spilt, siste dag i en måned?
   function monthJustEnded(state) {
     return !!state.today && state.today.day % Config.monthLength === 0;
@@ -340,6 +385,6 @@ var Advisor = (function () {
   }
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
-    yearJustEnded: yearJustEnded, yearReport: yearReport,
+    yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
     tabStatus: tabStatus, TAB_RULES: TAB_RULES, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

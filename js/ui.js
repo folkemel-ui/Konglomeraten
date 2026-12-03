@@ -44,6 +44,7 @@ var UI = (function () {
     // Tid: én spill/pause-knapp og en hastighetsvelger.
     $('play').addEventListener('click', togglePlay);
     $('report-continue').addEventListener('click', closeMonthReport);
+    $('catchup').addEventListener('click', function (e) { if (e.target.closest('[data-catchup-close]')) hideCatchUp(); });
     $('coach').addEventListener('click', coachClick);
     $('speed-select').addEventListener('change', function () {
       handlers.setSpeed(Number($('speed-select').value));
@@ -292,6 +293,45 @@ var UI = (function () {
     setTimeout(function () { t.classList.add('leaving'); }, 3200);
     setTimeout(function () { t.remove(); }, 3700);
   }
+
+  // «Mens du spolte»: oppsummering når farten settes ned etter rask spoling (Advisor.catchUp).
+  function showCatchUp(r) {
+    var box = $('catchup');
+    if (!box || !r) return;
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'catchup-head' }, [
+      h('div', null, [
+        h('div', { class: 'report-kicker', text: 'Mens du spolte' }),
+        h('h2', { id: 'catchup-title', text: r.title })
+      ]),
+      h('button', { class: 'alert-close', 'data-catchup-close': '1', 'aria-label': 'Lukk oppsummeringen', title: 'Lukk', text: '×' })
+    ]));
+    var cards = h('div', { class: 'kpi-cards' });
+    r.cards.forEach(function (k) {
+      var up = k.delta >= 0;
+      var note = k.delta ? (up ? '▲ +' : '▼ −') + (k.money ? short(Math.abs(k.delta)) : Math.abs(Math.round(k.delta))) : '';
+      cards.appendChild(h('div', { class: 'kpi-card' }, [
+        h('span', { class: 'kpi-label', text: k.label }),
+        h('span', { class: 'kpi-big', text: k.money ? short(k.raw) : k.value }),
+        note ? h('span', { class: 'kpi-trend ' + (up ? 'good' : 'bad'), text: note }) : null
+      ]));
+    });
+    box.appendChild(cards);
+    var c = r.counts;
+    box.appendChild(h('p', { class: 'muted small', text: c.good + ' gode, ' + c.bad + ' dårlige og ' + c.warn + ' advarsler i loggen. De viktigste:' }));
+    var list = h('ul', { class: 'report-events' });
+    if (!r.events.length) list.appendChild(h('li', { class: 'muted', text: 'Ingenting spesielt skjedde.' }));
+    r.events.forEach(function (ev) {
+      list.appendChild(h('li', { class: ev.type }, [
+        h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : ev.type === 'warn' ? '!' : '▼' }),
+        h('span', { text: ev.text })
+      ]));
+    });
+    box.appendChild(list);
+    if (r.advice) box.appendChild(h('div', { class: 'advice' }, [h('strong', { text: 'Nå bør du' }), h('p', { text: r.advice })]));
+    box.hidden = false;
+  }
+  function hideCatchUp() { var box = $('catchup'); if (box) box.hidden = true; }
 
   // Nye prestasjoner siden sist (ikke ved oppstart eller når et annet spill lastes).
   var knownAchievements = null, knownGame = null;
@@ -916,7 +956,7 @@ var UI = (function () {
   function setSaveStatus(text) { el['save-status'].textContent = text; }
 
   return {
-    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport,
+    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
     statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).

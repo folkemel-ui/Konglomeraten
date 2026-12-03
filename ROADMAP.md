@@ -262,7 +262,9 @@ Innhold
   - Balanse (bot, 16 spill): alle innenfor grensene. Boten går oftere konkurs med app (3/16) og bilverksted (4/16) enn med kaffebar (1/16) og klesmerke (0/16) – bilverkstedet er det mest risikable valget. Funnet underveis: med elastisitet rundt 1 eller lite kapasitet per time lønner det seg å sette prisen 5–7 ganger høyere, så nye bransjer må ha elastisitet over 1,2 (testes)
 
 Opplevelse
-- [ ] 15 «Hva skjedde mens jeg spolte?» – en kort oppsummering når du pauser etter rask spoling: viktige hendelser, endringen i kassa og nye varsler
+- [x] 15 «Hva skjedde mens jeg spolte?» – en kort oppsummering når du pauser etter rask spoling: viktige hendelser, endringen i kassa og nye varsler
+  - Når du har spilt på 5x eller mer i minst 7 dager og setter farten ned (eller pauser), vises et kort nede til høyre: dager, kassa, selskapets verdi, ansatte og nye prestasjoner med endring, antall gode/dårlige hendelser, de seks viktigste (dårlige først, uten rutinelinjer) og rådet akkurat nå
+  - Månedsrapporter og valg underveis avbryter ikke oppsummeringen; den dekker hele spolingen. Lukkes med × eller når tiden går igjen. `Advisor.catchUpStart/catchUp` (testes), `UI.showCatchUp`
 
 Teknisk og deling
 - [ ] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
