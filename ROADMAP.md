@@ -269,7 +269,8 @@ Opplevelse
 Teknisk og deling
 - [x] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
   - Spørsmålet ved oppstart går via `ask`/`tell` i main.js. Testene svarer på forhånd med `localStorage['konglomerat-test-answer']` (`yes`/`no`), og visningstestene åpner spillet med en ekte lenke: ja henter inn, nei beholder, ugyldig lenke gir beskjed (5 nye sjekker)
-- [ ] 19 Oppdatere designsystemet – det speiler fortsatt fase 9
+- [x] 19 Oppdatere designsystemet – det speiler fortsatt fase 9
+  - Fem nye komponenter i designsystemet (https://claude.ai/artifact/SSrPK4b5s41s35Rd7wJRim): undermeny, varsellinje med bjelle, valgkort med statuslapper, landkoder og «i»-forklaringer, «Mens du spolte» og bransjevalget på startskjermen. README-en har fått lyst tema, ikoner, innføringer og nye bruksregler. Fordeler og ulemper på startskjermen har fått ▲/▼, så de ikke bare vises med farge
 - [x] 20 Installerbar app – PWA (installeres på mobil og PC, virker uten nett, passer med GitHub Pages). Electron senere hvis spillet skal på Steam
   - `manifest.webmanifest`, app-ikoner i `icons/` (tre stigende søyler i aksentfargen) og `sw.js`. Service workeren henter nettet først (alltid nyeste versjon) og bruker mellomlageret uten nett. Filene index.html peker på, lagres ved første besøk, så listen holder seg selv oppdatert
   - «Installer som app» i Innstillinger: knapp der nettleseren tilbyr det (Chrome, Edge, Android), ellers forklaring (iPhone: Del → Legg til på Hjem-skjerm). Fra `file://` registreres ingen service worker
