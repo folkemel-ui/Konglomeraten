@@ -52,6 +52,14 @@
     openOutlet: act(function () { Engine.openOutlet(state); }),
     upgradePremises: act(function () { Engine.upgradePremises(state); }),
     buildProject: act(function (id) { Projects.build(state, id); }),
+    space: act(function (action, id) {
+      if (action === 'found') Space.found(state);
+      if (action === 'develop') Space.develop(state, id);
+      if (action === 'retest') Space.retest(state, id);
+      if (action === 'build') Space.build(state);
+      if (action === 'launch') Space.launch(state, Math.random);
+      Achievements.check(state);
+    }),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
     hire: act(function (id) { Staff.hire(state, id); }),
     fire: act(function (id) { Staff.fire(state, id); }),

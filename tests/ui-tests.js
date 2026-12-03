@@ -69,7 +69,7 @@
     drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
     marked: ['supply-facts', 'suppliers', 'contract', 'products', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
-    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects'],
+    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects', 'space'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
     privat: ['person', 'family', 'possessions', 'investments'],
     logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list', 'live-score']

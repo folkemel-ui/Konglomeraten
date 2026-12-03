@@ -83,6 +83,7 @@ var Engine = (function () {
     if (state.business.outlets === undefined) state.business.outlets = 1;
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
+    if (state.space === undefined) state.space = Space.newState();
     if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
     if (state.month.subNet === undefined) state.month.subNet = 0;
     if (state.month.subTax === undefined) state.month.subTax = 0;
@@ -121,7 +122,7 @@ var Engine = (function () {
   function valuation(state) {
     var c = Config.investor;
     var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
-    return base * Personal.valuationFactor(state) * Projects.valuationFactor(state);
+    return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
@@ -429,6 +430,7 @@ var Engine = (function () {
     // 6b. Datterselskaper og valuta
     World.tick(state, rand);
     Group.tick(state, rand);
+    Space.tick(state, rand);
 
     // 7. Nye regninger: husleie, lønn og lån
     if (state.day % Config.monthLength === 0) {

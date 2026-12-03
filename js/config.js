@@ -358,6 +358,7 @@ var Config = {
     perAchievement: 100,
     perGeneration: 500,       // for hver generasjon etter den første
     perYear: 20,
+    perSpaceVersion: 250,     // for hver vellykket versjon i romselskapet
     endMultiplier: { bankrupt: 0.75, fired: 0.9, retired: 1.1 },
     hallSize: 20              // så mange dynastier dynastitavlen husker
   },
@@ -375,6 +376,74 @@ var Config = {
     { id: 'stiftelse', icon: '🤝', label: 'Familiestiftelse', cost: 100000000,
       text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' }
   ],
+
+  // Romselskap (fase 14): et langt mål for pengene sent i spillet. Hver versjon har deler som utvikles
+  // (cost, days), en rakett som bygges, og en oppskyting som kan mislykkes. Delene får en kvalitet
+  // (qualityMin–qualityMax) når de er ferdige; sjansen for å lykkes = minQ x minWeight + snittQ x (1 − minWeight) − risk.
+  // income = inntekt per måned etter vellykket oppskyting, value = selskapet blir verdt så mye mer, rep = omdømme.
+  space: {
+    foundCost: 50000000,
+    monthlyBase: 1000000,        // drift av romselskapet per måned
+    monthlyPerVersion: 500000,   // + dette for hver ferdig versjon
+    parallel: 2,                 // så mange deler kan utvikles samtidig
+    qualityMin: 0.55, qualityMax: 1.0,
+    researchBonus: 0.08,         // forskningssenteret gir bedre deler
+    retestShare: 0.3,            // test på nytt: 30 % av prisen og 40 % av tiden
+    retestDaysShare: 0.4,
+    retestGain: 0.5,             // halve veien opp til 100 % kvalitet
+    minWeight: 0.4,
+    chanceMin: 0.2, chanceMax: 0.97,
+    failRep: -5,
+    failLearning: 0.1,           // den svakeste delen blir så mye bedre etter et mislykket forsøk
+    versions: [
+      { id: 'v1', icon: '🚀', label: 'Testrakett', risk: 0, income: 0, value: 0.03, rep: 5,
+        text: 'En liten rakett som skal vise at teknologien virker.',
+        parts: [
+          { id: 'motor', icon: '🔥', label: 'Rakettmotor', cost: 8000000, days: 50 },
+          { id: 'tank', icon: '🛢️', label: 'Drivstofftank', cost: 4000000, days: 35 },
+          { id: 'skrog', icon: '🧱', label: 'Skrog', cost: 5000000, days: 40 },
+          { id: 'styring', icon: '🧭', label: 'Styring og elektronikk', cost: 6000000, days: 45 }
+        ],
+        build: { cost: 15000000, days: 45 } },
+      { id: 'v2', icon: '🛰️', label: 'Bærerakett', risk: 0.05, income: 6000000, value: 0.05, rep: 5,
+        text: 'Sender satellitter i bane for kunder – faste inntekter hver måned.',
+        parts: [
+          { id: 'motor', icon: '🔥', label: 'Kraftigere motor', cost: 25000000, days: 70 },
+          { id: 'tank', icon: '🛢️', label: 'Større tanker', cost: 12000000, days: 50 },
+          { id: 'skrog', icon: '🧱', label: 'Lett skrog i kompositt', cost: 15000000, days: 55 },
+          { id: 'styring', icon: '🧭', label: 'Navigasjon i bane', cost: 18000000, days: 60 },
+          { id: 'nyttelast', icon: '📦', label: 'Satellittholder', cost: 10000000, days: 45 }
+        ],
+        build: { cost: 40000000, days: 60 } },
+      { id: 'v3', icon: '♻️', label: 'Gjenbrukbar rakett', risk: 0.08, income: 12000000, value: 0.05, rep: 8,
+        text: 'Raketten lander og kan brukes igjen – oppskytingene blir billige, og flere kunder kommer.',
+        parts: [
+          { id: 'landing', icon: '🦿', label: 'Landingsben', cost: 30000000, days: 80 },
+          { id: 'motor', icon: '🔥', label: 'Motor som kan startes igjen', cost: 60000000, days: 100 },
+          { id: 'styring', icon: '🧭', label: 'Presisjonslanding', cost: 45000000, days: 90 },
+          { id: 'varme', icon: '🛡️', label: 'Varmeskjold', cost: 35000000, days: 80 }
+        ],
+        build: { cost: 80000000, days: 75 } },
+      { id: 'v4', icon: '🌌', label: 'Romstasjon', risk: 0.1, income: 25000000, value: 0.07, rep: 10,
+        text: 'Egen stasjon i bane: forskning, film og romturister betaler godt.',
+        parts: [
+          { id: 'moduler', icon: '🧩', label: 'Boligmoduler', cost: 150000000, days: 120 },
+          { id: 'livsstotte', icon: '🫁', label: 'Livsstøtte', cost: 100000000, days: 110 },
+          { id: 'dokking', icon: '🔗', label: 'Dokkingport', cost: 80000000, days: 100 },
+          { id: 'sol', icon: '☀️', label: 'Solcellepaneler', cost: 50000000, days: 90 }
+        ],
+        build: { cost: 200000000, days: 90 } },
+      { id: 'v5', icon: '🌕', label: 'Måneferd', risk: 0.12, income: 15000000, value: 0.1, rep: 15,
+        text: 'Mennesker på månen – med ditt navn på siden av raketten.',
+        parts: [
+          { id: 'lander', icon: '🛬', label: 'Månelander', cost: 300000000, days: 150 },
+          { id: 'kapsel', icon: '🧑‍🚀', label: 'Mannskapskapsel', cost: 200000000, days: 140 },
+          { id: 'varme', icon: '🛡️', label: 'Varmeskjold for hjemreisen', cost: 150000000, days: 120 },
+          { id: 'motor', icon: '🔥', label: 'Supertung motor', cost: 400000000, days: 180 }
+        ],
+        build: { cost: 500000000, days: 120 } }
+    ]
+  },
 
   // Direktørpersonligheter. factor = hvor mye bedre selskapet går, volatility = hvor mye resultatene svinger.
   personalities: {
