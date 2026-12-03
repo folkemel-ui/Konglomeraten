@@ -66,6 +66,8 @@ Ting som er lært underveis (fase 0–13) og som sparer tid neste gang. Struktur
 - Små utvalg lyver: 6–12 spill gir mye støy. Bruk minst 16 (helst 40) og se på median og spredning.
 - Sammenlign med en eldre versjon ved å pakke den ut med `git archive <commit> | tar -x -C <mappe>` og kjøre samme skript der.
 - Rekkefølgen av tilfeldige tall endres når nye hendelser legges til, så enkeltspill kan endre utfall helt. Se på fordelingen, ikke ett spill.
+- Nye bransjer (fase 14): med priselastisitet rundt 1, eller lite kapasitet per time (dyre enheter), presser boten prisen 5–7 ganger over normalen fordi etterspørselen fra salgstimer og utsalgssteder vokser fortere enn kapasiteten. Hold elastisiteten over 1,2 og sammenlign verdi per produksjonstime (pris x enheter per time) med kaffebaren og klesmerket. Små endringer (etterspørsel 2,0 → 2,6) kan flytte median verdi år 1 fra 0,5 til 21 mill. – se på hele fordelingen.
+- `ONLY=app,matbil node tests/balance.js` kjører bare noen bransjer.
 - Pengene hoper seg opp sent i spillet (boten når 60 datterselskaper på 5 år, ~30 mill./mnd). Megaprosjektene nås ikke innen 5 år. Dette er åpent i fase 11 punkt 10.
 
 ## Ting som fortsatt er åpne

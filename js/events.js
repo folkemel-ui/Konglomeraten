@@ -4,6 +4,8 @@ var Events = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
 
   function isCafe(state) { return state.industry === 'kaffebar'; }
+  function isClothes(state) { return state.industry === 'klesmerke'; }
+  function texts(state) { return Engine.industry(state).texts || {}; }
 
   function addModifier(state, label, opts) {
     state.modifiers.push({
@@ -86,20 +88,20 @@ var Events = (function () {
     return state.employees[Math.floor(rand() * state.employees.length)];
   }
 
+  // Vær som påvirker kundene i 7 dager (tekst og effekt fra bransjens texts.winter / texts.summer).
+  function weatherEvent(state, w) {
+    if (!w) return;   // utløst fra utviklerpanelet i en bransje uten dette været
+    var pct = Math.round((w.mult - 1) * 100);
+    addModifier(state, w.label, { days: 7, demandMult: w.mult, good: w.mult > 1 });
+    Engine.log(state, w.mult > 1 ? 'good' : 'bad', w.text + ' (' + (pct > 0 ? '+' : '−') + Math.abs(pct) + ' % kunder i 7 dager)');
+  }
+
   // weight = hvor ofte; when = betingelse; run = hva som skjer.
   var EVENTS = [
     {
       id: 'weather', weight: 2,
-      when: isWinter,
-      run: function (state) {
-        if (isCafe(state)) {
-          addModifier(state, 'Kaldt og regnfullt', { days: 7, demandMult: 1.3, good: true });
-          Engine.log(state, 'good', 'En kald og regnfull uke – alle vil ha varm kaffe! (+30 % kunder i 7 dager)');
-        } else {
-          addModifier(state, 'Kuldesjokk', { days: 7, demandMult: 1.3, good: true });
-          Engine.log(state, 'good', 'Plutselig kulde – folk trenger varmere klær! (+30 % kunder i 7 dager)');
-        }
-      }
+      when: function (state) { return isWinter(state) && !!texts(state).winter; },
+      run: function (state) { weatherEvent(state, texts(state).winter); }
     },
     {
       id: 'influencer', weight: 1.5,
@@ -127,15 +129,15 @@ var Events = (function () {
       id: 'material-prices', weight: 1.2,
       run: function (state) {
         addModifier(state, 'Dyrere råvarer', { days: 30, costMult: 1.2 });
-        Engine.log(state, 'bad', (isCafe(state) ? 'Kaffeprisene' : 'Stoffprisene') + ' har steget kraftig. (+20 % varekostnad i 30 dager)');
+        Engine.log(state, 'bad', texts(state).rawPrices + ' har steget kraftig. (+20 % varekostnad i 30 dager)');
       }
     },
     {
       id: 'repair', weight: 1.2,
       run: function (state) {
         var amount = 4000;
-        Engine.addBill(state, 'other', isCafe(state) ? 'Reparasjon av vannlekkasje' : 'Reparasjon av symaskin', amount, state.day + 7);
-        Engine.log(state, 'bad', (isCafe(state) ? 'Et vannrør sprakk bak disken.' : 'Symaskinen gikk i stykker.') +
+        Engine.addBill(state, 'other', texts(state).repairBill, amount, state.day + 7);
+        Engine.log(state, 'bad', texts(state).repairLog +
           ' Reparasjonen koster ' + fmt(amount) + ' (betales om 7 dager).');
       }
     },
@@ -271,11 +273,8 @@ var Events = (function () {
     // ---- Bransje og sesong ----
     {
       id: 'heatwave', weight: 1.2,
-      when: function (state) { return isCafe(state) && isSummer(state); },
-      run: function (state) {
-        addModifier(state, 'Hetebølge', { days: 7, demandMult: 0.8 });
-        Engine.log(state, 'bad', 'Hetebølge! Ingen vil ha varm kaffe. (−20 % kunder i 7 dager)');
-      }
+      when: function (state) { return isSummer(state) && !!texts(state).summer; },
+      run: function (state) { weatherEvent(state, texts(state).summer); }
     },
     {
       id: 'barista-champion', weight: 0.6,
@@ -290,16 +289,17 @@ var Events = (function () {
     },
     {
       id: 'viral-design', weight: 0.8,
-      when: function (state) { return !isCafe(state); },
+      when: function (state) { return !!texts(state).viral; },
       run: function (state) {
-        addModifier(state, 'Viralt plagg', { days: 14, demandMult: 1.5, good: true });
+        var v = texts(state).viral || { label: 'Viral omtale', text: 'Bedriften din gikk viralt på sosiale medier!' };
+        addModifier(state, v.label, { days: 14, demandMult: 1.5, good: true });
         state.brand = Math.min(100, state.brand + 5);
-        Engine.log(state, 'good', 'Et av plaggene dine gikk viralt på sosiale medier! (+50 % kunder i 14 dager)');
+        Engine.log(state, 'good', v.text + ' (+50 % kunder i 14 dager)');
       }
     },
     {
       id: 'counterfeit', weight: 0.6, minDay: 90,
-      when: function (state) { return !isCafe(state) && state.brand >= 20 && !hasPending(state, 'counterfeit'); },
+      when: function (state) { return isClothes(state) && state.brand >= 20 && !hasPending(state, 'counterfeit'); },
       run: function (state) {
         var cost = scaled(state, 20000, 0.15);
         Engine.addDecision(state, 'counterfeit', {
@@ -339,7 +339,7 @@ var Events = (function () {
         var lawyer = Math.round(claim * 0.3 / 1000) * 1000;
         Engine.addDecision(state, 'lawsuit', {
           title: 'Du blir saksøkt',
-          text: (isCafe(state) ? 'En kunde sier hun brente seg på en for varm kaffe' : 'En kunde sier fargen i et plagg ga henne utslett') +
+          text: texts(state).complaint +
             ' og krever ' + fmt(claim) + ' i erstatning.',
           choices: [
             { id: 'settle', label: 'Inngå forlik (' + fmt(settle) + ')', hint: 'Saken er over med en gang' },
@@ -363,7 +363,7 @@ var Events = (function () {
       id: 'big-customer', weight: 0.6, minDay: 90,
       when: function (state) { return state.reputation >= 45 && !hasPending(state, 'big-customer') && !hasPending(state, 'big-customer-review'); },
       run: function (state, rand) {
-        var names = isCafe(state) ? ['Kontorgiganten AS', 'Sykehuset', 'Universitetet'] : ['Hotellkjeden Fjord', 'Bergen Sportsklubb', 'Flyselskapet Nord'];
+        var names = texts(state).bigClients;
         var name = names[Math.floor(rand() * names.length)];
         Engine.addDecision(state, 'big-customer', {
           title: 'Storkunde',
@@ -443,7 +443,7 @@ var Events = (function () {
       id: 'new-machine', weight: 0.7, minDay: 30,
       when: function (state) { return !state.upgrades.machine && state.money >= 15000; },
       run: function (state) {
-        var what = isCafe(state) ? 'en ny espressomaskin med dobbel bryggegruppe' : 'en industrisymaskin';
+        var what = texts(state).machine;
         Engine.addDecision(state, 'new-machine', {
           title: 'Ny teknologi',
           text: 'Du kan kjøpe ' + what + ' for ' + fmt(15000) + '. Den gjør produksjonen 25 % raskere for alltid.',

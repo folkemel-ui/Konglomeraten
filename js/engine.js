@@ -398,7 +398,7 @@ var Engine = (function () {
     state.adminBacklog += adminNeeded(state) - totalHours(state, 'admin');
     state.adminBacklog = Math.min(Math.max(state.adminBacklog, 0), Config.adminBacklogMax);
     if (wasOk && !adminOk(state)) {
-      addLog(state, 'warn', 'Papirarbeidet hoper seg opp! Regninger betales ikke automatisk, og butikkene får ikke fakturaer.');
+      addLog(state, 'warn', 'Papirarbeidet hoper seg opp! Regninger betales ikke automatisk, og kundene får ikke fakturaer.');
     } else if (!wasOk && adminOk(state)) {
       addLog(state, 'good', 'Papirarbeidet er under kontroll igjen.');
     }
@@ -410,10 +410,10 @@ var Engine = (function () {
     if (state.day % Config.invoiceEveryDays === 0) {
       if (state.salesOpen > 0) {
         if (adminOk(state)) {
-          state.receivables.push({ id: state.nextId++, text: 'Faktura til butikker', amount: state.salesOpen, dueDay: state.day + b.creditDays });
+          state.receivables.push({ id: state.nextId++, text: 'Faktura til kunder', amount: state.salesOpen, dueDay: state.day + b.creditDays });
           state.salesOpen = 0;
         } else {
-          addLog(state, 'warn', 'Du rakk ikke å sende faktura til butikkene denne uka (' + formatMoney(state.salesOpen) + ' venter).');
+          addLog(state, 'warn', 'Du rakk ikke å sende faktura til kundene denne uka (' + formatMoney(state.salesOpen) + ' venter).');
         }
       }
     }
@@ -427,7 +427,7 @@ var Engine = (function () {
       }
       return true;
     });
-    if (t.cashIn > 0) addLog(state, 'good', 'Butikkene betalte ' + formatMoney(t.cashIn) + '.');
+    if (t.cashIn > 0) addLog(state, 'good', 'Kundene betalte ' + formatMoney(t.cashIn) + '.');
 
     // 6b. Datterselskaper og valuta
     World.tick(state, rand);
@@ -706,7 +706,7 @@ var Engine = (function () {
     });
     var nextInvoice = Math.ceil(state.day / Config.invoiceEveryDays) * Config.invoiceEveryDays;
     if (state.salesOpen > 0 && nextInvoice + b.creditDays <= end) {
-      items.push({ day: nextInvoice + b.creditDays, text: 'Butikker (ikke fakturert ennå)', amount: state.salesOpen });
+      items.push({ day: nextInvoice + b.creditDays, text: 'Kunder (ikke fakturert ennå)', amount: state.salesOpen });
     }
     var monthly = Staff.monthlySalaries(state);
     var storage = Supply.monthlyStorageCost(state);
