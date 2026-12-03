@@ -549,9 +549,9 @@ var Config = {
     // Fase 16: fond og trygge plasseringer. crisis = ekstra endring per måned under finanskrise eller pandemi.
     //   follows: 'group' = bransjefondet følger omsetningen i konsernet, 'fx' = følger valutaene ute.
     funds: [
-      { id: 'rente', icon: '🏦', label: 'Rentefond', kind: 'safe', annualReturn: 0.035, annualVolatility: 0.015, crisis: 0,
+      { id: 'rente', icon: '🏦', label: 'Rentefond', kind: 'safe', annualReturn: 0.035, annualVolatility: 0.015, crisis: 0, dividend: 0.03, followsRate: 0.8,
         text: 'Trygt og jevnt, men lav avkastning.' },
-      { id: 'indeks', icon: '📈', label: 'Indeksfond', kind: 'fund', annualReturn: 0.07, annualVolatility: 0.16, crisis: -0.05,
+      { id: 'indeks', icon: '📈', label: 'Indeksfond', kind: 'fund', annualReturn: 0.07, annualVolatility: 0.16, crisis: -0.05, dividend: 0.025,
         text: 'Hele børsen. God avkastning over tid, men kan falle mye enkelte år.' },
       { id: 'bransje', icon: '🏭', label: 'Bransjefond', kind: 'fund', annualReturn: 0.08, annualVolatility: 0.2, crisis: -0.07, follows: 'group',
         text: 'Bransjene konsernet ditt er i. Går det godt for konsernet, går det godt her også – og motsatt.' },
@@ -559,7 +559,7 @@ var Config = {
         text: 'Høy vekst, store svingninger, og verdien følger valutaene ute.' },
       { id: 'gull', icon: '🥇', label: 'Gull', kind: 'safe', annualReturn: 0.02, annualVolatility: 0.12, crisis: 0.05,
         text: 'Gir lite i vanlige tider, men stiger når det er krise.' },
-      { id: 'obligasjon', icon: '📜', label: 'Statsobligasjoner', kind: 'safe', annualReturn: 0.03, annualVolatility: 0.03, crisis: 0.015,
+      { id: 'obligasjon', icon: '📜', label: 'Statsobligasjoner', kind: 'safe', annualReturn: 0.03, annualVolatility: 0.03, crisis: 0.015, rateDuration: 4,
         text: 'Staten betaler renter. Stiger litt når folk flykter fra aksjer.' }
     ],
     groupFollow: 0.5,        // bransjefondet: andel av konsernets endring i omsetning (maks ±groupFollowMax per måned)
@@ -581,6 +581,43 @@ var Config = {
     renovation: { share: 0.1, months: 2, valueGain: 0.15, yieldGain: 0.005, maxLevel: 2 },
     mortgage: { maxShare: 0.6, annualRate: 0.05 },
     autoSaveMax: 0.5,        // fast sparing: høyst halve lønna
+    // Fase 18: markedet går i sykluser (en sinuskurve med tilfeldig lengde). Ekstra avkastning i året = amp x sin(fase).
+    //   Renta ligger etter: høyest når oppgangen er på topp. Boliglånsrenta = renta + margin.
+    cycle: { minMonths: 72, maxMonths: 120, equity: 0.14, property: 0.05, collectibles: 0.06,
+      baseRate: 0.045, rateAmp: 0.025, mortgageMargin: 0.01 },
+    dividendMonth: 11,       // utbytte betales ved slutten av desember
+    // Fase 18: tomter og utbygging. Verdien regnes av boligprisen i landet når prosjektet er ferdig.
+    projects: [
+      { id: 'boligprosjekt', icon: '🏗️', label: 'Boligprosjekt', type: 'leilighet', units: 4, months: 6,
+        text: 'Fire leiligheter. Kortere byggetid, mindre risiko.' },
+      { id: 'naeringsprosjekt', icon: '🏗️', label: 'Næringsprosjekt', type: 'naering', units: 1, months: 9,
+        text: 'Ett næringsbygg. Lengre byggetid, men høy leie hvis du beholder det.' }
+    ],
+    plotShare: 0.2,          // tomta koster 20 % av det ferdige
+    buildShare: 0.55,        // byggingen koster 55 % – resten (ca. 25 %) er fortjenesten
+    plotSellShare: 0.9,      // selger du tomta før du bygger, får du 90 %
+    delayChance: 0.12,       // per måned: forsinkelse på én måned og en overskridelse
+    overrunShare: 0.04,      // av byggekostnaden per forsinkelse
+    maxProjects: 4,
+    // Fase 18: samleobjekter fra auksjon. Anslaget er åpent; den virkelige verdien ser du først når du har kjøpt.
+    collectibles: [
+      { id: 'maleri', icon: '🖼️', label: 'Maleri', min: 500000, max: 5000000, appreciation: 0.05, volatility: 0.15,
+        relief: 0.02, prestige: 1, sellMonths: 3, fee: 0.15,
+        text: 'Svinger mest, men et godt kjøp kan bli verdt mye. Gir prestisje.' },
+      { id: 'vin', icon: '🍷', label: 'Vin', min: 150000, max: 1000000, appreciation: 0.06, volatility: 0.08,
+        relief: 0.03, prestige: 0, sellMonths: 1, fee: 0.1,
+        text: 'Jevn vekst og lett å selge. Litt hygge gir mindre stress.' },
+      { id: 'veteranbil', icon: '🚗', label: 'Veteranbil', min: 400000, max: 3000000, appreciation: 0.04, volatility: 0.12,
+        relief: 0.05, prestige: 0, sellMonths: 2, fee: 0.1,
+        text: 'Søndagsturer gir mest ro. Vokser litt saktere.' },
+      { id: 'klokke', icon: '⌚', label: 'Klokke', min: 100000, max: 1000000, appreciation: 0.05, volatility: 0.1,
+        relief: 0.01, prestige: 0, sellMonths: 1, fee: 0.12,
+        text: 'Rimeligst å starte med, og lett å selge.' }
+    ],
+    lotsPerMonth: 3,
+    lotQuality: [0.75, 1.35],  // virkelig verdi = pris x et tall mellom disse
+    maxCollectibles: 12,
+    collectReliefMax: 0.15,    // mindre stress per dag, høyst
     historyLength: 120,      // måneder i porteføljegrafen
     property: { price: 3000000, rentYield: 0.04, appreciation: 0.03, volatility: 0.05, sellShare: 0.95, max: 20 },
     // Oppstartsselskaper: sjansen for hvert utfall (mult = hvor mange ganger pengene du får igjen).

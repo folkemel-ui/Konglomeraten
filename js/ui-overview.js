@@ -38,7 +38,13 @@ var UIOverview = (function () {
     box.appendChild(kpi('Resultat forrige måned', signed(p), p >= 0 ? 'good' : 'bad', tr.sign ? tr.sign + ' mot måneden før' : '', tr.cls));
     box.appendChild(kpi('Selskapets verdi', short(Engine.valuation(state)), '',
       state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', 'muted'));
-    if (UI.isUnlocked(state, 'privat')) box.appendChild(kpi('Privat formue', short(state.personalWealth), '', '', ''));
+    if (UI.isUnlocked(state, 'privat')) {
+      // Fase 18: investeringene og markedet under den private formuen
+      var invd = Investments.value(state), ph = Investments.marketPhase(state);
+      box.appendChild(kpi('Privat formue', short(state.personalWealth + invd), '',
+        invd ? 'investert ' + short(invd) + ' · ' + ph.icon + ' ' + ph.label.toLowerCase() : 'markedet: ' + ph.label.toLowerCase(),
+        invd ? (Investments.gainThisYear(state) >= 0 ? 'good' : 'bad') : 'muted'));
+    }
     else box.appendChild(kpi('Ansatte i alt', String(Group.employeeCount(state)), '', '', ''));
   }
 

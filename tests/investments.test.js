@@ -87,7 +87,7 @@ test('Krise: aksjefond faller, gull og obligasjoner stiger', function () {
   assert.below(f.indeks.value, 1e6, 'indeksfondet faller');
   assert.above(f.gull.value, 1e6 * 1.04, 'gull stiger');
   assert.above(f.obligasjon.value, 1e6 * 1.01, 'obligasjoner stiger');
-  assert.near(f.rente.value, 1e6 * (1 + 0.035 / 12), 1, 'rentefondet går som vanlig');
+  assert.near(f.rente.value, 1e6, 1e6 * 0.006, 'rentefondet er nesten upåvirket av krisen');
 });
 
 test('Bransjefondet følger konsernet, fremvoksende markeder følger valutaen', function () {
@@ -253,6 +253,171 @@ test('Boliger husker kjøpspris og tomme måneder, oppstart har fremdrift og his
   assert.equal(s.investments.startupLog.length, 1);
   assert.equal(s.investments.startupLog[0].name, st.name);
   var a = w.Investments.allocation(s);
-  assert.equal(a.length, 4);
+  assert.equal(a.length, 5);
   assert.above(a[2].value, 0, 'boligene er med i fordelingen');
+});
+
+// ---------- Fase 18 ----------
+
+test('Syklus: fasene kommer etter hverandre, og renta ligger etter', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  var mk = s.investments.market;
+  assert.ok(mk.period >= 72 && mk.period <= 120);
+  var seen = {}, rates = [];
+  for (var m = 0; m < 130; m++) {
+    s.day += 30;
+    w.Investments.monthly(s, function () { return 0.5; });
+    seen[w.Investments.marketPhase(s).id] = true;
+    rates.push(mk.rate);
+  }
+  assert.equal(Object.keys(seen).length, 4, 'alle fire fasene');
+  var c = w.Config.investments.cycle;
+  assert.ok(Math.min.apply(null, rates) >= c.baseRate - c.rateAmp - 1e-9 && Math.max.apply(null, rates) <= c.baseRate + c.rateAmp + 1e-9);
+  assert.near(w.Investments.mortgageRate(s), mk.rate + c.mortgageMargin, 1e-9);
+});
+
+test('Syklus: indeksfondet går bedre i oppgang enn i nedgang, og boligprisene følger med', function () {
+  var w = T.world();
+  function month(pos) {
+    var s = w.Engine.newGame('kaffebar');
+    s.personalWealth = 1e7;
+    w.Investments.deposit(s, 1e6, 'indeks');
+    s.investments.market.pos = pos;
+    var price = w.Investments.propertyPrice(s, 'leilighet', 'norge');
+    s.day = 30;
+    w.Investments.monthly(s, function () { return 0.5; });
+    return { fund: s.investments.funds.indeks.value, idx: s.investments.market.propIndex, price: price };
+  }
+  var up = month(Math.PI / 2 - 0.2), down = month(3 * Math.PI / 2 - 0.2);
+  assert.above(up.fund, down.fund);
+  assert.above(up.idx, 1);
+  assert.below(down.idx, 1);
+});
+
+test('Utbytte i desember: reinvesteres som standard, eller tas ut', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 1e7;
+  w.Investments.deposit(s, 1e6, 'indeks');
+  w.Investments.deposit(s, 1e6, 'rente');
+  assert.ok(w.Investments.setReinvest(s, 'rente', false));
+  assert.ok(!w.Investments.setReinvest(s, 'gull', false), 'gull gir ikke utbytte');
+  s.day = 360;   // siste dag i desember
+  var cash = s.personalWealth;
+  w.Investments.monthly(s, function () { return 0.5; });
+  var d = s.investments.dividends;
+  assert.above(d.last.indeks, 0);
+  assert.above(d.last.rente, 0);
+  assert.near(s.personalWealth - cash, d.last.rente, 1, 'bare rentefondets utbytte ble utbetalt');
+  assert.equal(d.total, d.last.rente);
+  assert.ok(s.log.some(function (l) { return /Utbytte/.test(l.text); }));
+  s.day = 390;
+  var c2 = s.personalWealth;
+  w.Investments.monthly(s, function () { return 0.5; });
+  assert.near(s.personalWealth, c2, 1, 'ikke utbytte i januar');
+});
+
+test('Utbygging: tomt, bygging, forsinkelser og salg med fortjeneste', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 5e7;
+  var fin = w.Build.finishedValue(s, 'boligprosjekt', 'norge');
+  assert.ok(w.Build.buyPlot(s, 'boligprosjekt', 'norge'));
+  var p = s.investments.projects[0];
+  assert.equal(p.stage, 'tomt');
+  assert.ok(w.Build.problem(s, 'sell', p.id), 'kan ikke selge før det er ferdig');
+  assert.ok(w.Build.start(s, p.id));
+  assert.equal(p.stage, 'bygger');
+  var net = w.Investments.value(s);
+  assert.near(net, p.paid, 1, 'under bygging er prosjektet verdt det du har betalt');
+  for (var m = 0; m < 20 && p.stage !== 'ferdig'; m++) { s.day += 30; w.Investments.monthly(s, function () { return 0.5; }); }
+  assert.equal(p.stage, 'ferdig');
+  assert.ok(m >= 6, 'minst seks måneder');
+  var before = s.personalWealth;
+  assert.ok(w.Build.sell(s, p.id));
+  assert.equal(s.investments.projects.length, 0);
+  assert.above(s.personalWealth - before, p.paid, 'fortjeneste (ca. 25 % før forsinkelser)');
+  assert.near((s.personalWealth - before) / fin, 0.95, 0.15);
+});
+
+test('Utbygging: behold gir boliger, og mangler du penger står byggingen stille', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 5e7;
+  w.Build.buyPlot(s, 'naeringsprosjekt', 'sverige');
+  var p = s.investments.projects[0];
+  w.Build.start(s, p.id);
+  p.waiting = 100000;
+  s.personalWealth = 0;
+  var left = p.monthsLeft;
+  s.day += 30;
+  w.Investments.monthly(s, function () { return 0.5; });
+  assert.equal(p.monthsLeft, left, 'står stille');
+  assert.equal(p.waiting, 100000);
+  s.personalWealth = 1e6;
+  s.day += 30;
+  w.Investments.monthly(s, function () { return 0.5; });
+  assert.equal(p.waiting, 0, 'betalt når pengene kom');
+  p.stage = 'ferdig';
+  var n = s.investments.properties.length;
+  assert.ok(w.Build.keep(s, p.id));
+  assert.equal(s.investments.properties.length, n + 1);
+  assert.equal(s.investments.properties[n].type, 'naering');
+});
+
+test('Samleobjekter: auksjon, skjult verdi, salg tar tid, og de gir ro', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 5e7;
+  var lots = w.Collect.lots(s);
+  assert.equal(lots.length, w.Config.investments.lotsPerMonth);
+  assert.equal(w.Collect.lots(s), lots, 'samme auksjon resten av måneden');
+  var lot = lots[0];
+  var est = w.Collect.estimate(lot);
+  assert.ok(est[0] < lot.price && est[1] > lot.price);
+  var relief0 = w.Personal.stressChange(s);
+  assert.ok(w.Collect.buy(s, lot.id));
+  assert.ok(!w.Collect.buy(s, lot.id), 'kan ikke kjøpe to ganger');
+  var x = s.investments.collection[0];
+  assert.near(x.value, lot.price * lot.q, 1);
+  assert.below(w.Personal.stressChange(s), relief0, 'mindre stress');
+  assert.ok(w.Collect.sell(s, x.id));
+  var months = w.Collect.typeDef(x.type).sellMonths;
+  var cash = s.personalWealth;
+  for (var m = 0; m < months; m++) { s.day += 30; w.Investments.monthly(s, function () { return 0.5; }); }
+  assert.equal(s.investments.collection.length, 0, 'solgt etter ' + months + ' mnd');
+  assert.above(s.personalWealth, cash);
+  s.day += 30;
+  assert.ok(w.Collect.lots(s)[0].id !== lot.id, 'ny auksjon neste måned');
+});
+
+test('Fase 18: lange spill med utbygging og samling gir ingen NaN, og arv deler alt', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 8e7;
+  w.Build.buyPlot(s, 'boligprosjekt', 'danmark');
+  w.Build.start(s, s.investments.projects[0].id);
+  w.Collect.lots(s).forEach(function (l) { w.Collect.buy(s, l.id); });
+  w.Investments.deposit(s, 2e6, 'indeks');
+  T.run(w, s, 720);
+  T.noNaN(s.investments);
+  assert.ok(isFinite(w.Personal.netWorth(s)));
+  assert.ok(isFinite(w.Investments.risk(s)));
+});
+
+test('Oversikt: varsel for boliglån nær taket og ferdig prosjekt, og tall for Privat', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  w.DevTools.apply(s, 'unlock');
+  s.personalWealth = 4e7;
+  w.Investments.buyProperty(s, 'leilighet', 'norge');
+  w.Investments.borrow(s, s.investments.properties[0].id);
+  w.Build.buyPlot(s, 'boligprosjekt', 'norge');
+  s.investments.projects[0].stage = 'ferdig';
+  var ids = w.Advisor.alerts(s).map(function (a) { return a.id; });
+  assert.ok(ids.indexOf('mortgage') >= 0, 'lånevarsel');
+  assert.ok(ids.indexOf('build-done-' + s.investments.projects[0].id) >= 0, 'prosjektvarsel');
+  var fig = w.Advisor.tabFigures(s).find(function (f) { return f.tab === 'privat'; });
+  assert.ok(/investert/.test(fig.value), fig.value);
 });

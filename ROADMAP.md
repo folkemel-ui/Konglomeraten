@@ -336,11 +336,16 @@ Numrene er fra forslagslisten for visningen av investeringene i Privatliv.
 
 ## Fase 18 – Dypere investeringer
 Numrene er fra den andre forslagslisten for investeringsmenyen i Privatliv.
-- [ ] 3 Samleobjekter – kunst, vin og veteranbiler som tar lang tid å selge, men gir omdømme og lavere stress, og der verdien kan stige mye
-- [ ] 4 Tomter og utbygging – kjøp en tomt, bygg boliger over noen måneder, og selg eller lei dem ut. Mer risiko, høyere avkastning enn å kjøpe ferdig
-- [ ] 6 Markedet beveger seg i sykluser – gode og dårlige år for børs og boliger, og en rente som går opp og ned (boliglånsrenta følger med)
-- [ ] 8 Utbytte fra fond – indeksfondet og rentefondet betaler ut litt hvert år, og du velger om det skal reinvesteres eller tas ut
-- [ ] 17 Investeringer på Oversikt – ett tall og varsler (f.eks. «Boliglånet er over 80 % av rammen») på Oversikt-fanen
+- [x] 3 Samleobjekter – kunst, vin og veteranbiler som tar lang tid å selge, men gir omdømme og lavere stress, og der verdien kan stige mye
+  - `js/collect.js`: tre objekter på auksjon hver måned med et bredt anslag; den virkelige verdien ser du først etter kjøpet. Salg tar 1–3 måneder og koster 10–15 %. Gir mindre stress og prestisje (malerier). Egen fane «Samling».
+- [x] 4 Tomter og utbygging – kjøp en tomt, bygg boliger over noen måneder, og selg eller lei dem ut. Mer risiko, høyere avkastning enn å kjøpe ferdig
+  - `js/build.js`: boligprosjekt (4 leiligheter, 6 mnd) og næringsprosjekt (9 mnd) i alle boligland. Tomt 20 % + bygging 55 % av ferdig verdi; forsinkelser koster 4 % og stopper byggingen hvis du mangler penger. Ferdig: selg eller behold og lei ut.
+- [x] 6 Markedet beveger seg i sykluser – gode og dårlige år for børs og boliger, og en rente som går opp og ned (boliglånsrenta følger med)
+  - Syklus på 6–10 år (`Config.investments.cycle`) som påvirker aksjefond, boligpriser og samleobjekter. Renta (2–7 %) følger syklusen; rentefondet følger renta, obligasjoner faller når den stiger, boliglån = rente + 1 %. Vises øverst i Portefølje.
+- [x] 8 Utbytte fra fond – indeksfondet og rentefondet betaler ut litt hvert år, og du velger om det skal reinvesteres eller tas ut
+  - Utbetales i desember (2,5 % og 3 %). Avkrysning på fondskortet; utbytte tatt ut regnes som penger ut av porteføljen.
+- [x] 17 Investeringer på Oversikt – ett tall og varsler (f.eks. «Boliglånet er over 80 % av rammen») på Oversikt-fanen
+  - Privat formue-tallet tar med investeringene og markedsfasen. Varsler for boliglån over 80 % av rammen, bygg som står stille og ferdige prosjekter.
 
 ## Fase 19 – Bedre månedsrapport
 Numrene er fra forslagslisten for månedsrapporten.
