@@ -364,6 +364,19 @@ Numrene er fra forslagslisten for månedsrapporten.
 - [x] 14 Mindre avbrytende – velg mellom dialog, lite varsel i hjørnet med «Åpne», eller av
   - Valget finnes i innstillingene og nederst i rapporten. Årsrapporten vises fortsatt alltid.
 
+## Fase 20 – Penere faner
+Numrene er fra forslagslisten for UI-oppgraderinger etter fase 19.
+- [ ] 1 Gjeldsoversikt i Finans – kort per lån med restgjeld, rente, måneder igjen og framdriftsstolpe
+- [ ] 2 Graf for gjeld og kassa over tid i Finans, med rentekostnad per måned
+- [ ] 3 Eierskap som ring eller stolpe i investorkortet (du / investor)
+- [ ] 4 Finans bruker bredden – lån og investor side om side, nøkkeltall øverst som i Portefølje
+- [ ] 5 Ansatte som kort med initialer, stjerner, rolle og små målere for motivasjon og lojalitet, i rutenett på bred skjerm
+- [ ] 8 Leverandørene som valgkort – pris, kvalitet og leveringstid som små stolper, den beste markert
+- [ ] 11 Datterselskapene med minigraf for resultatet, sortering og filter for land og bransje
+- [ ] 14 Loggen med filter (Drift, Ansatte, Konsern, Privat) og søk, gruppert per dag
+- [ ] 15 Statistikkgrafen viser måneder når det bare finnes ett år
+- [ ] 17 Tydeligere kontantstrøm-graf i Drift – forklarte prikker for regninger og innbetalinger, og tekst ved peker
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
