@@ -9,6 +9,7 @@ var UIGroup = (function () {
   var ownedMarkets = null;   // land du hadde selskaper i forrige gang (for animasjonen)
   var newMarkets = {};       // land du nettopp etablerte deg i: id -> tidspunkt
   var filterMarket = null;   // vis bare datterselskaper i dette landet
+  var filterSector = null;   // fase 20: ... eller i denne bransjen
   var sortKey = 'problems';   // selskapene som trenger deg, øverst
   var establishSector = 'kaffebar'; // valgt bransje for ny virksomhet (huskes når panelet tegnes på nytt)
   var groupBy = null;        // null = automatisk (land når det er mange), ellers 'none' | 'market' | 'sector'
@@ -36,7 +37,7 @@ var UIGroup = (function () {
         if (!b || b.disabled) return;
         var a = b.dataset.action;
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
-        if (a === 'clear-filter') { filterMarket = null; if (lastState) render(lastState); return; }
+        if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'build-project') {
           if (confirm('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) handlers.buildProject(b.dataset.arg);
           return;
@@ -70,6 +71,8 @@ var UIGroup = (function () {
         if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
+        if (e.target.id === 'subs-market' && lastState) { filterMarket = e.target.value || null; e.target.blur(); render(lastState); }
+        if (e.target.id === 'subs-sector' && lastState) { filterSector = e.target.value || null; e.target.blur(); render(lastState); }
         if (e.target.id === 'establish-sector' && lastState) { establishSector = e.target.value; e.target.blur(); render(lastState); }
       });
     });
@@ -367,7 +370,7 @@ var UIGroup = (function () {
     // tabellen på nytt – det betyr mye med mange datterselskaper og høy hastighet).
     var order = subsOrder(state);
     var grouping = currentGrouping(state);
-    var key = sortKey + '|' + grouping + '|' + (filterMarket || '') + '|' + order.map(function (s) {
+    var key = sortKey + '|' + grouping + '|' + (filterMarket || '') + '|' + (filterSector || '') + '|' + Math.floor((state.day - 1) / Config.monthLength) + '|' + order.map(function (s) {
       return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name;
     }).join(',');
     if (key === subsKey && el.subsidiaries.querySelector('table')) {
@@ -388,7 +391,26 @@ var UIGroup = (function () {
       sortSel.appendChild(opt);
     });
     var tools = h('div', { class: 'table-tools' }, [sortSel]);
-    if (state.subsidiaries.length >= GROUP_FROM && !filterMarket) {
+    // Fase 20: filter for land og bransje (landet kan også velges på kartet)
+    var mSel = h('select', { id: 'subs-market', 'aria-label': 'Vis land' }, [h('option', { value: '', text: 'Alle land' })]);
+    var seenM = {};
+    state.subsidiaries.forEach(function (s) { seenM[s.market] = (seenM[s.market] || 0) + 1; });
+    Object.keys(seenM).sort(function (a, b) { return World.market(a).name.localeCompare(World.market(b).name, 'nb'); }).forEach(function (id) {
+      var opt = h('option', { value: id, text: World.market(id).name + ' (' + seenM[id] + ')' });
+      if (id === filterMarket) opt.selected = true;
+      mSel.appendChild(opt);
+    });
+    var sSel = h('select', { id: 'subs-sector', 'aria-label': 'Vis bransje' }, [h('option', { value: '', text: 'Alle bransjer' })]);
+    var seenS = {};
+    state.subsidiaries.forEach(function (s) { seenS[s.sector] = (seenS[s.sector] || 0) + 1; });
+    Object.keys(seenS).forEach(function (id) {
+      var opt = h('option', { value: id, text: Config.sectors[id].label + ' (' + seenS[id] + ')' });
+      if (id === filterSector) opt.selected = true;
+      sSel.appendChild(opt);
+    });
+    if (Object.keys(seenM).length > 1 || filterMarket) tools.appendChild(mSel);
+    if (Object.keys(seenS).length > 1 || filterSector) tools.appendChild(sSel);
+    if (state.subsidiaries.length >= GROUP_FROM && !filterMarket && !filterSector) {
       var groupSel = h('select', { id: 'subs-group', 'aria-label': 'Grupper datterselskaper' });
       [['none', 'Ingen gruppering'], ['market', 'Grupper etter land'], ['sector', 'Grupper etter bransje']].forEach(function (o) {
         var opt = h('option', { value: o[0], text: o[1] });
@@ -397,9 +419,9 @@ var UIGroup = (function () {
       });
       tools.appendChild(groupSel);
     }
-    if (filterMarket) {
+    if (filterMarket || filterSector) {
       tools.appendChild(h('span', { class: 'filter-chip' }, [
-        h('span', { text: 'Viser: ' + World.market(filterMarket).name }),
+        h('span', { text: 'Viser ' + order.length + ' av ' + state.subsidiaries.length }),
         h('button', { class: 'alert-close', 'data-action': 'clear-filter', 'aria-label': 'Vis alle land', title: 'Vis alle', text: '×' })
       ]));
     } else {
@@ -409,12 +431,12 @@ var UIGroup = (function () {
 
     var list = order;
     if (!list.length) {
-      el.subsidiaries.appendChild(h('p', { class: 'muted small', text: 'Du har ingen selskaper i ' + World.market(filterMarket).name + ' ennå.' }));
+      el.subsidiaries.appendChild(h('p', { class: 'muted small', text: 'Ingen selskaper passer filteret.' }));
       return;
     }
 
     var table = h('table', { class: 'subs' });
-    table.appendChild(h('thead', null, [h('tr', null, ['Selskap', 'Nivå', 'Ledelse', 'Forrige mnd', 'Forventet/mnd', ''].map(function (t) {
+    table.appendChild(h('thead', null, [h('tr', null, ['Selskap', 'Nivå', 'Ledelse', 'Forrige mnd', 'Siste 12 mnd', 'Forventet/mnd', ''].map(function (t) {
       return h('th', { text: t });
     }))]));
     var body = h('tbody');
@@ -422,7 +444,7 @@ var UIGroup = (function () {
     groups.forEach(function (g) {
       if (g.label) {
         var meta = h('span', { class: 'meta' });
-        var row = h('tr', { class: 'group-row' }, [h('td', { colspan: '6' }, [h('strong', { text: g.label }), meta])]);
+        var row = h('tr', { class: 'group-row' }, [h('td', { colspan: '7' }, [h('strong', { text: g.label }), meta])]);
         groupRows.push({ subs: g.subs, meta: meta });
         body.appendChild(row);
       }
@@ -455,6 +477,7 @@ var UIGroup = (function () {
       h('td', { text: String(sub.level) }),
       h('td', null, [manage]),
       profitTd,
+      h('td', { class: 'spark-cell' }, [UIKit.sparkline(sub.profitHistory || [], 'Resultat ' + sub.name + ' siste ' + (sub.profitHistory || []).length + ' måneder')]),
       expTd,
       h('td', null, [h('div', { class: 'actions' }, [hire, up, sell])])
     ]);
@@ -469,7 +492,7 @@ var UIGroup = (function () {
   var groupRows = [];
 
   function currentGrouping(state) {
-    if (filterMarket) return 'none';
+    if (filterMarket || filterSector) return 'none';
     if (groupBy) return groupBy;
     return state.subsidiaries.length >= GROUP_AUTO ? 'market' : 'none';
   }
@@ -512,7 +535,9 @@ var UIGroup = (function () {
 
   // Selskapene som skal vises, filtrert og sortert.
   function subsOrder(state) {
-    var list = state.subsidiaries.filter(function (s) { return !filterMarket || s.market === filterMarket; });
+    var list = state.subsidiaries.filter(function (s) {
+      return (!filterMarket || s.market === filterMarket) && (!filterSector || s.sector === filterSector);
+    });
     var expCache = {};
     if (sortKey === 'expected') list.forEach(function (s) { expCache[s.id] = Group.expectedMonthlyProfit(state, s); });
     if (sortKey === 'problems') return Group.problemOrder(list);

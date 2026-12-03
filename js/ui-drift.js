@@ -439,13 +439,31 @@ var UIDrift = (function () {
         return [Engine.dateText(lastWeekDay - (sh.length - 1 - i) * 7, true), round1(sh[i]) + ' % av markedet'];
       };
     } else {
-      title.textContent = 'Kassa siste dager';
-      note.textContent = 'Prikkene er store hendelser: grønn er bra, rød er dårlig. Hold musa over grafen for detaljer.';
+      title.textContent = 'Kassa siste dager og neste 30';
+      note.textContent = 'Heltrukket: kassa. Store prikker er hendelser (grønn bra, rød dårlig). Stiplet: forventet kassa med kjente regninger ' +
+        '(røde prikker) og innbetalinger (grønne), uten nytt salg. Hold musa over grafen for detaljer.';
       var hist = state.history;
       var firstDay = state.day - hist.length; // history[i] = kassa ved slutten av dag firstDay + i
       var events = chartEvents(state, firstDay, hist.length);
-      geom = lineChart(el.chart, hist, { fmtY: short, minZero: true, minMax: 1000, slots: Config.historyLength,
-        label: 'Siste ' + hist.length + ' dager', dots: Object.keys(events).map(function (k) { return events[k]; }) });
+      // Fase 20: forventet kassa de neste 30 dagene, fra listen «Kontantstrøm».
+      var AHEAD = 30, items = Engine.upcoming(state, AHEAD), proj = [state.money], projDay = {};
+      items.forEach(function (it) {
+        var d = Math.max(1, Math.min(AHEAD, it.day - state.day + 1));
+        (projDay[d] = projDay[d] || []).push(it);
+      });
+      for (var d = 1; d <= AHEAD; d++) proj.push(proj[d - 1] + (projDay[d] || []).reduce(function (s2, it) { return s2 + it.amount; }, 0));
+      var projDots = Object.keys(projDay).map(function (k) {
+        var sum = projDay[k].reduce(function (s2, it) { return s2 + it.amount; }, 0);
+        return { i: Number(k), cls: sum >= 0 ? 'good' : 'bad' };
+      });
+      var off = hist.length - 1;
+      // Ligger kassa langt over null, starter aksen nærmere verdiene, så endringene synes.
+      var vals = hist.concat(proj), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      var nearZero = lo <= 0 || lo < hi * 0.6;
+      geom = lineChart(el.chart, hist, { fmtY: short, minZero: nearZero, minMax: nearZero ? 1000 : undefined, margin: 0.15, slots: Math.max(Config.historyLength, hist.length) + AHEAD,
+        extra: hist.length ? [{ data: proj, color: 'muted', dash: true, offset: off, dots: projDots, tip: true }] : [],
+        legend: [{ label: 'Kassa' }, { label: 'Forventet', color: 'muted' }],
+        label: 'Siste ' + hist.length + ' dager · neste ' + AHEAD, dots: Object.keys(events).map(function (k) { return events[k]; }) });
       if (hist.length > 1) {
         var lowI = 0;
         hist.forEach(function (v, i) { if (v < hist[lowI]) lowI = i; });
@@ -456,6 +474,14 @@ var UIDrift = (function () {
         summary.textContent = '';
       }
       if (geom) geom.tip = function (i) {
+        if (i >= hist.length) {
+          // Framover: forventet kassa og det som forfaller den dagen
+          var k = i - off, pd = state.day + k - 1;
+          var ahead = [Engine.dateText(pd, true) + ' (om ' + (k - 1) + ' d)', 'Forventet kassa ' + fmt(proj[k])];
+          (projDay[k] || []).slice(0, 3).forEach(function (it) { ahead.push((it.amount >= 0 ? '+' : '−') + short(Math.abs(it.amount)) + ' ' + it.text); });
+          if ((projDay[k] || []).length > 3) ahead.push('… og ' + (projDay[k].length - 3) + ' til');
+          return ahead;
+        }
         var day = firstDay + i;
         var lines = [day >= 1 ? Engine.dateText(day, true) : 'Start', 'Kassa ' + fmt(hist[i])];
         if (events[i]) events[i].texts.slice(0, 2).forEach(function (t) { lines.push(t); });

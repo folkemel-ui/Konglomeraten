@@ -181,7 +181,7 @@
         !!w.document.querySelector('[data-raise-all]') && !!w.document.querySelector('[data-train]'));
       var trainBtn = w.document.querySelector('[data-train]:not([disabled])');
       if (trainBtn) { trainBtn.click(); }
-      report('Kurs kan startes', !trainBtn || /på kurs/.test(text(w, 'employees')), text(w, 'employees').slice(0, 80));
+      report('Kurs kan startes', !trainBtn || /på kurs/i.test(text(w, 'employees')), text(w, 'employees').slice(0, 80));
 
       // 5d. Fast avtale i Marked
       w.document.querySelector('[data-tab-button="marked"]').click();
@@ -296,7 +296,8 @@
       if (info) info.click();
       report('Forklaring («i») vises', !!info && !!w.document.querySelector('.info-box'));
       w.document.body.click();
-      report('Leverandørcellene har navn til mobilvisning', !!w.document.querySelector('table.suppliers td[data-label="Pris"]'));
+      report('Leverandørene vises som kort med stolper', w.document.querySelectorAll('#suppliers .supplier-card').length >= 3 &&
+        w.document.querySelectorAll('#suppliers .sup-stat .bar').length >= 12 && !!w.document.querySelector('#suppliers .supplier-card.chosen'));
       var sp = function (t) { return t.replace(/\s/g, ' '); };   // tall bruker hardt mellomrom
       report('Store beløp vises kort', sp(w.UIKit.fmt(2500000)) === '2,5 mill. kr' && sp(w.UIKit.fmt(350000)) === '350 000 kr');
 
@@ -315,6 +316,12 @@
       search.value = '';
       search.dispatchEvent(new w.Event('input', { bubbles: true }));
       report('Søket kan tømmes', w.document.querySelectorAll('#log li').length === all);
+      // Fase 20: loggen gruppert per dag, og filter for område
+      report('Loggen er gruppert per dag', w.document.querySelectorAll('#log .log-day').length > 0 && !!w.document.querySelector('#log .log-icon'));
+      w.document.querySelector('[data-log-area="privat"]').click();
+      var privIcons = w.document.querySelectorAll('#log .log-icon');
+      report('Loggen kan filtreres på område', Array.prototype.every.call(privIcons, function (n) { return n.title === 'Privat'; }), privIcons.length + ' linjer');
+      w.document.querySelector('[data-log-area="all"]').click();
       ['revenue', 'employees', 'wealth', 'valuation'].forEach(function (m) { w.document.querySelector('[data-stats="' + m + '"]').click(); });
       report('Statistikkgrafene tegnes', w.__errors.length === 0 && w.document.querySelectorAll('#stats-table tbody tr').length > 0, w.__errors.join(' | '));
       w.document.getElementById('share-dynasty').click();
@@ -340,7 +347,11 @@
       report('Rapporten har stemning i overskriften', text(w, 'report-mood').length > 0, text(w, 'report-mood'));
       report('Hvor pengene gikk vises', visible(w, 'report-costs') && w.document.querySelectorAll('#report-costs .cost-seg').length > 0,
         w.document.querySelectorAll('#report-costs .cost-seg').length + ' kategorier');
-      report('Konsernet vises for seg', visible(w, 'report-split') && w.document.querySelectorAll('#report-split .split-col').length === 2);
+      // Spolingen kan stoppe på et valg før månedsslutt: da hadde ikke siste måned datterselskaper ennå.
+      var lastM = w.Save.load().monthHistory.slice(-1)[0] || {};
+      var hasSubs = !!(lastM.subRevenue || lastM.subCost);
+      report('Konsernet vises for seg', hasSubs ? visible(w, 'report-split') && w.document.querySelectorAll('#report-split .split-col').length === 2
+        : !visible(w, 'report-split'), hasSubs ? '' : 'ingen datterselskaper siste måned');
       report('Privatøkonomien har en egen linje', /Formue/.test(text(w, 'report-personal')), text(w, 'report-personal'));
       report('Hendelsene er gruppert', w.document.querySelectorAll('#report-events .event-group').length > 0 ||
         /rolig/.test(text(w, 'report-events')));

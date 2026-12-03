@@ -100,31 +100,61 @@ var UIMarket = (function () {
       : 'Du må bestille selv. Pass på at lageret ikke går tomt!';
     el['cover-days'].textContent = sp.coverDays;
 
+    renderSuppliers(state);
+  }
+
+  // Fase 20: leverandørene som valgkort – pris, kvalitet, levering og pålitelighet som små stolper, og den beste markert.
+  var suppliersKey = null;
+  function renderSuppliers(state) {
+    var sp = state.supply, list = Supply.list(state);
     var qtyInput = Number(el['order-qty'].value);
-    el.suppliers.innerHTML = '';
-    Supply.list(state).forEach(function (s) {
-      var available = Supply.isAvailable(state, s.id);
+    var rows = list.map(function (s) {
       var qty = qtyInput > 0 ? qtyInput : Supply.suggestedQty(state, s.id);
-      var problem = Supply.orderProblem(state, s.id, qty);
-      var orderBtn = h('button', { class: 'small', 'data-order': s.id, 'data-qty': qty,
-        text: 'Bestill ' + qty, title: problem || fmt(qty * Supply.price(state, s.id)) });
-      if (problem || qty <= 0) orderBtn.disabled = true;
-      var useBtn = s.id === sp.supplierId
-        ? h('span', { class: 'tag', text: 'Valgt' })
-        : h('button', { class: 'small secondary', 'data-supplier': s.id, text: 'Velg' });
-      el.suppliers.appendChild(h('tr', { class: (s.id === sp.supplierId ? 'selected' : '') + (available ? '' : ' unavailable') }, [
-        h('td', { text: s.name + (available ? '' : ' (stengt ' + (sp.unavailable[s.id] - state.day) + ' d)') }),
-        h('td', { text: fmt(Supply.price(state, s.id)) }),
-        h('td', { class: (s.quality || 1) > 1 ? 'good' : (s.quality || 1) < 1 ? 'warn' : '', text: qualityText(s.quality || 1),
-          title: 'Kvalitet påvirker hvor mange kunder du får' }),
-        h('td', { text: s.leadDays + ' d' }),
-        h('td', { text: Math.round(s.reliability * 100) + ' %' }),
-        h('td', { text: s.minOrder }),
-        h('td', { text: s.creditDays ? s.creditDays + ' d kreditt' : 'Forskudd' }),
-        h('td', null, [h('div', { class: 'actions' }, [useBtn, orderBtn])])
+      return { s: s, price: Supply.price(state, s.id), q: s.quality || 1, available: Supply.isAvailable(state, s.id), qty: qty,
+        problem: Supply.orderProblem(state, s.id, qty) };
+    });
+    var key = JSON.stringify([sp.supplierId, rows.map(function (r) { return [r.price, r.available, r.qty, r.problem]; }), sp.unavailable]);
+    if (key === suppliersKey && el.suppliers.children.length) return;
+    suppliersKey = key;
+    var minPrice = Math.min.apply(null, rows.map(function (r) { return r.price; }));
+    var maxQ = Math.max.apply(null, rows.map(function (r) { return r.q; }));
+    var minLead = Math.min.apply(null, rows.map(function (r) { return r.s.leadDays; }));
+    var maxRel = Math.max.apply(null, rows.map(function (r) { return r.s.reliability; }));
+    el.suppliers.innerHTML = '';
+    rows.forEach(function (r) {
+      var s = r.s, chosen = s.id === sp.supplierId;
+      var best = [];
+      if (r.price === minPrice) best.push(K.pill('Billigst', 'good'));
+      if (r.q === maxQ) best.push(K.pill('Best kvalitet', 'good'));
+      if (s.leadDays === minLead) best.push(K.pill('Raskest', 'good'));
+      if (s.reliability === maxRel && best.length < 3) best.push(K.pill('Mest pålitelig', 'good'));
+      var orderBtn = h('button', { class: 'small', 'data-order': s.id, 'data-qty': r.qty,
+        text: 'Bestill ' + r.qty + ' (' + short(r.qty * r.price) + ')', title: r.problem || fmt(r.qty * r.price) });
+      if (r.problem || r.qty <= 0) orderBtn.disabled = true;
+      var useBtn = chosen ? K.pill('✓ Valgt', 'good') : h('button', { class: 'small secondary', 'data-supplier': s.id, text: 'Velg' });
+      function stat(label, value, pctFull, cls, title) {
+        return h('div', { class: 'sup-stat', title: title || '' }, [
+          h('span', { class: 'muted', text: label }), bar(pctFull, cls || 'good', label + ': ' + value), h('span', { class: 'sup-v', text: value })
+        ]);
+      }
+      el.suppliers.appendChild(h('div', { class: 'supplier-card' + (chosen ? ' chosen' : '') + (r.available ? '' : ' unavailable') }, [
+        h('div', { class: 'sup-head' }, [
+          h('strong', { text: s.name }),
+          useBtn
+        ]),
+        r.available ? (best.length ? h('div', { class: 'vc-tags' }, best) : null)
+          : h('div', { class: 'vc-tags' }, [K.pill('Stengt ' + (sp.unavailable[s.id] - state.day) + ' d', 'bad')]),
+        h('div', { class: 'sup-stats' }, [
+          stat('Pris', fmt(r.price), minPrice / r.price * 100, r.price === minPrice ? 'good' : 'warn', 'Kortere stolpe = dyrere'),
+          stat('Kvalitet', qualityText(r.q), Math.max(5, Math.min(100, (r.q - 0.8) / 0.35 * 100)), r.q > 1 ? 'good' : r.q < 1 ? 'warn' : '',
+            'Kvalitet påvirker hvor mange kunder du får'),
+          stat('Levering', s.leadDays + ' d', minLead / s.leadDays * 100, s.leadDays === minLead ? 'good' : 'warn', 'Kortere stolpe = tregere'),
+          stat('Pålitelig', Math.round(s.reliability * 100) + ' %', s.reliability * 100, s.reliability >= 0.9 ? 'good' : 'warn')
+        ]),
+        h('p', { class: 'muted small', text: 'Minst ' + s.minOrder + ' per bestilling · ' + (s.creditDays ? s.creditDays + ' dager kreditt' : 'betales på forskudd') }),
+        h('div', { class: 'actions' }, [orderBtn])
       ]));
     });
-    K.labelCells(el.suppliers.closest('table'));
   }
 
   function qualityText(q) {

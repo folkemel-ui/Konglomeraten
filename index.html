@@ -199,12 +199,8 @@
           </div>
         </div>
       </div>
-      <table class="suppliers">
-        <thead>
-          <tr><th>Leverandør</th><th>Pris</th><th>Kvalitet</th><th>Levering</th><th>Pålitelig</th><th>Min.</th><th>Betaling</th><th></th></tr>
-        </thead>
-        <tbody id="suppliers"></tbody>
-      </table>
+      <h3 class="section-title">Leverandører</h3>
+      <div class="supplier-grid" id="suppliers"></div>
       <h3 class="section-title">Fast avtale</h3>
       <div id="contract"></div>
     </section>
@@ -297,20 +293,33 @@
     <section data-tab="finans" class="card wide">
       <h2>Finansiering</h2>
       <p class="card-summary" id="finance-summary"></p>
+      <div class="kpi-cards finance-kpis" id="finance-kpis"></div>
       <div class="finance">
         <div>
-          <h3>Banklån</h3>
+          <h3 id="loans-title">Lånene dine</h3>
+          <div class="loan-cards" id="loans"></div>
+          <h3>Ta opp lån</h3>
           <div class="buttons" id="loan-types" role="group" aria-label="Låntype"></div>
           <p class="muted small" id="loan-info"></p>
           <div class="buttons" id="loan-buttons"></div>
-          <ul class="flow" id="loans"></ul>
         </div>
         <div>
-          <h3>Investor</h3>
-          <p class="small">Du eier <strong id="ownership">100 %</strong> av selskapet.</p>
+          <h3>Eierskap og investor</h3>
+          <div class="ownership-box" id="ownership-box"></div>
           <div id="investor"></div>
         </div>
       </div>
+    </section>
+
+    <section data-tab="finans" class="card wide">
+      <h2>Gjeld og kassa</h2>
+      <p class="card-summary" id="debt-summary"></p>
+      <div class="chart-wrap">
+        <canvas id="debt-chart" height="200" aria-describedby="debt-summary"></canvas>
+        <div class="chart-dot" id="debt-dot" hidden></div>
+        <div class="chart-tip" id="debt-tip" hidden></div>
+      </div>
+      <p class="hint">Kassa og banklån ved slutten av hver måned. Rentene er det lånene kostet den måneden.</p>
     </section>
 
     <section data-tab="drift" class="card wide">
@@ -402,9 +411,16 @@
           <button data-log-filter="warn" aria-pressed="false">Advarsler</button>
           <button data-log-filter="info" aria-pressed="false">Info</button>
         </div>
+        <div class="segmented" role="group" aria-label="Vis område" id="log-area">
+          <button data-log-area="all" aria-pressed="true">Alle områder</button>
+          <button data-log-area="drift" aria-pressed="false">🏪 Drift</button>
+          <button data-log-area="ansatte" aria-pressed="false">👥 Ansatte</button>
+          <button data-log-area="konsern" aria-pressed="false">🌍 Konsern</button>
+          <button data-log-area="privat" aria-pressed="false">🏠 Privat</button>
+        </div>
         <input type="search" id="log-search" placeholder="Søk i loggen" aria-label="Søk i loggen">
       </div>
-      <ul class="log" id="log"></ul>
+      <div class="log" id="log"></div>
       <p class="muted small" id="log-empty" hidden>Ingen hendelser passer.</p>
     </section>
   </main>

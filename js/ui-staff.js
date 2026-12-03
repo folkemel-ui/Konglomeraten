@@ -58,6 +58,20 @@ var UIStaff = (function () {
     ]);
   }
 
+  // Fase 20: ansatte som kort med initialer, stjerner, rolle og små målere, i et rutenett.
+  var TONES = ['accent', 'good', 'warn', 'demand', 'bad'];
+  function avatar(name, id) {
+    var ini = name.split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
+    return h('span', { class: 'emp-avatar tone-' + TONES[id % TONES.length], 'aria-hidden': 'true', text: ini });
+  }
+  function meter(label, value, cls) {
+    return h('div', { class: 'emp-meter' }, [
+      h('span', { class: 'muted', text: label }),
+      bar(value, cls, label + ' ' + Math.round(value) + ' av 100'),
+      h('span', { class: 'emp-meter-v', text: String(Math.round(value)) })
+    ]);
+  }
+
   function personRow(state, e) {
     var select = h('select', { 'data-role': e.id, 'aria-label': 'Rolle for ' + e.name });
     Object.keys(Staff.ROLES).forEach(function (r) {
@@ -68,23 +82,30 @@ var UIStaff = (function () {
     var effHours = Config.staff.hoursPerEmployee * e.skill / 3 * Staff.motivationFactor(e);
     var market = Staff.marketSalary(e.skill);
     var trainBtn = e.skill < 5 ? h('button', { class: 'small secondary', 'data-train': e.id,
-      text: e.trainingDays > 0 ? 'På kurs' : 'Kurs ' + fmt(Staff.trainingCost(e)),
+      text: e.trainingDays > 0 ? 'På kurs' : 'Kurs ' + short(Staff.trainingCost(e)),
       title: 'Ferdighet ' + (e.skill + 1) + ' etter ' + Config.staff.trainingDays + ' dager borte. Ønsker høyere lønn etterpå.' }) : null;
     if (trainBtn && !Staff.canTrain(state, e.id)) trainBtn.disabled = true;
-    return h('li', { class: 'person' }, [
-      h('div', { class: 'who' }, [
-        h('strong', { text: e.name }),
-        h('span', { class: 'stars', text: stars(e.skill), title: 'Ferdighet ' + e.skill + ' av 5' }),
-        e.sickDays > 0 ? h('span', { class: 'sick', text: ' syk ' + e.sickDays + ' d' }) : null,
-        e.trainingDays > 0 ? h('span', { class: 'sick', text: ' på kurs ' + e.trainingDays + ' d' }) : null,
-        h('div', { class: 'meta', text: fmt(e.salary) + '/mnd' + (e.salary < market ? ' (under markedslønn)' : '') })
+    var tags = [];
+    if (e.sickDays > 0) tags.push(K.pill('Syk ' + e.sickDays + ' d', 'bad'));
+    if (e.trainingDays > 0) tags.push(K.pill('På kurs ' + e.trainingDays + ' d', 'warn'));
+    if (e.salary < market) tags.push(K.pill('Under markedslønn', 'warn'));
+    return h('li', { class: 'emp-card' + (e.motivation < 40 ? ' low' : '') }, [
+      h('div', { class: 'emp-head' }, [
+        avatar(e.name, e.id),
+        h('div', { class: 'emp-who' }, [
+          h('strong', { text: e.name }),
+          h('span', { class: 'stars', text: stars(e.skill), title: 'Ferdighet ' + e.skill + ' av 5' })
+        ]),
+        h('div', { class: 'emp-pay' }, [h('strong', { text: short(e.salary) }), h('span', { class: 'muted small', text: '/mnd' })])
       ]),
-      select,
-      h('div', { class: 'bars' }, [
-        h('span', { text: 'Motivasjon' }), bar(e.motivation, e.motivation < 40 ? 'bad' : e.motivation < 60 ? 'warn' : ''),
-        h('span', { text: 'Lojalitet' }), bar(e.loyalty),
-        h('span', { text: e.role === 'leader' ? 'Leder' : 'Bidrar' }),
-        h('span', { text: e.role === 'leader' ? Config.staff.leaderSpan + ' ansatte' : round1(effHours) + ' t/dag' })
+      tags.length ? h('div', { class: 'vc-tags' }, tags) : null,
+      h('div', { class: 'emp-meters' }, [
+        meter('Motivasjon', e.motivation, e.motivation < 40 ? 'bad' : e.motivation < 60 ? 'warn' : 'good'),
+        meter('Lojalitet', e.loyalty, e.loyalty < 40 ? 'bad' : '')
+      ]),
+      h('div', { class: 'emp-role' }, [
+        select,
+        h('span', { class: 'muted small', text: e.role === 'leader' ? 'leder ' + Config.staff.leaderSpan + ' ansatte' : 'bidrar ' + round1(effHours) + ' t/dag' })
       ]),
       h('div', { class: 'actions' }, [
         h('button', { class: 'small', 'data-raise': e.id, text: 'Lønnsøkning', title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn, mer motivert og lojal' }),
@@ -111,7 +132,7 @@ var UIStaff = (function () {
             h('summary', { text: Staff.ROLES[role] + ' (' + group.length + ')' })
           ]);
           details.open = openGroups[role] !== false;
-          var list = h('ul', { class: 'people' });
+          var list = h('ul', { class: 'emp-grid' });
           group.forEach(function (e) { list.appendChild(personRow(state, e)); });
           details.appendChild(list);
           el.employees.appendChild(details);
@@ -120,15 +141,21 @@ var UIStaff = (function () {
     }
 
     el.candidates.innerHTML = '';
-    var clist = h('ul', { class: 'people' });
+    var clist = h('ul', { class: 'emp-grid' });
     state.candidates.forEach(function (c) {
-      clist.appendChild(h('li', { class: 'person' }, [
-        h('div', { class: 'who' }, [
-          h('strong', { text: c.name }),
-          h('span', { class: 'stars', text: stars(c.skill), title: 'Ferdighet ' + c.skill + ' av 5' })
+      var market = Staff.marketSalary(c.skill);
+      clist.appendChild(h('li', { class: 'emp-card candidate' }, [
+        h('div', { class: 'emp-head' }, [
+          avatar(c.name, c.id),
+          h('div', { class: 'emp-who' }, [
+            h('strong', { text: c.name }),
+            h('span', { class: 'stars', text: stars(c.skill), title: 'Ferdighet ' + c.skill + ' av 5' })
+          ]),
+          h('div', { class: 'emp-pay' }, [h('strong', { text: short(c.salary) }), h('span', { class: 'muted small', text: '/mnd' })])
         ]),
-        h('span', { text: Staff.ROLES[c.role] }),
-        h('span', { class: 'meta', text: 'Ønsker ' + fmt(c.salary) + '/mnd · ca. ' + round1(Config.staff.hoursPerEmployee * c.skill / 3) + ' t/dag' }),
+        h('div', { class: 'vc-tags' }, [K.pill(Staff.ROLES[c.role], 'muted'),
+          c.salary > market * 1.05 ? K.pill('Dyr', 'warn') : c.salary < market * 0.95 ? K.pill('Rimelig', 'good') : null]),
+        h('span', { class: 'muted small', text: 'Ca. ' + round1(Config.staff.hoursPerEmployee * c.skill / 3) + ' t/dag · markedslønn ' + short(market) }),
         h('div', { class: 'actions' }, [h('button', { class: 'small', 'data-hire': c.id, text: 'Ansett' })])
       ]));
     });

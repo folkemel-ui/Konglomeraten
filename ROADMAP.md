@@ -366,16 +366,24 @@ Numrene er fra forslagslisten for månedsrapporten.
 
 ## Fase 20 – Penere faner
 Numrene er fra forslagslisten for UI-oppgraderinger etter fase 19.
-- [ ] 1 Gjeldsoversikt i Finans – kort per lån med restgjeld, rente, måneder igjen og framdriftsstolpe
-- [ ] 2 Graf for gjeld og kassa over tid i Finans, med rentekostnad per måned
-- [ ] 3 Eierskap som ring eller stolpe i investorkortet (du / investor)
-- [ ] 4 Finans bruker bredden – lån og investor side om side, nøkkeltall øverst som i Portefølje
-- [ ] 5 Ansatte som kort med initialer, stjerner, rolle og små målere for motivasjon og lojalitet, i rutenett på bred skjerm
-- [ ] 8 Leverandørene som valgkort – pris, kvalitet og leveringstid som små stolper, den beste markert
-- [ ] 11 Datterselskapene med minigraf for resultatet, sortering og filter for land og bransje
-- [ ] 14 Loggen med filter (Drift, Ansatte, Konsern, Privat) og søk, gruppert per dag
-- [ ] 15 Statistikkgrafen viser måneder når det bare finnes ett år
-- [ ] 17 Tydeligere kontantstrøm-graf i Drift – forklarte prikker for regninger og innbetalinger, og tekst ved peker
+- [x] 1 Gjeldsoversikt i Finans – kort per lån med restgjeld, rente, måneder igjen og framdriftsstolpe
+  - Pluss nøkkeltall øverst: gjeld mot taket, avdrag og renter, renter forrige måned og kassa.
+- [x] 2 Graf for gjeld og kassa over tid i Finans, med rentekostnad per måned
+  - Nytt kort «Gjeld og kassa». Månedshistorikken lagrer nå `debt`.
+- [x] 3 Eierskap som ring eller stolpe i investorkortet (du / investor)
+  - SVG-ring. Investorteksten viste negative dager etter børsnotering; rettet.
+- [x] 4 Finans bruker bredden – lån og investor side om side, nøkkeltall øverst som i Portefølje
+- [x] 5 Ansatte som kort med initialer, stjerner, rolle og små målere for motivasjon og lojalitet, i rutenett på bred skjerm
+  - Søkerne også som kort, med «Rimelig»/«Dyr» mot markedslønna.
+- [x] 8 Leverandørene som valgkort – pris, kvalitet og leveringstid som små stolper, den beste markert
+- [x] 11 Datterselskapene med minigraf for resultatet, sortering og filter for land og bransje
+  - `sub.profitHistory` (12 måneder) fra `Group.monthEnd`.
+- [x] 14 Loggen med filter (Drift, Ansatte, Konsern, Privat) og søk, gruppert per dag
+  - Viser de 300 nyeste linjene; resten med søk eller filter.
+- [x] 15 Statistikkgrafen viser måneder når det bare finnes ett år
+  - Månedshistorikken lagrer verdi, ansatte og formue.
+- [x] 17 Tydeligere kontantstrøm-graf i Drift – forklarte prikker for regninger og innbetalinger, og tekst ved peker
+  - Stiplet linje med forventet kassa de neste 30 dagene. Aksen starter ikke på null når kassa er langt over.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

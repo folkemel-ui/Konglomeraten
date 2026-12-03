@@ -131,3 +131,18 @@ test('Rapport: privatlinje med lønn, formue, investeringer og stress', function
   assert.equal(w.Advisor.monthReport(s).personal, null);
   T.noNaN(r, 'rapport');
 });
+
+test('Fase 20: månedshistorikken har gjeld, verdi, ansatte og formue, og datterselskapene har resultat per måned', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 5e6;
+  w.DevTools.apply(s, 'unlock');
+  w.Engine.takeLoan(s, 10000, 'bank');
+  assert.ok(w.Group.establish(s, 'kaffebar', 'sverige'));
+  for (var i = 0; i < 14; i++) untilMonthEnd(w, s);
+  var m = s.monthHistory[s.monthHistory.length - 1];
+  ['debt', 'valuation', 'employees', 'netWorth'].forEach(function (k) { assert.ok(typeof m[k] === 'number' && isFinite(m[k]), k); });
+  var sub = s.subsidiaries[0];
+  assert.equal(sub.profitHistory.length, 12, 'høyst 12 måneder');
+  assert.equal(sub.profitHistory[11], Math.round(sub.lastMonthProfit));
+});
