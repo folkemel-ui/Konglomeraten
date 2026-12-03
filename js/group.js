@@ -315,6 +315,8 @@ var Group = (function () {
         state.month.subTax = (state.month.subTax || 0) + tax;
       }
       sub.lastMonthProfit = sub.monthProfit;
+      // Fase 20: resultatet de siste 12 månedene, til minigrafen i konserntabellen
+      sub.profitHistory = (sub.profitHistory || []).concat([Math.round(sub.monthProfit)]).slice(-12);
       sub.monthProfit = 0;
 
       if (!sub.director) return;

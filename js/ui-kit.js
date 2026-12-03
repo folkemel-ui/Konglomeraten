@@ -127,35 +127,52 @@ var UIKit = (function () {
   function lineChart(canvas, data, opts) {
     var p = prepCanvas(canvas, opts.height || 200);
     if (!p) return;
-    var pad = { l: 64, r: 8, t: 12, b: 20 };
+    var pad = { l: 64, r: 8, t: opts.legend ? 28 : 12, b: 20 };   // plass til forklaringen over grafen
     if (!data.length) {
       p.ctx.fillStyle = p.col.muted;
       p.ctx.fillText(opts.empty || 'Ingen data ennå', pad.l, p.h / 2);
       return;
     }
-    var extra = opts.extra || [];   // flere linjer: [{ data, color, dash }]
+    var extra = opts.extra || [];   // flere linjer: [{ data, color, dash, offset, dots, tip }] – offset: første x-plass (fase 20)
     var all = extra.reduce(function (a2, e) { return a2.concat(e.data); }, data.slice());
     var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
     if (opts.minZero) min = Math.min(0, min);
     if (opts.minMax !== undefined) max = Math.max(opts.minMax, max);
+    if (opts.margin && !opts.minZero) {   // luft over og under linjen (andel av spennet, minst 2 % av verdien)
+      var mg = Math.max((max - min) * opts.margin, Math.abs(max) * 0.02);
+      min -= mg; max += mg;
+    }
     if (min === max) { max += 1; min -= opts.minZero ? 0 : 1; }
     var y = axis(p, min, max, pad, opts.fmtY);
     var slots = Math.max(data.length, opts.slots || data.length);
     var plotW = p.w - pad.l - pad.r;
     function x(i) { return pad.l + (slots <= 1 ? 0 : i / (slots - 1) * plotW); }
     var ctx = p.ctx;
-    ctx.strokeStyle = opts.color || p.col.accent;
+    ctx.strokeStyle = p.col[opts.color] || opts.color || p.col.accent;   // navn (good, bad …) eller en farge
     ctx.lineWidth = 2;
     ctx.beginPath();
     data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); });
     ctx.stroke();
+    // Bare ett punkt: en prikk, så grafen ikke ser tom ut.
+    function single(d, col) { if (d.length !== 1) return; ctx.beginPath(); ctx.arc(x(0), y(d[0]), 4, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
+    single(data, ctx.strokeStyle);
     extra.forEach(function (e) {
+      var off = e.offset || 0;
       ctx.strokeStyle = e.color === 'bad' ? p.col.bad : e.color === 'good' ? p.col.good : e.color === 'muted' ? p.col.muted : (e.color || p.col.muted);
+      single(e.data, ctx.strokeStyle);
       ctx.setLineDash(e.dash ? [6, 4] : []);
       ctx.beginPath();
-      e.data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); });
+      e.data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i + off), y(v)); else ctx.lineTo(x(i + off), y(v)); });
       ctx.stroke();
       ctx.setLineDash([]);
+      // Små prikker på linjen (f.eks. regninger og innbetalinger)
+      (e.dots || []).forEach(function (d) {
+        if (d.i < 0 || d.i >= e.data.length) return;
+        ctx.beginPath();
+        ctx.arc(x(d.i + off), y(e.data[d.i]), 3, 0, Math.PI * 2);
+        ctx.fillStyle = d.cls === 'bad' ? p.col.bad : p.col.good;
+        ctx.fill();
+      });
     });
     // Forklaring øverst til høyre: [{ label, color }]
     if (opts.legend) {
@@ -166,10 +183,10 @@ var UIKit = (function () {
       opts.legend.slice().reverse().forEach(function (l) {
         var c = l.color === 'bad' ? p.col.bad : l.color === 'good' ? p.col.good : l.color === 'muted' ? p.col.muted : (l.color || p.col.accent);
         ctx.fillStyle = p.col.text;
-        ctx.fillText(l.label, lx, pad.t);
+        ctx.fillText(l.label, lx, 4);
         var tw = ctx.measureText(l.label).width;
         ctx.fillStyle = c;
-        ctx.fillRect(lx - tw - 14, pad.t + 3, 10, 3);
+        ctx.fillRect(lx - tw - 14, 9, 10, 3);
         lx -= tw + 26;
       });
     }
@@ -191,7 +208,14 @@ var UIKit = (function () {
       ctx.fillText(opts.label, pad.l, p.h);
     }
     // Hvor punktene havnet, så musepekeren kan vise verdiene.
-    return { points: data.map(function (v, i) { return { x: x(i), y: y(v), i: i }; }) };
+    var points = data.map(function (v, i) { return { x: x(i), y: y(v), i: i }; });
+    // Linjer med tip: true får også punkter; i fortsetter etter hovedlinjen (offset + plass).
+    extra.forEach(function (e) {
+      if (!e.tip) return;
+      var off = e.offset || 0;
+      e.data.forEach(function (v, i) { if (off + i >= data.length) points.push({ x: x(off + i), y: y(v), i: off + i }); });
+    });
+    return { points: points };
   }
 
   // Søylegraf for inntekt og kostnad per måned, med resultatet som linje.

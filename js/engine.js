@@ -580,7 +580,9 @@ var Engine = (function () {
       state.monthHistory.push({
         month: state.day / Config.monthLength, endDay: state.day,
         revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
-        cash: Math.round(state.money), cashChange: Math.round(cashChange),
+        cash: Math.round(state.money), cashChange: Math.round(cashChange), debt: Math.round(debt(state)),   // debt: fase 20
+        // Fase 20: til statistikkgrafen måned for måned i det første året
+        valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), netWorth: Math.round(Personal.netWorth(state)),
         // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
         costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
         subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),

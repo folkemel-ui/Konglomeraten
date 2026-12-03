@@ -19,6 +19,14 @@ var UILog = (function () {
       logKey = null;
       if (lastState) renderLog(lastState);
     });
+    $('log-area').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-log-area]');
+      if (!b) return;
+      logArea = b.dataset.logArea;
+      $('log-area').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      logKey = null;
+      if (lastState) renderLog(lastState);
+    });
     el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
     $('share-dynasty').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
     K.chartTip(el['stats-chart'], $('stats-tip'), $('stats-dot'), function () { return statsGeom; });
@@ -31,7 +39,8 @@ var UILog = (function () {
     });
   }
 
-  var logFilter = 'all', logKey = null, statsMode = 'valuation';
+  var logFilter = 'all', logArea = 'all', logKey = null, statsMode = 'valuation';
+  var LOG_MAX = 300;   // så mange linjer vises (resten finnes med søk eller filter)
   var statsGeom = null;
 
   function render(state) {
@@ -50,20 +59,34 @@ var UILog = (function () {
     ]);
     // Bygg listen på nytt bare når loggen, filteret eller søket er endret.
     var query = el['log-search'].value.trim().toLowerCase();
-    var key = state.log.length + '|' + (state.log[0] && state.log[0].day + state.log[0].text) + '|' + logFilter + '|' + query;
+    var key = state.log.length + '|' + (state.log[0] && state.log[0].day + state.log[0].text) + '|' + logFilter + '|' + logArea + '|' + query;
     if (key === logKey) return;
     logKey = key;
     var shown = state.log.filter(function (entry) {
       if (logFilter !== 'all' && entry.type !== logFilter) return false;
+      if (logArea !== 'all' && (entry.area || 'drift') !== logArea) return false;
       return !query || entry.text.toLowerCase().indexOf(query) >= 0;
     });
+    // Fase 20: gruppert per dag med datoen som overskrift, og et ikon for området.
+    var icons = {};
+    Config.logAreas.forEach(function (a) { icons[a.id] = a; });
     el.log.innerHTML = '';
-    shown.forEach(function (entry) {
-      el.log.appendChild(h('li', null, [
-        h('span', { class: 'day', text: Engine.dateText(entry.day, true), title: 'Dag ' + entry.day }),
-        highlight(h('span', { class: entry.type }), entry.text, query)
+    var day = null, list = null;
+    shown.slice(0, LOG_MAX).forEach(function (entry) {
+      if (entry.day !== day) {
+        day = entry.day;
+        el.log.appendChild(h('h4', { class: 'log-day', text: Engine.dateText(entry.day), title: 'Dag ' + entry.day }));
+        list = h('ul', { class: 'log-list' });
+        el.log.appendChild(list);
+      }
+      var a = icons[entry.area || 'drift'];
+      list.appendChild(h('li', { class: 'log-' + entry.type }, [
+        h('span', { class: 'log-icon', title: a.label, 'aria-label': a.label, text: a.icon }),
+        // Ikke klassen «info» alene: den er «i»-knappen (samme kollisjon som før i varslene).
+        highlight(h('span', { class: 'log-text ' + (entry.type === 'info' ? 'quiet' : entry.type) }), entry.text, query)
       ]));
     });
+    if (shown.length > LOG_MAX) el.log.appendChild(h('p', { class: 'muted small', text: 'Viser de ' + LOG_MAX + ' nyeste av ' + shown.length + '. Søk eller filtrer for å finne eldre.' }));
     el['log-empty'].hidden = shown.length > 0;
   }
 
@@ -92,9 +115,36 @@ var UILog = (function () {
     wealth: { label: 'Familiens formue', get: function (y) { return y.netWorth; } }
   };
 
+  // Fase 20: det første året vises måned for måned, så grafen ikke blir ett punkt.
+  var MONTH_STATS = {
+    valuation: function (m) { return m.valuation; },
+    revenue: function (m) { return m.revenue; },
+    employees: function (m) { return m.employees; },
+    wealth: function (m) { return m.netWorth; }
+  };
+  function renderMonthStats(state, months) {
+    var mode = STATS[statsMode], get = MONTH_STATS[statsMode];
+    var monthName = function (m) { var c = Engine.calendar(m.endDay); return Engine.capitalize(Config.monthNames[c.month]); };
+    statsGeom = lineChart(el['stats-chart'], months.map(get), {
+      extra: statsMode === 'revenue' ? [{ data: months.map(function (m) { return m.cost; }), color: 'bad', dash: true }] : [],
+      legend: mode.legend,
+      label: mode.label.replace(' per år', '') + ' – måned for måned i år 1',
+      fmtY: mode.plain ? function (v) { return Math.round(v).toLocaleString('nb-NO'); } : short, minZero: true
+    });
+    el['stats-chart'].setAttribute('aria-label', mode.label + ' per måned');
+    if (statsGeom) statsGeom.tip = function (i) {
+      var m = months[i];
+      return [monthName(m) + ' år 1', 'Omsetning ' + short(m.revenue), 'Resultat ' + short(m.profit), 'Selskapsverdi ' + short(m.valuation),
+        m.employees.toLocaleString('nb-NO') + ' ansatte', 'Familiens formue ' + short(m.netWorth)];
+    };
+  }
+
   function renderStats(state) {
     var years = state.yearHistory.concat([Engine.yearSnapshot(state, true)]);
     var mode = STATS[statsMode];
+    var months = state.yearHistory.length ? [] : state.monthHistory.filter(function (m) { return m.valuation !== undefined; });
+    if (months.length >= 2) renderMonthStats(state, months);
+    else {
     statsGeom = lineChart(el['stats-chart'], years.map(mode.get), {
       extra: (mode.extra || []).map(function (e) { return { data: years.map(e.get), color: e.color, dash: e.dash }; }),
       legend: mode.legend,
@@ -108,6 +158,7 @@ var UILog = (function () {
       return ['År ' + y.year + (y.partial ? ' (så langt)' : ''), 'Omsetning ' + short(y.revenue), 'Resultat ' + short(y.profit),
         'Selskapsverdi ' + short(y.valuation), y.employees.toLocaleString('nb-NO') + ' ansatte', 'Familiens formue ' + short(y.netWorth)];
     };
+    }
 
     var table = el['stats-table'];
     table.innerHTML = '';
