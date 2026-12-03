@@ -181,6 +181,27 @@ var Group = (function () {
     return true;
   }
 
+  // Hvor mye et selskap trenger deg: 0 = uten leder, 1 = underskudd, 2 = i orden.
+  function problemRank(sub) {
+    if (sub.management === 'none') return 0;
+    if (sub.lastMonthProfit < 0) return 1;
+    return 2;
+  }
+
+  // Selskapene med problemer først (de verste underskuddene øverst), deretter de beste.
+  function problemOrder(subs) {
+    return subs.slice().sort(function (a, b) {
+      var ra = problemRank(a), rb = problemRank(b);
+      if (ra !== rb) return ra - rb;
+      return ra === 2 ? b.lastMonthProfit - a.lastMonthProfit : a.lastMonthProfit - b.lastMonthProfit;
+    });
+  }
+
+  // Beste direktørkandidat akkurat nå: høyest ferdighet, så lavest lønn.
+  function bestDirector(state) {
+    return state.directorCandidates.slice().sort(function (a, b) { return (b.skill - a.skill) || (a.salary - b.salary); })[0] || null;
+  }
+
   function makeForSale(state, rand) {
     var sectors = Object.keys(Config.sectors);
     var markets = Config.markets.map(function (m) { return m.id; });
@@ -340,7 +361,7 @@ var Group = (function () {
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
-    setManagement: setManagement, hireDirector: hireDirector, buy: buy, competitorPrice: competitorPrice,
+    setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, buy: buy, competitorPrice: competitorPrice,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy
   };
 })();
