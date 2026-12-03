@@ -270,7 +270,10 @@ Teknisk og deling
 - [x] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
   - Spørsmålet ved oppstart går via `ask`/`tell` i main.js. Testene svarer på forhånd med `localStorage['konglomerat-test-answer']` (`yes`/`no`), og visningstestene åpner spillet med en ekte lenke: ja henter inn, nei beholder, ugyldig lenke gir beskjed (5 nye sjekker)
 - [ ] 19 Oppdatere designsystemet – det speiler fortsatt fase 9
-- [ ] 20 Installerbar app – PWA (installeres på mobil og PC, virker uten nett, passer med GitHub Pages). Electron senere hvis spillet skal på Steam
+- [x] 20 Installerbar app – PWA (installeres på mobil og PC, virker uten nett, passer med GitHub Pages). Electron senere hvis spillet skal på Steam
+  - `manifest.webmanifest`, app-ikoner i `icons/` (tre stigende søyler i aksentfargen) og `sw.js`. Service workeren henter nettet først (alltid nyeste versjon) og bruker mellomlageret uten nett. Filene index.html peker på, lagres ved første besøk, så listen holder seg selv oppdatert
+  - «Installer som app» i Innstillinger: knapp der nettleseren tilbyr det (Chrome, Edge, Android), ellers forklaring (iPhone: Del → Legg til på Hjem-skjerm). Fra `file://` registreres ingen service worker
+  - Testet i nettleserpanelet: service workeren lagret 42 filer, og spillet lastet med serveren stoppet. Selve installeringsknappen er ikke testet (panelet tilbyr ikke installering) – sjekk på GitHub Pages etter push
 
 ## Fase 15 – Bedre oversikt
 Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i testlagringen (år 4): i Marked starter første innholdskort ca. 40 % ned på skjermen (varsellinje, innføring, «Nå bør du» og undermeny ligger over), varsellinjen og «Nå bør du» sier ofte det samme, Konsern er 3–4 skjermhøyder, og første kort i Drift er ca. 1 100 px. Foreslått rekkefølge: 2, 1, 9, så 5, 6, 8.
