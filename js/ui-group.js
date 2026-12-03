@@ -598,6 +598,11 @@ var UIGroup = (function () {
 
   function renderAcquisitions(state) {
     var h = H.h, fmt = H.fmt;
+    var buyable = state.competitors.filter(function (c) { return Group.competitorPrice(state, c) !== null; });
+    var cheapest = state.forSale.concat([]).sort(function (a, b) { return a.price - b.price; })[0];
+    document.getElementById('acq-summary').textContent = state.forSale.length + (state.forSale.length === 1 ? ' selskap' : ' selskaper') + ' til salgs' +
+      (cheapest ? ' (fra ' + fmt(cheapest.price) + ')' : '') + ' · ' + buyable.length +
+      (buyable.length === 1 ? ' konkurrent' : ' konkurrenter') + ' du kan kjøpe';
     el['for-sale'].innerHTML = '';
     state.forSale.forEach(function (c) {
       var tmp = { sector: c.sector, market: c.market, level: c.level, management: c.director ? 'director' : 'none', director: c.director, reputation: c.reputation, boostDays: 0 };
@@ -712,6 +717,10 @@ var UIGroup = (function () {
 
   var projectsKey = null;
   function renderProjects(state) {
+    var built = Projects.list().filter(function (p) { return Projects.has(state, p.id); }).length;
+    var vf = Projects.valuationFactor(state);
+    document.getElementById('projects-summary').textContent = 'Bygget ' + built + ' av ' + Projects.list().length +
+      (vf > 1.001 ? ' · selskapet er verdt ' + Math.round((vf - 1) * 100) + ' % mer' : '');
     var key = Projects.list().map(function (p) {
       return p.id + (Projects.has(state, p.id) ? 'x' : Projects.canBuild(state, p.id) ? 'y' : 'n');
     }).join();
@@ -737,6 +746,11 @@ var UIGroup = (function () {
   var spaceKey = null;
   function renderSpace(state) {
     var c = Config.space, s = state.space;
+    var sum = document.getElementById('space-summary'), fmtS = UIKit.fmt;
+    if (!Space.founded(state)) sum.textContent = 'Ikke startet · koster ' + fmtS(c.foundCost);
+    else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp · inntekt ' + fmtS(Space.monthlyIncome(state)) + '/mnd';
+    else sum.textContent = 'Versjon ' + (s.version + 1) + ' av ' + Space.versions().length + ': ' + Space.current(state).label +
+      ' · inntekt ' + fmtS(Space.monthlyIncome(state)) + '/mnd · drift ' + fmtS(Space.monthlyCost(state)) + '/mnd';
     var afford = Space.founded(state) ? ['develop', 'retest'].map(function (a) {
       var v = Space.current(state);
       return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
