@@ -250,7 +250,11 @@ Innhold
   - `js/space.js` og kortet «Romselskap» i Konsern. Grunnlegges for 50 mill. (drift 1 mill./mnd + 0,5 mill. per ferdig versjon). Fem versjoner: testrakett, bærerakett, gjenbrukbar rakett, romstasjon og måneferd (til sammen ca. 2,5 mrd.)
   - Hver versjon: 4–5 deler som utvikles (høyst to om gangen) og får en kvalitet på 55–100 % (+8 % med forskningssenteret). Svake deler kan testes på nytt (30 % av prisen). Så bygges raketten, og oppskytingen lykkes med en sjanse ut fra delene (minus en risiko som øker per versjon)
   - Mislykket: raketten må bygges på nytt, den svakeste delen blir bedre. Vellykket: omdømme, selskapet blir verdt 3–10 % mer, og fra bæreraketten inntekter (6–25 mill./mnd). 250 poeng per versjon, tre nye prestasjoner, og råd når raketten er klar
-- [ ] 6 Daglig leder for hjemmebedriften – en du ansetter som styrer pris, produksjon og innkjøp, så du slipper å styre alt selv når konsernet tar over. Drift kan da vise en kort oversikt
+- [x] 6 Daglig leder for hjemmebedriften – en du ansetter som styrer pris, produksjon og innkjøp, så du slipper å styre alt selv når konsernet tar over. Drift kan da vise en kort oversikt
+  - `js/manager.js` og et valg i Vekst-kortet (når Ansatte er låst opp). Lønn 25 000 kr/mnd + 3 000 per ekstra utsalgssted
+  - Lederen jobber 10 timer selv og fordeler dem hver dag (nok til papirarbeidet, resten der det gir mest), justerer prisen hver uke og slår på automatisk produksjon og innkjøp. Dine egne timer settes til 0 og frigjøres til konsernet og familien
+  - Pris og produksjon er låst i Drift så lenge lederen styrer. Simulering: lederen styrer bedre enn starttimene, men koster netto rundt 15–20 000 kr/mnd tidlig i spillet – den lønner seg når timene dine trengs andre steder
+  - Den korte oversikten i Drift tas i fase 15 (punkt 1 og 5)
 - [ ] 8 Flere startbransjer – app-utvikling, matbil og verksted (sektorene finnes allerede for datterselskapene)
 
 Opplevelse

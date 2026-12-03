@@ -79,6 +79,7 @@ var Engine = (function () {
     });
     if (state.upgrades.marketBoost === undefined) state.upgrades.marketBoost = 0;
     if (state.business.autoProduction === undefined) state.business.autoProduction = false;
+    if (state.business.manager === undefined) state.business.manager = null;
     // Fase 10: vekst hjemme, skatt, megaprosjekter
     if (state.business.outlets === undefined) state.business.outlets = 1;
     if (state.business.premises === undefined) state.business.premises = 0;
@@ -178,7 +179,7 @@ var Engine = (function () {
 
   // Dine timer + de ansattes effektive timer i en rolle.
   function totalHours(state, role) {
-    return state.hours[role] * Personal.efficiency(state) + Staff.hours(state, role);
+    return state.hours[role] * Personal.efficiency(state) + Staff.hours(state, role) + Manager.hours(state, role);
   }
 
   function capacity(state) {
@@ -364,6 +365,7 @@ var Engine = (function () {
 
     // 1. Leveranser kommer fram, og produksjonen bruker råvarer fra lageret.
     Supply.deliver(state);
+    Manager.tick(state);   // daglig leder: timer, pris og automatikk
     // «Lag det kundene trenger»: produksjonen følger forventede kunder (+5 %), minus det som ligger på lager.
     if (biz.autoProduction) biz.production = autoProductionTarget(state);
     var wanted = Math.min(biz.production, t.capacity);

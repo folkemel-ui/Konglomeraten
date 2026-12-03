@@ -21,6 +21,8 @@ var UIDrift = (function () {
       if (!b) return;
       if (b.dataset.growth === 'outlet') handlers.openOutlet();
       if (b.dataset.growth === 'premises') handlers.upgradePremises();
+      if (b.dataset.growth === 'manager-hire') handlers.hireManager();
+      if (b.dataset.growth === 'manager-fire' && confirm('Si opp ' + b.dataset.name + '? Da må du styre bedriften og fordele timene selv.')) handlers.fireManager();
     });
     el.chart.addEventListener('mousemove', chartHover);
     el.chart.addEventListener('pointerdown', chartHover);   // trykk på mobil viser verdien
@@ -86,6 +88,23 @@ var UIDrift = (function () {
           ' % produksjon · plass til ' + next.maxHours + ' produksjonstimer · husleie ×' + next.rentMult })
       ]));
     }
+    var m = Manager.get(state);
+    if (m) {
+      el.growth.appendChild(h('div', { class: 'channel running' }, [
+        UIKit.titled('Daglig leder: ' + m.name, '👔'),
+        h('button', { class: 'small secondary', 'data-growth': 'manager-fire', 'data-name': m.name, text: 'Si opp' }),
+        h('span', { class: 'meta', text: fmt(Manager.salary(state)) + '/mnd · styrer pris, produksjon og innkjøp · jobber ' +
+          m.hours.production + ' t produksjon, ' + m.hours.sales + ' t salg og ' + m.hours.admin + ' t administrasjon' })
+      ]));
+    } else if (isUnlocked(state, 'ansatte')) {
+      var mb = h('button', { class: 'small', 'data-growth': 'manager-hire', text: fmt(Manager.salary(state)) + '/mnd' });
+      if (Manager.problem(state, 'hire')) mb.disabled = true;
+      el.growth.appendChild(h('div', { class: 'channel' }, [
+        UIKit.titled('Daglig leder', '👔'), mb,
+        h('span', { class: 'meta', text: 'Styrer pris, produksjon og innkjøp, og jobber ' + Config.manager.hours +
+          ' timer om dagen der det trengs. Dine egne timer blir frigjort til konsernet og familien.' })
+      ]));
+    }
   }
 
   // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.
@@ -116,12 +135,17 @@ var UIDrift = (function () {
       var diff = Math.round(biz.price - avg);
       priceParts.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
     }
+    var mgr = Manager.get(state);
+    if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (justeres hver uke)');
+    el.price.disabled = !!mgr;
+    document.querySelectorAll('[data-step="price"]').forEach(function (bt) { bt.disabled = !!mgr; });
     el['price-hint'].innerHTML = '';
     priceParts.forEach(function (t) { el['price-hint'].appendChild(h('div', { text: t })); });
 
     // «Lag det kundene trenger»
     var auto = !!biz.autoProduction;
     $('auto-production').checked = auto;
+    $('auto-production').disabled = !!mgr;
     el.production.disabled = auto;
     // Med automatisk produksjon vises dagens mål (motoren setter det samme når dagen starter).
     if (auto) el.production.value = Engine.autoProductionTarget(state);
@@ -246,13 +270,17 @@ var UIDrift = (function () {
     var adminBar = Math.min(100, backlog / Config.adminBacklogThreshold * 100);
     var hasStaff = state.employees.length > 0;
     function staffText(role) {
-      var s = Staff.hours(state, role);
-      return s > 0 ? ' (+ ' + round1(s) + ' t fra ansatte)' : '';
+      var s = Staff.hours(state, role), m = Manager.hours(state, role);
+      return (s > 0 ? ' (+ ' + round1(s) + ' t fra ansatte)' : '') + (m > 0 ? ' (+ ' + round1(m) + ' t fra daglig leder)' : '');
     }
     el['garage-tag'].style.display = hasStaff ? 'none' : '';
-    el['hours-intro'].textContent = hasStaff
-      ? 'Fordel dine egne timer. De ansatte jobber i rollen de har fått.'
-      : 'Du gjør alt selv. Fordel timene dine hver dag.';
+    var mgr = Manager.get(state);
+    el['hours-intro'].textContent = mgr
+      ? mgr.name + ' (daglig leder) fordeler ' + Config.manager.hours + ' timer selv. Timene dine under kommer i tillegg – la dem stå på 0 hvis du vil ha fri.'
+      : hasStaff
+        ? 'Fordel dine egne timer. De ansatte jobber i rollen de har fått.'
+        : 'Du gjør alt selv. Fordel timene dine hver dag.';
+    if (mgr) el['garage-tag'].style.display = 'none';
 
     var rows = [
       { key: 'production', name: 'Produksjon', effect: 'Kapasitet ' + Engine.capacity(state) + ' ' + b.unit + ' per dag' + staffText('production') },
