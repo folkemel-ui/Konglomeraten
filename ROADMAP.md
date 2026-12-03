@@ -342,6 +342,16 @@ Numrene er fra den andre forslagslisten for investeringsmenyen i Privatliv.
 - [ ] 8 Utbytte fra fond – indeksfondet og rentefondet betaler ut litt hvert år, og du velger om det skal reinvesteres eller tas ut
 - [ ] 17 Investeringer på Oversikt – ett tall og varsler (f.eks. «Boliglånet er over 80 % av rammen») på Oversikt-fanen
 
+## Fase 19 – Bedre månedsrapport
+Numrene er fra forslagslisten for månedsrapporten.
+- [ ] 1 Hvor pengene gikk – stolpe med kostnadene delt opp (lønn, varer, husleie, markedsføring, renter, skatt), med det som økte mest markert
+- [ ] 2 Hjemmebedriften og konsernet hver for seg – to kolonner eller faner når du har datterselskaper
+- [ ] 5 Privatøkonomi i en egen linje – lønn ut, formue, avkastning på investeringene og stress
+- [ ] 7 Hendelser gruppert og med ikon – Drift, Konsern, Ansatte, Privat, og «Vis alle» når det er flere enn fem
+- [ ] 12 Stemning etter resultat – tydelig overskrift og farge («Rekordmåned! 🎉», «Tung måned», «Stabilt»)
+- [ ] 13 Rekorder – «Beste måned noen gang», «Første måned med overskudd», «Høyeste omsetning hittil» som merker
+- [ ] 14 Mindre avbrytende – velg mellom dialog, lite varsel i hjørnet med «Åpne», eller av
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
