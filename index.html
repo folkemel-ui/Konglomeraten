@@ -112,8 +112,15 @@
               <button data-step="price" data-delta="10">+10</button>
             </div>
             <div class="hint" id="price-hint"></div>
+            <details class="more">
+              <summary>Vis mer</summary>
+              <div class="hint" id="price-detail"></div>
+            </details>
           </div>
+        </section>
 
+        <section data-tab="drift" class="card">
+          <h2>Produksjon</h2>
           <div class="control">
             <label for="production" id="production-label">Lag per dag</label>
             <div class="stepper">
@@ -127,8 +134,11 @@
           </div>
 
           <div class="balance" id="balance"></div>
-
-          <dl class="facts" id="facts"></dl>
+          <details class="more">
+            <summary>Vis mer</summary>
+            <div class="balance" id="balance-detail"></div>
+            <dl class="facts" id="facts"></dl>
+          </details>
         </section>
 
         <section data-tab="drift" class="card">

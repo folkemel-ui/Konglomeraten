@@ -133,14 +133,15 @@ var UIDrift = (function () {
     var uc = Engine.unitCost(state);
     var margin = biz.price > 0 ? Math.round((biz.price - uc) / biz.price * 100) : 0;
     var demand = Engine.expectedDemand(state);
+    // Det viktigste står synlig: fortjeneste per salg og kunder. Resten ligger bak «Vis mer».
     var priceParts = [
-      'Kostnad ' + fmt(uc) + ' · fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %)',
-      'Ved denne prisen: ≈ ' + Math.round(demand) + ' kunder i dag'
+      'Fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %) · ≈ ' + Math.round(demand) + ' kunder i dag'
     ];
+    var priceMore = ['Kostnad per ' + (b.unitSingular || b.unit) + ': ' + fmt(uc)];
     if (isUnlocked(state, 'marked') && state.competitors.length) {
       var avg = state.competitors.reduce(function (s, c) { return s + c.price; }, 0) / state.competitors.length;
       var diff = Math.round(biz.price - avg);
-      priceParts.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
+      priceMore.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
     }
     var mgr = Manager.get(state);
     if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (justeres hver uke)');
@@ -148,6 +149,8 @@ var UIDrift = (function () {
     document.querySelectorAll('[data-step="price"]').forEach(function (bt) { bt.disabled = !!mgr; });
     el['price-hint'].innerHTML = '';
     priceParts.forEach(function (t) { el['price-hint'].appendChild(h('div', { text: t })); });
+    $('price-detail').innerHTML = '';
+    priceMore.forEach(function (t) { $('price-detail').appendChild(h('div', { text: t })); });
 
     // «Lag det kundene trenger»
     var auto = !!biz.autoProduction;
@@ -187,6 +190,9 @@ var UIDrift = (function () {
       { label: 'Kapasitet', value: String(cap), n: cap, cls: 'capacity' }
     ];
     box.innerHTML = '';
+    // Konklusjonen står synlig; stolpene og lageret ligger bak «Vis mer».
+    var detail = $('balance-detail');
+    detail.innerHTML = '';
     var grid = h('div', { class: 'balance-rows' });
     rows.forEach(function (r) {
       var bar = h('div', { class: 'balance-bar ' + r.cls }, [h('span')]);
@@ -195,7 +201,7 @@ var UIDrift = (function () {
       grid.appendChild(bar);
       grid.appendChild(h('span', { class: 'balance-value', text: r.value }));
     });
-    box.appendChild(grid);
+    detail.appendChild(grid);
 
     // Konklusjonen (med tegn, så det ikke bare er fargen som forteller).
     var effective = Math.min(want, cap) + biz.stock;
@@ -217,7 +223,7 @@ var UIDrift = (function () {
     if (biz.stock > 0) extra.push(biz.stock + ' ' + (biz.stock === 1 ? (b.unitSingular || b.unit) : b.unit) + ' på lager fra i går');
     var days = Supply.daysLeft(state);
     extra.push('råvarer for ca. ' + days + (days === 1 ? ' dag' : ' dager'));
-    box.appendChild(h('p', { class: 'hint', text: Engine.capitalize(extra.join(' · ')) + '.' }));
+    detail.appendChild(h('p', { class: 'hint', text: Engine.capitalize(extra.join(' · ')) + '.' }));
   }
 
   function renderToday(state, b) {
