@@ -475,8 +475,12 @@
         <input type="checkbox" id="anim-toggle">
       </div>
       <div class="setting-row">
-        <label for="report-setting">Pause med månedsrapport</label>
-        <input type="checkbox" id="report-setting">
+        <label for="report-setting">Månedsrapport</label>
+        <select id="report-setting">
+          <option value="dialog">Pause og vis rapporten</option>
+          <option value="toast">Lite varsel med «Åpne»</option>
+          <option value="off">Av</option>
+        </select>
       </div>
       <div class="setting-row">
         <span id="theme-label">Utseende</span>
@@ -516,20 +520,30 @@
     <div class="dialog report">
       <div class="report-kicker" id="report-kicker">Månedsrapport</div>
       <h2 id="report-title"></h2>
+      <div class="report-mood" id="report-mood"></div>
       <div class="report-year" id="report-year" hidden>
         <div class="kpi-cards" id="report-year-cards"></div>
         <ul class="report-events" id="report-year-list"></ul>
         <h3 id="report-month-title">Desember</h3>
       </div>
       <div class="kpi-cards" id="report-cards"></div>
+      <div class="report-split" id="report-split" hidden></div>
+      <div class="report-costs" id="report-costs" hidden></div>
+      <div class="report-personal" id="report-personal" hidden></div>
       <h3>Hendelser</h3>
-      <ul class="report-events" id="report-events"></ul>
+      <div class="report-groups" id="report-events"></div>
       <div class="advice">
         <strong>Råd</strong>
         <p id="report-advice"></p>
       </div>
       <div class="report-actions">
-        <label class="check small"><input type="checkbox" id="report-toggle" checked> Vis månedsrapport hver måned</label>
+        <label class="report-mode small">Neste gang:
+          <select id="report-toggle" aria-label="Hvordan månedsrapporten vises">
+            <option value="dialog">Pause og vis rapporten</option>
+            <option value="toast">Bare et lite varsel</option>
+            <option value="off">Ikke vis</option>
+          </select>
+        </label>
         <button class="primary" id="report-continue">Fortsett</button>
       </div>
     </div>

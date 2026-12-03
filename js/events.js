@@ -433,8 +433,7 @@ var Events = (function () {
         if (choice !== 'accept') return;
         if (state.money < 8000) { Engine.log(state, 'warn', 'Du hadde ikke lenger råd til avtalen.'); return; }
         state.money -= 8000;
-        state.month.cost += 8000;
-        state.totals.cost += 8000;
+        Engine.addCost(state, 8000, 'annet');
         addModifier(state, 'Leverandøravtale', { days: 60, costMult: 0.75, good: true });
         Engine.log(state, 'good', 'Leverandøravtalen er signert. (−25 % varekostnad i 60 dager)');
       }

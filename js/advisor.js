@@ -84,15 +84,85 @@ var Advisor = (function () {
     var events = state.log.filter(function (l) {
       return l.day > from && l.day <= (m.endDay || l.day) && (l.type === 'good' || l.type === 'bad') &&
         !/år \d+: (overskudd|underskudd)/.test(l.text);
-    }).slice(0, 5);
+    });
     return {
       title: Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year,
       revenue: m.revenue, cost: m.cost, profit: m.profit,
       prevProfit: prev ? prev.profit : null,
       cash: state.money, cashChange: m.cashChange,
-      events: events,
+      events: events.slice(0, 5),
+      // Fase 19
+      mood: mood(m, prev),
+      records: (m.records || []).map(function (id) { return RECORDS[id]; }).filter(Boolean),
+      costs: costBreakdown(m, prev),
+      split: m.subRevenue || m.subCost ? {
+        home: { revenue: m.revenue - m.subRevenue, cost: m.cost - m.subCost, profit: (m.revenue - m.subRevenue) - (m.cost - m.subCost) },
+        group: { revenue: m.subRevenue, cost: m.subCost, profit: m.subRevenue - m.subCost },
+        count: state.subsidiaries.length
+      } : null,
+      personal: personalLine(state),
+      groups: groupEvents(events),
       advice: advice(state)
     };
+  }
+
+  // ---------- Fase 19: mer i månedsrapporten ----------
+
+  var RECORDS = {
+    firstProfit: { id: 'firstProfit', icon: '🎉', text: 'Første måned med overskudd' },
+    bestProfit: { id: 'bestProfit', icon: '🏆', text: 'Beste resultat noen gang' },
+    bestRevenue: { id: 'bestRevenue', icon: '📈', text: 'Høyeste omsetning hittil' }
+  };
+
+  // Overskrift og farge etter hvordan måneden gikk.
+  function mood(m, prev) {
+    var rec = m.records || [];
+    if (rec.indexOf('firstProfit') >= 0) return { id: 'first', tone: 'good', text: 'Første overskudd! 🎉' };
+    if (rec.indexOf('bestProfit') >= 0) return { id: 'record', tone: 'good', text: 'Rekordmåned! 🎉' };
+    var p = prev ? prev.profit : null;
+    if (m.profit < 0) {
+      return p !== null && p < 0 ? { id: 'heavy', tone: 'bad', text: 'Tung måned' } : { id: 'loss', tone: 'bad', text: 'Underskudd denne gangen' };
+    }
+    if (p !== null && p > 0 && m.profit >= p * 1.15) return { id: 'good', tone: 'good', text: 'God måned' };
+    if (p !== null && p > 0 && m.profit < p * 0.85) return { id: 'weaker', tone: 'warn', text: 'Svakere enn sist' };
+    if (p !== null && p < 0) return { id: 'turn', tone: 'good', text: 'Tilbake i pluss' };
+    return { id: 'steady', tone: 'neutral', text: 'Stabilt' };
+  }
+
+  // Kostnadene per kategori, største først, og den som økte mest mot måneden før (minst 10 % og 1 000 kr).
+  function costBreakdown(m, prev) {
+    if (!m.costs) return null;
+    var pc = prev && prev.costs ? prev.costs : null;
+    var list = Config.costCategories.map(function (c) {
+      var v = m.costs[c.id] || 0, before = pc ? pc[c.id] || 0 : null;
+      return { id: c.id, label: c.label, color: c.color, value: v, change: before === null ? null : v - before, before: before };
+    }).filter(function (c) { return c.value > 0; });
+    var total = list.reduce(function (s, c) { return s + c.value; }, 0);
+    if (total <= 0) return null;
+    var grew = null;
+    list.forEach(function (c) {
+      if (c.change === null || c.change < 1000 || c.change < c.before * 0.1) return;
+      if (!grew || c.change > grew.change) grew = c;
+    });
+    list.forEach(function (c) { c.share = c.value / total; c.grew = c === grew; });
+    return { list: list, total: total, grew: grew ? grew.id : null };
+  }
+
+  // Privatøkonomien i én linje (når Privatliv er låst opp).
+  function personalLine(state) {
+    if (!state.ui || !state.ui.unlocked.privat || !state.person) return null;
+    var hist = state.investments ? state.investments.history : [];
+    var a = hist[hist.length - 1], b = hist[hist.length - 2];
+    var invest = a && b && a.gain !== undefined && b.gain !== undefined ? a.gain - b.gain : null;
+    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest,
+      stress: Math.round(state.person.stress), stressTone: state.person.stress >= 70 ? 'bad' : state.person.stress >= 45 ? 'warn' : 'good' };
+  }
+
+  // Hendelsene gruppert etter område (Config.logAreas), med de fem første synlige.
+  function groupEvents(events) {
+    return Config.logAreas.map(function (a) {
+      return { id: a.id, label: a.label, icon: a.icon, events: events.filter(function (l) { return (l.area || 'drift') === a.id; }) };
+    }).filter(function (g) { return g.events.length; });
   }
 
   // ---------- Årsrapport ----------

@@ -23,8 +23,7 @@ var Marketing = (function () {
     var ch = channel(id);
     var price = cost(state, id);
     state.money -= price;
-    state.month.cost += price;
-    state.totals.cost += price;
+    Engine.addCost(state, price, 'markedsforing');
     state.campaigns.push({ id: state.nextId++, channelId: id, daysLeft: ch.days });
     state.brand = Math.min(100, state.brand + ch.brand);
     changeReputation(state, ch.reputation);

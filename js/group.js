@@ -291,9 +291,10 @@ var Group = (function () {
       }
       state.money += profit;
       state.month.revenue += revenue;
-      state.month.cost += cost;
       state.totals.revenue += revenue;
-      state.totals.cost += cost;
+      Engine.addCost(state, cost, 'konsern');
+      state.month.subRevenue = (state.month.subRevenue || 0) + revenue;
+      state.month.subCost = (state.month.subCost || 0) + cost;
       sub.monthProfit += profit;
       state.month.subNet = (state.month.subNet || 0) + profit;   // skilles fra hjemmebedriftens skatt
       if (sub.boostDays > 0) sub.boostDays -= 1;
@@ -310,8 +311,7 @@ var Group = (function () {
       if (sub.monthProfit > 0) {
         var tax = Math.round(sub.monthProfit * m.tax);
         Engine.addBill(state, 'tax', 'Skatt i ' + m.name + ' (' + sub.name + ')', tax, state.day + 30);
-        state.month.cost += tax;
-        state.totals.cost += tax;
+        Engine.addCost(state, tax, 'skatt');
         state.month.subTax = (state.month.subTax || 0) + tax;
       }
       sub.lastMonthProfit = sub.monthProfit;

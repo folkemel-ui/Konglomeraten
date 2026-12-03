@@ -349,13 +349,20 @@ Numrene er fra den andre forslagslisten for investeringsmenyen i Privatliv.
 
 ## Fase 19 – Bedre månedsrapport
 Numrene er fra forslagslisten for månedsrapporten.
-- [ ] 1 Hvor pengene gikk – stolpe med kostnadene delt opp (lønn, varer, husleie, markedsføring, renter, skatt), med det som økte mest markert
-- [ ] 2 Hjemmebedriften og konsernet hver for seg – to kolonner eller faner når du har datterselskaper
-- [ ] 5 Privatøkonomi i en egen linje – lønn ut, formue, avkastning på investeringene og stress
-- [ ] 7 Hendelser gruppert og med ikon – Drift, Konsern, Ansatte, Privat, og «Vis alle» når det er flere enn fem
-- [ ] 12 Stemning etter resultat – tydelig overskrift og farge («Rekordmåned! 🎉», «Tung måned», «Stabilt»)
-- [ ] 13 Rekorder – «Beste måned noen gang», «Første måned med overskudd», «Høyeste omsetning hittil» som merker
-- [ ] 14 Mindre avbrytende – velg mellom dialog, lite varsel i hjørnet med «Åpne», eller av
+- [x] 1 Hvor pengene gikk – stolpe med kostnadene delt opp (lønn, varer, husleie, markedsføring, renter, skatt), med det som økte mest markert
+  - Alle kostnader går gjennom `Engine.addCost(state, beløp, kategori)` (kategoriene i `Config.costCategories`). Den som økte mest (minst 10 % og 1 000 kr) får et merke.
+- [x] 2 Hjemmebedriften og konsernet hver for seg – to kolonner eller faner når du har datterselskaper
+  - To kolonner med inntekt, kostnader og resultat; datterselskapene med skatt.
+- [x] 5 Privatøkonomi i en egen linje – lønn ut, formue, avkastning på investeringene og stress
+  - Vises når Privatliv er låst opp. Avkastningen er endringen i gevinsten siden forrige måned.
+- [x] 7 Hendelser gruppert og med ikon – Drift, Konsern, Ansatte, Privat, og «Vis alle» når det er flere enn fem
+  - Logglinjer får et område med `Engine.inArea` rundt modulene i tick og rundt handlingene i main.js.
+- [x] 12 Stemning etter resultat – tydelig overskrift og farge («Rekordmåned! 🎉», «Tung måned», «Stabilt»)
+  - Åtte stemninger (`Advisor` `mood`), og rammen på rapporten får samme farge.
+- [x] 13 Rekorder – «Beste måned noen gang», «Første måned med overskudd», «Høyeste omsetning hittil» som merker
+  - `state.records` (gamle lagringer starter fra månedshistorikken). Den første måneden setter bare nivået.
+- [x] 14 Mindre avbrytende – velg mellom dialog, lite varsel i hjørnet med «Åpne», eller av
+  - Valget finnes i innstillingene og nederst i rapporten. Årsrapporten vises fortsatt alltid.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

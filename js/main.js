@@ -41,10 +41,12 @@
   }
 
   // Kjører en handling på state, tegner på nytt og lagrer.
-  function act(fn) {
+  // area: hvor loggen fra handlingen hører hjemme i månedsrapporten (fase 19), ellers drift.
+  function act(fn, area) {
     return function () {
       if (!state) return;
-      fn.apply(null, arguments);
+      var args = arguments;
+      Engine.inArea(area || 'drift', function () { fn.apply(null, args); });
       render();
       if (speed === 0) persist();
     };
@@ -77,13 +79,13 @@
       Achievements.check(state);
     }),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
-    hire: act(function (id) { Staff.hire(state, id); }),
-    fire: act(function (id) { Staff.fire(state, id); }),
-    raise: act(function (id) { Staff.giveRaise(state, id); }),
-    raiseAll: act(function () { Staff.giveRaiseAll(state); }),
-    train: act(function (id) { Staff.train(state, id); }),
-    setRole: act(function (id, role) { Staff.setRole(state, id, role); }),
-    postJob: act(function () { Staff.postJob(state); }),
+    hire: act(function (id) { Staff.hire(state, id); }, 'ansatte'),
+    fire: act(function (id) { Staff.fire(state, id); }, 'ansatte'),
+    raise: act(function (id) { Staff.giveRaise(state, id); }, 'ansatte'),
+    raiseAll: act(function () { Staff.giveRaiseAll(state); }, 'ansatte'),
+    train: act(function (id) { Staff.train(state, id); }, 'ansatte'),
+    setRole: act(function (id, role) { Staff.setRole(state, id, role); }, 'ansatte'),
+    postJob: act(function () { Staff.postJob(state); }, 'ansatte'),
     startCampaign: act(function (id) { Marketing.start(state, id); }),
     order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
@@ -124,7 +126,7 @@
         case 'startup': Investments.invest(state); break;
       }
       Achievements.check(state);
-    }),
+    }, 'privat'),
     // Fase 4: én handler for konsern, oppkjøp og børs.
     group: act(function (action, a, b) {
       switch (action) {
@@ -140,7 +142,7 @@
         case 'issue': Stock.issueShares(state); break;
       }
       Achievements.check(state);
-    }),
+    }, 'konsern'),
     decide: function (decisionId, choiceId) {
       if (!state) return;
       Engine.resolveDecision(state, decisionId, choiceId);
@@ -204,6 +206,13 @@
       render();
     },
     // Fortsett i samme hastighet som før månedsrapporten.
+    // «Åpne» i det lille varselet: pause og vis rapporten.
+    openReport: function () {
+      if (!state || !state.monthHistory.length) return;
+      speedAfterReport = speed;
+      setSpeed(0);
+      UI.showMonthReport(state);
+    },
     resumeAfterReport: function () {
       var s = speedAfterReport;
       speedAfterReport = 0;
@@ -254,6 +263,8 @@
           UI.showMonthReport(state);
           break;
         }
+        // Fase 19: eller bare et lite varsel med «Åpne», uten pause.
+        if (Advisor.monthJustEnded(state) && UISettings.reportMode() === 'toast') UI.reportToast(state);
       }
       if (n >= 5) accumulator = 0;
       // Fra spill-løkken: fanene tegnes sjeldnere enn toppfeltet (se UI.render).

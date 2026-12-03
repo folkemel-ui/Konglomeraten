@@ -28,7 +28,7 @@ var Engine = (function () {
       investorNextDay: Config.investor.firstOfferDay,
       nextId: 1,
       today: null,
-      month: { revenue: 0, cost: 0, startCash: Config.startMoney },
+      month: { revenue: 0, cost: 0, startCash: Config.startMoney, costs: {} },
       lastMonthProfit: 0,
       totals: { revenue: 0, cost: 0, sold: 0 },
       history: [Config.startMoney],
@@ -88,6 +88,16 @@ var Engine = (function () {
     if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
     if (state.month.subNet === undefined) state.month.subNet = 0;
     if (state.month.subTax === undefined) state.month.subTax = 0;
+    if (state.month.costs === undefined) state.month.costs = {};
+    if (state.records === undefined) {
+      // Fase 19: rekordene starter fra månedene som er lagret.
+      var mh = state.monthHistory || [];
+      state.records = {
+        hadProfit: mh.some(function (m) { return m.profit > 0; }) || (state.day || 1) > 400,
+        bestProfit: mh.reduce(function (s, m) { return Math.max(s, m.profit); }, 0),
+        bestRevenue: mh.reduce(function (s, m) { return Math.max(s, m.revenue); }, 0)
+      };
+    }
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
     if (state.pendingEvents === undefined) state.pendingEvents = [];
@@ -335,9 +345,29 @@ var Engine = (function () {
     return state.bills.reduce(function (s, b) { return s + (b.kind === 'supplier' ? b.amount : 0); }, 0);
   }
 
+  // Fase 19: hvor i spillet en logglinje hører hjemme (drift, ansatte, konsern, privat). Settes rundt
+  // modulene i tick og rundt handlingene i main.js med inArea; ellers 'drift'.
+  var logArea = null;
+  function inArea(area, fn) {
+    var old = logArea;
+    logArea = area;
+    try { return fn(); } finally { logArea = old; }
+  }
+
   function addLog(state, type, text) {
-    state.log.unshift({ day: state.day, type: type, text: text });
+    var entry = { day: state.day, type: type, text: text };
+    if (logArea && logArea !== 'drift') entry.area = logArea;
+    state.log.unshift(entry);
     if (state.log.length > Config.logLength) state.log.length = Config.logLength;
+  }
+
+  // Alle kostnader går hit (fase 19), så månedsrapporten kan vise hvor pengene gikk.
+  // Kategorier: Config.costCategories.
+  function addCost(state, amount, cat) {
+    state.month.cost += amount;
+    state.totals.cost += amount;
+    if (!state.month.costs) state.month.costs = {};
+    state.month.costs[cat] = (state.month.costs[cat] || 0) + amount;
   }
 
   function addBill(state, kind, text, amount, dueDay) {
@@ -430,33 +460,31 @@ var Engine = (function () {
     if (t.cashIn > 0) addLog(state, 'good', 'Kundene betalte ' + formatMoney(t.cashIn) + '.');
 
     // 6b. Datterselskaper og valuta
-    World.tick(state, rand);
-    Group.tick(state, rand);
-    Space.tick(state, rand);
+    inArea('konsern', function () {
+      World.tick(state, rand);
+      Group.tick(state, rand);
+      Space.tick(state, rand);
+    });
 
     // 7. Nye regninger: husleie, lønn og lån
     if (state.day % Config.monthLength === 0) {
       var rent = monthlyRent(state);
       addBill(state, 'rent', 'Husleie', rent, state.day);
-      state.month.cost += rent;
-      state.totals.cost += rent;
+      addCost(state, rent, 'husleie');
       var overhead = groupOverhead(state);
       if (overhead > 0) {
         addBill(state, 'other', 'Konsernadministrasjon', overhead, state.day);
-        state.month.cost += overhead;
-        state.totals.cost += overhead;
+        addCost(state, overhead, 'konsern');
       }
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {
         addBill(state, 'rent', 'Lagerleie', storage, state.day);
-        state.month.cost += storage;
-        state.totals.cost += storage;
+        addCost(state, storage, 'husleie');
       }
       var salaries = Staff.monthEndSalary(state);
       if (salaries > 0) {
         addBill(state, 'salary', 'Lønn til ansatte', salaries, state.day);
-        state.month.cost += salaries;
-        state.totals.cost += salaries;
+        addCost(state, salaries, 'lonn');
       }
     }
     state.loans.forEach(function (loan) {
@@ -469,8 +497,7 @@ var Engine = (function () {
         loan.nextDueDay += Config.monthLength;
         if (loan.paymentsLeft <= 0) loan.remaining = 0;
         addBill(state, 'loan', (loan.label || 'Banklån') + ' – avdrag og renter', payment, state.day);
-        state.month.cost += interest;
-        state.totals.cost += interest;
+        addCost(state, interest, 'renter');
       }
     });
     state.loans = state.loans.filter(function (l) { return l.remaining > 0; });
@@ -492,8 +519,7 @@ var Engine = (function () {
         var fee = Math.max(Config.lateFeeMin, Math.round(bill.amount * Config.lateFeeRate));
         bill.amount += fee;
         t.fees += fee;
-        state.month.cost += fee;
-        state.totals.cost += fee;
+        addCost(state, fee, 'renter');
         addLog(state, 'bad', bill.text + ' ble ikke betalt' + (auto ? ' (for lite penger)' : ' (papirarbeidet hoper seg opp)') +
           '. Purregebyr ' + formatMoney(fee) + '.');
       }
@@ -538,8 +564,7 @@ var Engine = (function () {
         var homeTax = Math.round((homeProfit - deduct) * Config.tax.homeRate);
         if (homeTax > 0) {
           addBill(state, 'tax', 'Skatt i Norge', homeTax, state.day + 30);
-          state.month.cost += homeTax;
-          state.totals.cost += homeTax;
+          addCost(state, homeTax, 'skatt');
         }
       }
       var profit = state.month.revenue - state.month.cost;
@@ -550,14 +575,20 @@ var Engine = (function () {
         ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
       state.prevMonthProfit = state.lastMonthProfit;
       state.lastMonthProfit = profit;
+      var costs = {};
+      Object.keys(state.month.costs || {}).forEach(function (k) { costs[k] = Math.round(state.month.costs[k]); });
       state.monthHistory.push({
         month: state.day / Config.monthLength, endDay: state.day,
         revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
-        cash: Math.round(state.money), cashChange: Math.round(cashChange)
+        cash: Math.round(state.money), cashChange: Math.round(cashChange),
+        // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
+        costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
+        subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
+        records: monthRecords(state, profit, state.month.revenue)
       });
       if (state.monthHistory.length > 36) state.monthHistory.shift();
       if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
-      state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0 };
+      state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {} };
     }
 
     if (state.day === state.investorNextDay && investorOffer(state)) {
@@ -566,12 +597,12 @@ var Engine = (function () {
 
     // 10. Ansatte, markedsføring, hendelser og prestasjoner
     if (!state.gameOver) {
-      Staff.tick(state, rand);
+      inArea('ansatte', function () { Staff.tick(state, rand); });
       Marketing.tick(state, t);
       Events.tick(state, rand);
       Competitors.tick(state, rand);
-      Stock.tick(state, rand);
-      Personal.tick(state, rand);
+      inArea('konsern', function () { Stock.tick(state, rand); });
+      inArea('privat', function () { Personal.tick(state, rand); });
       Achievements.check(state);
     }
 
@@ -588,6 +619,19 @@ var Engine = (function () {
 
     if (!state.gameOver) state.day += 1;
     return state;
+  }
+
+  // Rekorder (fase 19): første overskudd, beste resultat og høyeste omsetning noensinne.
+  // Den første måneden setter bare nivået – en rekord krever noe å slå.
+  function monthRecords(state, profit, revenue) {
+    var r = state.records, out = [];
+    if (profit > 0 && !r.hadProfit) out.push('firstProfit');
+    else if (profit > r.bestProfit && r.bestProfit > 0) out.push('bestProfit');
+    if (revenue > r.bestRevenue && r.bestRevenue > 0) out.push('bestRevenue');
+    if (profit > 0) r.hadProfit = true;
+    r.bestProfit = Math.max(r.bestProfit, Math.round(profit));
+    r.bestRevenue = Math.max(r.bestRevenue, Math.round(revenue));
+    return out;
   }
 
   // ---------- Spillerens handlinger ----------
@@ -749,6 +793,8 @@ var Engine = (function () {
     endGame: endGame,
     tick: tick,
     log: addLog,
+    inArea: inArea,
+    addCost: addCost,
     addBill: addBill,
     addDecision: addDecision,
     resolveDecision: resolveDecision,

@@ -76,8 +76,7 @@ var Staff = (function () {
     var e = state.employees.find(function (x) { return x.id === id; });
     var cost = trainingCost(e);
     state.money -= cost;
-    state.month.cost += cost;
-    state.totals.cost += cost;
+    Engine.addCost(state, cost, 'lonn');
     e.trainingDays = Config.staff.trainingDays;
     Engine.log(state, 'info', e.name + ' er på kurs i ' + Config.staff.trainingDays + ' dager (' + Engine.formatMoney(cost) + ').');
     return true;
@@ -141,8 +140,7 @@ var Staff = (function () {
   function postJob(state) {
     if (state.money < Config.staff.hiringCost) return false;
     state.money -= Config.staff.hiringCost;
-    state.month.cost += Config.staff.hiringCost;
-    state.totals.cost += Config.staff.hiringCost;
+    Engine.addCost(state, Config.staff.hiringCost, 'lonn');
     refreshCandidates(state);
     Engine.log(state, 'info', 'Du lyste ut en ny stilling for ' + Engine.formatMoney(Config.staff.hiringCost) + '.');
     return true;
