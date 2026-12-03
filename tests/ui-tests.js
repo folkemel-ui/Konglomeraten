@@ -272,6 +272,15 @@
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);
 
+      // «Mens du spolte»: oppsummeringen vises og kan lukkes
+      var cs = w.Save.load();
+      w.Engine.ensureFields(cs);
+      w.UI.showCatchUp(w.Advisor.catchUp(cs, { day: Math.max(0, cs.day - 30), money: cs.money, valuation: 0, achievements: 0, employees: 0 }, 0));
+      var cu = w.document.getElementById('catchup');
+      report('Oppsummering etter spoling vises', !cu.hidden && /dager har gått/.test(cu.textContent));
+      cu.querySelector('[data-catchup-close]').click();
+      report('Oppsummeringen lukkes', cu.hidden);
+
       // 8. Innstillinger
       w.document.getElementById('open-settings').click();
       report('Innstillingene åpnes med lagringsplasser', visible(w, 'settings') && w.document.querySelectorAll('#slots .slot').length === 3);

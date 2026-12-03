@@ -973,3 +973,12 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .industry-detail { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
 .industry-detail p { margin: 0 0 6px; color: var(--muted); }
 .industry-detail ul { margin: 0; padding-left: 18px; }
+
+/* «Mens du spolte» (fase 14) */
+.catchup { position: fixed; right: 16px; bottom: 16px; z-index: 55; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.catchup[hidden] { display: none; }
+.catchup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.catchup h2 { margin: 0 0 8px; font-size: 18px; }
+.catchup .kpi-cards { margin-bottom: 8px; }
+@media (max-width: 700px) { .catchup { right: 8px; left: 8px; width: auto; bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 60vh; } }
+.catchup h2 { text-transform: none; letter-spacing: 0; color: var(--text); }
