@@ -248,14 +248,29 @@
   }
   requestAnimationFrame(loop);
 
+  // Spørsmål og beskjeder ved oppstart. Testene for visningen (tests/ui-tests.js) kan svare på forhånd
+  // med localStorage['konglomerat-test-answer'] = 'yes' | 'no', siden confirm/alert stopper testen.
+  function testAnswer() {
+    try { return localStorage.getItem('konglomerat-test-answer'); } catch (e) { return null; }
+  }
+  function ask(text) {
+    var a = testAnswer();
+    if (a === 'yes' || a === 'no') { window.__lastQuestion = text; return a === 'yes'; }
+    return confirm(text);
+  }
+  function tell(text) {
+    if (testAnswer()) { window.__lastQuestion = text; return; }
+    alert(text);
+  }
+
   // Åpnet fra en lagringslenke (#spill=...): spør om spillet skal hentes inn.
   if (/^#spill=/.test(location.hash)) {
     var code = location.hash;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignorer */ }
     Save.fromCode(code).then(function (imported) {
-      if (!imported) { alert('Lagringslenken er ikke gyldig, eller nettleseren kan ikke lese den.'); return; }
+      if (!imported) { tell('Lagringslenken er ikke gyldig, eller nettleseren kan ikke lese den.'); return; }
       var where = state ? 'Det erstatter spillet på plass ' + Save.activeSlot() + ' (' + state.business.name + ').' : '';
-      if (!confirm('Hente inn ' + imported.business.name + ' fra lagringslenken? ' + where)) return;
+      if (!ask('Hente inn ' + imported.business.name + ' fra lagringslenken? ' + where)) return;
       setSpeed(0);
       state = Engine.ensureFields(imported);
       catchStart = null;
