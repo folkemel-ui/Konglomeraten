@@ -305,6 +305,22 @@ Numrene er fra forslagslisten for investeringsmenyen i Privatliv.
 - [x] 11 Fast sparing – en valgt andel av lønna går automatisk til fond hver måned
   - Velg 0–50 % av lønna etter skatt og hvilket fond i porteføljekortet. Spares bare så lenge du har pengene
 
+## Fase 17 – Penere investeringer
+Numrene er fra forslagslisten for visningen av investeringene i Privatliv.
+- [ ] 1 Mini-graf i hvert fondskort – kurve for de siste 12 månedene, grønn når fondet er opp og rød når det er ned
+- [ ] 2 Tallet stort og tydelig – verdien med stor skrift og gevinsten som en farget pille (▲ +66 k / ▼ −32 k)
+- [ ] 5 Tomme fond tones ned – fond du ikke eier vises mindre, de du eier løftes fram med fanens farge
+- [ ] 6 Eget beløp – felt for å skrive beløpet selv, i tillegg til +100 k og +1 mill., og «Ta ut halvparten»
+- [ ] 7 Kjøp av bolig med kort i stedet for nedtrekkslister – tre kort for boligtype (ikon, leie, prisvekst) og land med flagg
+- [ ] 8 Boligene som kort med flagg og statuslinje – verdi, leie, stolpe for hvor mye som er lånt, og merker for «Pusses opp» og «Sto tom forrige måned»
+- [ ] 9 Gruppering etter land når du har mange boliger, med sum per land
+- [ ] 10 Oppstartsselskapene som egne linjer med beløp og fremdriftsstolpe til svaret kommer
+- [ ] 11 Historikk over tidligere oppstartsselskaper («Fjordbyte – konkurs», «Tindra – 5 ganger pengene»)
+- [ ] 12 Fordeling som ring eller stablet stolpe – hvor stor del som er fond, trygt, boliger og oppstart
+- [ ] 13 Porteføljegraf med fylte flater (stablet) og tall ved hover (`chartTip`)
+- [ ] 15 Undermeny inni Investeringer-kortet: «Fond · Boliger · Oppstart» som faner
+- [ ] 16 Felles kortstil i valgkortene – ikon i farget rute til venstre, tall øverst, knapper til høyre
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
