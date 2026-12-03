@@ -117,7 +117,7 @@ var UIDrift = (function () {
   function renderBusiness(state, b, biz) {
     el['biz-name'].textContent = biz.name;
     el['biz-industry'].textContent = b.label;
-    el['price-label'].textContent = 'Pris per ' + (b.unit === 'kopper' ? 'kopp' : 'plagg');
+    el['price-label'].textContent = 'Pris per ' + (b.unitSingular || b.unit);
     el['production-label'].textContent = 'Ønsket produksjon per dag (' + b.unit + ')';
     if (document.activeElement !== el.price) el.price.value = biz.price;
     if (document.activeElement !== el.production) el.production.value = biz.production;
@@ -207,7 +207,7 @@ var UIDrift = (function () {
     }
     box.appendChild(h('p', { class: 'balance-note ' + cls, text: msg }));
     var extra = [];
-    if (biz.stock > 0) extra.push(biz.stock + ' ' + (biz.stock === 1 && b.unit === 'kopper' ? 'kopp' : b.unit) + ' på lager fra i går');
+    if (biz.stock > 0) extra.push(biz.stock + ' ' + (biz.stock === 1 ? (b.unitSingular || b.unit) : b.unit) + ' på lager fra i går');
     var days = Supply.daysLeft(state);
     extra.push('råvarer for ca. ' + days + (days === 1 ? ' dag' : ' dager'));
     box.appendChild(h('p', { class: 'hint', text: Engine.capitalize(extra.join(' · ')) + '.' }));
@@ -249,7 +249,7 @@ var UIDrift = (function () {
     rows.push(['Salg', fmt(t.revenue), 'good']);
     if (t.creditSales) rows.push(['…hvorav betales senere', fmt(t.creditSales), 'muted']);
     if (t.ordered) rows.push(['Råvarer bestilt', '−' + fmt(t.ordered), 'bad']);
-    if (t.cashIn) rows.push(['Innbetalt fra butikker', fmt(t.cashIn), 'good']);
+    if (t.cashIn) rows.push(['Innbetalt fra kunder', fmt(t.cashIn), 'good']);
     if (t.billsPaid) rows.push(['Betalte regninger', '−' + fmt(t.billsPaid), 'bad']);
     if (t.fees) rows.push(['Purregebyr', '−' + fmt(t.fees), 'bad']);
     rows.push(['Endring i kassa', fmt(t.cashChange), (t.cashChange >= 0 ? 'good' : 'bad') + ' total']);

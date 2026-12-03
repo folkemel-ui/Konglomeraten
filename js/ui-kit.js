@@ -282,7 +282,7 @@ var UIKit = (function () {
     ['Rivalisering', 'Hvor sint rivalen er på deg. Stiger når du kutter prisen, kjører kampanjer og tar markedet. Ved 80 kan de prøve å kjøpe deg opp.'],
     ['Motivasjon', 'Motiverte ansatte jobber mer. Lønn over markedslønn, godt omdømme og en personalleder hjelper.'],
     ['Lojalitet', 'Lojale ansatte lar seg ikke lokke bort av konkurrentene. Stiger sakte over tid og ved lønnsøkning.'],
-    ['Papirarbeid', 'Regninger, fakturaer og skjemaer. Hoper det seg opp, blir regninger betalt for sent og butikkene får ikke fakturaer.'],
+    ['Papirarbeid', 'Regninger, fakturaer og skjemaer. Hoper det seg opp, blir regninger betalt for sent og kundene får ikke fakturaer.'],
     ['Aksjekurs', 'Prisen på én aksje. Følger resultatene og forventningene til selskapet.']
   ];
 

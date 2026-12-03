@@ -130,12 +130,11 @@ var UI = (function () {
     el.industries.innerHTML = '';
     Object.keys(Config.industries).forEach(function (id) {
       var ind = Config.industries[id];
-      var card = h('button', { class: 'industry', 'data-industry': id, type: 'button' }, [
+      // Kompakte kort; beskrivelsen og fordeler/ulemper vises under for bransjen som er valgt.
+      var card = h('button', { class: 'industry', 'data-industry': id, type: 'button', 'aria-pressed': 'false' }, [
         h('div', { class: 'industry-icon', 'aria-hidden': 'true', text: ind.icon || '' }),
         h('h3', { text: ind.label }),
-        h('p', { text: ind.description }),
-        h('ul', null, ind.pros.map(function (p) { return h('li', { class: 'good', text: p }); })
-          .concat(ind.cons.map(function (c) { return h('li', { class: 'bad', text: c }); })))
+        h('p', { text: ind.tagline || '' })
       ]);
       card.addEventListener('click', function () { selectIndustry(id); });
       el.industries.appendChild(card);
@@ -151,7 +150,13 @@ var UI = (function () {
     selectedIndustry = id;
     el.industries.querySelectorAll('.industry').forEach(function (c) {
       c.classList.toggle('selected', c.dataset.industry === id);
+      c.setAttribute('aria-pressed', c.dataset.industry === id ? 'true' : 'false');
     });
+    var ind = Config.industries[id], box = $('industry-detail');
+    box.innerHTML = '';
+    box.appendChild(h('p', { text: ind.description }));
+    box.appendChild(h('ul', null, ind.pros.map(function (p) { return h('li', { class: 'good', text: p }); })
+      .concat(ind.cons.map(function (c) { return h('li', { class: 'bad', text: c }); }))));
     var input = el['company-name'];
     if (!input.value || input.value === prevDefault) input.value = Config.industries[id].defaultName;
   }
@@ -677,7 +682,7 @@ var UI = (function () {
     });
     if (!Engine.adminOk(state)) {
       list.push({ id: 'admin', cls: 'warn', icon: '⚠', tab: 'drift',
-        text: 'Papirarbeidet er ' + round1(state.adminBacklog) + ' t etter – regninger betales for sent og butikker får ikke fakturaer.' });
+        text: 'Papirarbeidet er ' + round1(state.adminBacklog) + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
     }
     if (isUnlocked(state, 'marked') && Supply.daysLeft(state) <= 1 && !state.supply.orders.length) {
       list.push({ id: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });

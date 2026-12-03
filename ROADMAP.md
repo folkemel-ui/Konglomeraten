@@ -255,7 +255,11 @@ Innhold
   - Lederen jobber 10 timer selv og fordeler dem hver dag (nok til papirarbeidet, resten der det gir mest), justerer prisen hver uke og slår på automatisk produksjon og innkjøp. Dine egne timer settes til 0 og frigjøres til konsernet og familien
   - Pris og produksjon er låst i Drift så lenge lederen styrer. Simulering: lederen styrer bedre enn starttimene, men koster netto rundt 15–20 000 kr/mnd tidlig i spillet – den lønner seg når timene dine trengs andre steder
   - Den korte oversikten i Drift tas i fase 15 (punkt 1 og 5)
-- [ ] 8 Flere startbransjer – app-utvikling, matbil og verksted (sektorene finnes allerede for datterselskapene)
+- [x] 8 Flere startbransjer – app-utvikling, matbil og verksted (sektorene finnes allerede for datterselskapene)
+  - App-utvikling (lisenser til bedrifter: høy margin, 60 % på faktura, stille i helgene og i fellesferien), matbil (lav leie, kontant, sterk sommersesong, maten kastes) og bilverksted (få, gode jobber, dekkskift vår og høst). Hver med leverandører, konkurrenter, sesong, fem produkter og faste dager
+  - Hendelsestekstene ligger nå i `texts` per bransje i config (vær, reparasjon, rettssak, storkunder, viral omtale). Fakturaer står som «kunder» i stedet for «butikker»
+  - Startskjermen viser fem små kort, og beskrivelsen for bransjen du har valgt under
+  - Balanse (bot, 16 spill): alle innenfor grensene. Boten går oftere konkurs med app (3/16) og bilverksted (4/16) enn med kaffebar (1/16) og klesmerke (0/16) – bilverkstedet er det mest risikable valget. Funnet underveis: med elastisitet rundt 1 eller lite kapasitet per time lønner det seg å sette prisen 5–7 ganger høyere, så nye bransjer må ha elastisitet over 1,2 (testes)
 
 Opplevelse
 - [ ] 15 «Hva skjedde mens jeg spolte?» – en kort oppsummering når du pauser etter rask spoling: viktige hendelser, endringen i kassa og nye varsler

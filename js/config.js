@@ -3,11 +3,12 @@
 var Config = {
   startMoney: 10000,
 
-  // Bransjer spilleren kan starte i. Flere kommer senere (app-utvikling, matbil, verksted).
+  // Bransjer spilleren kan starte i.
   industries: {
     kaffebar: {
       label: 'Kaffebar', icon: '☕',
       defaultName: 'Kaffebaren',
+      tagline: 'Mange kunder, lav margin',
       description: 'Jevn strøm av kunder som betaler med en gang. Lav margin, og kaffe som ikke selges må kastes.',
       pros: ['Kundene betaler kontant', 'Mange kunder i helgen'],
       cons: ['Usolgt kaffe kastes', 'Høy husleie'],
@@ -45,11 +46,23 @@ var Config = {
       season: [1.12, 1.1, 1.04, 0.98, 0.96, 0.9, 0.82, 0.86, 1, 1.04, 1.06, 1.12],
       outletLabel: 'kaffebar',
       outletCost: 90000,     // å åpne én kaffebar til
-      outletRent: 7000       // husleie per måned for hver ekstra kaffebar
+      outletRent: 7000,      // husleie per måned for hver ekstra kaffebar
+      unitSingular: 'kopp',
+      // Tekster til hendelsene (js/events.js). winter/summer/viral = null betyr at hendelsen ikke skjer i bransjen.
+      texts: {
+        rawPrices: 'Kaffeprisene', repairBill: 'Reparasjon av vannlekkasje', repairLog: 'Et vannrør sprakk bak disken.',
+        complaint: 'En kunde sier hun brente seg på en for varm kaffe',
+        bigClients: ['Kontorgiganten AS', 'Sykehuset', 'Universitetet'],
+        machine: 'en ny espressomaskin med dobbel bryggegruppe',
+        winter: { label: 'Kaldt og regnfullt', mult: 1.3, text: 'En kald og regnfull uke – alle vil ha varm kaffe!' },
+        summer: { label: 'Hetebølge', mult: 0.8, text: 'Hetebølge! Ingen vil ha varm kaffe.' },
+        viral: null
+      }
     },
     klesmerke: {
       label: 'Klesmerke', icon: '👕',
       defaultName: 'Sømfabrikken',
+      tagline: 'Høy margin, treg betaling',
       description: 'Høy fortjeneste per plagg og ingenting blir dårlig. Men butikkene betaler først etter 30 dager, og stoffet kjøpes på kreditt.',
       pros: ['Høy margin', 'Lageret holder seg', 'Stoff på 14 dagers kreditt'],
       cons: ['Butikker betaler etter 30 dager', 'Få, men dyre salg', 'Mye papirarbeid'],
@@ -84,7 +97,169 @@ var Config = {
       season: [0.82, 0.8, 0.98, 1.06, 1.04, 0.96, 0.9, 0.96, 1.08, 1.02, 1.12, 1.26],
       outletLabel: 'butikk',
       outletCost: 120000,
-      outletRent: 6000
+      outletRent: 6000,
+      unitSingular: 'plagg',
+      texts: {
+        rawPrices: 'Stoffprisene', repairBill: 'Reparasjon av symaskin', repairLog: 'Symaskinen gikk i stykker.',
+        complaint: 'En kunde sier fargen i et plagg ga henne utslett',
+        bigClients: ['Hotellkjeden Fjord', 'Bergen Sportsklubb', 'Flyselskapet Nord'],
+        machine: 'en industrisymaskin',
+        winter: { label: 'Kuldesjokk', mult: 1.3, text: 'Plutselig kulde – folk trenger varmere klær!' },
+        summer: null,
+        viral: { label: 'Viralt plagg', text: 'Et av plaggene dine gikk viralt på sosiale medier!' }
+      }
+    },
+
+    // Fase 14: tre nye startbransjer.
+    app: {
+      label: 'App-utvikling', icon: '📱',
+      defaultName: 'Kodeloftet',
+      tagline: 'Nesten ingen varekostnad',
+      description: 'Du lager en app som bedrifter betaler lisens for. Nesten ingenting koster noe per salg, men kundene er bedrifter som betaler etter 30 dager og ikke handler i helgene.',
+      pros: ['Svært høy margin', 'Ingenting blir dårlig', 'Lav husleie'],
+      cons: ['Bedrifter betaler etter 30 dager', 'Stille i helgene', 'Få kunder i starten'],
+      product: 'lisenser',
+      unit: 'lisenser',
+      unitSingular: 'lisens',
+      unitCost: 60,          // servere og kundestøtte per lisens
+      startPrice: 399,
+      referencePrice: 399,
+      baseDemand: 2.6,
+      elasticity: 1.4,
+      unitsPerHour: 1,       // lisenser som kan settes opp per time utvikling
+      startProduction: 3,
+      spoilRate: 0,
+      rent: 3000,
+      weekendBoost: 0.6,
+      creditShare: 0.6,
+      creditDays: 30,
+      supplierCreditDays: 30, // skyleverandøren sender regning hver måned
+      supplierCreditLimit: 20000,
+      adminNeeded: 2,
+      startHours: { production: 4, sales: 4, admin: 2 },
+      rawLabel: 'serverkapasitet',
+      storageBase: 100,
+      startRawStock: 30,
+      defaultSupplier: 'global',
+      suppliers: [
+        { id: 'datasenter', name: 'Norsk datasenter', quality: 1.1, price: 75, leadDays: 1, reliability: 0.98, minOrder: 10, creditDays: 30 },
+        { id: 'global', name: 'Global skyleverandør', quality: 1, price: 60, leadDays: 2, reliability: 0.95, minOrder: 20, creditDays: 30 },
+        { id: 'billig', name: 'Billig vertstjeneste', quality: 0.85, price: 35, leadDays: 7, reliability: 0.75, minOrder: 60, creditDays: 0 }
+      ],
+      competitorNames: { lavpris: 'Appkokeriet', premium: 'Fjordkode Studio', holding: 'TechNord Kapital' },
+      season: [1.06, 1.04, 1.04, 1.0, 1.0, 0.94, 0.78, 0.94, 1.08, 1.06, 1.04, 1.02],
+      outletLabel: 'salgskontor',
+      outletCost: 100000,
+      outletRent: 8000,
+      texts: {
+        rawPrices: 'Serverprisene', repairBill: 'Ny server etter krasj', repairLog: 'En server krasjet og må byttes.',
+        complaint: 'En kunde sier en feil i appen slettet regnskapet deres',
+        bigClients: ['Kommunen', 'Bankgruppen Vest', 'Sykehuset'],
+        machine: 'kraftigere utviklermaskiner og automatisk testing',
+        winter: null,
+        summer: null,
+        viral: { label: 'Viral app', text: 'En kjent gründer anbefalte appen din på LinkedIn!' }
+      }
+    },
+    matbil: {
+      label: 'Matbil', icon: '🚚',
+      defaultName: 'Gatekjøkkenet',
+      tagline: 'Billig start, sommerjobb',
+      description: 'Billig å starte og lav leie, og kundene betaler med en gang. Men det er kø om sommeren og stille om vinteren, og maten som ikke selges må kastes.',
+      pros: ['Svært lav leie', 'Kundene betaler kontant', 'Fullt om sommeren og i helgene'],
+      cons: ['Stille om vinteren', 'Usolgt mat kastes', 'Været betyr mye'],
+      product: 'mat',
+      unit: 'porsjoner',
+      unitSingular: 'porsjon',
+      unitCost: 35,
+      startPrice: 129,
+      referencePrice: 129,
+      baseDemand: 8.5,
+      elasticity: 1.6,
+      unitsPerHour: 6,
+      startProduction: 14,
+      spoilRate: 0.8,
+      rent: 2500,            // standplass og parkering
+      weekendBoost: 1.5,
+      creditShare: 0,
+      creditDays: 0,
+      supplierCreditDays: 0,
+      supplierCreditLimit: 0,
+      adminNeeded: 1.5,
+      startHours: { production: 4, sales: 4, admin: 2 },
+      rawLabel: 'råvarer',
+      storageBase: 150,
+      startRawStock: 60,
+      defaultSupplier: 'grossist',
+      suppliers: [
+        { id: 'bonde', name: 'Lokal bonde', quality: 1.12, price: 42, leadDays: 1, reliability: 0.95, minOrder: 20, creditDays: 0 },
+        { id: 'grossist', name: 'Restaurantgrossisten', quality: 1, price: 35, leadDays: 2, reliability: 0.92, minOrder: 40, creditDays: 0 },
+        { id: 'frys', name: 'Frysevarer på pall', quality: 0.88, price: 22, leadDays: 8, reliability: 0.8, minOrder: 200, creditDays: 0 }
+      ],
+      competitorNames: { lavpris: 'Kebabkongen', premium: 'Gourmetvogna', holding: 'Gatemat Gruppen' },
+      season: [0.67, 0.69, 0.85, 1.01, 1.17, 1.35, 1.43, 1.35, 1.09, 0.91, 0.77, 0.71],
+      outletLabel: 'matbil',
+      outletCost: 70000,
+      outletRent: 2500,
+      texts: {
+        rawPrices: 'Matvareprisene', repairBill: 'Reparasjon av frityrgryta', repairLog: 'Frityrgryta tok kvelden midt i lunsjrushet.',
+        complaint: 'En kunde sier hun ble matforgiftet av en burger',
+        bigClients: ['Byggeplassen på Bjørvika', 'Musikkfestivalen', 'Fotballklubben'],
+        machine: 'en ny matbil med dobbelt kjøkken',
+        winter: { label: 'Iskaldt', mult: 0.75, text: 'Iskaldt og glatt – få orker å stå i kø ute.' },
+        summer: { label: 'Sol og varme', mult: 1.3, text: 'Strålende sommervær – lange køer ved matbilen!' },
+        viral: { label: 'Viral matbil', text: 'En matblogger kalte burgeren din «byens beste»!' }
+      }
+    },
+    verksted: {
+      label: 'Bilverksted', icon: '🔧',
+      defaultName: 'Mekkeriet',
+      tagline: 'Få, men gode jobber',
+      description: 'Få kunder, men hver reparasjon gir godt betalt, og det er travelt i dekksesongen. Bildelene er dyre, og firmabiler betales etter 14 dager.',
+      pros: ['God fortjeneste per jobb', 'Faste kunder vår og høst', 'Deler på 30 dagers kreditt'],
+      cons: ['Få kunder per dag', 'Dyre deler', 'Stengt i helgene'],
+      product: 'reparasjoner',
+      unit: 'reparasjoner',
+      unitSingular: 'reparasjon',
+      unitCost: 190,         // bildeler per reparasjon
+      startPrice: 590,
+      referencePrice: 590,
+      baseDemand: 2.3,
+      elasticity: 1.6,
+      unitsPerHour: 1,
+      startProduction: 2,
+      spoilRate: 0,
+      rent: 6000,
+      weekendBoost: 0.6,
+      creditShare: 0.2,
+      creditDays: 14,
+      supplierCreditDays: 30,
+      supplierCreditLimit: 30000,
+      adminNeeded: 2,
+      startHours: { production: 3, sales: 5, admin: 2 },
+      rawLabel: 'bildeler',
+      storageBase: 60,
+      startRawStock: 20,
+      defaultSupplier: 'grossist',
+      suppliers: [
+        { id: 'original', name: 'Originaldeler fra forhandler', quality: 1.1, price: 230, leadDays: 2, reliability: 0.97, minOrder: 5, creditDays: 30 },
+        { id: 'grossist', name: 'Delegrossisten', quality: 1, price: 190, leadDays: 3, reliability: 0.92, minOrder: 10, creditDays: 30 },
+        { id: 'brukt', name: 'Bruktdeler fra bilopphugger', quality: 0.85, price: 110, leadDays: 5, reliability: 0.8, minOrder: 20, creditDays: 0 }
+      ],
+      competitorNames: { lavpris: 'Kjapp-Fiks', premium: 'Mesterverkstedet', holding: 'Bilhuset Holding' },
+      season: [0.9, 0.88, 1.0, 1.18, 1.05, 0.95, 0.82, 0.9, 1.0, 1.15, 1.12, 1.05],
+      outletLabel: 'verksted',
+      outletCost: 150000,
+      outletRent: 6000,
+      texts: {
+        rawPrices: 'Delprisene', repairBill: 'Ny billøfter', repairLog: 'Billøfteren ga opp.',
+        complaint: 'En kunde sier bremsene sviktet etter at du hadde skiftet dem',
+        bigClients: ['Taxisentralen', 'Budbilfirmaet', 'Kommunens bilpark'],
+        machine: 'et nytt diagnoseverktøy',
+        winter: { label: 'Glatte veier', mult: 1.3, text: 'Glatte veier og mange bulker – verkstedet har nok å gjøre!' },
+        summer: null,
+        viral: null
+      }
     }
   },
 
@@ -193,10 +368,15 @@ var Config = {
   // Faste dager i kalenderen (måned 0 = januar). Ganges med kundene de dagene.
   calendarDays: [
     { label: '17. mai', month: 4, from: 17, to: 17, mult: 1.5, industries: ['kaffebar'] },
+    { label: '17. mai', month: 4, from: 17, to: 17, mult: 2, industries: ['matbil'] },
     { label: 'Black Friday', month: 10, from: 24, to: 27, mult: 1.8, industries: ['klesmerke'] },
-    { label: 'Julehandel', month: 11, from: 10, to: 23, mult: 1.25 },
+    { label: 'Black Friday', month: 10, from: 24, to: 27, mult: 1.4, industries: ['app'] },
+    { label: 'Dekkskift', month: 3, from: 10, to: 30, mult: 1.3, industries: ['verksted'] },
+    { label: 'Dekkskift', month: 9, from: 15, to: 30, mult: 1.3, industries: ['verksted'] },
+    { label: 'Julehandel', month: 11, from: 10, to: 23, mult: 1.25, industries: ['kaffebar', 'klesmerke', 'matbil'] },
     { label: 'Romjul', month: 11, from: 27, to: 30, mult: 0.7 },
-    { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.85, industries: ['klesmerke'] }
+    { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.85, industries: ['klesmerke'] },
+    { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.7, industries: ['app', 'verksted'] }
   ],
 
   // Papirarbeid som hoper seg opp. Over terskelen betales ikke regninger automatisk,
@@ -338,6 +518,27 @@ var Config = {
       { id: 'baerekraft', icon: '♻️', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer – kundene betaler mer for god samvittighet.' },
       { id: 'nettbutikk', icon: '🛍️', label: 'Nettbutikk', cost: 600000, days: 60, demand: 0.25, price: 0, text: 'Selg til hele landet.' },
       { id: 'designer', icon: '✨', label: 'Samarbeid med kjent designer', cost: 2500000, days: 90, demand: 0.15, price: 0.2, text: 'En kolleksjon alle snakker om.' }
+    ],
+    app: [
+      { id: 'mobil', icon: '📱', label: 'Mobilversjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Kundene kan bruke appen overalt.' },
+      { id: 'integrasjon', icon: '🔌', label: 'Kobling til regnskapet', cost: 100000, days: 40, demand: 0.08, price: 0.1, text: 'Sparer kundene for mye arbeid – de betaler gjerne mer.' },
+      { id: 'ai', icon: '🤖', label: 'KI-assistent', cost: 250000, days: 50, demand: 0.12, price: 0.1, text: 'Appen gjør jobben for kundene.' },
+      { id: 'enterprise', icon: '🏢', label: 'Bedriftsversjon', cost: 700000, days: 60, demand: 0.1, price: 0.25, text: 'Store kunder med store budsjetter.' },
+      { id: 'plattform', icon: '🌐', label: 'Plattform for andres apper', cost: 2500000, days: 90, demand: 0.25, price: 0.05, text: 'Andre bygger på appen din – alle vil være med.' }
+    ],
+    matbil: [
+      { id: 'vegetar', icon: '🥗', label: 'Vegetarmeny', cost: 20000, days: 15, demand: 0.08, price: 0, text: 'Flere kan spise hos deg.' },
+      { id: 'festival', icon: '🎪', label: 'Festivalavtaler', cost: 60000, days: 30, demand: 0.1, price: 0, text: 'Fast plass på sommerens festivaler.' },
+      { id: 'app', icon: '📲', label: 'Forhåndsbestilling i app', cost: 150000, days: 40, demand: 0.12, price: 0, text: 'Bestill og hent uten kø.' },
+      { id: 'catering', icon: '🍱', label: 'Catering til bedrifter', cost: 400000, days: 60, demand: 0.12, price: 0.08, text: 'Lunsj til kontorer – også om vinteren.' },
+      { id: 'kokk', icon: '📺', label: 'Kjent TV-kokk på menyen', cost: 2000000, days: 90, demand: 0.2, price: 0.12, text: 'Alle vil smake retten fra TV.' }
+    ],
+    verksted: [
+      { id: 'dekk', icon: '🛞', label: 'Dekkhotell', cost: 40000, days: 20, demand: 0.1, price: 0, text: 'Kundene kommer tilbake to ganger i året.' },
+      { id: 'elbil', icon: '🔋', label: 'Elbil-service', cost: 150000, days: 45, demand: 0.15, price: 0, text: 'Halvparten av bilene er elektriske nå.' },
+      { id: 'henting', icon: '🚗', label: 'Henting og levering', cost: 120000, days: 30, demand: 0.06, price: 0.08, text: 'Vi henter bilen – kunden slipper å ta fri.' },
+      { id: 'lakk', icon: '🎨', label: 'Eget lakkeri', cost: 500000, days: 60, demand: 0.1, price: 0.1, text: 'Større og bedre betalte jobber.' },
+      { id: 'kjede', icon: '🏁', label: 'Avtale med bilforhandlere', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'All service for de store merkene i byen.' }
     ],
     // Kvalitetsforbedring kan gjøres flere ganger: +qualityStep kunder per nivå, kostnaden ganges med qualityCostGrowth.
     qualityStep: 0.04, qualityMaxLevel: 5, qualityBaseCost: 50000, qualityCostGrowth: 2.5, qualityDays: 20

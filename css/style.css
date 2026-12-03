@@ -963,3 +963,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .pill.muted { color: var(--muted); border: 1px solid var(--border); }
 .space-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 #space h3 { margin: 14px 0 4px; }
+
+/* Startskjerm med fem bransjer (fase 14): små kort, detaljer for valgt bransje under */
+.industries { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.industry { padding: 10px 12px; text-align: left; }
+.industry h3 { font-size: 15px; margin: 0 0 2px; }
+.industry p { font-size: 12px; margin: 0; }
+.industry .industry-icon { font-size: 26px; margin-bottom: 4px; }
+.industry-detail { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.industry-detail p { margin: 0 0 6px; color: var(--muted); }
+.industry-detail ul { margin: 0; padding-left: 18px; }
