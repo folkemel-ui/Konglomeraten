@@ -982,3 +982,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .catchup .kpi-cards { margin-bottom: 8px; }
 @media (max-width: 700px) { .catchup { right: 8px; left: 8px; width: auto; bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 60vh; } }
 .catchup h2 { text-transform: none; letter-spacing: 0; color: var(--text); }
+/* Fordeler og ulemper med tegn, ikke bare farge */
+.industry-detail ul { list-style: none; padding-left: 0; }
+.industry-detail li.good::before { content: '▲ '; }
+.industry-detail li.bad::before { content: '▼ '; }
