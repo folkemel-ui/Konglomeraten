@@ -58,6 +58,8 @@
     w.Marketing.start(s, 'plakater');
     w.DevTools.apply(s, 'ipoReady', null, rand);
     w.Group.establish(s, 'app', 'usa');
+    w.Group.establish(s, 'kaffebar', 'sverige');
+    s.subsidiaries[s.subsidiaries.length - 1].management = 'none';   // gir et tall i Konsern-merket
     w.Stock.ipo(s, 0.3);
     w.DevTools.apply(s, 'child');
     s.personalWealth = 20000000;
@@ -112,6 +114,17 @@
       if (ovBtn) ovBtn.click();
       report('Oversikten tar deg til fanen', !!ovBtn && w.document.querySelector('[data-tab-button="konsern"]').getAttribute('aria-selected') === 'true');
       report('Oversikten har ikoner for fanene', w.document.querySelectorAll('#ov-tabs svg use').length >= 7);
+
+      // Fanemerket: en fane med tall åpnes der det første som venter ligger
+      w.document.querySelector('[data-tab-button="oversikt"]').click();   // Konsern var åpen fra testen over
+      var withBadge = Array.prototype.find.call(w.document.querySelectorAll('[data-tab-button]:not([hidden])'), function (b) {
+        return /^\d/.test(b.querySelector('.badge').textContent) && b.title && b.getAttribute('aria-selected') !== 'true';
+      });
+      if (withBadge) {
+        withBadge.click();
+        report('Fanemerket tar deg til det første som venter', withBadge.getAttribute('aria-selected') === 'true' &&
+          !!w.document.querySelector('.flash-target'), withBadge.dataset.tabButton);
+      } else report('Fanemerket tar deg til det første som venter', false, 'ingen fane med tall i testspillet');
 
       // 3. Tastatur: 1 = Oversikt, 2 = Drift
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '1', bubbles: true }));

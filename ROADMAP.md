@@ -286,7 +286,8 @@ Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i te
 - [ ] 5 Dele opp det store Drift-kortet – pris og produksjon som to mindre kort, med detaljene bak «Vis mer»
 - [ ] 6 Konserntabell som viser problemene først – selskaper med underskudd eller uten leder øverst, «Ansett direktør» rett på raden, og gruppering etter land eller bransje med sumrad når det er mange
 - [ ] 8 Samme rekkefølge i hvert kort – tallet som betyr noe øverst, handlingen til høyre, detaljene nederst. Også i tabeller og lister
-- [ ] 9 Tall i fanemerket – hvor mange ting som venter («Konsern 5»), og klikk på merket tar deg til den første
+- [x] 9 Tall i fanemerket – hvor mange ting som venter («Konsern 5»), og klikk på merket tar deg til den første
+  - Tallene regnes nå i rådgiveren (`Advisor.tabCounts`), sammen med hvor det første som venter ligger. Klikk på en fane med tall åpner den der og viser kortet (f.eks. Konsern → direktørene). Antallet står også i navnet på fanen for skjermlesere
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

@@ -416,6 +416,29 @@ var Advisor = (function () {
     });
   }
 
+  // ---------- Fanemerker ----------
+  // Hvor mange ting som venter i hver fane, og hvor den første er (fanen åpnes der).
+  // Loggen (uleste linjer) telles i visningen, siden den husker hva du har sett.
+  function tabCounts(s) {
+    var out = {};
+    var add = function (tab, n, focus, cls) {
+      if (!n) return;
+      if (!out[tab]) out[tab] = { n: 0, focus: focus, cls: cls || '' };
+      out[tab].n += n;
+    };
+    add('drift', s.bills.filter(function (b) { return b.overdue; }).length, 'cashflow');
+    add('drift', Engine.adminOk(s) ? 0 : 1, 'hours');
+    add('marked', Supply.daysLeft(s) <= 2 ? 1 : 0, 'supply-facts');
+    add('marked', s.supply.orders.filter(function (o) { return o.delayed; }).length, 'orders');
+    add('ansatte', s.employees.filter(function (e) { return e.motivation < 40; }).length, 'employees');
+    add('konsern', s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length, 'directors');
+    add('konsern', s.stock.pressure >= 2 ? 1 : 0, 'stock-panel');
+    add('finans', Engine.investorOffer(s) ? 1 : 0, 'investor', 'info');
+    add('privat', (s.person.stress >= 80 ? 1 : 0) + (s.person.health < 30 ? 1 : 0), 'person');
+    add('privat', s.person.partner && s.person.partner.happiness < 30 ? 1 : 0, 'family');
+    return out;
+  }
+
   // ---------- Oversikt ----------
   var TONE_RANK = { bad: 0, warn: 1, good: 2, neutral: 3 };
   var TAB_LABELS = { drift: 'Drift', marked: 'Marked', ansatte: 'Ansatte', konsern: 'Konsern', finans: 'Finans', privat: 'Privat', logg: 'Logg' };
@@ -525,5 +548,5 @@ var Advisor = (function () {
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

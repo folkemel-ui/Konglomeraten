@@ -219,7 +219,10 @@ var UI = (function () {
     var tabs = document.querySelectorAll('[data-tab-button]');
     if (!document.querySelector('[data-tab-button="' + activeTab + '"]')) activeTab = 'drift';
     tabs.forEach(function (btn) {
-      btn.addEventListener('click', function () { showTab(btn.dataset.tabButton); });
+      btn.addEventListener('click', function () {
+        var tab = btn.dataset.tabButton, target = tab !== activeTab ? badgeTargets[tab] : null;
+        if (target) goTo(tab, target); else showTab(tab);
+      });
     });
     // Piltaster flytter mellom faner når en fane har fokus.
     $('tabs').addEventListener('keydown', function (e) {
@@ -377,6 +380,8 @@ var UI = (function () {
   }
 
   // Små merker på fanene når noe trenger oppmerksomhet.
+  // Fanen som har et tall i merket, åpnes der det første som venter ligger.
+  var badgeTargets = {};
   function renderBadges(state) {
     if (activeTab === 'logg' || seenLogTop === null) seenLogTop = state.log[0];
     var unseenLog = 0;
@@ -386,20 +391,20 @@ var UI = (function () {
       unseenLog = state.log.findIndex(function (l) { return l.day === seenLogTop.day && l.text === seenLogTop.text; });
       if (unseenLog < 0) unseenLog = state.log.length;
     }
-    var counts = {
-      drift: { n: state.bills.filter(function (b) { return b.overdue; }).length + (Engine.adminOk(state) ? 0 : 1), cls: '' },
-      marked: { n: (Supply.daysLeft(state) <= 2 ? 1 : 0) + state.supply.orders.filter(function (o) { return o.delayed; }).length, cls: '' },
-      ansatte: { n: state.employees.filter(function (e) { return e.motivation < 40; }).length, cls: '' },
-      konsern: { n: state.subsidiaries.filter(function (s) { return s.management === 'none'; }).length + (state.stock.pressure >= 2 ? 1 : 0), cls: '' },
-      finans: { n: Engine.investorOffer(state) ? 1 : 0, cls: 'info' },
-      privat: { n: (state.person.stress >= 80 ? 1 : 0) + (state.person.health < 30 ? 1 : 0) +
-        (state.person.partner && state.person.partner.happiness < 30 ? 1 : 0), cls: '' },
-      logg: { n: unseenLog, cls: 'info' }
-    };
-    Object.keys(counts).forEach(function (k) {
-      var badge = document.querySelector('[data-tab-button="' + k + '"] .badge');
+    var counts = Advisor.tabCounts(state);
+    counts.logg = { n: unseenLog, cls: 'info' };
+    badgeTargets = {};
+    document.querySelectorAll('[data-tab-button]').forEach(function (btn) {
+      var k = btn.dataset.tabButton;
+      var badge = btn.querySelector('.badge');
       if (!badge) return;
-      var c = counts[k];
+      var c = counts[k] || { n: 0, cls: '' };
+      if (c.n > 0 && c.focus) badgeTargets[k] = c.focus;
+      // Skjermlesere: antallet står i navnet på fanen
+      var label = btn.querySelector('.label-long').textContent;
+      var waiting = c.n > 0 && k !== activeTab;
+      btn.setAttribute('aria-label', waiting ? label + ', ' + c.n + ' ting venter' : label);
+      btn.title = waiting && c.focus ? c.n + ' ting venter – klikk for å gå til det første' : '';
       if (state.ui.newTabs[k] && k !== activeTab) {
         badge.textContent = 'Ny!';
         badge.className = 'badge info';
