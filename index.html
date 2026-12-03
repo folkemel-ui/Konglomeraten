@@ -347,9 +347,19 @@
     </section>
 
     <section data-tab="privat" class="card wide personal-panel">
+      <h2>Portefølje</h2>
+      <div class="kpi-cards portfolio-kpis" id="portfolio-kpis"></div>
+      <canvas id="portfolio-chart" class="portfolio-chart" role="img" aria-label="Verdien av investeringene måned for måned"></canvas>
+      <p class="chart-summary" id="portfolio-summary"></p>
+      <div class="channels" id="portfolio-save"></div>
+      <p class="hint">Avkastning = hva investeringene er verdt nå, minus det du har satt inn. Leie og salg regnes som penger tatt ut. Boliglån trekkes fra verdien.</p>
+    </section>
+
+    <section data-tab="privat" class="card wide personal-panel">
       <h2>Investeringer</h2>
-      <p class="muted small" id="investments-summary"></p>
-      <div class="channels" id="investments"></div>
+      <p class="card-summary" id="investments-summary"></p>
+      <div id="investments"></div>
+      <p class="hint">Investeringer teller med i formuen din og arves. Ved arv deles de likt mellom barna, med mindre familien har en stiftelse.</p>
     </section>
 
     <section data-tab="logg" class="card wide">

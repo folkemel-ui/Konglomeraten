@@ -294,11 +294,16 @@ Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i te
 
 ## Fase 16 – Flere private investeringer
 Numrene er fra forslagslisten for investeringsmenyen i Privatliv.
-- [ ] 1 Fond med ulik risiko – rentefond (trygt, lav avkastning), indeksfond (som i dag), bransjefond som følger konsernets bransjer, og fond for fremvoksende markeder som svinger med valutaene
-- [ ] 3 Gull og statsobligasjoner – trygge plasseringer som stiger når «Finanskrise» eller «Pandemi» slår inn, så det lønner seg å spre risikoen
-- [ ] 5 Mer liv i boligene – hytte, leilighet eller næringsbygg i ulike land (valuta), oppussing som øker verdien, hendelser som vannskade og tomme måneder, og boliglån med boligen som sikkerhet
-- [ ] 10 Porteføljekort – formue og avkastning i år øverst, graf per type investering og en enkel risikomåler
-- [ ] 11 Fast sparing – en valgt andel av lønna går automatisk til fond hver måned
+- [x] 1 Fond med ulik risiko – rentefond (trygt, lav avkastning), indeksfond (som i dag), bransjefond som følger konsernets bransjer, og fond for fremvoksende markeder som svinger med valutaene
+  - Seks fond i `Config.investments.funds`, hvert med egen avkastning og svingning. Bransjefondet følger endringen i konsernets omsetning (maks ±5 % i måneden), fremvoksende markeder følger snittet av valutaene ute. Det gamle aksjefondet blir indeksfondet i gamle lagringer (`Investments.migrate`)
+- [x] 3 Gull og statsobligasjoner – trygge plasseringer som stiger når «Finanskrise» eller «Pandemi» slår inn, så det lønner seg å spre risikoen
+  - Hvert fond har en `crisis`-effekt per måned: aksjefondene faller 5–8 %, gull stiger 5 % og obligasjoner 1,5 %
+- [x] 5 Mer liv i boligene – hytte, leilighet eller næringsbygg i ulike land (valuta), oppussing som øker verdien, hendelser som vannskade og tomme måneder, og boliglån med boligen som sikkerhet
+  - Leilighet, feriebolig (i stedet for hytte, som alt finnes under Eiendeler) og næringsbygg i ni land. Prisen følger kostnadsnivået, verdien følger valutaen. Oppussing (to ganger, to måneder uten leie) gir +15 % verdi og høyere leie. Tomme måneder (oftere i krise) og skader samles i én logglinje. Boliglån opptil 60 % til 5 % rente. Renta legges til lånet når du ikke har penger, og lånet betales ved salg
+- [x] 10 Porteføljekort – formue og avkastning i år øverst, graf per type investering og en enkel risikomåler
+  - Nytt kort «Portefølje»: netto investert, avkastning i år (og totalt), leie per måned og risiko (vektet svingning, forsterket av lån). Graf over totalen, fond, trygt og boliger, med én rad per måned i `investments.history`. Avkastning = nettoverdi − `paidIn`
+- [x] 11 Fast sparing – en valgt andel av lønna går automatisk til fond hver måned
+  - Velg 0–50 % av lønna etter skatt og hvilket fond i porteføljekortet. Spares bare så lenge du har pengene
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
