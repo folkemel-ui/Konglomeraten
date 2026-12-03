@@ -36,6 +36,7 @@ var UISettings = (function () {
     load();
     applyTheme();
     applyAnimations();
+    initInstall();
     $('speed-select').value = String(settings.defaultSpeed);
 
     $('open-settings').addEventListener('click', open);
@@ -267,6 +268,47 @@ var UISettings = (function () {
     store();
     $('report-setting').checked = settings.monthlyReport;
     $('report-toggle').checked = settings.monthlyReport;
+  }
+
+  // ---------- Installer som app (PWA) ----------
+  var installPrompt = null;
+  function standalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function updateInstall() {
+    var btn = $('install-app'), status = $('install-status');
+    if (!btn || !status) return;
+    btn.hidden = !installPrompt;
+    if (standalone()) status.textContent = 'Du spiller i app-versjonen. Spillet virker også uten nett.';
+    else if (installPrompt) status.textContent = '';
+    else if (location.protocol === 'file:') status.textContent = 'Installering virker når spillet åpnes fra nettsiden (https://folkemel-ui.github.io/Konglomeraten/), ikke fra en fil.';
+    else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) status.textContent = 'På iPhone og iPad: trykk på Del-knappen i Safari og velg «Legg til på Hjem-skjerm».';
+    else status.textContent = 'Nettleseren tilbyr ikke installering akkurat nå. I Chrome og Edge finner du «Installer Konglomerat» i menyen (⋮) eller i adressefeltet.';
+  }
+  function initInstall() {
+    // Service worker gjør spillet installerbart og lar det virke uten nett (ikke fra file://).
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* installering er bare et tillegg */ });
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      installPrompt = e;
+      updateInstall();
+    });
+    window.addEventListener('appinstalled', function () {
+      installPrompt = null;
+      updateInstall();
+      UI.toast('Konglomerat er installert som app', 'good');
+    });
+    $('install-app').addEventListener('click', function () {
+      if (!installPrompt) return;
+      var p = installPrompt;
+      installPrompt = null;
+      p.prompt();
+      if (p.userChoice) p.userChoice.then(updateInstall, updateInstall);
+      updateInstall();
+    });
+    updateInstall();
   }
 
   return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, animations: animations, applyAnimations: applyAnimations };

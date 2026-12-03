@@ -284,6 +284,8 @@
       // 8. Innstillinger
       w.document.getElementById('open-settings').click();
       report('Innstillingene åpnes med lagringsplasser', visible(w, 'settings') && w.document.querySelectorAll('#slots .slot').length === 3);
+      report('Installer som app: manifest, ikon og forklaring', !!w.document.querySelector('link[rel="manifest"]') &&
+        !!w.document.querySelector('link[rel="apple-touch-icon"]') && text(w, 'install-status').length > 0, text(w, 'install-status'));
       w.document.querySelector('[data-theme-choice="light"]').click();
       report('Lyst tema kan velges', w.document.documentElement.getAttribute('data-theme') === 'light');
       w.document.querySelector('[data-theme-choice="system"]').click();

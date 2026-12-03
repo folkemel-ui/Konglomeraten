@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11151c">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Konglomerat">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Start en liten bedrift i garasjen og bygg et konglomerat – over flere generasjoner.">
   <title>Konglomerat</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -393,6 +400,13 @@
         <button id="load-save-code">Hent inn fra kode</button>
       </div>
       <p class="hint" id="code-status" role="status"></p>
+
+      <h3>Installer som app</h3>
+      <p class="muted small">Legg Konglomerat på hjemskjermen eller skrivebordet. Da åpnes spillet i eget vindu og virker uten nett.</p>
+      <div class="buttons">
+        <button id="install-app" hidden>Installer Konglomerat</button>
+      </div>
+      <p class="hint" id="install-status" role="status"></p>
 
       <h3>Spill</h3>
       <div class="setting-row">

@@ -28,6 +28,8 @@ Ting som er lært underveis (fase 0–13) og som sparer tid neste gang. Struktur
 
 ## Testing i nettleserpanelet
 - Start serveren `konglomerat` (port 8123). Python-serveren mellomlagrer: hent endrede filer med `fetch(url, {cache: 'reload'})` – **også `/` og `/index.html`** – før `location.reload()`. Ellers kjøres gammel kode («Score is not defined»).
+- Fra fase 14 har spillet en service worker (`sw.js`) på `localhost:8123` også. Den henter nettet først med `cache: 'no-cache'`, så nye filer kommer fram – men stoppes serveren, laster siden fra mellomlageret (det er meningen). `/tests/` går forbi service workeren.
+- Spill-løkken bruker `requestAnimationFrame`. I nettleserpanelet stod rammene av og til helt stille (dagen gikk ikke), så spoling kunne ikke testes der. Test logikken i Node og vis kort/dialoger direkte med `Save.load()` + UI-funksjonen.
 - Rett etter `location.reload()` finnes ikke globale objekter ennå («Engine is not defined»). Vent ~1 s i neste kall.
 - **Skjermbilder tatt rett etter fanebytte eller dialog er halvgjennomsiktige** fordi animasjonen (fade/slide) ikke er ferdig. Ta et nytt bilde før du konkluderer med at noe er galt.
 - Spillet i panelet er testlagring på `localhost:8123`, ikke brukerens spill (som kjører fra `file://` eller Pages). Det er trygt å endre der.

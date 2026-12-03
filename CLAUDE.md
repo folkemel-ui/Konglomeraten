@@ -42,6 +42,7 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `state.ui` er visningsvalg som lagres med spillet (opplåste faner, lukkede varsler, innføringen). Det er det eneste stedet visningen skriver til state.
 - Tema: farger er CSS-variabler i `:root`, med lyst tema under `[data-theme="light"]` og `prefers-color-scheme`. Ikke bruk faste fargekoder utenfor dem. Hver fane har en egen `--area`-farge.
 - `js/main.js` – spill-løkken (tid, hastighet, autolagring).
+- PWA: `manifest.webmanifest`, `icons/` (lages med et lite Python/PIL-skript) og `sw.js` (nettet først, mellomlager uten nett; filene i index.html lagres automatisk). Registreres i `ui-settings.js` (`initInstall`), ikke fra `file://`. Bytt `CACHE` i sw.js bare hvis strategien endres.
 
 ## Tester og utviklerverktøy
 - Kjør testene med `node tests/run.js` (filter: `node tests/run.js børs`). Kjør dem etter hver endring i spillogikken.
