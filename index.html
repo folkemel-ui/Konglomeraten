@@ -349,7 +349,12 @@
     <section data-tab="privat" class="card wide personal-panel">
       <h2>Portefølje</h2>
       <div class="kpi-cards portfolio-kpis" id="portfolio-kpis"></div>
-      <canvas id="portfolio-chart" class="portfolio-chart" role="img" aria-label="Verdien av investeringene måned for måned"></canvas>
+      <div class="alloc" id="portfolio-alloc"></div>
+      <div class="chart-wrap portfolio-chart">
+        <canvas id="portfolio-chart" role="img" aria-label="Verdien av investeringene måned for måned, fordelt på type"></canvas>
+        <div class="chart-dot" id="portfolio-dot" hidden></div>
+        <div class="chart-tip" id="portfolio-tip" hidden></div>
+      </div>
       <p class="chart-summary" id="portfolio-summary"></p>
       <div class="channels" id="portfolio-save"></div>
       <p class="hint">Avkastning = hva investeringene er verdt nå, minus det du har satt inn. Leie og salg regnes som penger tatt ut. Boliglån trekkes fra verdien.</p>
@@ -581,6 +586,7 @@
   <script src="js/ui-finance.js"></script>
   <script src="js/ui-log.js"></script>
   <script src="js/ui-group.js"></script>
+  <script src="js/ui-invest.js"></script>
   <script src="js/ui-personal.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-share.js"></script>

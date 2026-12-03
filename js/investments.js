@@ -1,12 +1,15 @@
 // Private investeringer med den private formuen: fond og trygge plasseringer, boliger og oppstartsselskaper.
 // Ren logikk. state.investments = {
 //   funds:      { fondId: { value, paid } }                 (Config.investments.funds)
-//   properties: [{ id, type, market, value, fx, boughtDay, level, renovating, loan }]
+//   properties: [{ id, type, market, value, paid, fx, boughtDay, level, renovating, loan, lastEmpty, lastDamage }]
+//               paid = kjøpspris + oppussing (for gevinsten siden kjøpet)
 //   startups:   [{ id, name, amount, resolveDay }]
 //   autoSave:   { share, target }                            fast sparing: andel av lønna etter skatt
 //   paidIn:     netto penger du har satt inn (avkastning = nettoverdi − paidIn)
 //   yearStart:  { year, gain }                               avkastning ved årets start
-//   history:    [{ fund, safe, property, startup, debt }]    én rad per måned, til porteføljegrafen
+//   history:    [{ fund, safe, property, startup, debt, idx }] én rad per måned, til porteføljegrafen (idx = kursene)
+//   fundIndex:  { fondId: kurs }                             starter på 1 og følger avkastningen, også når du ikke eier fondet
+//   startupLog: [{ name, amount, mult, day }]                oppstartsselskaper som har gitt svar (nyeste sist)
 //   lastFx, lastRevenue                                      for fond som følger valuta og konsernet
 // }
 var Investments = (function () {
@@ -17,10 +20,10 @@ var Investments = (function () {
   var STARTUPS = ['Fjordbyte', 'Solsnø', 'Nordlab', 'Grønnstrøm', 'Havbruk AI', 'Lynpost', 'Bølge Bio', 'Tindra', 'Skyfri', 'Mosekraft'];
 
   function newState() {
-    var funds = {};
-    cfg().funds.forEach(function (f) { funds[f.id] = { value: 0, paid: 0 }; });
+    var funds = {}, index = {};
+    cfg().funds.forEach(function (f) { funds[f.id] = { value: 0, paid: 0 }; index[f.id] = 1; });
     return { funds: funds, properties: [], startups: [], autoSave: { share: 0, target: 'indeks' }, paidIn: 0,
-      yearStart: null, history: [], lastFx: null, lastRevenue: null };
+      yearStart: null, history: [], lastFx: null, lastRevenue: null, fundIndex: index, startupLog: [] };
   }
 
   // Gamle lagringer: ett aksjefond (fund/fundPaid) og boliger uten type. Kalles fra Engine.ensureFields.
@@ -28,7 +31,11 @@ var Investments = (function () {
     if (!state.investments) { state.investments = newState(); return; }
     var i = state.investments, fresh = newState();
     Object.keys(fresh).forEach(function (k) { if (i[k] === undefined) i[k] = fresh[k]; });
-    cfg().funds.forEach(function (f) { if (!i.funds[f.id]) i.funds[f.id] = { value: 0, paid: 0 }; });
+    cfg().funds.forEach(function (f) {
+      if (!i.funds[f.id]) i.funds[f.id] = { value: 0, paid: 0 };
+      if (i.fundIndex[f.id] === undefined) i.fundIndex[f.id] = 1;
+    });
+    i.startups.forEach(function (x) { if (x.day === undefined) x.day = Math.max(1, x.resolveDay - 2.5 * 360); });
     if (i.fund !== undefined) {
       i.funds.indeks.value += i.fund || 0;
       i.funds.indeks.paid += i.fundPaid || 0;
@@ -44,6 +51,7 @@ var Investments = (function () {
       if (p.level === undefined) p.level = 0;
       if (p.renovating === undefined) p.renovating = 0;
       if (p.loan === undefined) p.loan = 0;
+      if (p.paid === undefined) p.paid = p.value;
     });
   }
 
@@ -100,7 +108,7 @@ var Investments = (function () {
     if (state.personalWealth < price || inv(state).properties.length >= cfg().property.max) return false;
     state.personalWealth -= price;
     inv(state).paidIn += price;
-    inv(state).properties.push({ id: state.nextId++, type: typeId, market: marketId, value: price, fx: World.fx(state, marketId),
+    inv(state).properties.push({ id: state.nextId++, type: typeId, market: marketId, value: price, paid: price, fx: World.fx(state, marketId),
       boughtDay: state.day, level: 0, renovating: 0, loan: 0 });
     Engine.log(state, 'info', typeDef(typeId).icon + ' Du kjøpte ' + typeDef(typeId).label.toLowerCase() + ' i ' + World.market(marketId).name +
       ' for ' + fmt(price) + '.');
@@ -143,6 +151,7 @@ var Investments = (function () {
     state.personalWealth -= cost;
     inv(state).paidIn += cost;
     p.renovating = cfg().renovation.months;
+    p.paid += cost;
     Engine.log(state, 'info', '🔨 Oppussing av ' + typeDef(p.type).label.toLowerCase() + ' i ' + World.market(p.market).name + ' for ' + fmt(cost) +
       '. Ingen leie de neste ' + p.renovating + ' månedene.');
     return true;
@@ -190,7 +199,7 @@ var Investments = (function () {
     inv(state).paidIn += c.ticket;
     var years = c.minYears + rand() * (c.maxYears - c.minYears);
     var name = STARTUPS[Math.floor(rand() * STARTUPS.length)];
-    inv(state).startups.push({ id: state.nextId++, name: name, amount: c.ticket, resolveDay: state.day + Math.round(years * 360) });
+    inv(state).startups.push({ id: state.nextId++, name: name, amount: c.ticket, day: state.day, resolveDay: state.day + Math.round(years * 360) });
     Engine.log(state, 'info', '🚀 Du investerte ' + fmt(c.ticket) + ' i oppstartsselskapet ' + name + '. Svaret kommer om noen år.');
     return true;
   }
@@ -204,6 +213,9 @@ var Investments = (function () {
     var got = Math.round(s.amount * mult);
     state.personalWealth += got;
     inv(state).paidIn -= got;
+    var logList = inv(state).startupLog;
+    logList.push({ name: s.name, amount: s.amount, mult: mult, day: state.day });
+    if (logList.length > 12) logList.splice(0, logList.length - 12);
     if (mult === 0) Engine.log(state, 'bad', '🚀 ' + s.name + ' gikk konkurs. Investeringen på ' + fmt(s.amount) + ' er tapt.');
     else if (mult < 3) Engine.log(state, 'good', '🚀 ' + s.name + ' ble kjøpt opp. Du fikk ' + fmt(got) + ' tilbake.');
     else Engine.log(state, 'good', '🦄 ' + s.name + ' ble en suksess! Investeringen ga ' + fmt(got) + ' (' + mult + ' ganger pengene).');
@@ -227,6 +239,18 @@ var Investments = (function () {
   function normal(rand) {
     // Omtrent normalfordelt (sum av uniforme)
     return (rand() + rand() + rand() + rand() - 2) * Math.sqrt(3);
+  }
+
+  // Liten tallgenerator (mulberry32) med frø fra dagen og fondet: samme tall hver gang for samme dag.
+  function dayNoise(day, n) {
+    var a = (day * 2654435761 + n * 40503) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
   function inCrisis(state) {
@@ -268,9 +292,13 @@ var Investments = (function () {
     };
     i.lastFx = fxNow;
     i.lastRevenue = revNow;
-    c.funds.forEach(function (f) {
+    // Kursen regnes ut for alle fondene (til grafene), også de du ikke eier. Fond du ikke eier får støy
+    // fra dagen og fondet, så den vanlige rekka med tilfeldige tall er den samme som før (faste frø i testene).
+    c.funds.forEach(function (f, n) {
       var x = i.funds[f.id];
-      if (x.value > 0) x.value = Math.max(0, x.value * (1 + fundReturn(state, f, rand, ctx)));
+      var r = Math.max(-0.95, fundReturn(state, f, x.value > 0 ? rand : dayNoise(state.day, n), ctx));
+      i.fundIndex[f.id] *= 1 + r;
+      if (x.value > 0) x.value = Math.max(0, x.value * (1 + r));
     });
 
     // Boliger: verdien, valutaen, leie, tomme måneder og skader.
@@ -280,6 +308,8 @@ var Investments = (function () {
       var fx = World.fx(state, p.market);
       p.value *= (1 + t.appreciation / 12 + normal(rand) * t.volatility / Math.sqrt(12)) * (p.fx ? fx / p.fx : 1);
       p.fx = fx;
+      p.lastEmpty = false;
+      p.lastDamage = 0;
       if (p.renovating > 0) {
         p.renovating -= 1;
         if (p.renovating === 0) {
@@ -289,12 +319,14 @@ var Investments = (function () {
         }
       } else if (rand() < t.vacancy * (crisis ? c.crisisVacancy : 1)) {
         empty += 1;
+        p.lastEmpty = true;
       } else {
         rent += propertyRent(p);
       }
       if (rand() < c.damageChance) {
         var share = c.damageShare[0] + rand() * (c.damageShare[1] - c.damageShare[0]);
-        damage += Math.round(p.value * share / 1000) * 1000;
+        p.lastDamage = Math.round(p.value * share / 1000) * 1000;
+        damage += p.lastDamage;
       }
       if (p.loan > 0) {
         var due = p.loan * c.mortgage.annualRate / 12;
@@ -335,7 +367,8 @@ var Investments = (function () {
     i.history.push({
       fund: Math.round(fundTotal(state, 'fund')), safe: Math.round(fundTotal(state, 'safe')),
       property: Math.round(propertyValue(state)), startup: i.startups.reduce(function (s, x) { return s + x.amount; }, 0),
-      debt: Math.round(totalLoan(state))
+      debt: Math.round(totalLoan(state)),
+      idx: Object.keys(i.fundIndex).reduce(function (o, k) { o[k] = Math.round(i.fundIndex[k] * 10000) / 10000; return o; }, {})
     });
     if (i.history.length > c.historyLength) i.history.splice(0, i.history.length - c.historyLength);
     // Ved årsskiftet (siste dag i desember) lagres gevinsten så langt, som startpunkt for neste år.
@@ -378,6 +411,29 @@ var Investments = (function () {
     return Math.max(0, Math.min(1, r));
   }
 
+  // Kursen for ett fond de siste n månedene (til minigrafen).
+  function fundSeries(state, id, n) {
+    return inv(state).history.slice(-(n || 12)).map(function (r) { return r.idx ? r.idx[id] : null; })
+      .filter(function (v) { return v !== null && v !== undefined; });
+  }
+
+  // Hvor langt et oppstartsselskap har kommet (0–1) mot svaret.
+  function startupProgress(state, s) {
+    var len = s.resolveDay - s.day;
+    return len > 0 ? Math.max(0, Math.min(1, (state.day - s.day) / len)) : 1;
+  }
+
+  // Fordelingen av det du eier (brutto), til fordelingsstolpen.
+  function allocation(state) {
+    var i = inv(state);
+    return [
+      { id: 'fund', label: 'Fond', value: fundTotal(state, 'fund') },
+      { id: 'safe', label: 'Trygt', value: fundTotal(state, 'safe') },
+      { id: 'property', label: 'Boliger', value: propertyValue(state) },
+      { id: 'startup', label: 'Oppstart', value: i.startups.reduce(function (s, x) { return s + x.amount; }, 0) }
+    ];
+  }
+
   function riskLabel(r) { return r < 0.2 ? 'Lav' : r < 0.45 ? 'Middels' : r < 0.7 ? 'Høy' : 'Svært høy'; }
 
   // Ved arv: arvingen får sin andel (keep) av alt.
@@ -398,6 +454,6 @@ var Investments = (function () {
     totalLoan: totalLoan, propertyValue: propertyValue,
     invest: invest, setAutoSave: setAutoSave, autoSaveAmount: autoSaveAmount, inCrisis: inCrisis,
     monthly: monthly, value: value, gain: gain, gainThisYear: gainThisYear, monthlyRent: monthlyRent,
-    risk: risk, riskLabel: riskLabel, split: split
+    risk: risk, riskLabel: riskLabel, split: split, fundSeries: fundSeries, startupProgress: startupProgress, allocation: allocation
   };
 })();

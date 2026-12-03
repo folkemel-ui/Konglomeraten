@@ -1035,19 +1035,120 @@ details.more[open] > summary { margin-bottom: 8px; }
 .card-summary:empty { display: none; }
 .card > .hint:last-child { margin-top: 10px; }
 
-/* Fase 16: portefølje og investeringer */
+/* Fase 16–17: portefølje og investeringer */
 .portfolio-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .portfolio-kpis .bar { margin-top: 6px; }
 .portfolio-chart { margin-top: 12px; }
-.inv-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-#investments .section-title { margin-top: 16px; }
-#investments .section-title:first-child { margin-top: 4px; }
-#investments .actions select, #portfolio-save .actions select { font-size: 13px; padding: 3px 6px; }
+.pill.bad { color: var(--bad); border: 1px solid var(--bad); }
+
+/* Fordeling (stablet stolpe) – samme farger som grafen */
+.alloc { margin-top: 12px; }
+.alloc:empty { display: none; }
+.alloc-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--panel-2); }
+.alloc-seg { display: block; height: 100%; min-width: 3px; }
+.alloc-seg + .alloc-seg { border-left: 2px solid var(--panel); }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.alloc-key { display: inline-flex; align-items: center; gap: 6px; }
+.alloc-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.alloc-fund { background: var(--good); }
+.alloc-safe { background: var(--muted); }
+.alloc-property { background: var(--area); }
+.alloc-startup { background: var(--accent); }
+
+/* Felles valgkort (.vcard): ikon i farget rute, tall øverst, noe til høyre, knapper og forklaring under */
+.vgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); margin-top: 8px; }
+.vcard {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center;
+  padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
+}
+.vcard.owned { border-color: color-mix(in srgb, var(--area, var(--accent)) 55%, var(--border)); background: var(--panel-2); }
+.vcard.empty { opacity: .78; }
+.vcard.empty .vc-big { font-size: 14px; font-weight: 600; color: var(--muted); }
+.vcard.empty:hover, .vcard.empty:focus-within { opacity: 1; }
+.vc-icon {
+  grid-row: span 2; align-self: start; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px;
+  background: color-mix(in srgb, var(--area, var(--accent)) 18%, transparent);
+}
+.vcard.empty .vc-icon { background: var(--panel-2); }
+.vc-main { min-width: 0; }
+.vc-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+.vc-sub { color: var(--muted); font-weight: 400; font-size: 12px; }
+.vc-value { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.vc-big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vc-value .pill { justify-self: auto; }
+.vc-side { grid-column: 3; grid-row: 1; justify-self: end; text-align: right; }
+.vc-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.vc-extra { grid-column: 2 / -1; display: grid; gap: 6px; }
+.vc-extra:empty { display: none; }
+.vc-meta { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; }
+.vc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.vc-tags .pill { justify-self: auto; }
+.vc-spark { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.vc-spark-label { font-size: 11px; font-variant-numeric: tabular-nums; }
+.vc-rent { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; }
+.vc-rent-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.amount-input { width: 130px; }
+.loan-line { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; font-size: 12px; }
+.loan-line .bar { grid-column: auto; }
+
+/* Minigraf */
+.sparkline { width: 96px; height: 28px; display: block; }
+.sparkline .spark-line { fill: none; stroke-width: 1.5; }
+.sparkline.up .spark-line { stroke: var(--good); }
+.sparkline.down .spark-line { stroke: var(--bad); }
+.sparkline .spark-area { stroke: none; opacity: .15; }
+.sparkline.up .spark-area { fill: var(--good); }
+.sparkline.down .spark-area { fill: var(--bad); }
+.sparkline.empty { border-bottom: 1px dashed var(--border); }
+
+/* Faner inni Investeringer-kortet */
+.inv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-top: 8px; }
+.inv-tab {
+  display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; padding: 8px 12px; color: var(--muted); font-weight: 600;
+}
+.inv-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--area, var(--accent)); }
+.inv-tab-count { white-space: nowrap; font-size: 12px; font-weight: 400; padding: 1px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.inv-panel { padding-top: 4px; }
+.inv-panel > .vcard { margin-top: 10px; }
+.inv-crisis { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--warn); background: var(--tint-warn); font-size: 13px; }
+#investments .section-title { margin-top: 18px; }
+
+/* Kjøp bolig: kort for type, brikker for land */
+.pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.pick-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--panel); font-size: 12px;
+}
+.pick-card strong { font-size: 14px; }
+.pick-icon { font-size: 22px; }
+.pick-price { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pick-card[aria-checked="true"] { border-color: var(--area, var(--accent)); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--area, var(--accent)); }
+.pick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pick-chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.pick-chip[aria-checked="true"] { border-color: var(--area, var(--accent)); color: var(--text); background: var(--panel-2); }
+.buy-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.buy-row p { margin: 0; flex: 1; min-width: 200px; }
+.group-head { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; }
+
+/* Oppstartsselskaper */
+.startup-list { display: grid; gap: 8px; margin-top: 8px; }
+.startup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; font-size: 14px; }
+.startup-row .bar { grid-column: 1 / -1; }
+.startup-left { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.startup-log { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.startup-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.startup-log .pill { justify-self: end; }
+
 @media (max-width: 720px) {
   .portfolio-kpis { grid-template-columns: 1fr 1fr; }
-  .inv-grid { grid-template-columns: 1fr; }
-  /* Knappene under tittelen, så tittelen får hele bredden */
-  #investments .channel, #portfolio-save .channel { grid-template-columns: minmax(0, 1fr); }
-  #investments .channel > .actions, #portfolio-save .channel > .actions,
-  #investments .channel > button { justify-self: start; justify-content: flex-start; }
+  .vgrid { grid-template-columns: 1fr; }
+  .vc-actions { justify-content: flex-start; grid-column: 1 / -1; }
+  .vc-extra { grid-column: 1 / -1; }
+  .pick-grid { grid-template-columns: 1fr; }
+  .pick-card { display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; align-items: center; }
+  .pick-card .pick-icon { grid-row: span 3; }
+  .pick-card .pick-price { grid-column: 3; grid-row: 1; }
+  .pick-card .muted { grid-column: 2 / -1; }
+  .buy-row button { width: 100%; }
 }

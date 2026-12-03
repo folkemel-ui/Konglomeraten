@@ -237,6 +237,91 @@ var UIKit = (function () {
     return { points: data.map(function (m, i) { return { x: pad.l + slot * i + slot / 2, y: y(m.profit), i: i }; }), months: data };
   }
 
+  // Minigraf (SVG) for et lite kort: grønn når siste verdi er over første, ellers rød.
+  function sparkline(data, label) {
+    var NS = 'http://www.w3.org/2000/svg', W = 96, H = 28;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'sparkline');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    if (label) svg.setAttribute('aria-label', label);
+    if (!data || data.length < 2) { svg.classList.add('empty'); return svg; }
+    var min = Math.min.apply(null, data), max = Math.max.apply(null, data), range = max - min || 1;
+    var pts = data.map(function (v, i) {
+      return (i / (data.length - 1) * W).toFixed(1) + ',' + (H - 2 - (v - min) / range * (H - 4)).toFixed(1);
+    });
+    var up = data[data.length - 1] >= data[0];
+    svg.classList.add(up ? 'up' : 'down');
+    var area = document.createElementNS(NS, 'polygon');
+    area.setAttribute('points', '0,' + H + ' ' + pts.join(' ') + ' ' + W + ',' + H);
+    area.setAttribute('class', 'spark-area');
+    var line = document.createElementNS(NS, 'polyline');
+    line.setAttribute('points', pts.join(' '));
+    line.setAttribute('class', 'spark-line');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(area);
+    svg.appendChild(line);
+    return svg;
+  }
+
+  // Stablet flategraf: series = [{ data, color, label }] (nederst først). Returnerer punkter for chartTip.
+  function stackChart(canvas, series, opts) {
+    opts = opts || {};
+    var p = prepCanvas(canvas, opts.height || 200);
+    if (!p) return null;
+    var pad = { l: 64, r: 8, t: 32, b: 20 };   // plass til forklaringen over grafen
+    var n = series.length ? series[0].data.length : 0;
+    if (n < 1) {
+      p.ctx.fillStyle = p.col.muted;
+      p.ctx.fillText(opts.empty || 'Ingen data ennå', pad.l, p.h / 2);
+      return null;
+    }
+    var tops = [];
+    for (var i = 0; i < n; i++) tops.push(series.reduce(function (s2, se) { return s2 + Math.max(0, se.data[i] || 0); }, 0));
+    var y = axis(p, 0, Math.max(1, Math.max.apply(null, tops)), pad, opts.fmtY);
+    var slots = Math.max(n, opts.slots || n), plotW = p.w - pad.l - pad.r;
+    function x(k) { return pad.l + (slots <= 1 ? plotW / 2 : k / (slots - 1) * plotW); }
+    var ctx = p.ctx, base = [];
+    for (i = 0; i < n; i++) base.push(0);
+    series.forEach(function (se) {
+      var top = base.map(function (b, k) { return b + Math.max(0, se.data[k] || 0); });
+      var c = se.color === 'muted' ? p.col.muted : se.color === 'good' ? p.col.good : se.color === 'accent' ? p.col.accent : se.color;
+      ctx.beginPath();
+      top.forEach(function (v, k) { if (k === 0) ctx.moveTo(x(k), y(v)); else ctx.lineTo(x(k), y(v)); });
+      for (var k = n - 1; k >= 0; k--) ctx.lineTo(x(k), y(base[k]));
+      ctx.closePath();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = c;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      top.forEach(function (v, k) { if (k === 0) ctx.moveTo(x(k), y(v)); else ctx.lineTo(x(k), y(v)); });
+      ctx.stroke();
+      base = top;
+    });
+    if (n === 1) {   // bare ett punkt: vis det som en prikk
+      ctx.fillStyle = p.col.text;
+      ctx.beginPath(); ctx.arc(x(0), y(tops[0]), 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Forklaring øverst til venstre
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    var lx = pad.l;
+    series.forEach(function (se) {
+      var c = se.color === 'muted' ? p.col.muted : se.color === 'good' ? p.col.good : se.color === 'accent' ? p.col.accent : se.color;
+      ctx.fillStyle = c;
+      ctx.fillRect(lx, 4, 10, 10);
+      ctx.fillStyle = p.col.text;
+      ctx.fillText(se.label, lx + 14, 3);
+      lx += ctx.measureText(se.label).width + 30;
+    });
+    return { points: tops.map(function (v, k) { return { x: x(k), y: y(v), i: k }; }) };
+  }
+
   // ---------- Verdier i grafer ved peker eller trykk ----------
   // geomFn() gir { points: [{ x, y, i }], tip(i) → [linjer] } fra siste tegning.
   function chartTip(canvas, tipEl, dotEl, geomFn) {
@@ -357,6 +442,6 @@ var UIKit = (function () {
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
-    colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart
+    colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart
   };
 })();

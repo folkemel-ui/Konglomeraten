@@ -220,3 +220,39 @@ test('Avkastning i år starter på null ved nyttår', function () {
   w.Investments.monthly(s, w.rand);
   assert.near(w.Investments.gainThisYear(s), w.Investments.gain(s) - s.investments.yearStart.gain, 1);
 });
+
+// ---------- Fase 17 ----------
+
+test('Kurser for alle fondene, også de du ikke eier, og minigraf-data', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  for (var m = 0; m < 14; m++) { s.day += 30; w.Investments.monthly(s, w.rand); }
+  var idx = s.investments.fundIndex;
+  w.Config.investments.funds.forEach(function (f) { assert.ok(idx[f.id] > 0 && idx[f.id] !== 1, f.id + ' har en kurs'); });
+  assert.equal(w.Investments.fundSeries(s, 'gull', 12).length, 12);
+  assert.equal(s.investments.funds.gull.value, 0, 'du eier fortsatt ingenting');
+});
+
+test('Boliger husker kjøpspris og tomme måneder, oppstart har fremdrift og historikk', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.personalWealth = 2e7;
+  w.Investments.buyProperty(s, 'feriebolig', 'norge');
+  var p = s.investments.properties[0];
+  assert.equal(p.paid, p.value);
+  w.Investments.monthly(s, function () { return 0.01; });   // alt slår til: tom og skadet
+  assert.ok(p.lastEmpty, 'sto tom');
+  assert.above(p.lastDamage, 0, 'skade');
+  w.Investments.invest(s, w.rand);
+  var st = s.investments.startups[0];
+  assert.equal(w.Investments.startupProgress(s, st), 0);
+  s.day = Math.round((st.day + st.resolveDay) / 2);
+  assert.near(w.Investments.startupProgress(s, st), 0.5, 0.01);
+  s.day = st.resolveDay;
+  w.Investments.monthly(s, w.rand);
+  assert.equal(s.investments.startupLog.length, 1);
+  assert.equal(s.investments.startupLog[0].name, st.name);
+  var a = w.Investments.allocation(s);
+  assert.equal(a.length, 4);
+  assert.above(a[2].value, 0, 'boligene er med i fordelingen');
+});
