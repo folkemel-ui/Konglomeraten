@@ -334,6 +334,14 @@ Numrene er fra forslagslisten for visningen av investeringene i Privatliv.
 - [x] 16 Felles kortstil i valgkortene – ikon i farget rute til venstre, tall øverst, knapper til høyre
   - `.vcard`: ikon i farget rute, tittel og tall, noe til høyre, knapper og forklaring under. Brukt i fond, boliger, oppstart og fast sparing
 
+## Fase 18 – Dypere investeringer
+Numrene er fra den andre forslagslisten for investeringsmenyen i Privatliv.
+- [ ] 3 Samleobjekter – kunst, vin og veteranbiler som tar lang tid å selge, men gir omdømme og lavere stress, og der verdien kan stige mye
+- [ ] 4 Tomter og utbygging – kjøp en tomt, bygg boliger over noen måneder, og selg eller lei dem ut. Mer risiko, høyere avkastning enn å kjøpe ferdig
+- [ ] 6 Markedet beveger seg i sykluser – gode og dårlige år for børs og boliger, og en rente som går opp og ned (boliglånsrenta følger med)
+- [ ] 8 Utbytte fra fond – indeksfondet og rentefondet betaler ut litt hvert år, og du velger om det skal reinvesteres eller tas ut
+- [ ] 17 Investeringer på Oversikt – ett tall og varsler (f.eks. «Boliglånet er over 80 % av rammen») på Oversikt-fanen
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
