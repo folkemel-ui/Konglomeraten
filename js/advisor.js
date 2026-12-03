@@ -6,7 +6,7 @@ var Advisor = (function () {
   var RULES = [
     function (s) {
       var n = s.bills.filter(function (b) { return b.overdue; }).length;
-      if (n) return { tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut – ellers blir du slått konkurs.',
+      if (n) return { topic: 'bills', tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut – ellers blir du slått konkurs.',
         action: { label: 'Til regningene', tab: 'drift', focus: 'cashflow' } };
     },
     function (s) {
@@ -15,11 +15,11 @@ var Advisor = (function () {
         action: { label: 'Til Finansiering', tab: 'finans' } };
     },
     function (s) {
-      if (!Engine.adminOk(s)) return { tone: 'warn', text: 'Papirarbeidet hoper seg opp. Flytt en time over til administrasjon, ellers kommer regningene for sent.',
+      if (!Engine.adminOk(s)) return { topic: 'admin', tone: 'warn', text: 'Papirarbeidet hoper seg opp. Flytt en time over til administrasjon, ellers kommer regningene for sent.',
         action: { label: 'Til timene', tab: 'drift', focus: 'hours' } };
     },
     function (s) {
-      if (s.person && s.person.stress >= 75) return { tone: 'warn', text: 'Du er svært stresset. Ta ferie eller frigjør noen timer før du går på en smell.',
+      if (s.person && s.person.stress >= 75) return { topic: 'stress', tone: 'warn', text: 'Du er svært stresset. Ta ferie eller frigjør noen timer før du går på en smell.',
         action: { label: 'Til Privatliv', tab: 'privat' } };
     },
     function (s) {
@@ -42,7 +42,7 @@ var Advisor = (function () {
     },
     function (s) {
       var n = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
-      if (n) return { tone: 'warn', text: n + (n === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig. Led det selv eller ansett en direktør.',
+      if (n) return { topic: 'leaderless', tone: 'warn', text: n + (n === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig. Led det selv eller ansett en direktør.',
         action: { label: 'Til Konsern', tab: 'konsern' } };
     },
     function (s) {
@@ -223,7 +223,7 @@ var Advisor = (function () {
     marked: [
       function (s) {
         var days = Supply.daysLeft(s);
-        if (days <= 2 && !s.supply.orders.length) return { tone: 'bad', text: 'Råvarene rekker bare ' + days + ' dager, og ingenting er på vei. Bestill nå!',
+        if (days <= 2 && !s.supply.orders.length) return { topic: 'raw', tone: 'bad', text: 'Råvarene rekker bare ' + days + ' dager, og ingenting er på vei. Bestill nå!',
           action: { label: 'Til leverandørene', tab: 'marked', focus: 'suppliers' } };
       },
       function (s) {
@@ -288,7 +288,7 @@ var Advisor = (function () {
     konsern: [
       function (s) {
         var n = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
-        if (n) return { tone: 'warn', text: n + (n === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig. Led det selv eller ansett en direktør.',
+        if (n) return { topic: 'leaderless', tone: 'warn', text: n + (n === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig. Led det selv eller ansett en direktør.',
           action: { label: 'Til direktørene', tab: 'konsern', focus: 'directors' } };
       },
       function (s) {
@@ -317,11 +317,11 @@ var Advisor = (function () {
     ],
     privat: [
       function (s) {
-        if (s.person.health < 40) return { tone: 'bad', text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100). Ta ferie og jobb mindre.',
+        if (s.person.health < 40) return { topic: 'health', tone: 'bad', text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100). Ta ferie og jobb mindre.',
           action: { label: 'Til deg', tab: 'privat', focus: 'person' } };
       },
       function (s) {
-        if (s.person.stress >= 75) return { tone: 'warn', text: 'Du er svært stresset. Ta ferie, frigjør timer eller kjøp en hytte.',
+        if (s.person.stress >= 75) return { topic: 'stress', tone: 'warn', text: 'Du er svært stresset. Ta ferie, frigjør timer eller kjøp en hytte.',
           action: { label: 'Til deg', tab: 'privat', focus: 'person' } };
       },
       function (s) {
@@ -353,6 +353,53 @@ var Advisor = (function () {
       if (r) return r;
     }
     return null;
+  }
+
+  // ---------- Varsler ----------
+  // Ting som haster nå, vist i varsellinjen og bak bjella. Hvert varsel har et emne (topic), det samme som rådet
+  // om samme sak har, så varsellinjen ikke gjentar det som allerede står i «Nå bør du».
+  function unlocked(s, tab) { return !s.ui || !!s.ui.unlocked[tab]; }
+  function alerts(s) {
+    var money = Engine.formatMoney, list = [];
+    s.bills.filter(function (x) { return x.overdue; }).forEach(function (bill) {
+      var left = Config.graceDays - (s.day - bill.dueDay);
+      list.push({ id: 'bill-' + bill.id, topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow',
+        text: bill.text + ' (' + money(bill.amount) + ') er forfalt – betal innen ' + left + ' d, ellers konkurs.' });
+    });
+    if (!Engine.adminOk(s)) {
+      list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours',
+        text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
+    }
+    if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 1 && !s.supply.orders.length) {
+      list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'supply-facts', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
+    }
+    var leaderless = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
+    if (leaderless) {
+      list.push({ id: 'leaderless-' + leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors',
+        text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
+    }
+    if (s.person.stress >= 85) {
+      list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
+        text: 'Du er svært stresset (' + Math.round(s.person.stress) + '). Ta fri før du går på en smell.' });
+    }
+    if (s.person.health < 30) {
+      list.push({ id: 'health', topic: 'health', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
+        text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100).' });
+    }
+    return list;
+  }
+
+  // Rådet som vises øverst i en fane (Drift: det viktigste rådet for hele spillet).
+  function headStatus(state, tab) { return tab === 'drift' ? status(state) : tabStatus(state, tab); }
+
+  // Varslene som skal stå i varsellinjen når fanen vises: de som ikke er lukket, og ikke det
+  // «Nå bør du» i fanen allerede sier. Bjella viser fortsatt alle.
+  function alertLine(state, tab) {
+    var st = headStatus(state, tab);
+    var topic = st && st.topic;
+    return alerts(state).filter(function (a) {
+      return !(state.ui && state.ui.dismissed && state.ui.dismissed[a.id]) && !(topic && a.topic === topic);
+    });
   }
 
   // ---------- Innføringer ----------
@@ -396,5 +443,5 @@ var Advisor = (function () {
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

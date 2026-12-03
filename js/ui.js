@@ -29,7 +29,7 @@ var UI = (function () {
     el.alerts.addEventListener('click', function (e) {
       if (e.target.closest('[data-alert-more]') && lastState) { alertPanelOpen = !alertPanelOpen; renderAlerts(lastState); return; }
       var go = e.target.closest('[data-alert-go]');
-      if (go) { alertPanelOpen = false; showTab(go.dataset.alertGo); }
+      if (go) { alertPanelOpen = false; goTo(go.dataset.alertGo, go.dataset.alertFocus); if (lastState) renderAlerts(lastState); }
       var close = e.target.closest('[data-alert-dismiss]');
       if (close && lastState) {
         lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
@@ -714,45 +714,19 @@ var UI = (function () {
 
   // Varsler som trenger handling. Hvert varsel har en id, slik at det kan lukkes,
   // og en fane som klikket tar deg til.
-  function currentAlerts(state) {
-    var list = [];
-    state.bills.filter(function (x) { return x.overdue; }).forEach(function (bill) {
-      var left = Config.graceDays - (state.day - bill.dueDay);
-      list.push({ id: 'bill-' + bill.id, cls: 'bad', icon: '!', tab: 'drift',
-        text: bill.text + ' (' + fmt(bill.amount) + ') er forfalt – betal innen ' + left + ' d, ellers konkurs.' });
-    });
-    if (!Engine.adminOk(state)) {
-      list.push({ id: 'admin', cls: 'warn', icon: '⚠', tab: 'drift',
-        text: 'Papirarbeidet er ' + round1(state.adminBacklog) + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
-    }
-    if (isUnlocked(state, 'marked') && Supply.daysLeft(state) <= 1 && !state.supply.orders.length) {
-      list.push({ id: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
-    }
-    var leaderless = state.subsidiaries.filter(function (s) { return s.management === 'none'; }).length;
-    if (leaderless) {
-      list.push({ id: 'leaderless-' + leaderless, cls: 'warn', icon: '⚠', tab: 'konsern',
-        text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
-    }
-    if (state.person.stress >= 85) {
-      list.push({ id: 'stress', cls: 'bad', icon: '!', tab: 'privat', text: 'Du er svært stresset (' + Math.round(state.person.stress) + '). Ta fri før du går på en smell.' });
-    }
-    if (state.person.health < 30) {
-      list.push({ id: 'health', cls: 'bad', icon: '!', tab: 'privat', text: 'Helsa di er dårlig (' + Math.round(state.person.health) + '/100).' });
-    }
-    return list;
-  }
-
   // Varsler: det viktigste på én linje i toppfeltet, og en bjelle som åpner alle varsler og aktive effekter.
   var alertPanelOpen = false;
   function renderAlerts(state) {
-    var alerts = currentAlerts(state);
+    var alerts = Advisor.alerts(state);
     // Glem lukkede varsler som ikke lenger gjelder, så de kan dukke opp igjen neste gang.
     var ids = alerts.map(function (a) { return a.id; });
     Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
     var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
+    // Linjen viser ikke det «Nå bør du» i fanen allerede sier (én kanal for råd og varsler). Bjella har alt.
+    var line = Advisor.alertLine(state, activeTab);
     var mods = state.modifiers;
-    var key = shown.map(function (a) { return a.id + a.text; }).join('|') + '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') +
-      '#' + alertPanelOpen + activeTab;
+    var key = shown.map(function (a) { return a.id + a.text; }).join('|') + '#' + line.map(function (a) { return a.id; }).join('|') +
+      '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') + '#' + alertPanelOpen + activeTab;
     if (el.alerts.dataset.key === key) return;
     el.alerts.dataset.key = key;
     el.alerts.innerHTML = '';
@@ -763,16 +737,17 @@ var UI = (function () {
       return h('div', { class: 'alert ' + a.cls + (compact ? ' compact' : ''), role: compact ? (a.cls === 'bad' ? 'alert' : 'status') : 'group' }, [
         h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
         h('span', { class: 'alert-text', text: a.text, title: a.text }),
-        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, text: 'Vis' }) : null,
+        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: 'Vis' }) : null,
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
       ]);
     }
     var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'info';
     var count = shown.length + mods.length;
+    // Står varselet allerede i «Nå bør du», vises bare bjella (og eventuelle effekter).
     var bar = h('div', { class: 'alert-bar' }, [
-      shown.length ? alertRow(shown[0], true) : h('div', { class: 'alert compact info' }, [
+      line.length ? alertRow(line[0], true) : mods.length ? h('div', { class: 'alert compact info' }, [
         h('span', { class: 'alert-text muted', text: mods.length + (mods.length === 1 ? ' aktiv effekt' : ' aktive effekter') })
-      ]),
+      ]) : null,
       h('button', { class: 'bell ' + worst, id: 'alert-bell', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
         'aria-controls': 'alert-panel', title: 'Alle varsler og effekter', 'aria-label': count + ' varsler og effekter' }, [
         h('span', { 'aria-hidden': 'true', text: '🔔' }), h('span', { class: 'bell-count', text: String(count) })
