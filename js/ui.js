@@ -746,11 +746,13 @@ var UI = (function () {
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
       ]);
     }
-    var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'info';
+    var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'quiet';
     var count = shown.length + mods.length;
     // Står varselet allerede i «Nå bør du», vises bare bjella (og eventuelle effekter).
+    // NB: ikke klassen «info» her – den er «i»-knappen (16 px).
     var bar = h('div', { class: 'alert-bar' }, [
-      line.length ? alertRow(line[0], true) : mods.length ? h('div', { class: 'alert compact info' }, [
+      line.length ? alertRow(line[0], true) : mods.length ? h('button', { class: 'alert compact quiet effects', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
+        'aria-controls': 'alert-panel', title: 'Vis effektene' }, [
         h('span', { class: 'alert-text muted', text: mods.length + (mods.length === 1 ? ' aktiv effekt' : ' aktive effekter') })
       ]) : null,
       h('button', { class: 'bell ' + worst, id: 'alert-bell', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
