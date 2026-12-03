@@ -24,7 +24,7 @@ var UIGroup = (function () {
     handlers = hd;
     H = UI.helpers;
     ['world-map', 'market-detail', 'subsidiaries', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
-     'group-summary', 'megaprojects'].forEach(function (id) { el[id] = $(id); });
+     'group-summary', 'megaprojects', 'space'].forEach(function (id) { el[id] = $(id); });
     buildMap();
 
     // Alle knapper i fase 4-panelene bruker data-action.
@@ -37,6 +37,13 @@ var UIGroup = (function () {
         if (a === 'clear-filter') { filterMarket = null; if (lastState) render(lastState); return; }
         if (a === 'build-project') {
           if (confirm('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) handlers.buildProject(b.dataset.arg);
+          return;
+        }
+        if (a.indexOf('space-') === 0) {
+          var sa = a.slice(6);
+          if (sa === 'found' && !confirm('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
+          if (sa === 'launch' && !confirm('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.')) return;
+          handlers.space(sa, b.dataset.arg);
           return;
         }
         if (a === 'sell' && !confirm('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
@@ -613,6 +620,7 @@ var UIGroup = (function () {
     renderAcquisitions(state);
     renderStock(state);
     renderProjects(state);
+    renderSpace(state);
   }
 
   // ---------- Megaprosjekter ----------
@@ -637,6 +645,115 @@ var UIGroup = (function () {
         UIKit.titled(p.label, p.icon), btn, h('span', { class: 'meta', text: p.text })
       ]));
     });
+  }
+
+  // ---------- Romselskap ----------
+
+  var spaceKey = null;
+  function renderSpace(state) {
+    var c = Config.space, s = state.space;
+    var afford = Space.founded(state) ? ['develop', 'retest'].map(function (a) {
+      var v = Space.current(state);
+      return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
+    }).join() + (Space.problem(state, 'build') ? 0 : 1) : (Space.problem(state, 'found') ? 0 : 1);
+    var key = JSON.stringify(s) + afford;
+    if (key === spaceKey) return;
+    spaceKey = key;
+    var h = UIKit.h, fmt = UIKit.fmt;
+    var box = el.space;
+    box.innerHTML = '';
+
+    if (!Space.founded(state)) {
+      var fb = h('button', { class: 'small', 'data-action': 'space-found', 'data-name': Space.name(state),
+        'data-value': fmt(c.foundCost), text: fmt(c.foundCost) });
+      var why = Space.problem(state, 'found');
+      if (why) fb.disabled = true;
+      box.appendChild(h('div', { class: 'channels' }, [h('div', { class: 'channel' }, [
+        UIKit.titled('Start ' + Space.name(state), '🚀'), fb,
+        h('span', { class: 'meta', text: 'Fem versjoner: ' + Space.versions().map(function (v) { return v.label.toLowerCase(); }).join(', ') +
+          '. Drift ' + fmt(c.monthlyBase) + ' i måneden. Hver vellykket oppskyting gjør selskapet mer verdt, og fra bæreraketten gir romselskapet inntekter.' +
+          (why ? ' ' + why : '') })
+      ])]));
+      return;
+    }
+
+    // Versjonene som en rekke med lapper
+    var steps = h('div', { class: 'space-steps' });
+    Space.versions().forEach(function (v, i) {
+      var tone = i < s.version ? 'good' : i === s.version ? 'warn' : 'muted';
+      steps.appendChild(UIKit.pill((i < s.version ? '✓ ' : '') + v.icon + ' ' + v.label, tone));
+    });
+    box.appendChild(steps);
+    var ok = s.launches.filter(function (l) { return l.success; }).length;
+    var dl = h('dl', { class: 'facts' });
+    UIKit.setList(dl, [
+      ['Inntekt per måned', fmt(Space.monthlyIncome(state))],
+      ['Drift per måned', fmt(Space.monthlyCost(state))],
+      ['Selskapet blir verdt', '+' + Math.round((Space.valuationFactor(state) - 1) * 100) + ' %'],
+      ['Oppskytinger', ok + ' vellykket av ' + s.launches.length]
+    ]);
+    box.appendChild(dl);
+
+    var v = Space.current(state);
+    if (!v) {
+      box.appendChild(h('p', { class: 'good', text: '🌕 Romselskapet har nådd alle målene – familien er en del av romhistorien.' }));
+      return;
+    }
+    box.appendChild(h('h3', {}, [UIKit.titled(v.label, v.icon)]));
+    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Ingeniørene kan jobbe med ' + c.parallel + ' deler om gangen.' }));
+
+    var list = h('div', { class: 'channels' });
+    v.parts.forEach(function (p) {
+      var st = Space.partStatus(state, p.id), x = s.parts[p.id];
+      var action, meta, barEl = null;
+      if (st === 'none') {
+        action = h('button', { class: 'small', 'data-action': 'space-develop', 'data-arg': p.id, text: 'Utvikle (' + fmt(p.cost) + ')' });
+        var why = Space.problem(state, 'develop', p.id);
+        if (why) action.disabled = true;
+        meta = p.days + ' dager.' + (why && state.money >= p.cost ? ' ' + why : '');
+      } else if (st === 'working' || st === 'retest') {
+        var total = st === 'retest' ? Space.retestDays(p) : p.days;
+        action = UIKit.pill(x.daysLeft + ' d igjen', 'warn');
+        meta = st === 'retest' ? 'Testes på nytt (kvalitet nå ' + Math.round(x.q * 100) + ' %).' : 'Under utvikling.';
+        barEl = UIKit.bar(100 * (1 - x.daysLeft / total));
+      } else {
+        var q = Math.round(x.q * 100);
+        var rp = Space.problem(state, 'retest', p.id);
+        if (s.rocket || x.q >= 0.99) action = UIKit.pill('Kvalitet ' + q + ' %', q >= 80 ? 'good' : 'warn');
+        else {
+          action = h('button', { class: 'small secondary', 'data-action': 'space-retest', 'data-arg': p.id,
+            text: 'Test på nytt (' + fmt(Space.retestCost(p)) + ')' });
+          if (rp) action.disabled = true;
+        }
+        meta = 'Ferdig – kvalitet ' + q + ' %.' + (s.rocket || x.q >= 0.99 ? '' : ' Ny test tar ' + Space.retestDays(p) +
+          ' dager og gir bedre kvalitet.');
+        barEl = UIKit.bar(q, q >= 80 ? '' : q >= 65 ? 'warn' : 'bad');
+      }
+      var kids = [UIKit.titled(p.label, p.icon), action, h('span', { class: 'meta', text: meta })];
+      if (barEl) kids.push(barEl);
+      list.appendChild(h('div', { class: 'channel' + (st === 'done' ? ' running' : '') }, kids));
+    });
+
+    // Raketten
+    var ra, rmeta;
+    if (!s.rocket) {
+      ra = h('button', { class: 'small', 'data-action': 'space-build', text: 'Bygg (' + fmt(v.build.cost) + ')' });
+      var bp = Space.problem(state, 'build');
+      if (bp) ra.disabled = true;
+      rmeta = v.build.days + ' dager. ' + (Space.allPartsDone(state) ? 'Sjanse for å lykkes med disse delene: ' +
+        Math.round(Space.chance(state) * 100) + ' %.' : 'Alle delene må være ferdige først.');
+    } else if (!s.rocket.ready) {
+      ra = UIKit.pill(s.rocket.daysLeft + ' d igjen', 'warn');
+      rmeta = 'Raketten bygges.';
+    } else {
+      var ch = Math.round(Space.chance(state) * 100) + ' %';
+      ra = h('button', { class: 'small', 'data-action': 'space-launch', 'data-value': ch, text: 'Skyt opp' });
+      rmeta = 'Klar på rampa. Sjanse for å lykkes: ' + ch + '. Mislykkes det, må raketten bygges på nytt.';
+    }
+    var rk = [UIKit.titled('Rakett: ' + v.label, '🚀'), ra, h('span', { class: 'meta', text: rmeta })];
+    if (s.rocket && !s.rocket.ready) rk.push(UIKit.bar(100 * (1 - s.rocket.daysLeft / v.build.days)));
+    list.appendChild(h('div', { class: 'channel' + (s.rocket && s.rocket.ready ? ' running' : '') }, rk));
+    box.appendChild(list);
   }
 
   return { init: init, render: render };

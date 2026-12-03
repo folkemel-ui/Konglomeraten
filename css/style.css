@@ -958,3 +958,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
   flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 5px; border-radius: 5px;
   font: 700 12px/1 system-ui, sans-serif; letter-spacing: .04em; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
 }
+
+/* Romselskap (fase 14) */
+.pill.muted { color: var(--muted); border: 1px solid var(--border); }
+.space-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+#space h3 { margin: 14px 0 4px; }

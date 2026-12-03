@@ -246,7 +246,10 @@ Utseende
 Numrene viser til forslagslisten etter fase 13. Bakgrunn: balansetesten viser at median verdi går fra 1,3 mill. (år 1) til 44 mill. (år 2) og 363 mill. (år 5), med 27 mill./mnd i overskudd. Et liv varer rundt 40 spillår, så pengene trenger noe å gjøre. Foreslått rekkefølge: innhold og grep i spillet først (2, 6, 8, 15), så teknisk (18, 19, 20).
 
 Innhold
-- [ ] 2 Romselskap – et stort mål for pengene sent i spillet. Start et romselskap som først utvikler deler til et romskip (v1: motor, skrog, styring osv.), og bygger videre derfra mot større versjoner og oppskytinger
+- [x] 2 Romselskap – et stort mål for pengene sent i spillet. Start et romselskap som først utvikler deler til et romskip (v1: motor, skrog, styring osv.), og bygger videre derfra mot større versjoner og oppskytinger
+  - `js/space.js` og kortet «Romselskap» i Konsern. Grunnlegges for 50 mill. (drift 1 mill./mnd + 0,5 mill. per ferdig versjon). Fem versjoner: testrakett, bærerakett, gjenbrukbar rakett, romstasjon og måneferd (til sammen ca. 2,5 mrd.)
+  - Hver versjon: 4–5 deler som utvikles (høyst to om gangen) og får en kvalitet på 55–100 % (+8 % med forskningssenteret). Svake deler kan testes på nytt (30 % av prisen). Så bygges raketten, og oppskytingen lykkes med en sjanse ut fra delene (minus en risiko som øker per versjon)
+  - Mislykket: raketten må bygges på nytt, den svakeste delen blir bedre. Vellykket: omdømme, selskapet blir verdt 3–10 % mer, og fra bæreraketten inntekter (6–25 mill./mnd). 250 poeng per versjon, tre nye prestasjoner, og råd når raketten er klar
 - [ ] 6 Daglig leder for hjemmebedriften – en du ansetter som styrer pris, produksjon og innkjøp, så du slipper å styre alt selv når konsernet tar over. Drift kan da vise en kort oversikt
 - [ ] 8 Flere startbransjer – app-utvikling, matbil og verksted (sektorene finnes allerede for datterselskapene)
 
