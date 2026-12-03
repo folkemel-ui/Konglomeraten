@@ -280,7 +280,8 @@ Teknisk og deling
 Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i testlagringen (år 4): i Marked starter første innholdskort ca. 40 % ned på skjermen (varsellinje, innføring, «Nå bør du» og undermeny ligger over), varsellinjen og «Nå bør du» sier ofte det samme, Konsern er 3–4 skjermhøyder, og første kort i Drift er ca. 1 100 px. Foreslått rekkefølge: 2, 1, 9, så 5, 6, 8.
 
 - [ ] 1 Oversiktsfane først – én skjerm med kassa, resultat, verdi og trend, de 3 viktigste tingene å gjøre, og ett nøkkeltall per fane («Konsern: 5 selskaper uten leder»). Drift blir bare hjemmebedriften
-- [ ] 2 Én kanal for råd og varsler – varsellinjen, «Nå bør du» og fanemerkene skal ikke si det samme. Det viktigste rådet vises ett sted, og varsellinjen skjules når den gjentar det
+- [x] 2 Én kanal for råd og varsler – varsellinjen, «Nå bør du» og fanemerkene skal ikke si det samme. Det viktigste rådet vises ett sted, og varsellinjen skjules når den gjentar det
+  - Varslene er flyttet til rådgiveren (`Advisor.alerts`), og hvert varsel og råd har et emne (`topic`). `Advisor.alertLine` holder unna det «Nå bør du» i fanen allerede sier, så linjen viser neste varsel, eller bare bjella. Bjella har fortsatt alle. «Vis» åpner fanen og viser kortet som løser det
 - [ ] 5 Dele opp det store Drift-kortet – pris og produksjon som to mindre kort, med detaljene bak «Vis mer»
 - [ ] 6 Konserntabell som viser problemene først – selskaper med underskudd eller uten leder øverst, «Ansett direktør» rett på raden, og gruppering etter land eller bransje med sumrad når det er mange
 - [ ] 8 Samme rekkefølge i hvert kort – tallet som betyr noe øverst, handlingen til høyre, detaljene nederst. Også i tabeller og lister
