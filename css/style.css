@@ -1008,3 +1008,15 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 #ov-todo .channel.tone-bad { border-color: var(--bad); background: var(--tint-bad); }
 #ov-todo .channel.tone-warn { border-color: var(--warn); background: var(--tint-warn); }
 #ov-todo .channel > p { color: var(--text); font-size: 14px; }
+
+/* «Vis mer» – detaljer som ikke trengs hver dag (fase 15) */
+details.more { margin-top: 6px; }
+details.more > summary { cursor: pointer; font-size: 13px; color: var(--muted); list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: '▸'; transition: transform .15s; }
+details.more[open] > summary::before { transform: rotate(90deg); }
+details.more > summary:hover { color: var(--text); }
+details.more[open] > summary { margin-bottom: 8px; }
+#balance { padding: 8px 12px; margin-bottom: 4px; }
+#balance .balance-note { margin: 0; }
+#balance-detail { margin: 0 0 10px; }

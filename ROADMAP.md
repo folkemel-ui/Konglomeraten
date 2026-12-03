@@ -283,7 +283,8 @@ Numrene viser til tipslisten om oversikt (etter fase 14 ble planlagt). Funn i te
   - Ny første fane «Oversikt» (låses opp etter første måned): kassa, resultat, verdi og formue, «Gjør nå» med de tre viktigste rådene og varslene fra alle faner (ett per emne, det som haster først), og «Fanene» med ett tall per fane og tegn når noe trenger deg. Klikk tar deg dit. Drift gir da bare råd om hjemmebedriften. Tast 1 er nå Oversikt
 - [x] 2 Én kanal for råd og varsler – varsellinjen, «Nå bør du» og fanemerkene skal ikke si det samme. Det viktigste rådet vises ett sted, og varsellinjen skjules når den gjentar det
   - Varslene er flyttet til rådgiveren (`Advisor.alerts`), og hvert varsel og råd har et emne (`topic`). `Advisor.alertLine` holder unna det «Nå bør du» i fanen allerede sier, så linjen viser neste varsel, eller bare bjella. Bjella har fortsatt alle. «Vis» åpner fanen og viser kortet som løser det
-- [ ] 5 Dele opp det store Drift-kortet – pris og produksjon som to mindre kort, med detaljene bak «Vis mer»
+- [x] 5 Dele opp det store Drift-kortet – pris og produksjon som to mindre kort, med detaljene bak «Vis mer»
+  - «Bedriften» er delt i to kort: pris (med fortjeneste og kunder på én linje) og «Produksjon» (med konklusjonen fra balansen). Kostnad, konkurrentenes pris, stolpene, lageret og sesong ligger bak «Vis mer» (`details.more`). I testlagringen gikk kortet fra ca. 1 100 px til 231 + 290 px på mobil
 - [ ] 6 Konserntabell som viser problemene først – selskaper med underskudd eller uten leder øverst, «Ansett direktør» rett på raden, og gruppering etter land eller bransje med sumrad når det er mange
 - [ ] 8 Samme rekkefølge i hvert kort – tallet som betyr noe øverst, handlingen til høyre, detaljene nederst. Også i tabeller og lister
 - [x] 9 Tall i fanemerket – hvor mange ting som venter («Konsern 5»), og klikk på merket tar deg til den første
