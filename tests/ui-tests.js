@@ -206,6 +206,15 @@
       report('Kartet kan zoomes og tilbakestilles', vw1 < vw0 && vw2 < vw1 && vw3 === vw0, [vw0, vw1, vw2, vw3].map(Math.round).join(' → '));
       report('Kartet har markører for landene', w.document.querySelectorAll('#world-map .marker').length === w.Config.markets.length);
 
+      // 5d5. Valgt bransje for ny virksomhet blir stående (sprang før tilbake til kaffebar)
+      var sectorSel = w.document.getElementById('establish-sector');
+      if (sectorSel) {
+        sectorSel.value = 'bakeri';
+        sectorSel.dispatchEvent(new w.Event('change', { bubbles: true }));
+        var after = w.document.getElementById('establish-sector');
+        report('Bransjevalget for ny virksomhet huskes', !!after && after.value === 'bakeri', after && after.value);
+      }
+
       // 5e. Statusfelt og innføring i de andre fanene
       w.document.querySelector('[data-tab-button="konsern"]').click();
       var introBtn = w.document.querySelector('#intro-konsern [data-intro-done]');
