@@ -24,15 +24,19 @@ var Advisor = (function () {
     },
     function (s) {
       var t = s.today;
+      if (Manager.has(s)) return;   // daglig leder styrer produksjonen
       if (t && t.demand > 0 && t.lostCustomers > t.demand * 0.15) return { tone: 'warn', text: 'Du går tom for varer, og kundene går tomhendt. Lag mer per dag – kanskje trenger du flere timer i produksjon.',
         action: { label: 'Til produksjonen', tab: 'drift', focus: 'production' } };
     },
     function (s) {
       var t = s.today;
+      if (Manager.has(s)) return;
       if (t && t.produced > 0 && t.wasted > t.produced * 0.25) return { tone: 'warn', text: 'Du kaster mye av det du lager. Lag litt mindre, eller senk prisen så flere kjøper.',
         action: { label: 'Til produksjonen', tab: 'drift', focus: 'production' } };
     },
     function (s) {
+      if (s.lastMonthProfit < 0 && Manager.has(s)) return { tone: 'warn', text: 'Forrige måned gikk med underskudd, selv med daglig leder. Se over de faste kostnadene, eller si opp lederen og styr selv.',
+        action: { label: 'Til Vekst', tab: 'drift', focus: 'growth' } };
       if (s.lastMonthProfit < 0) return { tone: 'warn', text: 'Forrige måned gikk med underskudd. Se over prisen, timene dine og de faste kostnadene.',
         action: { label: 'Til prisen', tab: 'drift', focus: 'price' } };
     },
@@ -125,7 +129,9 @@ var Advisor = (function () {
   var MONTH_LINE = /^[A-ZÆØÅ][a-zæøå]+ år \d+: /;   // «Mars år 4: overskudd …» står allerede i rapportene
   function catchUpStart(state) {
     return { day: state.day, money: state.money, valuation: Engine.valuation(state),
-      achievements: Object.keys(state.achievements).length, employees: state.employees.length + Group.employeeCount(state) };
+      achievements: Object.keys(state.achievements).length, employees: Group.employeeCount(state),
+      // Linjer som alt finnes for i dag – resten av dagens linjer kom etter at spolingen startet.
+      sameDayLog: state.log.filter(function (l) { return l.day === state.day; }).length };
   }
 
   function catchUp(state, start, minDays) {
@@ -133,14 +139,18 @@ var Advisor = (function () {
     var days = state.day - start.day;
     if (days < (minDays === undefined ? CATCHUP_MIN_DAYS : minDays)) return null;
     var fmt = Engine.formatMoney;
+    // Loggen har nyeste først: de første linjene fra startdagen er de som kom etter at spolingen startet.
+    var newSameDay = state.log.filter(function (l) { return l.day === start.day; }).length - (start.sameDayLog || 0);
     var entries = state.log.filter(function (l) {
-      return l.day > start.day && l.type !== 'info' && !MONTH_LINE.test(l.text) && !ROUTINE.test(l.text);
+      if (l.day < start.day) return false;
+      if (l.day === start.day) { if (newSameDay <= 0) return false; newSameDay--; }
+      return l.type !== 'info' && !MONTH_LINE.test(l.text) && !ROUTINE.test(l.text);
     });
     var rank = { bad: 0, warn: 1, good: 2 };
     var picked = entries.slice().sort(function (a, b) { return (rank[a.type] - rank[b.type]) || (b.day - a.day); }).slice(0, 6);
     picked.sort(function (a, b) { return a.day - b.day; });
     var value = Engine.valuation(state);
-    var employees = state.employees.length + Group.employeeCount(state);
+    var employees = Group.employeeCount(state);
     var newAch = Object.keys(state.achievements).length - start.achievements;
     var cards = [
       { label: 'Kassa', value: fmt(state.money), raw: state.money, delta: state.money - start.money, money: true },

@@ -269,6 +269,7 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 .report-events li { display: flex; gap: 8px; padding: 3px 0; color: var(--text); }
 .report-events li.good .ev-sign { color: var(--good); }
 .report-events li.bad .ev-sign { color: var(--bad); }
+.report-events li.warn .ev-sign { color: var(--warn); }
 .advice { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--tint-accent); border-left: 4px solid var(--accent); }
 .advice strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 .advice p { margin: 2px 0 0; }
@@ -975,7 +976,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .industry-detail ul { margin: 0; padding-left: 18px; }
 
 /* «Mens du spolte» (fase 14) */
-.catchup { position: fixed; right: 16px; bottom: 16px; z-index: 55; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.catchup { position: fixed; right: 16px; bottom: 16px; z-index: 9; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto; background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
 .catchup[hidden] { display: none; }
 .catchup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .catchup h2 { margin: 0 0 8px; font-size: 18px; }

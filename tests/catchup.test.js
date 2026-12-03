@@ -29,3 +29,17 @@ test('Mens du spolte: viser dager, kassa og de viktigste hendelsene', function (
   assert.ok(typeof r.advice === 'string' && r.advice.length);
   T.noNaN(r, 'oppsummering');
 });
+
+test('Mens du spolte: ansatte telles én gang', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e6;
+  var start = w.Advisor.catchUpStart(s);
+  w.Staff.hire(s, s.candidates[0].id);
+  w.Staff.hire(s, s.candidates[1].id);
+  T.run(w, s, 10);
+  var r = w.Advisor.catchUp(s, start);
+  var card = r.cards.filter(function (c) { return /Ansatte/.test(c.label); })[0];
+  assert.equal(card.delta, s.employees.length - 0, 'endringen er antall nye ansatte');
+  assert.equal(Number(card.value), w.Group.employeeCount(s));
+});

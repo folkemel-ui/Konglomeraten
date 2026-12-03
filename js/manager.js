@@ -37,6 +37,8 @@ var Manager = (function () {
       hours: { production: 0, sales: 0, admin: 0 } };
     // Dine egne timer i hjemmebedriften blir frigjort – lederen tar over.
     state.hours = { production: 0, sales: 0, admin: 0 };
+    state.business.autoProduction = true;
+    Supply.setAuto(state, true);
     plan(state);
     tunePrice(state);
     Engine.log(state, 'good', '👔 ' + state.business.manager.name + ' er ansatt som daglig leder (' + fmt(salary(state)) +
@@ -46,7 +48,15 @@ var Manager = (function () {
 
   function fire(state) {
     if (problem(state, 'fire')) return false;
-    var name = get(state).name;
+    var m = get(state), name = m.name;
+    // Lønn for dagene siden siste lønningsdag, som for andre ansatte.
+    var start = Math.max(m.hiredDay, state.day - ((state.day - 1) % Config.monthLength));
+    var owed = Math.round(salary(state) * (state.day - start + 1) / Config.monthLength);
+    if (owed > 0) {
+      Engine.addBill(state, 'salary', 'Sluttlønn til daglig leder', owed, state.day + 7);
+      state.month.cost += owed;
+      state.totals.cost += owed;
+    }
     state.business.manager = null;
     Engine.log(state, 'warn', name + ' har sluttet som daglig leder. Nå styrer du ' + state.business.name + ' selv igjen – husk å fordele timene dine.');
     return true;
@@ -104,7 +114,9 @@ var Manager = (function () {
     plan(state);
     if ((state.day - m.hiredDay) % cfg().priceEvery === 0) tunePrice(state);
     if (state.day % Config.monthLength === 0) {
-      var pay = salary(state);
+      // Bare dagene lederen har jobbet denne måneden.
+      var worked = state.day - Math.max(state.day - Config.monthLength + 1, m.hiredDay) + 1;
+      var pay = Math.round(salary(state) * worked / Config.monthLength);
       Engine.addBill(state, 'salary', 'Lønn til daglig leder', pay, state.day);
       state.month.cost += pay;
       state.totals.cost += pay;

@@ -47,3 +47,12 @@ test('Utviklerpanel: alle hendelser kan utløses uten feil', function () {
   assert.ok(s.decisions.length > 0, 'noen hendelser ga valg');
   T.noNaN(s, 'state');
 });
+
+test('Utviklerpanel: hendelse som ikke passer, gir beskjed i stedet for feil', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('app');
+  var msg = w.DevTools.apply(s, 'event', 'sick', w.rand);   // ingen ansatte
+  assert.ok(/passer ikke/.test(msg), msg);
+  w.Events.EVENTS.forEach(function (e) { w.DevTools.apply(s, 'event', e.id, w.rand); });
+  T.noNaN(s, 'state');
+});

@@ -94,6 +94,7 @@ var UIMarket = (function () {
     });
 
     el['auto-order'].checked = sp.auto;
+    el['auto-order'].disabled = Manager.has(state);   // daglig leder styrer innkjøpet
     el['auto-hint'].textContent = sp.auto
       ? 'Bestiller fra ' + Supply.supplier(state, sp.supplierId).name + ' når lageret bare rekker leveringstiden + ' + Config.supply.safetyDays + ' dager.'
       : 'Du må bestille selv. Pass på at lageret ikke går tomt!';

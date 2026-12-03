@@ -148,7 +148,7 @@ var Config = {
       ],
       competitorNames: { lavpris: 'Appkokeriet', premium: 'Fjordkode Studio', holding: 'TechNord Kapital' },
       season: [1.06, 1.04, 1.04, 1.0, 1.0, 0.94, 0.78, 0.94, 1.08, 1.06, 1.04, 1.02],
-      outletLabel: 'salgskontor',
+      outletLabel: 'salgskontor', outletNew: 'Nytt salgskontor',
       outletCost: 100000,
       outletRent: 8000,
       texts: {
@@ -217,7 +217,7 @@ var Config = {
       tagline: 'Få, men gode jobber',
       description: 'Få kunder, men hver reparasjon gir godt betalt, og det er travelt i dekksesongen. Bildelene er dyre, og firmabiler betales etter 14 dager.',
       pros: ['God fortjeneste per jobb', 'Faste kunder vår og høst', 'Deler på 30 dagers kreditt'],
-      cons: ['Få kunder per dag', 'Dyre deler', 'Stengt i helgene'],
+      cons: ['Få kunder per dag', 'Dyre deler', 'Stille i helgene'],
       product: 'reparasjoner',
       unit: 'reparasjoner',
       unitSingular: 'reparasjon',
@@ -248,7 +248,7 @@ var Config = {
       ],
       competitorNames: { lavpris: 'Kjapp-Fiks', premium: 'Mesterverkstedet', holding: 'Bilhuset Holding' },
       season: [0.9, 0.88, 1.0, 1.18, 1.05, 0.95, 0.82, 0.9, 1.0, 1.15, 1.12, 1.05],
-      outletLabel: 'verksted',
+      outletLabel: 'verksted', outletNew: 'Nytt verksted',
       outletCost: 150000,
       outletRent: 6000,
       texts: {
@@ -609,7 +609,7 @@ var Config = {
     failRep: -5,
     failLearning: 0.1,           // den svakeste delen blir så mye bedre etter et mislykket forsøk
     versions: [
-      { id: 'v1', icon: '🚀', label: 'Testrakett', risk: 0, income: 0, value: 0.03, rep: 5,
+      { id: 'v1', icon: '🚀', label: 'Testrakett', the: 'testraketten', risk: 0, income: 0, value: 0.03, rep: 5,
         text: 'En liten rakett som skal vise at teknologien virker.',
         parts: [
           { id: 'motor', icon: '🔥', label: 'Rakettmotor', cost: 8000000, days: 50 },
@@ -618,7 +618,7 @@ var Config = {
           { id: 'styring', icon: '🧭', label: 'Styring og elektronikk', cost: 6000000, days: 45 }
         ],
         build: { cost: 15000000, days: 45 } },
-      { id: 'v2', icon: '🛰️', label: 'Bærerakett', risk: 0.05, income: 6000000, value: 0.05, rep: 5,
+      { id: 'v2', icon: '🛰️', label: 'Bærerakett', the: 'bæreraketten', risk: 0.05, income: 6000000, value: 0.05, rep: 5,
         text: 'Sender satellitter i bane for kunder – faste inntekter hver måned.',
         parts: [
           { id: 'motor', icon: '🔥', label: 'Kraftigere motor', cost: 25000000, days: 70 },
@@ -628,7 +628,7 @@ var Config = {
           { id: 'nyttelast', icon: '📦', label: 'Satellittholder', cost: 10000000, days: 45 }
         ],
         build: { cost: 40000000, days: 60 } },
-      { id: 'v3', icon: '♻️', label: 'Gjenbrukbar rakett', risk: 0.08, income: 12000000, value: 0.05, rep: 8,
+      { id: 'v3', icon: '♻️', label: 'Gjenbrukbar rakett', the: 'den gjenbrukbare raketten', risk: 0.08, income: 12000000, value: 0.05, rep: 8,
         text: 'Raketten lander og kan brukes igjen – oppskytingene blir billige, og flere kunder kommer.',
         parts: [
           { id: 'landing', icon: '🦿', label: 'Landingsben', cost: 30000000, days: 80 },
@@ -637,7 +637,7 @@ var Config = {
           { id: 'varme', icon: '🛡️', label: 'Varmeskjold', cost: 35000000, days: 80 }
         ],
         build: { cost: 80000000, days: 75 } },
-      { id: 'v4', icon: '🌌', label: 'Romstasjon', risk: 0.1, income: 25000000, value: 0.07, rep: 10,
+      { id: 'v4', icon: '🌌', label: 'Romstasjon', the: 'romstasjonen', risk: 0.1, income: 25000000, value: 0.07, rep: 10,
         text: 'Egen stasjon i bane: forskning, film og romturister betaler godt.',
         parts: [
           { id: 'moduler', icon: '🧩', label: 'Boligmoduler', cost: 150000000, days: 120 },
@@ -646,7 +646,7 @@ var Config = {
           { id: 'sol', icon: '☀️', label: 'Solcellepaneler', cost: 50000000, days: 90 }
         ],
         build: { cost: 200000000, days: 90 } },
-      { id: 'v5', icon: '🌕', label: 'Måneferd', risk: 0.12, income: 15000000, value: 0.1, rep: 15,
+      { id: 'v5', icon: '🌕', label: 'Måneferd', the: 'måneraketten', risk: 0.12, income: 15000000, value: 0.1, rep: 15,
         text: 'Mennesker på månen – med ditt navn på siden av raketten.',
         parts: [
           { id: 'lander', icon: '🛬', label: 'Månelander', cost: 300000000, days: 150 },

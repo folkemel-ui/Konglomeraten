@@ -11,7 +11,10 @@
   var speedAfterReport = 0;
   var catchStart = null;     // «Mens du spolte»: tilstanden da farten ble satt til 5x eller mer
 
-  function render() { UI.render(state, speed); }
+  function render() {
+    if (!state || state.gameOver) UI.hideCatchUp();   // oppsummeringen hører til spillet som kjører
+    UI.render(state, speed);
+  }
 
   function persist() {
     if (!state) return;
@@ -19,16 +22,18 @@
   }
 
   function setSpeed(s) {
-    if (!state || state.gameOver || state.decisions.length) s = 0;
+    var forced = !state || state.gameOver || state.decisions.length > 0;
+    if (forced) s = 0;
     if (s > 0) lastSpeed = s;
-    // Oppsummering når farten settes ned etter rask spoling.
+    // Oppsummering når farten settes ned etter rask spoling – ikke når et valg eller slutten stopper spillet.
     if (state && s >= 5 && !catchStart) catchStart = Advisor.catchUpStart(state);
-    if (state && s < 5 && catchStart) {
+    var shown = false;
+    if (state && s < 5 && catchStart && !forced) {
       var summary = Advisor.catchUp(state, catchStart);
       catchStart = null;
-      if (summary) UI.showCatchUp(summary);
+      if (summary) { UI.showCatchUp(summary); shown = true; }
     }
-    if (s > 0) UI.hideCatchUp();
+    if (s > 0 && !shown) UI.hideCatchUp();
     if (speed > 0 && s === 0) persist();
     speed = s;
     accumulator = 0;
@@ -146,6 +151,7 @@
       Save.clear();
       state = null;
       catchStart = null;
+      UI.hideCatchUp();
       setSpeed(0);
       UI.setSaveStatus('');
       UI.showStart(true);
@@ -158,6 +164,7 @@
       Save.setActive(slot);
       state = Save.load();
       catchStart = null;
+      UI.hideCatchUp();
       if (state) {
         Engine.ensureFields(state);
         UI.showStart(false);
@@ -177,6 +184,7 @@
       setSpeed(0);
       state = Engine.ensureFields(imported);
       catchStart = null;
+      UI.hideCatchUp();
       persist();
       UI.showStart(false);
       render();
@@ -274,6 +282,7 @@
       setSpeed(0);
       state = Engine.ensureFields(imported);
       catchStart = null;
+      UI.hideCatchUp();
       persist();
       UI.showStart(false);
       render();

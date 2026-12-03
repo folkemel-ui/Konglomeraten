@@ -446,7 +446,7 @@ var Events = (function () {
         var what = texts(state).machine;
         Engine.addDecision(state, 'new-machine', {
           title: 'Ny teknologi',
-          text: 'Du kan kjøpe ' + what + ' for ' + fmt(15000) + '. Den gjør produksjonen 25 % raskere for alltid.',
+          text: 'Du kan kjøpe ' + what + ' for ' + fmt(15000) + '. Da går produksjonen 25 % raskere for alltid.',
           choices: [
             { id: 'buy', label: 'Kjøp for ' + fmt(15000), hint: '+25 % produksjon per time' },
             { id: 'decline', label: 'Ikke nå' }
@@ -460,7 +460,7 @@ var Events = (function () {
         state.money -= 15000;
         state.upgrades.machine = true;
         state.upgrades.productivity *= 1.25;
-        Engine.log(state, 'good', 'Den nye maskinen er på plass. Produksjonen går 25 % raskere.');
+        Engine.log(state, 'good', 'Investeringen er på plass: ' + (texts(state).machine || 'ny maskin').replace(/^(en|et) (ny|nytt) /, '') + '. Produksjonen går 25 % raskere.');
       }
     }
   ];
