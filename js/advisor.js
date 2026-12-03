@@ -179,6 +179,9 @@ var Advisor = (function () {
 
   // Faner som låses opp ved milepæler (Drift, Finansiering og Logg er åpne fra start).
   var TAB_MILESTONES = [
+    { tab: 'oversikt', label: 'Oversikt',
+      reason: 'Nå er det mer å holde styr på. Oversikten samler kassa, resultat, det viktigste å gjøre og ett tall fra hver fane.',
+      check: function (s) { return s.monthHistory.length >= 1; } },
     { tab: 'marked', label: 'Marked og forsyning',
       reason: 'Du har drevet en hel måned. Nå kan du velge leverandører, følge med på konkurrentene og markedsføre deg.',
       check: function (s) { return s.monthHistory.length >= 1; } },
@@ -389,17 +392,96 @@ var Advisor = (function () {
     return list;
   }
 
-  // Rådet som vises øverst i en fane (Drift: det viktigste rådet for hele spillet).
-  function headStatus(state, tab) { return tab === 'drift' ? status(state) : tabStatus(state, tab); }
+  // Rådet som vises øverst i en fane. Drift gir det viktigste rådet for hele spillet – men når Oversikt
+  // finnes, samler den alt, og Drift handler bare om hjemmebedriften.
+  function headStatus(state, tab) {
+    if (tab === 'oversikt') return null;
+    if (tab !== 'drift') return tabStatus(state, tab);
+    if (!unlocked(state, 'oversikt') || !state.ui) return status(state);
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i](state);
+      if (r && (!r.action || r.action.tab === 'drift')) return r;
+    }
+    return STEADY;
+  }
 
   // Varslene som skal stå i varsellinjen når fanen vises: de som ikke er lukket, og ikke det
   // «Nå bør du» i fanen allerede sier. Bjella viser fortsatt alle.
   function alertLine(state, tab) {
+    if (tab === 'oversikt') return [];   // «Gjør nå» i oversikten viser dem allerede
     var st = headStatus(state, tab);
     var topic = st && st.topic;
     return alerts(state).filter(function (a) {
       return !(state.ui && state.ui.dismissed && state.ui.dismissed[a.id]) && !(topic && a.topic === topic);
     });
+  }
+
+  // ---------- Oversikt ----------
+  var TONE_RANK = { bad: 0, warn: 1, good: 2, neutral: 3 };
+  var TAB_LABELS = { drift: 'Drift', marked: 'Marked', ansatte: 'Ansatte', konsern: 'Konsern', finans: 'Finans', privat: 'Privat', logg: 'Logg' };
+
+  // De viktigste tingene å gjøre nå, fra alle faner: råd og varsler, ett per emne, det som haster først.
+  function todo(state, max) {
+    var list = [];
+    var add = function (it) {
+      if (!it || it.tone === 'neutral') return;
+      if (it.action && !unlocked(state, it.action.tab)) return;
+      if (list.some(function (x) { return (it.topic && x.topic === it.topic) || x.text === it.text; })) return;
+      list.push(it);
+    };
+    add(status(state));
+    Object.keys(TAB_RULES).forEach(function (tab) { if (unlocked(state, tab)) add(tabStatus(state, tab)); });
+    alerts(state).forEach(function (a) {
+      add({ topic: a.topic, tone: a.cls === 'bad' ? 'bad' : 'warn', text: a.text, action: { label: 'Vis', tab: a.tab, focus: a.focus } });
+    });
+    list.sort(function (a, b) { return TONE_RANK[a.tone] - TONE_RANK[b.tone]; });   // stabil: råd før varsler med samme tone
+    return list.slice(0, max || 3);
+  }
+
+  // Ett nøkkeltall per fane, med tone fra rådet i fanen (bad/warn) så det som trenger deg, synes.
+  function tabFigures(state) {
+    var money = Engine.formatMoney, s = state, out = [];
+    var b = Engine.industry(s);
+    var fig = {
+      drift: function () {
+        var t = s.today;
+        return t ? 'Solgte ' + t.sold + ' ' + b.unit + ' i går · ' + money(t.revenue) : 'Første dag';
+      },
+      marked: function () {
+        return 'Markedsandel ' + Math.round(Competitors.marketShare(s) * 100) + ' % · råvarer for ' + Supply.daysLeft(s) + ' d';
+      },
+      ansatte: function () {
+        var n = s.employees.length;
+        if (!n) return 'Ingen ansatte ennå';
+        var mot = s.employees.reduce(function (t, e) { return t + e.motivation; }, 0) / n;
+        return n + (n === 1 ? ' ansatt' : ' ansatte') + ' · motivasjon ' + Math.round(mot);
+      },
+      konsern: function () {
+        var subs = s.subsidiaries, none = subs.filter(function (x) { return x.management === 'none'; }).length;
+        if (!subs.length) return 'Ingen datterselskaper ennå';
+        if (none) return none + (none === 1 ? ' selskap' : ' selskaper') + ' uten leder (av ' + subs.length + ')';
+        var p = subs.reduce(function (t, x) { return t + (x.lastMonthProfit || 0); }, 0);
+        return subs.length + (subs.length === 1 ? ' selskap' : ' selskaper') + ' · ' + (p >= 0 ? '+' : '−') + money(Math.abs(p)) + ' forrige måned';
+      },
+      finans: function () {
+        if (Engine.investorOffer(s)) return 'En investor venter på svar';
+        var d = Engine.debt(s);
+        return (d > 0 ? 'Gjeld ' + money(d) : 'Ingen banklån') + (s.stock.listed ? ' · aksjen ' + money(s.stock.price) : '');
+      },
+      privat: function () {
+        return 'Stress ' + Math.round(s.person.stress) + ' · helse ' + Math.round(s.person.health) + ' · formue ' + money(s.personalWealth);
+      },
+      logg: function () {
+        return Object.keys(s.achievements).length + ' prestasjoner · ' + s.log.length + ' linjer i loggen';
+      }
+    };
+    Object.keys(TAB_LABELS).forEach(function (tab) {
+      if (!unlocked(s, tab)) return;
+      var st = tab === 'drift' ? headStatus(s, 'drift') : tabStatus(s, tab);
+      var tone = st && (st.tone === 'bad' || st.tone === 'warn') ? st.tone : 'neutral';
+      out.push({ tab: tab, label: TAB_LABELS[tab], value: fig[tab](), tone: tone, hint: tone !== 'neutral' ? st.text : '' });
+    });
+    return out;
   }
 
   // ---------- Innføringer ----------
@@ -443,5 +525,5 @@ var Advisor = (function () {
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

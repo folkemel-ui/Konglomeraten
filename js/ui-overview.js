@@ -1,0 +1,112 @@
+// Oversikt-fanen (fase 15): kassa, resultat og verdi, de viktigste tingene å gjøre, og ett tall fra hver fane.
+// Innholdet regnes ut i Advisor (todo, tabFigures); her tegnes det bare.
+var UIOverview = (function () {
+  var K = UIKit, $ = K.$, h = K.h, short = K.short;
+  var SIGN = { bad: '▼', warn: '!', good: '▲' };
+  var todoKey = null, tabsKey = null;
+
+  function init() {
+    $('ov-todo').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ov-tab]');
+      if (b) UI.goTo(b.dataset.ovTab, b.dataset.ovFocus || '');
+    });
+    $('ov-tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ov-goto]');
+      if (b) UI.showTab(b.dataset.ovGoto);
+    });
+  }
+
+  function kpi(label, value, cls, note, noteCls) {
+    return h('div', { class: 'kpi-card' }, [
+      h('span', { class: 'kpi-label', text: label }),
+      h('span', { class: 'kpi-big ' + (cls || ''), text: value }),
+      note ? h('span', { class: 'kpi-trend ' + (noteCls || ''), text: note }) : null
+    ]);
+  }
+
+  function signed(n) { return (n >= 0 ? '+' : '−') + short(Math.abs(n)); }
+
+  function renderKpis(state) {
+    var box = $('ov-kpis');
+    box.innerHTML = '';
+    var cashDelta = state.money - state.month.startCash;
+    box.appendChild(kpi('Kassa', short(state.money), '', (cashDelta >= 0 ? '▲ ' : '▼ ') + signed(cashDelta) + ' denne måneden',
+      cashDelta >= 0 ? 'good' : 'bad'));
+    var hist = state.monthHistory, prev = hist.length > 1 ? hist[hist.length - 2].profit : null;
+    var p = state.lastMonthProfit;
+    var tr = K.trend(p, prev);
+    box.appendChild(kpi('Resultat forrige måned', signed(p), p >= 0 ? 'good' : 'bad', tr.sign ? tr.sign + ' mot måneden før' : '', tr.cls));
+    box.appendChild(kpi('Selskapets verdi', short(Engine.valuation(state)), '',
+      state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', 'muted'));
+    if (UI.isUnlocked(state, 'privat')) box.appendChild(kpi('Privat formue', short(state.personalWealth), '', '', ''));
+    else box.appendChild(kpi('Ansatte i alt', String(Group.employeeCount(state)), '', '', ''));
+  }
+
+  function renderTodo(state) {
+    var list = Advisor.todo(state, 3);
+    var key = JSON.stringify(list);
+    if (key === todoKey) return;
+    todoKey = key;
+    var box = $('ov-todo');
+    box.innerHTML = '';
+    if (!list.length) {
+      box.appendChild(h('p', { class: 'ov-todo-empty', text: '▬ Ingenting haster. Stø kurs – fortsett slik!' }));
+      return;
+    }
+    list.forEach(function (it) {
+      var a = it.action;
+      box.appendChild(h('div', { class: 'channel' + (it.tone === 'good' ? '' : ' tone-' + it.tone) }, [
+        h('strong', { class: 'with-icon' }, [
+          h('span', { class: 'ov-sign ' + it.tone, 'aria-hidden': 'true', text: SIGN[it.tone] || '▬' }),
+          h('span', { text: it.tone === 'bad' ? 'Haster' : it.tone === 'warn' ? 'Bør fikses' : 'Mulighet' })
+        ]),
+        a ? h('button', { class: 'small', 'data-ov-tab': a.tab, 'data-ov-focus': a.focus || '', text: a.label + ' →' }) : h('span'),
+        h('p', { text: it.text })
+      ]));
+    });
+  }
+
+  function renderTabs(state) {
+    // Rådet står allerede i «Gjør nå»? Da viser fanelisten bare tegnet, ikke teksten en gang til.
+    var inTodo = Advisor.todo(state, 3).map(function (it) { return it.text; });
+    var figs = Advisor.tabFigures(state).map(function (f) {
+      return inTodo.indexOf(f.hint) >= 0 ? Object.assign({}, f, { hint: '' , shownAbove: true }) : f;
+    });
+    var key = JSON.stringify(figs);
+    if (key === tabsKey) return;
+    tabsKey = key;
+    var box = $('ov-tabs');
+    box.innerHTML = '';
+    figs.forEach(function (f) {
+      // Områdefargen hentes fra faneknappen, så den bare er definert ett sted (style.css).
+      var btn = document.querySelector('[data-tab-button="' + f.tab + '"]');
+      var area = btn ? getComputedStyle(btn).getPropertyValue('--area') : '';
+      var sign = SIGN[f.tone];
+      box.appendChild(h('button', { class: 'ov-tab tone-' + f.tone, 'data-ov-goto': f.tab, style: area ? '--area:' + area : '',
+        'aria-label': f.label + ': ' + f.value + (f.hint ? '. ' + f.hint : '') }, [
+        h('svg', { class: 'icon', 'aria-hidden': 'true' }),
+        h('span', { class: 'ov-label', text: f.label }),
+        sign ? h('span', { class: 'ov-sign', 'aria-hidden': 'true', text: sign }) : h('span'),
+        h('span', { class: 'ov-value', text: f.value }),
+        f.hint ? h('span', { class: 'ov-hint', text: f.hint }) : null
+      ]));
+      // SVG-ikonet må lages med riktig navnerom
+      var svg = box.lastChild.querySelector('svg');
+      var real = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      real.setAttribute('class', 'icon');
+      real.setAttribute('aria-hidden', 'true');
+      var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#i-' + f.tab);
+      real.appendChild(use);
+      svg.replaceWith(real);
+    });
+  }
+
+  function render(state) {
+    renderKpis(state);
+    renderTodo(state);
+    renderTabs(state);
+  }
+
+  return { init: init, render: render };
+})();

@@ -68,7 +68,7 @@ var Engine = (function () {
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
         unlocked: (state.day || 1) > 1
-          ? { drift: 1, marked: 1, ansatte: 1, konsern: 1, finans: 1, privat: 1, logg: 1 }
+          ? { oversikt: 1, drift: 1, marked: 1, ansatte: 1, konsern: 1, finans: 1, privat: 1, logg: 1 }
           : { drift: 1, finans: 1, logg: 1 },
         newTabs: {}, dismissed: {}, hintStep: (state.day || 1) > 1 ? -1 : 0
       }

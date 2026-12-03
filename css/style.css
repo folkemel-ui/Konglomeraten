@@ -44,6 +44,7 @@
 }
 
 /* Farge per område (fane og seksjoner) */
+[data-tab="oversikt"], [data-tab-button="oversikt"] { --area: #b5c94a; }
 [data-tab="drift"], [data-tab-button="drift"] { --area: #e0a458; }
 [data-tab="marked"], [data-tab-button="marked"] { --area: #3fb6b2; }
 [data-tab="ansatte"], [data-tab-button="ansatte"] { --area: #a78bfa; }
@@ -735,7 +736,7 @@ canvas { width: 100%; display: block; }
     box-shadow: 0 -4px 16px rgba(0, 0, 0, .25);
   }
   .tabs button {
-    position: relative; flex: 1 0 52px; flex-direction: column; gap: 2px;
+    position: relative; flex: 1 0 44px; flex-direction: column; gap: 2px;
     padding: 8px 4px 6px; font-size: 11px; font-weight: 600;
     border-bottom: 0; border-top: 2px solid transparent;
   }
@@ -987,3 +988,23 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 6px; border: 1px sol
 .industry-detail ul { list-style: none; padding-left: 0; }
 .industry-detail li.good::before { content: '▲ '; }
 .industry-detail li.bad::before { content: '▼ '; }
+
+/* Oversikt (fase 15) */
+.ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { .ov-kpis { grid-template-columns: 1fr 1fr; } }
+.ov-tabs { display: grid; gap: 6px; }
+.ov-tab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left;
+  padding: 8px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.ov-tab .icon { width: 18px; height: 18px; color: var(--area); }
+.ov-tab .ov-label { font-weight: 600; }
+.ov-tab .ov-value { grid-column: 2; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ov-tab .ov-hint { grid-column: 2 / -1; font-size: 13px; }
+.ov-tab .ov-sign { grid-row: 1; grid-column: 3; font-weight: 700; }
+.ov-tab.tone-bad { border-color: var(--bad); background: var(--tint-bad); }
+.ov-tab.tone-warn { border-color: var(--warn); background: var(--tint-warn); }
+.ov-tab.tone-bad .ov-sign { color: var(--bad); } .ov-tab.tone-warn .ov-sign { color: var(--warn); }
+.ov-todo-empty { color: var(--muted); }
+.ov-sign.bad { color: var(--bad); } .ov-sign.warn { color: var(--warn); } .ov-sign.good { color: var(--good); }
+#ov-todo .channel.tone-bad { border-color: var(--bad); background: var(--tint-bad); }
+#ov-todo .channel.tone-warn { border-color: var(--warn); background: var(--tint-warn); }
+#ov-todo .channel > p { color: var(--text); font-size: 14px; }

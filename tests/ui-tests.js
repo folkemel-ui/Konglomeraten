@@ -66,6 +66,7 @@
   }
 
   var TABS = {
+    oversikt: ['ov-kpis', 'ov-todo', 'ov-tabs'],
     drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
     marked: ['supply-facts', 'suppliers', 'contract', 'products', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
@@ -105,9 +106,18 @@
       });
       report('Ingen feil i fanene', w.__errors.length === 0, w.__errors.join(' | '));
 
-      // 3. Tastatur: 1 = Drift
+      // Oversikt: «Fanene» tar deg til fanen
+      w.document.querySelector('[data-tab-button="oversikt"]').click();
+      var ovBtn = w.document.querySelector('#ov-tabs [data-ov-goto="konsern"]');
+      if (ovBtn) ovBtn.click();
+      report('Oversikten tar deg til fanen', !!ovBtn && w.document.querySelector('[data-tab-button="konsern"]').getAttribute('aria-selected') === 'true');
+      report('Oversikten har ikoner for fanene', w.document.querySelectorAll('#ov-tabs svg use').length >= 7);
+
+      // 3. Tastatur: 1 = Oversikt, 2 = Drift
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '1', bubbles: true }));
-      report('Tast 1 viser Drift', w.document.querySelector('[data-tab-button="drift"]').getAttribute('aria-selected') === 'true');
+      report('Tast 1 viser Oversikt', w.document.querySelector('[data-tab-button="oversikt"]').getAttribute('aria-selected') === 'true');
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '2', bubbles: true }));
+      report('Tast 2 viser Drift', w.document.querySelector('[data-tab-button="drift"]').getAttribute('aria-selected') === 'true');
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '?', bubbles: true }));
       report('Tast ? viser hurtigtastene', !!w.document.getElementById('shortcuts') && w.document.querySelectorAll('#shortcuts kbd').length >= 6);
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

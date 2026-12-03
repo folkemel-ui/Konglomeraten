@@ -13,7 +13,7 @@ var UI = (function () {
   // Fanene og filene som tegner dem. Bare fanen som vises, tegnes.
   function panels() {
     return {
-      drift: window.UIDrift, marked: window.UIMarket, ansatte: window.UIStaff, konsern: window.UIGroup,
+      oversikt: window.UIOverview, drift: window.UIDrift, marked: window.UIMarket, ansatte: window.UIStaff, konsern: window.UIGroup,
       finans: window.UIFinance, privat: window.UIPersonal, logg: window.UILog
     };
   }
@@ -81,7 +81,7 @@ var UI = (function () {
         $('alert-bell').click();
         return;
       }
-      // Tast 1–7 bytter mellom fanene som er låst opp.
+      // Tast 1–8 bytter mellom fanene som er låst opp.
       if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         var btn = visibleTabButtons()[Number(e.key) - 1];
         if (btn) showTab(btn.dataset.tabButton);
@@ -450,7 +450,7 @@ var UI = (function () {
   var SHORTCUTS = [
     ['Mellomrom', 'Start eller pause tiden'],
     ['+ og −', 'Raskere eller saktere'],
-    ['1–7', 'Bytt fane (i rekkefølgen de står)'],
+    ['1–8', 'Bytt fane (i rekkefølgen de står)'],
     ['← og →', 'Neste eller forrige fane, når en fane har fokus'],
     ['V', 'Vis alle varsler'],
     ['Esc', 'Lukk vinduer, varsler og forklaringer'],
