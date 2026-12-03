@@ -1020,3 +1020,8 @@ details.more[open] > summary { margin-bottom: 8px; }
 #balance { padding: 8px 12px; margin-bottom: 4px; }
 #balance .balance-note { margin: 0; }
 #balance-detail { margin: 0 0 10px; }
+
+/* Konserntabellen: grupper med sum (fase 15) */
+.subs tr.group-row td { background: var(--panel-2); padding: 6px 8px; font-size: 13px; }
+.subs tr.group-row .meta { font-size: 12px; }
+@media (max-width: 720px) { .subs tr.group-row { display: block; } .subs tr.group-row td { display: block; } }

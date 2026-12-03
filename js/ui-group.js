@@ -9,7 +9,8 @@ var UIGroup = (function () {
   var ownedMarkets = null;   // land du hadde selskaper i forrige gang (for animasjonen)
   var newMarkets = {};       // land du nettopp etablerte deg i: id -> tidspunkt
   var filterMarket = null;   // vis bare datterselskaper i dette landet
-  var sortKey = 'profit';
+  var sortKey = 'problems';   // selskapene som trenger deg, øverst
+  var groupBy = null;        // null = automatisk (land når det er mange), ellers 'none' | 'market' | 'sector'
   var SVG = 'http://www.w3.org/2000/svg';
 
   function $(id) { return document.getElementById(id); }
@@ -52,6 +53,11 @@ var UIGroup = (function () {
           handlers.group('establish', sel.value, selectedMarket);
           return;
         }
+        if (a === 'hire-best' && lastState) {
+          var best = Group.bestDirector(lastState);
+          if (best) handlers.group('hireDirector', best.id, Number(b.dataset.id));
+          return;
+        }
         if (a === 'hire-director') {
           var target = $('director-target-' + b.dataset.id);
           if (target && target.value) handlers.group('hireDirector', Number(b.dataset.id), Number(target.value));
@@ -62,6 +68,7 @@ var UIGroup = (function () {
       panel.addEventListener('change', function (e) {
         if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
+        if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'establish-sector' && lastState) { e.target.blur(); render(lastState); }
       });
     });
@@ -357,25 +364,37 @@ var UIGroup = (function () {
     // Samme selskaper i samme rekkefølge som sist? Da oppdateres bare tallene (mye raskere enn å bygge
     // tabellen på nytt – det betyr mye med mange datterselskaper og høy hastighet).
     var order = subsOrder(state);
-    var key = sortKey + '|' + (filterMarket || '') + '|' + order.map(function (s) {
+    var grouping = currentGrouping(state);
+    var key = sortKey + '|' + grouping + '|' + (filterMarket || '') + '|' + order.map(function (s) {
       return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name;
     }).join(',');
     if (key === subsKey && el.subsidiaries.querySelector('table')) {
       order.forEach(function (sub) { updateSubRow(state, sub); });
+      updateGroupRows(state);
       return;
     }
     subsKey = key;
     subRows = {};
+    groupRows = [];
     el.subsidiaries.innerHTML = '';
 
     // Sortering og filter
     var sortSel = h('select', { id: 'subs-sort', 'aria-label': 'Sorter datterselskaper' });
-    [['profit', 'Resultat forrige måned'], ['expected', 'Forventet resultat'], ['level', 'Nivå'], ['market', 'Land'], ['name', 'Navn']].forEach(function (o) {
+    [['problems', 'Problemer først'], ['profit', 'Resultat forrige måned'], ['expected', 'Forventet resultat'], ['level', 'Nivå'], ['market', 'Land'], ['name', 'Navn']].forEach(function (o) {
       var opt = h('option', { value: o[0], text: 'Sorter: ' + o[1] });
       if (o[0] === sortKey) opt.selected = true;
       sortSel.appendChild(opt);
     });
     var tools = h('div', { class: 'table-tools' }, [sortSel]);
+    if (state.subsidiaries.length >= GROUP_FROM && !filterMarket) {
+      var groupSel = h('select', { id: 'subs-group', 'aria-label': 'Grupper datterselskaper' });
+      [['none', 'Ingen gruppering'], ['market', 'Grupper etter land'], ['sector', 'Grupper etter bransje']].forEach(function (o) {
+        var opt = h('option', { value: o[0], text: o[1] });
+        if (o[0] === grouping) opt.selected = true;
+        groupSel.appendChild(opt);
+      });
+      tools.appendChild(groupSel);
+    }
     if (filterMarket) {
       tools.appendChild(h('span', { class: 'filter-chip' }, [
         h('span', { text: 'Viser: ' + World.market(filterMarket).name }),
@@ -397,34 +416,93 @@ var UIGroup = (function () {
       return h('th', { text: t });
     }))]));
     var body = h('tbody');
-    list.forEach(function (sub) {
-      var m = World.market(sub.market);
-      var manage = h('select', { 'data-manage': sub.id, 'aria-label': 'Ledelse for ' + sub.name });
-      [['none', 'Ingen leder'], ['manual', 'Deg selv (' + Config.group.manualHours + ' t/dag)']]
-        .concat(sub.director ? [['director', sub.director.name + ' (' + Config.personalities[sub.director.personality].label.toLowerCase() + ')']] : [])
-        .forEach(function (o) {
-          var opt = h('option', { value: o[0], text: o[1] });
-          if (o[0] === sub.management) opt.selected = true;
-          manage.appendChild(opt);
-        });
-      var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id });
-      var sell = h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg' });
-      var profitTd = h('td'), expTd = h('td');
-      var tr = h('tr', null, [
-        h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
-        h('td', { text: String(sub.level) }),
-        h('td', null, [manage]),
-        profitTd,
-        expTd,
-        h('td', null, [h('div', { class: 'actions' }, [up, sell])])
-      ]);
-      subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell };
-      updateSubRow(state, sub);
-      body.appendChild(tr);
+    var groups = groupList(list, grouping);
+    groups.forEach(function (g) {
+      if (g.label) {
+        var meta = h('span', { class: 'meta' });
+        var row = h('tr', { class: 'group-row' }, [h('td', { colspan: '6' }, [h('strong', { text: g.label }), meta])]);
+        groupRows.push({ subs: g.subs, meta: meta });
+        body.appendChild(row);
+      }
+      g.subs.forEach(function (sub) { body.appendChild(subRow(state, sub)); });
     });
+    updateGroupRows(state);
     table.appendChild(body);
     UIKit.labelCells(table);   // navn på hver verdi når tabellen vises som kort på mobil
     el.subsidiaries.appendChild(table);
+  }
+
+  // Én rad i konserntabellen. Selskap uten leder får «Ansett direktør» rett på raden.
+  function subRow(state, sub) {
+    var h = H.h;
+    var m = World.market(sub.market);
+    var manage = h('select', { 'data-manage': sub.id, 'aria-label': 'Ledelse for ' + sub.name });
+    [['none', 'Ingen leder'], ['manual', 'Deg selv (' + Config.group.manualHours + ' t/dag)']]
+      .concat(sub.director ? [['director', sub.director.name + ' (' + Config.personalities[sub.director.personality].label.toLowerCase() + ')']] : [])
+      .forEach(function (o) {
+        var opt = h('option', { value: o[0], text: o[1] });
+        if (o[0] === sub.management) opt.selected = true;
+        manage.appendChild(opt);
+      });
+    var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id });
+    var hire = sub.management === 'none' ? h('button', { class: 'small', 'data-action': 'hire-best', 'data-id': sub.id }) : null;
+    var sell = h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg' });
+    var profitTd = h('td'), expTd = h('td');
+    var tr = h('tr', null, [
+      h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
+      h('td', { text: String(sub.level) }),
+      h('td', null, [manage]),
+      profitTd,
+      expTd,
+      h('td', null, [h('div', { class: 'actions' }, [hire, up, sell])])
+    ]);
+    subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell, hire: hire };
+    updateSubRow(state, sub);
+    return tr;
+  }
+
+  // ---------- Gruppering (land eller bransje) med sum ----------
+  var GROUP_FROM = 6;     // valget vises fra så mange selskaper
+  var GROUP_AUTO = 12;    // ... og land er valgt av seg selv fra så mange
+  var groupRows = [];
+
+  function currentGrouping(state) {
+    if (filterMarket) return 'none';
+    if (groupBy) return groupBy;
+    return state.subsidiaries.length >= GROUP_AUTO ? 'market' : 'none';
+  }
+
+  // Deler listen i grupper. Grupper med problemer først, deretter etter resultat.
+  function groupList(list, grouping) {
+    if (grouping === 'none') return [{ label: '', subs: list }];
+    var map = {}, out = [];
+    list.forEach(function (s) {
+      var id = grouping === 'market' ? s.market : s.sector;
+      if (!map[id]) {
+        map[id] = { label: grouping === 'market' ? World.market(id).name : Config.sectors[id].label, subs: [] };
+        out.push(map[id]);
+      }
+      map[id].subs.push(s);
+    });
+    var rank = function (g) { return Math.min.apply(null, g.subs.map(Group.problemRank)); };
+    var sum = function (g) { return g.subs.reduce(function (t, s) { return t + s.lastMonthProfit; }, 0); };
+    return out.sort(function (a, b) { return (rank(a) - rank(b)) || (sum(b) - sum(a)); });
+  }
+
+  // Sumraden for hver gruppe: antall, resultat, forventet og hvor mange som mangler leder.
+  function updateGroupRows(state) {
+    var fmt = H.fmt;
+    groupRows.forEach(function (g) {
+      var profit = 0, exp = 0, none = 0;
+      g.subs.forEach(function (s) {
+        profit += s.lastMonthProfit;
+        exp += Group.expectedMonthlyProfit(state, s);
+        if (s.management === 'none') none++;
+      });
+      g.meta.textContent = ' · ' + g.subs.length + (g.subs.length === 1 ? ' selskap' : ' selskaper') +
+        ' · forrige mnd ' + (profit >= 0 ? '+' : '−') + fmt(Math.abs(profit)) + ' · forventet ' + fmt(exp) + '/mnd' +
+        (none ? ' · ' + none + ' uten leder' : '');
+    });
   }
 
   var subsKey = null;   // hva tabellen sist ble bygd for
@@ -435,6 +513,7 @@ var UIGroup = (function () {
     var list = state.subsidiaries.filter(function (s) { return !filterMarket || s.market === filterMarket; });
     var expCache = {};
     if (sortKey === 'expected') list.forEach(function (s) { expCache[s.id] = Group.expectedMonthlyProfit(state, s); });
+    if (sortKey === 'problems') return Group.problemOrder(list);
     return list.sort(function (a, b) {
       switch (sortKey) {
         case 'expected': return expCache[b.id] - expCache[a.id];
@@ -461,6 +540,12 @@ var UIGroup = (function () {
     r.up.textContent = 'Utvid (' + fmt(upCost) + ')';
     r.up.disabled = state.money < upCost || sub.level >= Config.group.maxLevel;
     r.sell.setAttribute('data-value', fmt(Group.saleValue(state, sub)));
+    if (r.hire) {
+      var best = Group.bestDirector(state);
+      r.hire.textContent = best ? 'Ansett direktør' : 'Ingen direktør ledig';
+      r.hire.disabled = !best;
+      r.hire.title = best ? best.name + ', ' + H.stars(best.skill) + ' · ' + fmt(best.salary) + '/mnd' : 'Nye kandidater kommer snart';
+    }
   }
 
   function renderDirectors(state) {
