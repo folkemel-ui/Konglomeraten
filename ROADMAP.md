@@ -267,7 +267,8 @@ Opplevelse
   - Månedsrapporter og valg underveis avbryter ikke oppsummeringen; den dekker hele spolingen. Lukkes med × eller når tiden går igjen. `Advisor.catchUpStart/catchUp` (testes), `UI.showCatchUp`
 
 Teknisk og deling
-- [ ] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
+- [x] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
+  - Spørsmålet ved oppstart går via `ask`/`tell` i main.js. Testene svarer på forhånd med `localStorage['konglomerat-test-answer']` (`yes`/`no`), og visningstestene åpner spillet med en ekte lenke: ja henter inn, nei beholder, ugyldig lenke gir beskjed (5 nye sjekker)
 - [ ] 19 Oppdatere designsystemet – det speiler fortsatt fase 9
 - [ ] 20 Installerbar app – PWA (installeres på mobil og PC, virker uten nett, passer med GitHub Pages). Electron senere hvis spillet skal på Steam
 

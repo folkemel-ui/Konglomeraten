@@ -72,5 +72,4 @@ Ting som er lært underveis (fase 0–13) og som sparer tid neste gang. Struktur
 
 ## Ting som fortsatt er åpne
 - Fase 11 punkt 10: gjennomgang av tallene etter at brukeren har spilt selv.
-- Oppstart via lagringslenke (`#spill=`) er ikke testet automatisk (nettleserens `confirm` stopper testen).
 - Designsystemet (artifact) speiler fase 9 og er ikke oppdatert siden.

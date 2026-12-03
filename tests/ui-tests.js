@@ -25,7 +25,7 @@
   }
 
   // Et nytt, rent spill i rammen. Returnerer vinduet i rammen.
-  function loadGame(storage) {
+  function loadGame(storage, hash) {
     return new Promise(function (resolve) {
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) localStorage.removeItem(k); });
       Object.keys(storage || {}).forEach(function (k) { localStorage.setItem(k, storage[k]); });
@@ -36,7 +36,7 @@
         w.addEventListener('error', function (e) { w.__errors.push(e.message); });
         setTimeout(function () { resolve(w); }, 300);
       };
-      frame.src = '../index.html?test=' + Date.now();
+      frame.src = '../index.html?test=' + Date.now() + (hash || '');
     });
   }
 
@@ -307,6 +307,28 @@
       report('Spillet hentes inn fra lenken', /hentet inn/.test(text(w, 'code-status')) && w.Save.load().business.name === nameBefore, text(w, 'code-status'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
+
+      // 8b. Oppstart fra en lagringslenke (#spill=...): ja, nei og ugyldig lenke
+      var linkGame = w.Engine.newGame('matbil', 'Lenkebilen', 'Lene Lenke');
+      var linkCode = await w.Save.toCode(linkGame);
+      var keep = w.localStorage.getItem('konglomerat-save-1');
+      async function openLink(answer, hash) {
+        var lw = await loadGame({ 'konglomerat-active-slot': '1', 'konglomerat-save-1': keep, 'konglomerat-test-answer': answer }, hash);
+        for (var n = 0; n < 60 && !lw.__lastQuestion; n++) await wait(50);
+        await wait(150);
+        return lw;
+      }
+      var yes = await openLink('yes', '#spill=' + linkCode);
+      report('Lagringslenke ved oppstart: spør først', /Hente inn Lenkebilen/.test(yes.__lastQuestion || ''), yes.__lastQuestion);
+      report('Lagringslenke ved oppstart: ja henter inn spillet', yes.Save.load().business.name === 'Lenkebilen' &&
+        text(yes, 'biz-name') === 'Lenkebilen' && !/spill=/.test(yes.location.hash), text(yes, 'biz-name'));
+      var no = await openLink('no', '#spill=' + linkCode);
+      report('Lagringslenke ved oppstart: nei beholder spillet', no.Save.load().business.name !== 'Lenkebilen', no.Save.load().business.name);
+      var bad = await openLink('yes', '#spill=K1.ikke-gyldig');
+      report('Lagringslenke ved oppstart: ugyldig lenke gir beskjed', /ikke gyldig/.test(bad.__lastQuestion || ''), bad.__lastQuestion);
+      report('Lagringslenke ved oppstart: ingen feil', [yes, no, bad].every(function (x) { return x.__errors.length === 0; }),
+        [yes, no, bad].map(function (x) { return x.__errors.join(' | '); }).join(' / '));
+      w = await loadGame({ 'konglomerat-active-slot': '1', 'konglomerat-save-1': keep });
 
       // 9. Sluttskjerm med poengsum og dynastitavle (et eget spill som avsluttes)
       var gs = w.Engine.newGame('kaffebar', 'Sluttfirma', 'Ola Slutt');
