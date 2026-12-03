@@ -307,19 +307,32 @@ Numrene er fra forslagslisten for investeringsmenyen i Privatliv.
 
 ## Fase 17 – Penere investeringer
 Numrene er fra forslagslisten for visningen av investeringene i Privatliv.
-- [ ] 1 Mini-graf i hvert fondskort – kurve for de siste 12 månedene, grønn når fondet er opp og rød når det er ned
-- [ ] 2 Tallet stort og tydelig – verdien med stor skrift og gevinsten som en farget pille (▲ +66 k / ▼ −32 k)
-- [ ] 5 Tomme fond tones ned – fond du ikke eier vises mindre, de du eier løftes fram med fanens farge
-- [ ] 6 Eget beløp – felt for å skrive beløpet selv, i tillegg til +100 k og +1 mill., og «Ta ut halvparten»
-- [ ] 7 Kjøp av bolig med kort i stedet for nedtrekkslister – tre kort for boligtype (ikon, leie, prisvekst) og land med flagg
-- [ ] 8 Boligene som kort med flagg og statuslinje – verdi, leie, stolpe for hvor mye som er lånt, og merker for «Pusses opp» og «Sto tom forrige måned»
-- [ ] 9 Gruppering etter land når du har mange boliger, med sum per land
-- [ ] 10 Oppstartsselskapene som egne linjer med beløp og fremdriftsstolpe til svaret kommer
-- [ ] 11 Historikk over tidligere oppstartsselskaper («Fjordbyte – konkurs», «Tindra – 5 ganger pengene»)
-- [ ] 12 Fordeling som ring eller stablet stolpe – hvor stor del som er fond, trygt, boliger og oppstart
-- [ ] 13 Porteføljegraf med fylte flater (stablet) og tall ved hover (`chartTip`)
-- [ ] 15 Undermeny inni Investeringer-kortet: «Fond · Boliger · Oppstart» som faner
-- [ ] 16 Felles kortstil i valgkortene – ikon i farget rute til venstre, tall øverst, knapper til høyre
+- [x] 1 Mini-graf i hvert fondskort – kurve for de siste 12 månedene, grønn når fondet er opp og rød når det er ned
+  - Hvert fond har en kurs (`fundIndex`) som følger avkastningen også når du ikke eier det. Minigrafen er SVG (`UIKit.sparkline`) med endring siste 12 måneder
+- [x] 2 Tallet stort og tydelig – verdien med stor skrift og gevinsten som en farget pille (▲ +66 k / ▼ −32 k)
+  - Felles `vcard` med verdien i stor skrift og gevinsten som pille. Boligene viser endring siden kjøpet (`paid`)
+- [x] 5 Tomme fond tones ned – fond du ikke eier vises mindre, de du eier løftes fram med fanens farge
+  - Fond du eier står først, med fanens farge. De andre er nedtonet med «Ikke investert»
+- [x] 6 Eget beløp – felt for å skrive beløpet selv, i tillegg til +100 k og +1 mill., og «Ta ut halvparten»
+  - «Beløp …» åpner et felt i kortet (Enter setter inn, Escape avbryter). «Ta ut ½» og «Ta ut alt» når du eier fondet
+- [x] 7 Kjøp av bolig med kort i stedet for nedtrekkslister – tre kort for boligtype (ikon, leie, prisvekst) og land med flagg
+  - Tre typekort med pris i valgt land, leie, vekst og tomme måneder, og landbrikker med landkode
+- [x] 8 Boligene som kort med flagg og statuslinje – verdi, leie, stolpe for hvor mye som er lånt, og merker for «Pusses opp» og «Sto tom forrige måned»
+  - Landkode, verdi, leie/mnd til høyre, merker for oppussing, tom måned og skade (`lastEmpty`/`lastDamage`), og en stolpe for lånet mot lånerammen
+- [x] 9 Gruppering etter land når du har mange boliger, med sum per land
+  - Fra 7 boliger, med antall, verdi og leie per land
+- [x] 10 Oppstartsselskapene som egne linjer med beløp og fremdriftsstolpe til svaret kommer
+  - Egne linjer sortert etter når svaret kommer, med stolpe for ventetiden (`startupProgress`)
+- [x] 11 Historikk over tidligere oppstartsselskaper («Fjordbyte – konkurs», «Tindra – 5 ganger pengene»)
+  - De siste 12 i `startupLog`, med utfall som pille og sum for alle
+- [x] 12 Fordeling som ring eller stablet stolpe – hvor stor del som er fond, trygt, boliger og oppstart
+  - Stablet stolpe under tallene i Portefølje, med prosent per type
+- [x] 13 Porteføljegraf med fylte flater (stablet) og tall ved hover (`chartTip`)
+  - Ny `UIKit.stackChart` (stablede flater). Pekeren viser hver type, lån og netto for måneden
+- [x] 15 Undermeny inni Investeringer-kortet: «Fond · Boliger · Oppstart» som faner
+  - Faner med sum/antall. Investeringsvisningen er flyttet til egen fil (`ui-invest.js`)
+- [x] 16 Felles kortstil i valgkortene – ikon i farget rute til venstre, tall øverst, knapper til høyre
+  - `.vcard`: ikon i farget rute, tittel og tall, noe til høyre, knapper og forklaring under. Brukt i fond, boliger, oppstart og fast sparing
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

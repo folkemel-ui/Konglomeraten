@@ -64,6 +64,14 @@
     w.DevTools.apply(s, 'child');
     s.personalWealth = 20000000;
     w.Personal.buy(s, 'hytte');
+    // Fase 17: nok boliger til at de grupperes etter land, historikk til grafene og et ferdig oppstartsselskap
+    s.personalWealth = 60000000;
+    for (var b = 0; b < 7; b++) w.Investments.buyProperty(s, 'leilighet', b < 4 ? 'norge' : 'sverige');
+    w.Investments.deposit(s, 1000000, 'indeks');
+    w.Investments.invest(s, rand);
+    s.investments.startups[0].resolveDay = s.day;
+    for (var mth = 0; mth < 3; mth++) w.Investments.monthly(s, rand);
+    s.personalWealth = 20000000;
     return JSON.stringify({ version: w.Save.VERSION, savedAt: Date.now(), state: s });
   }
 
@@ -186,19 +194,31 @@
       if (rb) rb.click();
       report('Produktutvikling kan startes', !rb || /utvikler/.test(text(w, 'research-status')), text(w, 'research-status'));
 
-      // 5d3. Investeringer i Privatliv
+      // 5d3. Investeringer i Privatliv (fase 16–17)
       w.document.querySelector('[data-tab-button="privat"]').click();
-      var dep = w.document.querySelector('#investments [data-paction="deposit"]:not([disabled])');
+      var inv = w.document.getElementById('investments');
+      var dep = inv.querySelector('[data-iaction="deposit"]:not([disabled])');
       if (dep) dep.click();
-      report('Investeringer vises og kan brukes', !!w.document.querySelector('#investments .channel') && w.__errors.length === 0,
+      report('Investeringer vises og kan brukes', inv.querySelectorAll('.vcard').length === w.Config.investments.funds.length && w.__errors.length === 0,
         text(w, 'investments-summary'));
-      // Fase 16: alle fondene, valg av boligtype som huskes, porteføljekortet og fast sparing
-      report('Alle fondene vises', w.document.querySelectorAll('#investments [data-paction="withdraw"]').length === w.Config.investments.funds.length);
-      var bt = w.document.getElementById('buy-type');
-      bt.value = 'feriebolig';
-      bt.dispatchEvent(new w.Event('change', { bubbles: true }));
-      report('Valgt boligtype huskes', w.document.getElementById('buy-type').value === 'feriebolig');
-      report('Porteføljen viser fire tall', w.document.querySelectorAll('#portfolio-kpis .kpi-card').length === 4, text(w, 'portfolio-kpis'));
+      report('Hvert fond har en minigraf', inv.querySelectorAll('.vcard svg.sparkline').length === w.Config.investments.funds.length);
+      inv.querySelector('[data-iaction="amount-open"]:not([disabled])').click();
+      var amt = inv.querySelector('.amount-input');
+      var fundId = amt && amt.dataset.fund;
+      var before = w.document.querySelectorAll('#investments .vcard.owned').length;
+      if (amt) { amt.value = '50000'; amt.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+      report('Eget beløp kan settes inn', !!amt && !inv.querySelector('.amount-input') &&
+        w.document.querySelectorAll('#investments .vcard.owned').length >= before, fundId);
+      inv.querySelector('[data-inv-tab="boliger"]').click();
+      report('Boligene grupperes etter land', inv.querySelectorAll('.group-head').length === 2, inv.querySelectorAll('.group-head').length + ' grupper');
+      inv.querySelector('[data-iaction="pick-type"][data-arg="feriebolig"]').click();
+      inv.querySelector('[data-iaction="pick-market"][data-arg="japan"]').click();
+      report('Valgt boligtype og land huskes', /feriebolig i Japan/.test(inv.querySelector('[data-iaction="buyProperty"]').textContent));
+      inv.querySelector('[data-inv-tab="oppstart"]').click();
+      report('Oppstart viser historikk', inv.querySelectorAll('.startup-log li').length === 1);
+      inv.querySelector('[data-inv-tab="fond"]').click();
+      report('Porteføljen viser fire tall og fordeling', w.document.querySelectorAll('#portfolio-kpis .kpi-card').length === 4 &&
+        w.document.querySelectorAll('#portfolio-alloc .alloc-seg').length >= 2, text(w, 'portfolio-alloc'));
       var share = w.document.getElementById('save-share');
       share.value = '0.1';
       share.dispatchEvent(new w.Event('change', { bubbles: true }));
