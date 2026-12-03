@@ -377,6 +377,18 @@ var Config = {
       text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' }
   ],
 
+  // Daglig leder for hjemmebedriften (fase 14): jobber selv (hours), fordeler timene sine dit de gir mest,
+  // justerer prisen hver uke (priceSteps rundt dagens pris), og slår på automatisk produksjon og innkjøp.
+  manager: {
+    salaryBase: 25000,        // lønn per måned (en vanlig ansatt koster 6–19 000)
+    salaryPerOutlet: 3000,    // + dette per utsalgssted ut over det første
+    hours: 10,
+    efficiency: 1,
+    priceEvery: 7,
+    priceSteps: [0.9, 0.95, 1.05, 1.1],
+    names: ['Kari Nordby', 'Sander Lie', 'Maja Eide', 'Omar Haugen', 'Tuva Berge', 'Even Dahl', 'Nora Vik', 'Jonas Rød']
+  },
+
   // Romselskap (fase 14): et langt mål for pengene sent i spillet. Hver versjon har deler som utvikles
   // (cost, days), en rakett som bygges, og en oppskyting som kan mislykkes. Delene får en kvalitet
   // (qualityMin–qualityMax) når de er ferdige; sjansen for å lykkes = minQ x minWeight + snittQ x (1 − minWeight) − risk.

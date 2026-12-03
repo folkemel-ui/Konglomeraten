@@ -51,6 +51,8 @@
     takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
     openOutlet: act(function () { Engine.openOutlet(state); }),
     upgradePremises: act(function () { Engine.upgradePremises(state); }),
+    hireManager: act(function () { Manager.hire(state); }),
+    fireManager: act(function () { Manager.fire(state); }),
     buildProject: act(function (id) { Projects.build(state, id); }),
     space: act(function (action, id) {
       if (action === 'found') Space.found(state);
