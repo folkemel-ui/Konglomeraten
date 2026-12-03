@@ -1,7 +1,7 @@
 // Utviklerpanel for testspilling (åpnes med F9 eller fra innstillingene).
 // DevTools.apply er ren logikk og kan brukes fra testene. UIDev tegner panelet.
 var DevTools = (function () {
-  var TABS = ['drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'];
+  var TABS = ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'];
 
   // Utfører en handling og returnerer en kort tekst om hva som skjedde.
   function apply(state, action, arg, rand) {

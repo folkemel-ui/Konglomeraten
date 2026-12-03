@@ -19,6 +19,7 @@
   <!-- Ikoner (brukes med <use href="#i-...">) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="i-oversikt" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
       <symbol id="i-drift" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9h18"/></symbol>
       <symbol id="i-marked" viewBox="0 0 24 24"><path d="M2 6h12v10H2z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
       <symbol id="i-ansatte" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.3 4.4 2 5 5.4"/></symbol>
@@ -53,6 +54,7 @@
       <button id="open-settings" class="icon-button" title="Innstillinger" aria-label="Innstillinger"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Deler av spillet" id="tabs">
+      <button role="tab" data-tab-button="oversikt"><svg class="icon" aria-hidden="true"><use href="#i-oversikt"/></svg><span class="label-long">Oversikt</span><span class="label-short">Oversikt</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="drift"><svg class="icon" aria-hidden="true"><use href="#i-drift"/></svg><span class="label-long">Drift</span><span class="label-short">Drift</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="marked"><svg class="icon" aria-hidden="true"><use href="#i-marked"/></svg><span class="label-long">Marked og forsyning</span><span class="label-short">Marked</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="ansatte"><svg class="icon" aria-hidden="true"><use href="#i-ansatte"/></svg><span class="label-long">Ansatte</span><span class="label-short">Ansatte</span><span class="badge"></span></button>
@@ -67,6 +69,20 @@
 
   <main class="layout" id="layout">
     <!-- Statusfelt: det viktigste rådet akkurat nå -->
+    <!-- Oversikt: det viktigste fra hele spillet på én skjerm (ui-overview.js) -->
+    <section data-tab="oversikt" class="card wide">
+      <h2>Status</h2>
+      <div class="kpi-cards ov-kpis" id="ov-kpis"></div>
+    </section>
+    <section data-tab="oversikt" class="card">
+      <h2>Gjør nå</h2>
+      <div class="channels" id="ov-todo"></div>
+    </section>
+    <section data-tab="oversikt" class="card">
+      <h2>Fanene</h2>
+      <div class="ov-tabs" id="ov-tabs"></div>
+    </section>
+
     <section data-tab="drift" class="wide status-strip" id="status-strip" aria-live="polite"></section>
 
     <!-- Innføring (første gang) og statusfelt øverst i de andre fanene -->
@@ -533,6 +549,7 @@
   <script src="js/dev.js"></script>
   <script src="js/ui-kit.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/ui-overview.js"></script>
   <script src="js/ui-drift.js"></script>
   <script src="js/ui-market.js"></script>
   <script src="js/ui-staff.js"></script>
