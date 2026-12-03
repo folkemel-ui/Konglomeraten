@@ -656,7 +656,7 @@ var UIGroup = (function () {
       var v = Space.current(state);
       return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
     }).join() + (Space.problem(state, 'build') ? 0 : 1) : (Space.problem(state, 'found') ? 0 : 1);
-    var key = JSON.stringify(s) + afford;
+    var key = JSON.stringify(s) + afford + state.business.name;
     if (key === spaceKey) return;
     spaceKey = key;
     var h = UIKit.h, fmt = UIKit.fmt;

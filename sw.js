@@ -18,7 +18,10 @@ function shellFiles() {
 self.addEventListener('install', function (event) {
   event.waitUntil(
     shellFiles().then(function (files) {
-      return caches.open(CACHE).then(function (cache) { return cache.addAll(files); });
+      // cache: 'reload' – ikke ta med en gammel kopi fra nettleserens vanlige mellomlager.
+      return caches.open(CACHE).then(function (cache) {
+        return cache.addAll(files.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+      });
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -41,9 +44,9 @@ self.addEventListener('fetch', function (event) {
   var net = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(req, { cache: 'no-cache' });
   event.respondWith(
     net.then(function (res) {
-      if (res && res.ok && res.type === 'basic') {
+      if (res && res.status === 200 && res.type === 'basic') {
         var copy = res.clone();
-        caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        event.waitUntil(caches.open(CACHE).then(function (cache) { return cache.put(req, copy); }).catch(function () {}));
       }
       return res;
     }).catch(function () {

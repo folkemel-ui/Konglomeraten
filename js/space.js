@@ -122,7 +122,7 @@ var Space = (function () {
     var v = current(state);
     pay(state, v.build.cost);
     state.space.rocket = { daysLeft: v.build.days };
-    Engine.log(state, 'info', '🏗️ Byggingen av ' + v.label.toLowerCase() + 'en har startet (' + v.build.days + ' dager).');
+    Engine.log(state, 'info', '🏗️ Byggingen av ' + the(v) + ' har startet (' + v.build.days + ' dager).');
     return true;
   }
 
@@ -159,7 +159,7 @@ var Space = (function () {
       v.parts.forEach(function (p) { if (!weakest || s.parts[p.id].q < s.parts[weakest.id].q) weakest = p; });
       if (weakest) s.parts[weakest.id].q = Math.min(1, s.parts[weakest.id].q + c.failLearning);
       Marketing.changeReputation(state, c.failRep);
-      Engine.log(state, 'bad', '💥 ' + v.label + 'en eksploderte etter oppskytingen. ' +
+      Engine.log(state, 'bad', '💥 ' + cap(the(v)) + ' eksploderte etter oppskytingen. ' +
         (weakest ? weakest.label + ' sviktet – ingeniørene har lært av feilen. ' : '') + 'Raketten må bygges på nytt.');
     }
     return success;
@@ -208,7 +208,7 @@ var Space = (function () {
         s.rocket.daysLeft -= 1;
         if (s.rocket.daysLeft <= 0) {
           s.rocket = { ready: true };
-          Engine.log(state, 'good', '🚀 ' + v.label + 'en står klar på oppskytingsrampa. Sjanse for å lykkes: ' + pct(chance(state)) + '.');
+          Engine.log(state, 'good', '🚀 ' + cap(the(v)) + ' står klar på oppskytingsrampa. Sjanse for å lykkes: ' + pct(chance(state)) + '.');
         }
       }
     }
@@ -219,7 +219,9 @@ var Space = (function () {
       state.totals.revenue += income;
     }
     if (state.day % Config.monthLength === 0) {
-      var cost = monthlyCost(state);
+      // Første måned betales bare for dagene selskapet har funnes.
+      var days = Math.min(Config.monthLength, state.day - s.founded + 1);
+      var cost = Math.round(monthlyCost(state) * days / Config.monthLength);
       Engine.addBill(state, 'other', 'Drift av ' + name(state), cost, state.day);
       state.month.cost += cost;
       state.totals.cost += cost;
@@ -227,6 +229,9 @@ var Space = (function () {
   }
 
   function pct(q) { return Math.round(q * 100) + ' %'; }
+  // Bestemt form: «bæreraketten», «den gjenbrukbare raketten».
+  function the(v) { return v.the || v.label.toLowerCase() + 'en'; }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
   return {
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,

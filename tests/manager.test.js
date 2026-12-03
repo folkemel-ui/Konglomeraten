@@ -83,3 +83,37 @@ test('Daglig leder: oppsigelse gir deg styringen tilbake, og gamle lagringer få
   w.Engine.ensureFields(s);
   assert.equal(s.business.manager, null);
 });
+
+test('Daglig leder: lønn for dagene lederen jobber, også ved oppsigelse', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e7;
+  // Tell lønnsregningene når de lages (de kan bli betalt samme dag).
+  var billed = [], addBill = w.Engine.addBill;
+  w.Engine.addBill = function (st, kind, text, amount, due) { if (/daglig leder/.test(text)) billed.push(amount); return addBill.apply(null, arguments); };
+  var sum = function () { return billed.reduce(function (t, x) { return t + x; }, 0); };
+  // Ansatt dag 1, sagt opp dag 29: skal likevel få lønn (før ble den aldri betalt).
+  w.Manager.hire(s);
+  T.run(w, s, 28);
+  billed = [];
+  w.Manager.fire(s);
+  assert.ok(sum() > 0, 'sluttlønn ved oppsigelse');
+  // Ansatt siste dag i måneden: betaler bare for én dag.
+  billed = [];
+  T.run(w, s, 30 - (s.day % 30) - 1);   // dagen før månedsslutt
+  w.Manager.hire(s);
+  var full = w.Manager.salary(s);
+  T.run(w, s, 3);   // over månedsskiftet
+  assert.ok(sum() > 0 && sum() < full / 5, 'bare dagene lederen har jobbet: ' + sum() + ' av ' + full);
+});
+
+test('Daglig leder og romselskap er med i kontantstrømmen', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e9;
+  w.Manager.hire(s);
+  w.Space.found(s);
+  var texts = w.Engine.upcoming(s, 30).map(function (i) { return i.text; }).join('|');
+  assert.ok(/daglig leder/.test(texts), texts);
+  assert.ok(/Romfart/.test(texts), texts);
+});

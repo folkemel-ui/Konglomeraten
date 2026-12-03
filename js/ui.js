@@ -64,6 +64,7 @@ var UI = (function () {
 
     document.addEventListener('keydown', function (e) {
       if (reportOpen && e.key === 'Escape') { closeMonthReport(); return; }
+      if (e.key === 'Escape' && $('catchup') && !$('catchup').hidden) { hideCatchUp(); return; }
       var typing = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
       if (e.code === 'Space' && !typing) {
         e.preventDefault();

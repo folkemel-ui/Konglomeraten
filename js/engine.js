@@ -716,6 +716,8 @@ var Engine = (function () {
       if (overheadUp > 0) items.push({ day: d, text: 'Konsernadministrasjon', amount: -overheadUp });
       if (storage > 0) items.push({ day: d, text: 'Lagerleie', amount: -storage });
       if (monthly > 0) items.push({ day: d, text: 'Lønn (anslag)', amount: -monthly });
+      if (Manager.has(state)) items.push({ day: d, text: 'Lønn til daglig leder', amount: -Manager.salary(state) });
+      if (Space.founded(state)) items.push({ day: d, text: 'Drift av ' + Space.name(state), amount: -Space.monthlyCost(state) });
     }
     state.loans.forEach(function (loan) {
       for (var d2 = loan.nextDueDay, n = 0; d2 <= end && n < loan.paymentsLeft; d2 += Config.monthLength, n++) {

@@ -63,19 +63,26 @@ var UIDrift = (function () {
   }
 
   // Vekst hjemme: flere utsalgssteder og større lokale.
+  var growthKey = null;
   function renderGrowth(state, b, biz) {
     var prem = Engine.premises(state), next = Engine.nextPremises(state);
     el['growth-intro'].textContent = biz.outlets + ' ' + b.outletLabel + (biz.outlets > 1 ? 'er' : '') + ' · ' + prem.label +
       ' · husleie ' + fmt(Engine.monthlyRent(state)) + '/mnd';
     el['growth-intro'].textContent += ' · plass til ' + Engine.salesRoom(state) + ' salgstimer og ' + Engine.productionRoom(state) +
       ' produksjonstimer (bruker ' + Math.round(Engine.totalHours(state, 'sales')) + ' og ' + Math.round(Engine.totalHours(state, 'production')) + ')';
+    // Knappene bygges bare på nytt når noe endres – ellers kan et klikk forsvinne mens spillet går.
+    var mgrNow = Manager.get(state);
+    var key = [state.industry, biz.outlets, prem.label, next ? next.cost : '', state.money >= b.outletCost, next ? state.money >= next.cost : '',
+      mgrNow ? JSON.stringify(mgrNow) : '', Manager.salary(state), !Manager.problem(state, 'hire'), isUnlocked(state, 'ansatte')].join('|');
+    if (key === growthKey) return;
+    growthKey = key;
     el.growth.innerHTML = '';
     var full = biz.outlets >= Config.growth.maxOutlets;
     var ob = full ? h('span', { class: 'muted small', text: 'Fullt' })
       : h('button', { class: 'small', 'data-growth': 'outlet', text: fmt(b.outletCost) });
     if (!full && state.money < b.outletCost) ob.disabled = true;
     el.growth.appendChild(h('div', { class: 'channel' }, [
-      h('strong', { text: 'Ny ' + b.outletLabel }), ob,
+      h('strong', { text: b.outletNew || 'Ny ' + b.outletLabel }), ob,
       h('span', { class: 'meta', text: '+' + Math.round(Config.growth.outletDemand * 100) + ' % kunder · +' +
         fmt(b.outletRent) + ' husleie/mnd · +' + Config.growth.salesHoursPerOutlet + ' salgstimer · mer papirarbeid' })
     ]));

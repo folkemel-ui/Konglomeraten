@@ -35,7 +35,10 @@ var DevTools = (function () {
         state.adminBacklog = 0;
         return 'Papirarbeidet er à jour.';
       case 'event':
-        if (!Events.EVENTS.some(function (e) { return e.id === arg; })) return 'Ukjent hendelse.';
+        var ev = Events.EVENTS.filter(function (e) { return e.id === arg; })[0];
+        if (!ev) return 'Ukjent hendelse.';
+        // Hendelser som trenger noe (ansatte, datterselskaper ...) kan ikke tvinges fram uten det.
+        if (ev.when && !ev.when(state)) return 'Hendelsen «' + arg + '» passer ikke nå (mangler f.eks. ansatte eller datterselskaper).';
         Events.trigger(state, arg, rand);
         return 'Utløste hendelsen «' + arg + '».';
       case 'unlock':
