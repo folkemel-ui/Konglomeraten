@@ -1025,3 +1025,8 @@ details.more[open] > summary { margin-bottom: 8px; }
 .subs tr.group-row td { background: var(--panel-2); padding: 6px 8px; font-size: 13px; }
 .subs tr.group-row .meta { font-size: 12px; }
 @media (max-width: 720px) { .subs tr.group-row { display: block; } .subs tr.group-row td { display: block; } }
+
+/* Tallet som betyr noe, øverst i kortet (fase 15) */
+.card-summary { margin: 0 0 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.card-summary:empty { display: none; }
+.card > .hint:last-child { margin-top: 10px; }

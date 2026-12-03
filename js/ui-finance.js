@@ -33,6 +33,8 @@ var UIFinance = (function () {
 
   function renderFinance(state) {
     var debt = Engine.debt(state);
+    $('finance-summary').textContent = (debt > 0 ? 'Gjeld ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) : 'Ingen banklån · du kan låne inntil ' +
+      fmt(Engine.maxDebt(state))) + ' · du eier ' + Math.round(state.ownership) + ' % av selskapet';
     var t = Engine.loanType(loanTypeId);
     if (Engine.loanTypeBlocked(state, t.id)) { loanTypeId = 'bank'; t = Engine.loanType('bank'); }
     el['loan-types'].innerHTML = '';

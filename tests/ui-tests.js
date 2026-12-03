@@ -184,7 +184,7 @@
       // 5d2. Produktutvikling (Marked er fortsatt åpen)
       var rb = w.document.querySelector('#products [data-research]:not([disabled])');
       if (rb) rb.click();
-      report('Produktutvikling kan startes', !rb || /Utvikler/.test(text(w, 'research-status')), text(w, 'research-status'));
+      report('Produktutvikling kan startes', !rb || /utvikler/.test(text(w, 'research-status')), text(w, 'research-status'));
 
       // 5d3. Investeringer i Privatliv
       w.document.querySelector('[data-tab-button="privat"]').click();

@@ -171,10 +171,10 @@ var UIMarket = (function () {
     if (key === productsKey) return;
     productsKey = key;
     var done = Object.keys(r.done).length;
-    el['research-status'].textContent = c
-      ? 'Utvikler ' + Products.label(state, c.id).toLowerCase() + ': ' + c.daysLeft + ' av ' + c.days + ' dager igjen.'
-      : 'Utvikle nye produkter for flere kunder, eller bedre kvalitet. Ett prosjekt om gangen. Lansert: ' + done + ' av ' +
-        Products.list(state).length + ', kvalitetsnivå ' + r.qualityLevel + ' av ' + Config.products.qualityMaxLevel + '.';
+    // Tallet øverst: hvor langt du har kommet, og hva som utvikles nå.
+    el['research-status'].textContent = 'Lansert ' + done + ' av ' + Products.list(state).length + ' · kvalitetsnivå ' +
+      r.qualityLevel + ' av ' + Config.products.qualityMaxLevel +
+      (c ? ' · utvikler ' + Products.label(state, c.id).toLowerCase() + ' (' + c.daysLeft + ' d igjen)' : '');
     el.products.innerHTML = '';
     var rows = Products.list(state).map(function (p) {
       return { id: p.id, icon: p.icon, label: p.label, cost: p.cost, days: p.days, meta: Products.effectText(p) + ' · ' + p.days + ' dager · ' + p.text,
