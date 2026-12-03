@@ -242,11 +242,33 @@ Utseende
 - [x] 14 Bedre lyst tema – gå gjennom kontrast og farger i det lyse temaet
   - Oransje, grønt og gult er gjort mørkere i lyst tema, så all tekst har minst 4,5:1 kontrast mot panel og bakgrunn (før 3,3–4,5)
 
+## Fase 14 – Sent i spillet, romfart og app
+Numrene viser til forslagslisten etter fase 13. Bakgrunn: balansetesten viser at median verdi går fra 1,3 mill. (år 1) til 44 mill. (år 2) og 363 mill. (år 5), med 27 mill./mnd i overskudd. Et liv varer rundt 40 spillår, så pengene trenger noe å gjøre. Foreslått rekkefølge: innhold og grep i spillet først (2, 6, 8, 15), så teknisk (18, 19, 20).
+
+Innhold
+- [ ] 2 Romselskap – et stort mål for pengene sent i spillet. Start et romselskap som først utvikler deler til et romskip (v1: motor, skrog, styring osv.), og bygger videre derfra mot større versjoner og oppskytinger
+- [ ] 6 Daglig leder for hjemmebedriften – en du ansetter som styrer pris, produksjon og innkjøp, så du slipper å styre alt selv når konsernet tar over. Drift kan da vise en kort oversikt
+- [ ] 8 Flere startbransjer – app-utvikling, matbil og verksted (sektorene finnes allerede for datterselskapene)
+
+Opplevelse
+- [ ] 15 «Hva skjedde mens jeg spolte?» – en kort oppsummering når du pauser etter rask spoling: viktige hendelser, endringen i kassa og nye varsler
+
+Teknisk og deling
+- [ ] 18 Automatisk test av oppstart via lagringslenke (`#spill=`) – i dag stopper nettleserens `confirm` testen
+- [ ] 19 Oppdatere designsystemet – det speiler fortsatt fase 9
+- [ ] 20 Installerbar app – PWA (installeres på mobil og PC, virker uten nett, passer med GitHub Pages). Electron senere hvis spillet skal på Steam
+
 ## Senere
+- 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
+- 3 Konjunkturer som rammer hele konsernet (lavkonjunktur hvert 8.–12. år som straffer gjeld og svake selskaper)
+- 7 Hjemmebedriften som merkevare for konsernet (gir datterselskaper i samme bransje flere kunder)
+- 9 Flere hendelser for konsernet (Konkurransetilsynet, mediestorm, varslere, tilbud fra andre konsern)
+- 10 Direktører med historie (kan gå til rivaler, bli konsernsjef eller arving utenfor familien)
+- 11 Mer liv i familien (barn med egne karrierer, strid om arven, søsken)
+- 12 Rivaler på konsernnivå som konkurrerer om oppkjøp og land
+- 14 Bedre lyd – musikk og ulike lyder for salg, månedsslutt og kriser
 - Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
-- Flere startbransjer (app-utvikling, matbil, verksted)
 - Tilgjengelighet: full gjennomgang med tastatur og skjermleser
 - Egen bekreftelsesdialog i spillets stil og «Angre» ved små handlinger
-- Kort som kan foldes sammen, og oppdatere designsystemet etter fase 9
-- Pakke inn i Electron hvis spillet skal på Steam
+- Kort som kan foldes sammen
