@@ -385,6 +385,11 @@ Numrene er fra forslagslisten for UI-oppgraderinger etter fase 19.
 - [x] 17 Tydeligere kontantstrøm-graf i Drift – forklarte prikker for regninger og innbetalinger, og tekst ved peker
   - Stiplet linje med forventet kassa de neste 30 dagene. Aksen starter ikke på null når kassa er langt over.
 
+## Fase 21 – Konsernet vokser sammen
+Numrene er fra forslagslisten etter fase 20.
+- [ ] 5 Forskning på tvers av konsernet – en felles FoU-avdeling som gir datterselskapene i samme bransje bedre produkter
+- [ ] 8 Rangering mot rivalene – en liste over de største konsernene der du klatrer
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
