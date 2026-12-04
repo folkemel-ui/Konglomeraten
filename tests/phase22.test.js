@@ -155,3 +155,47 @@ test('Megaprosjekter: akademi, datasenter, havn og landemerke gir hver sin varig
   w.Engine.tick(s, w.rand);
   assert.ok(s.monthHistory[s.monthHistory.length - 1].revenue >= rev + 1500000, 'leieinntekter i måneden');
 });
+
+test('Romvirksomhet: låses opp versjon for versjon og gir inntekt', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e10;
+  assert.ok(w.Space.found(s));
+  assert.ok(/Krever/.test(w.SpaceBiz.problem(s, 'satellite')), 'låst før bæreraketten');
+  s.space.version = 2;   // testrakett og bærerakett er skutt opp
+  assert.equal(w.SpaceBiz.problem(s, 'satellite'), null);
+  assert.ok(w.SpaceBiz.problem(s, 'tourism'), 'turisme krever romstasjonen');
+  var c = w.Config.space.ventures;
+  for (var i = 0; i < 3; i++) assert.ok(w.SpaceBiz.act(s, 'satellite'));
+  assert.near(w.SpaceBiz.satIncome(s), 3 * c.satellites.income * (1 + 2 * c.satellites.network), 1e-6, 'nettverkseffekt');
+  s.space.version = 4;
+  assert.ok(w.SpaceBiz.act(s, 'tourism'));
+  assert.equal(w.SpaceBiz.tourismIncome(s), c.tourism.levels[0].income);
+  s.space.version = 5;
+  var val = w.Space.valuationFactor(s);
+  c.moonbase.stages.forEach(function (st, i) {
+    assert.ok(w.SpaceBiz.act(s, 'base'), 'trinn ' + i);
+    assert.ok(!w.SpaceBiz.act(s, 'base'), 'ett trinn om gangen');
+    for (var d = 0; d < st.days; d++) w.SpaceBiz.tick(s);
+  });
+  assert.ok(w.SpaceBiz.baseDone(s));
+  assert.near(w.Space.valuationFactor(s) - val, c.moonbase.value, 1e-9);
+  assert.equal(w.SpaceBiz.monthlyIncome(s), w.SpaceBiz.satIncome(s) + c.tourism.levels[0].income + c.moonbase.income);
+  assert.ok(w.Score.calc(s).parts.some(function (p) { return p.id === 'space' && /månebase/.test(p.detail); }));
+  T.noNaN(s.space, 'rom');
+});
+
+test('Romvirksomhet: romskrot og ulykker skjer av og til', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e10;
+  w.Space.found(s);
+  s.space.version = 4;
+  for (var i = 0; i < 20; i++) w.SpaceBiz.act(s, 'satellite');
+  w.SpaceBiz.act(s, 'tourism');
+  var paused = 0;
+  for (var m = 1; m <= 300; m++) { s.day = m * 30; w.SpaceBiz.monthly(s); if (s.space.ventures.paused > 0) paused++; }
+  assert.ok(s.space.ventures.satsLost > 0, 'mistet satellitter');
+  assert.equal(s.space.ventures.sats + s.space.ventures.satsLost, 20);
+  assert.ok(paused > 0, 'turismen ble stanset minst én gang');
+});

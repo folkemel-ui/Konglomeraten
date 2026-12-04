@@ -404,7 +404,8 @@ Numrene er fra listen over deler av spillet som kan utvides.
   - Emiratene, Nigeria, Sør-Afrika og Argentina. Hvert land har en sjanse per måned for valutakrise (valutaen faller 25–40 %) og politisk uro (−40 % omsetning i 60 dager), vist som «Risiko» i landet. Egen tilfeldighet, så de gamle landene svinger som før.
 - [x] 13 Flere megaprosjekter – hovedkontor, forskningssenter og logistikksenter med varig effekt
   - De tre fantes fra før, så det kom fire nye: bedriftsakademi (direktørene gir 6 % mer), datasenter (40 % mindre papirarbeid), containerhavn (+8 % for datterselskapene i utlandet) og landemerke i sentrum (+15 % verdi og 1,5 mill. i leie hver måned).
-- [ ] 14 Romselskapet videre – satellitter som gir inntekt, månebase eller romturisme etter raketten
+- [x] 14 Romselskapet videre – satellitter som gir inntekt, månebase eller romturisme etter raketten
+  - «Virksomhet i rommet» i Romselskap: satellitter etter bæreraketten (nettverkseffekt, romskrot), romturisme i tre nivåer etter romstasjonen (ulykker stanser den en stund) og månebase i tre trinn etter måneferden (+15 % verdi, poeng og to nye prestasjoner).
 - [ ] 16 Eiendeler som betyr noe – yacht, privatfly og kunstsamling som gir omdømme, nettverk eller mindre reisetid
 
 ## Senere

@@ -1,0 +1,151 @@
+// Fase 22: romselskapet videre – satellitter, romturisme og månebase etter rakettene. Ren logikk.
+// state.space.ventures = { sats, satsLost, tourism (nivå 0–3), paused (måneder), base: { stage, daysLeft } }
+//   base.stage = antall ferdige trinn, daysLeft > 0 = neste trinn bygges
+// Inntektene kommer daglig (som romselskapets andre inntekter), risikoen sjekkes hver måned med egen tilfeldighet.
+var SpaceBiz = (function () {
+  var fmt = function (n) { return Engine.formatMoney(n); };
+  function cfg() { return Config.space.ventures; }
+  function v(state) {
+    var s = state.space;
+    if (!s.ventures) s.ventures = { sats: 0, satsLost: 0, tourism: 0, paused: 0, base: { stage: 0, daysLeft: 0 } };
+    return s.ventures;
+  }
+
+  // Er versjonen skutt opp?
+  function unlocked(state, kind) {
+    if (!Space.founded(state)) return false;
+    var idx = Space.versions().findIndex(function (x) { return x.id === cfg()[kind].needs; });
+    return state.space.version > idx;
+  }
+  function needsLabel(kind) {
+    var ver = Space.versions().find(function (x) { return x.id === cfg()[kind].needs; });
+    return ver ? ver.label : '';
+  }
+
+  // ---------- Satellitter: hver gir fast inntekt, og nettverket blir mer verdt jo større det er ----------
+  function satIncome(state) {
+    var n = v(state).sats, c = cfg().satellites;
+    return n * c.income * (1 + c.network * Math.max(0, n - 1));
+  }
+
+  // ---------- Romturisme ----------
+  function tourismLevel(state) { return cfg().tourism.levels[v(state).tourism - 1] || null; }
+  function nextTourism(state) { return cfg().tourism.levels[v(state).tourism] || null; }
+  function tourismIncome(state) {
+    var l = tourismLevel(state);
+    return l && v(state).paused <= 0 ? l.income : 0;
+  }
+
+  // ---------- Månebasen ----------
+  function baseDone(state) { return v(state).base.stage >= cfg().moonbase.stages.length; }
+  function nextStage(state) { return cfg().moonbase.stages[v(state).base.stage] || null; }
+  function baseBuilding(state) { return v(state).base.daysLeft > 0; }
+  function baseIncome(state) { return baseDone(state) ? cfg().moonbase.income : 0; }
+
+  function monthlyIncome(state) {
+    if (!Space.founded(state)) return 0;
+    return satIncome(state) + tourismIncome(state) + baseIncome(state);
+  }
+  function valueBonus(state) { return Space.founded(state) && baseDone(state) ? cfg().moonbase.value : 0; }
+
+  function problem(state, action) {
+    var c = cfg(), x = v(state);
+    if (action === 'satellite') {
+      if (!unlocked(state, 'satellites')) return 'Krever at ' + needsLabel('satellites').toLowerCase() + 'en er skutt opp.';
+      if (x.sats >= c.satellites.max) return 'Nettverket er fullt (' + c.satellites.max + ' satellitter).';
+      if (state.money < c.satellites.cost) return 'Krever ' + fmt(c.satellites.cost) + ' i kassa.';
+      return null;
+    }
+    if (action === 'tourism') {
+      if (!unlocked(state, 'tourism')) return 'Krever at ' + needsLabel('tourism').toLowerCase() + 'en er skutt opp.';
+      var nt = nextTourism(state);
+      if (!nt) return 'Høyeste nivå er nådd.';
+      if (state.money < nt.cost) return 'Krever ' + fmt(nt.cost) + ' i kassa.';
+      return null;
+    }
+    if (action === 'base') {
+      if (!unlocked(state, 'moonbase')) return 'Krever at måneferden er fullført.';
+      if (baseDone(state)) return 'Månebasen er ferdig.';
+      if (baseBuilding(state)) return 'Et trinn bygges allerede.';
+      var st = nextStage(state);
+      if (state.money < st.cost) return 'Krever ' + fmt(st.cost) + ' i kassa.';
+      return null;
+    }
+    return 'Ukjent handling.';
+  }
+
+  function pay(state, amount) {
+    state.money -= amount;
+    Engine.addCost(state, amount, 'utvikling');
+  }
+
+  function act(state, action) {
+    if (problem(state, action)) return false;
+    var c = cfg(), x = v(state);
+    if (action === 'satellite') {
+      pay(state, c.satellites.cost);
+      x.sats += 1;
+      Engine.log(state, 'good', '🛰️ Satellitt nummer ' + x.sats + ' er i bane. Nettverket gir nå ' + fmt(satIncome(state)) + ' i måneden.');
+    } else if (action === 'tourism') {
+      var nt = nextTourism(state);
+      pay(state, nt.cost);
+      x.tourism += 1;
+      Engine.log(state, 'good', nt.icon + ' ' + nt.label + ' er åpnet! ' + nt.text + ' (' + fmt(nt.income) + ' i måneden)');
+    } else {
+      var st = nextStage(state);
+      pay(state, st.cost);
+      x.base.daysLeft = st.days;
+      Engine.log(state, 'info', '🌕 Byggingen av ' + st.label.toLowerCase() + ' på månen har startet (' + st.days + ' dager).');
+    }
+    return true;
+  }
+
+  // Hver dag fra Space.tick: inntekt og bygging. Ved månedsslutt: risiko.
+  function tick(state) {
+    if (!Space.founded(state)) return;
+    var x = v(state), c = cfg();
+    if (x.base.daysLeft > 0) {
+      x.base.daysLeft -= 1;
+      if (x.base.daysLeft <= 0) {
+        var st = nextStage(state);
+        x.base.stage += 1;
+        Engine.log(state, 'good', '🌕 ' + st.label + ' på månen er ferdig.' + (baseDone(state)
+          ? ' Månebasen er i drift og gir ' + fmt(c.moonbase.income) + ' i måneden!' : ' Neste trinn: ' + nextStage(state).label.toLowerCase() + '.'));
+      }
+    }
+    var income = monthlyIncome(state) / Config.monthLength;
+    if (income > 0) {
+      state.money += income;
+      state.month.revenue += income;
+      state.totals.revenue += income;
+    }
+    if (state.day % Config.monthLength === 0) monthly(state);
+  }
+
+  function monthly(state) {
+    var x = v(state), c = cfg(), n = Investments.dayNoise(state.day, 1900);
+    if (x.paused > 0) {
+      x.paused -= 1;
+      if (x.paused === 0) Engine.log(state, 'good', '🧑‍🚀 Romturismen er i gang igjen etter ulykken.');
+    }
+    // Satellitter kan bli truffet av romskrot
+    if (x.sats > 0 && n() < c.satellites.lossChance * x.sats) {
+      x.sats -= 1;
+      x.satsLost += 1;
+      Engine.log(state, 'bad', '💥 En satellitt ble truffet av romskrot og er tapt. Du har ' + x.sats + ' igjen.');
+    }
+    // Ulykker i romturismen
+    if (x.tourism > 0 && x.paused <= 0 && n() < c.tourism.accidentChance) {
+      x.paused = c.tourism.pauseMonths;
+      Marketing.changeReputation(state, c.tourism.accidentRep);
+      Personal.changeRep(state, Math.round(c.tourism.accidentRep / 2));
+      Engine.log(state, 'bad', '🚨 En romturist ble skadet under en tur. Turismen stanses i ' + c.tourism.pauseMonths + ' måneder mens ulykken granskes.');
+    }
+  }
+
+  return {
+    unlocked: unlocked, needsLabel: needsLabel, satIncome: satIncome, tourismLevel: tourismLevel, nextTourism: nextTourism,
+    tourismIncome: tourismIncome, baseDone: baseDone, nextStage: nextStage, baseBuilding: baseBuilding, baseIncome: baseIncome,
+    monthlyIncome: monthlyIncome, valueBonus: valueBonus, problem: problem, act: act, tick: tick, monthly: monthly, state: v
+  };
+})();

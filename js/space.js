@@ -173,7 +173,7 @@ var Space = (function () {
     return doneVersions(state).reduce(function (sum, v) { return sum + v.income; }, 0);
   }
   function valuationFactor(state) {
-    return 1 + doneVersions(state).reduce(function (sum, v) { return sum + v.value; }, 0);
+    return 1 + doneVersions(state).reduce(function (sum, v) { return sum + v.value; }, 0) + SpaceBiz.valueBonus(state);
   }
 
   function rollQuality(state, rand) {
@@ -211,6 +211,7 @@ var Space = (function () {
         }
       }
     }
+    SpaceBiz.tick(state);   // fase 22: satellitter, romturisme og månebase
     var income = monthlyIncome(state) / Config.monthLength;
     if (income > 0) {
       state.money += income;

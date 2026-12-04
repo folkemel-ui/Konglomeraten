@@ -76,6 +76,7 @@
       if (action === 'retest') Space.retest(state, id);
       if (action === 'build') Space.build(state);
       if (action === 'launch') Space.launch(state, Math.random);
+      if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action);
       Achievements.check(state);
     }),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
