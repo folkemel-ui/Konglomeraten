@@ -11,7 +11,7 @@ var UIMarket = (function () {
   function init(hd) {
     handlers = hd;
     grab(['supply-facts', 'raw-bar', 'storage', 'orders', 'auto-order', 'auto-hint', 'cover-days', 'order-qty',
-      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels', 'contract', 'products', 'research-status']);
+      'suppliers', 'market-summary', 'competitors', 'brand-facts', 'channels', 'programs', 'contract', 'products', 'research-status']);
     el.products.addEventListener('click', function (e) {
       var b = e.target.closest('[data-research]');
       if (b) handlers.research(b.dataset.research);
@@ -39,6 +39,12 @@ var UIMarket = (function () {
       btn.addEventListener('click', function () { handlers.stepCover(Number(btn.dataset.cover)); });
     });
     el['order-qty'].addEventListener('input', function () { if (lastState) renderSupply(lastState); });
+    el.programs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-program]');
+      if (!b) return;
+      if (b.dataset.on === '0' && !confirm('Stoppe «' + b.dataset.name + '»? Effekten forsvinner litt etter litt.')) return;
+      handlers.setProgram(b.dataset.program, b.dataset.on === '1');
+    });
     el.channels.addEventListener('click', function (e) {
       var b = e.target.closest('[data-campaign]');
       if (b) handlers.startCampaign(b.dataset.campaign);
@@ -283,6 +289,7 @@ var UIMarket = (function () {
       ['Merkevare', Math.round(state.brand) + ' / 100'],
       ['Ekstra kunder fra markedsføring', '+' + Math.round(Marketing.demandBonus(state) * 100) + ' %', 'good']
     ]);
+    renderPrograms(state);
     el.channels.innerHTML = '';
     Config.marketing.channels.forEach(function (ch) {
       var running = state.campaigns.find(function (c) { return c.channelId === ch.id; });
@@ -297,6 +304,37 @@ var UIMarket = (function () {
         h('strong', { text: ch.label }),
         btn,
         h('span', { class: 'meta', text: effects.join(' · ') })
+      ]));
+    });
+  }
+
+  // Fase 22: faste programmer med effekt som bygger seg opp.
+  var programsKey = null;
+  function renderPrograms(state) {
+    var list = Config.marketing.programs;
+    var key = list.map(function (p) {
+      var x = state.programs[p.id];
+      return p.id + (x && x.on ? 1 : 0) + ':' + Math.round(Marketing.programLevel(state, p.id) * 50) + (Marketing.programProblem(state, p.id) ? 0 : 1) + Marketing.programMonthly(state, p.id);
+    }).join();
+    if (key === programsKey) return;
+    programsKey = key;
+    el.programs.innerHTML = '';
+    list.forEach(function (p) {
+      var x = state.programs[p.id], on = !!(x && x.on), lv = Marketing.programLevel(state, p.id);
+      var price = p.revenueShare ? Math.round(p.revenueShare * 100) + ' % av salget' : fmt(Marketing.programMonthly(state, p.id)) + '/mnd';
+      var btn = on
+        ? h('button', { class: 'small secondary', 'data-program': p.id, 'data-on': '0', 'data-name': p.label, text: 'Stopp' })
+        : h('button', { class: 'small', 'data-program': p.id, 'data-on': '1', 'aria-label': 'Start ' + p.label + ' for ' + price, text: 'Start · ' + price });
+      var why = !on ? Marketing.programProblem(state, p.id) : null;
+      if (why) { btn.disabled = true; btn.title = why; }
+      var effects = ['opptil +' + Math.round(p.demand * 100) + ' % kunder'];
+      if (p.reputation) effects.push('omdømmet stiger');
+      if (p.protection) effects.push('konkurrentene tar færre kunder');
+      var now = (lv > 0.005 ? ' · nå ' + Math.round(lv * 100) + ' % av full effekt' + (on ? '' : ' (faller)') : '') + (on ? ' · koster ' + price : '');
+      el.programs.appendChild(h('div', { class: 'channel' + (on ? ' running' : '') }, [
+        K.titled(p.label, p.icon), btn,
+        h('span', { class: 'meta', text: effects.join(' · ') + now + '. ' + p.text }),
+        K.bar(lv * 100, on ? 'good' : '', Math.round(lv * 100) + ' % av full effekt')
       ]));
     });
   }

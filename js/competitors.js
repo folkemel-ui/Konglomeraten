@@ -16,6 +16,7 @@ var Competitors = (function () {
       Math.sqrt(c.reputation / ourRep);
     if (c.campaignDays > 0) s *= 1.3;
     s /= 1 + state.brand / cfg().brandProtection; // lojale kunder går ikke så lett til andre
+    s /= Marketing.loyaltyProtection(state);       // fase 22: lojalitetsprogram
     return Math.min(cfg().maxSteal, s);
   }
 

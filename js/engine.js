@@ -83,6 +83,7 @@ var Engine = (function () {
     // Fase 10: vekst hjemme, skatt, megaprosjekter
     if (state.business.outlets === undefined) state.business.outlets = 1;
     if (state.business.outletList === undefined) state.business.outletList = [];   // fase 22: beliggenhet
+    if (state.programs === undefined) state.programs = {};   // fase 22: faste markedsføringsprogrammer
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
     if (state.space === undefined) state.space = Space.newState();

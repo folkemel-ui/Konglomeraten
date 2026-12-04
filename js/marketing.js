@@ -36,10 +36,70 @@ var Marketing = (function () {
     state.reputation = Math.max(0, Math.min(100, state.reputation + delta));
   }
 
+  // ---------- Fase 22: faste programmer ----------
+  // state.programs = { id: { on: bool, level: 0–1, since: dag } }
+  function program(id) { return Config.marketing.programs.find(function (p) { return p.id === id; }); }
+  function prog(state, id) { return (state.programs || {})[id] || { on: false, level: 0 }; }
+  function programLevel(state, id) { return prog(state, id).level; }
+
+  // Fast pris per måned (lojalitetsprogrammet koster i stedet en andel av salget).
+  function programMonthly(state, id) {
+    var p = program(id);
+    if (!p.monthly) return 0;
+    return Math.round(p.monthly * (1 + 0.5 * (state.business.outlets - 1)) * Projects.campaignCostFactor(state) / 100) * 100;
+  }
+
+  function programProblem(state, id) {
+    var p = program(id);
+    if (!p) return 'Ukjent program';
+    if (prog(state, id).on) return 'Kjører allerede';
+    if (p.monthly && state.money < programMonthly(state, id)) return 'Ikke nok penger';
+    return null;
+  }
+
+  function setProgram(state, id, on) {
+    var p = program(id);
+    if (!p) return false;
+    if (on && programProblem(state, id)) return false;
+    var x = state.programs[id] || (state.programs[id] = { on: false, level: 0, since: 0 });
+    if (!!x.on === !!on) return false;
+    x.on = !!on;
+    x.since = state.day;
+    Engine.log(state, 'info', p.icon + ' ' + (on ? 'Du startet «' + p.label + '». Effekten bygger seg opp de neste månedene.'
+      : 'Du stoppet «' + p.label + '». Effekten blir borte litt etter litt.'));
+    return true;
+  }
+
+  // Hver dag: programmene bygges opp eller faller, og koster penger. revenue = dagens salg.
+  function programTick(state, revenue) {
+    Config.marketing.programs.forEach(function (p) {
+      var x = state.programs[p.id];
+      if (!x) return;
+      if (x.on) {
+        var c = p.revenueShare ? revenue * p.revenueShare : programMonthly(state, p.id) / Config.monthLength;
+        if (c > 0) { state.money -= c; Engine.addCost(state, c, 'markedsforing'); }
+        var before = x.level;
+        x.level = Math.min(1, x.level + (1 - x.level) * p.build);
+        if (before < 0.75 && x.level >= 0.75) Engine.log(state, 'good', p.icon + ' «' + p.label + '» er godt i gang og gir nesten full effekt.');
+        if (p.reputation) changeReputation(state, p.reputation * x.level);
+      } else {
+        x.level = Math.max(0, x.level * (1 - p.decay));
+        if (x.level < 0.005) delete state.programs[p.id];
+      }
+    });
+  }
+
+  // Lojale kunder går ikke så lett til konkurrentene (deler konkurrentenes «tyveri» på dette).
+  function loyaltyProtection(state) {
+    var p = program('lojalitet');
+    return 1 + p.protection * programLevel(state, 'lojalitet');
+  }
+
   // Samlet ekstra etterspørsel fra kampanjer og merkevare (0.3 = +30 %).
   function demandBonus(state) {
     var campaigns = state.campaigns.reduce(function (s, c) { return s + channel(c.channelId).demand; }, 0);
-    return campaigns + state.brand * Config.marketing.brandDemand;
+    var programs = Config.marketing.programs.reduce(function (s, p) { return s + p.demand * programLevel(state, p.id); }, 0);
+    return campaigns + programs + state.brand * Config.marketing.brandDemand;
   }
 
   function reputationMultiplier(state) {
@@ -57,6 +117,7 @@ var Marketing = (function () {
       return true;
     });
     state.brand = Math.max(0, state.brand - Config.marketing.brandDecayPerDay * Projects.brandDecayFactor(state));
+    if (state.programs) programTick(state, t.revenue || 0);
 
     // Omdømme: kunder som går tomhendt blir sure, fornøyde kunder sprer det gode ordet.
     if (t.demand > 0) {
@@ -78,6 +139,8 @@ var Marketing = (function () {
     changeReputation: changeReputation,
     demandBonus: demandBonus,
     reputationMultiplier: reputationMultiplier,
-    tick: tick
+    tick: tick,
+    program: program, programLevel: programLevel, programMonthly: programMonthly, programProblem: programProblem,
+    setProgram: setProgram, loyaltyProtection: loyaltyProtection
   };
 })();
