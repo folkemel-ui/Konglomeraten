@@ -86,6 +86,15 @@ var Group = (function () {
     return 1 + state.employees.length + state.subsidiaries.reduce(function (s, sub) { return s + employees(sub); }, 0);
   }
 
+  // Timer per dag for å lede et datterselskap selv (fase 22: privatfly gir mindre reisetid).
+  function manualHours(state) { return cfg().manualHours * (1 - (state ? Personal.perk(state, 'travel') : 0)); }
+
+  function hoursText(state) { return String(Math.round(manualHours(state) * 10) / 10).replace('.', ','); }
+
+  // Fase 22: yachten gir nettverk, og oppkjøp blir billigere.
+  function acquisitionFactor(state) { return 1 - Personal.perk(state, 'acquisitions'); }
+  function forSalePrice(state, c) { return Math.round(c.price * acquisitionFactor(state) / 1000) * 1000; }
+
   function manualCount(state) {
     return state.subsidiaries.filter(function (s) { return s.management === 'manual'; }).length;
   }
@@ -108,7 +117,7 @@ var Group = (function () {
       monthProfit: 0, lastMonthProfit: 0, boostDays: 0, skimmed: 0, foundedDay: state.day, acquired: !!opts.acquired
     };
     if (sub.director) sub.management = 'director';
-    else if (Engine.freeHours(state) >= cfg().manualHours) sub.management = 'manual';
+    else if (Engine.freeHours(state) >= manualHours(state)) sub.management = 'manual';
     state.subsidiaries.push(sub);
     return sub;
   }
@@ -121,7 +130,7 @@ var Group = (function () {
     var sub = addSubsidiary(state, { name: state.business.name + ' ' + sector(sectorId).label + ' ' + m.city, sector: sectorId, market: marketId });
     state.stats.established += 1;
     Engine.log(state, 'good', 'Du startet ' + sub.name + ' for ' + fmt(cost) + '.' +
-      (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + cfg().manualHours + ' t/dag).' : ' Det trenger en leder!'));
+      (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + hoursText(state) + ' t/dag).' : ' Det trenger en leder!'));
     return true;
   }
 
@@ -149,8 +158,8 @@ var Group = (function () {
   function setManagement(state, id, mode) {
     var sub = find(state, id);
     if (!sub) return false;
-    if (mode === 'manual' && sub.management !== 'manual' && Engine.freeHours(state) < cfg().manualHours) {
-      Engine.log(state, 'warn', 'Du trenger ' + cfg().manualHours + ' ledige timer for å lede ' + sub.name + ' selv. Frigjør tid først.');
+    if (mode === 'manual' && sub.management !== 'manual' && Engine.freeHours(state) < manualHours(state)) {
+      Engine.log(state, 'warn', 'Du trenger ' + hoursText(state) + ' ledige timer for å lede ' + sub.name + ' selv. Frigjør tid først.');
       return false;
     }
     if (mode === 'director' && !sub.director) return false;
@@ -222,7 +231,8 @@ var Group = (function () {
 
   function buy(state, id) {
     var c = state.forSale.find(function (x) { return x.id === id; });
-    if (!c || state.money < c.price) return false;
+    if (!c || state.money < forSalePrice(state, c)) return false;
+    c.price = forSalePrice(state, c);
     state.money -= c.price;
     state.forSale = state.forSale.filter(function (x) { return x.id !== id; });
     addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
@@ -235,7 +245,7 @@ var Group = (function () {
   function competitorPrice(state, comp) {
     if (comp.strategy === 'holding') return null;
     var mult = comp.strategy === 'premium' ? 1.3 : 1;
-    return Math.round((comp.size * 120000 * mult + Math.max(0, comp.cash) * 0.5) / 1000) * 1000;
+    return Math.round((comp.size * 120000 * mult + Math.max(0, comp.cash) * 0.5) * acquisitionFactor(state) / 1000) * 1000;
   }
 
   function buyCompetitor(state, compId, merge) {
@@ -364,7 +374,7 @@ var Group = (function () {
     find: find, sector: sector, managementFactor: managementFactor, expected: expected,
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
-    setupCost: setupCost, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
+    setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, buy: buy, competitorPrice: competitorPrice,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy
   };

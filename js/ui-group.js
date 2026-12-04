@@ -463,7 +463,7 @@ var UIGroup = (function () {
     var h = H.h;
     var m = World.market(sub.market);
     var manage = h('select', { 'data-manage': sub.id, 'aria-label': 'Ledelse for ' + sub.name });
-    [['none', 'Ingen leder'], ['manual', 'Deg selv (' + Config.group.manualHours + ' t/dag)']]
+    [['none', 'Ingen leder'], ['manual', 'Deg selv (' + H.round1(Group.manualHours(state)) + ' t/dag)']]
       .concat(sub.director ? [['director', sub.director.name + ' (' + Config.personalities[sub.director.personality].label.toLowerCase() + ')']] : [])
       .forEach(function (o) {
         var opt = h('option', { value: o[0], text: o[1] });
@@ -636,8 +636,8 @@ var UIGroup = (function () {
     state.forSale.forEach(function (c) {
       var tmp = { sector: c.sector, market: c.market, level: c.level, management: c.director ? 'director' : 'none', director: c.director, reputation: c.reputation, boostDays: 0 };
       var exp = Group.expectedMonthlyProfit(state, tmp);
-      var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(c.price) });
-      if (state.money < c.price) btn.disabled = true;
+      var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(Group.forSalePrice(state, c)) });
+      if (state.money < Group.forSalePrice(state, c)) btn.disabled = true;
       el['for-sale'].appendChild(h('div', { class: 'channel' }, [
         h('strong', { text: c.name }),
         btn,

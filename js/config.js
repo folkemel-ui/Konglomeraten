@@ -950,9 +950,13 @@ var Config = {
     { id: 'sportsbil', icon: '🏎️', label: 'Sportsbil', price: 1500000, upkeep: 0.004, relief: 0.1, prestige: -1 },
     { id: 'hytte', icon: '🏔️', label: 'Hytte på fjellet', price: 3000000, upkeep: 0.002, relief: 0.35, prestige: 1 },
     { id: 'villa', icon: '🏡', label: 'Villa med sjøutsikt', price: 12000000, upkeep: 0.002, relief: 0.2, prestige: 3 },
-    { id: 'kunst', icon: '🖼️', label: 'Kunstsamling', price: 20000000, upkeep: 0.0005, relief: 0.05, prestige: 4, appreciation: 0.04 },
-    { id: 'yacht', icon: '🛥️', label: 'Yacht', price: 40000000, upkeep: 0.004, relief: 0.4, prestige: -2 },
-    { id: 'privatfly', icon: '✈️', label: 'Privatfly', price: 150000000, upkeep: 0.003, relief: 0.2, prestige: -3 },
+    // Fase 22: perk = en varig fordel. kunst: selskapets omdømme, yacht: nettverk (billigere oppkjøp), privatfly: mindre reisetid.
+    { id: 'kunst', icon: '🖼️', label: 'Kunstsamling', price: 20000000, upkeep: 0.0005, relief: 0.05, prestige: 4, appreciation: 0.04,
+      perk: { reputation: 5 }, effect: 'Utstillinger i ditt navn: selskapets omdømme holder seg 5 høyere' },
+    { id: 'yacht', icon: '🛥️', label: 'Yacht', price: 40000000, upkeep: 0.004, relief: 0.4, prestige: -2,
+      perk: { acquisitions: 0.1 }, effect: 'Forretningsmiddager om bord: oppkjøp blir 10 % billigere' },
+    { id: 'privatfly', icon: '✈️', label: 'Privatfly', price: 150000000, upkeep: 0.003, relief: 0.2, prestige: -3,
+      perk: { travel: 0.4 }, effect: 'Mindre reisetid: datterselskaper du leder selv tar 40 % færre timer' },
     { id: 'oy', icon: '🏝️', label: 'Privat øy', price: 500000000, upkeep: 0.001, relief: 0.6, prestige: -2 }
   ],
 

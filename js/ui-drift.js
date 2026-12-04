@@ -336,7 +336,7 @@ var UIDrift = (function () {
       }
       el.hours.appendChild(row);
     });
-    var manual = Group.manualCount(state) * Config.group.manualHours;
+    var manual = Group.manualCount(state) * Group.manualHours(state);
     free = Engine.freeHours(state);
     el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
       (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '');

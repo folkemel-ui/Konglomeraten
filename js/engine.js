@@ -143,7 +143,7 @@ var Engine = (function () {
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
   function freeHours(state) {
-    return Config.hoursPerDay - Config.group.manualHours * Group.manualCount(state) - hoursUsed(state);
+    return Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - hoursUsed(state);
   }
 
   function maxDebt(state) {
@@ -703,7 +703,7 @@ var Engine = (function () {
   // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
   function setHours(state, key, value) {
     var others = hoursUsed(state) - state.hours[key];
-    var available = Config.hoursPerDay - Config.group.manualHours * Group.manualCount(state);
+    var available = Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state);
     state.hours[key] = clamp(Math.round(value), 0, Math.max(0, available - others));
   }
 
