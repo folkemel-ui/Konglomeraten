@@ -314,7 +314,7 @@ var UIGroup = (function () {
 
     el['market-detail'].innerHTML = '';
     var box = el['market-detail'];
-    box.appendChild(h('h3', { class: 'with-icon' }, [UIKit.countryBadge(m.id), h('span', { text: m.name + ' · ' + m.city })]));
+    box.appendChild(h('h3', { class: 'with-icon' }, [UIKit.countryBadge(m.id), h('span', { text: (m.fullName || m.name) + ' · ' + m.city + (m.region ? ' (' + m.region + ')' : '') })]));
     var facts = h('dl', { class: 'facts' });
     H.setList(facts, [
       ['Valuta', m.currency + (m.fxVolatility ? ' (' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen)' : ''), fxv > 1.02 ? 'good' : fxv < 0.98 ? 'bad' : ''],
@@ -323,7 +323,9 @@ var UIGroup = (function () {
       ['Skatt på overskudd', Math.round(m.tax * 100) + ' %'],
       ['Lokal konkurranse', Math.round(m.competition * 100) + ' %'],
       ['Passer best for', best.join(' og ')]
-    ].concat(mod ? [[mod.label, mod.days + ' d igjen', mod.mult > 1 ? 'good' : 'bad']] : []));
+    ].concat(m.risk ? [['Risiko', [m.risk.crisis >= 0.02 ? 'høy fare for valutakrise' : m.risk.crisis > 0 ? 'fare for valutakrise' : '',
+        m.risk.unrest >= 0.03 ? 'høy fare for politisk uro' : 'fare for politisk uro'].filter(Boolean).join(', '), 'warn']] : [])
+      .concat(mod ? [[mod.label, mod.days + ' d igjen', mod.mult > 1 ? 'good' : 'bad']] : []));
     box.appendChild(facts);
 
     if (subs.length) {

@@ -10,14 +10,40 @@ var World = (function () {
 
   // Valutakursene svinger litt hver dag (tilfeldig vandring rundt 1,0).
   function tick(state, rand) {
-    Config.markets.forEach(function (m) {
+    Config.markets.forEach(function (m, i) {
       if (!m.fxVolatility) return;
       var v = fx(state, m.id);
-      var shock = (rand() * 2 - 1) * m.fxVolatility * 1.7;
+      // Fase 22: de nye landene (med risk) bruker egen tilfeldighet, så hovedstrømmen rand() er den samme som før.
+      var r = m.risk ? Investments.dayNoise(state.day, 1600 + i)() : rand();
+      var shock = (r * 2 - 1) * m.fxVolatility * 1.7;
       v = v * (1 + shock) + (1 - v) * 0.01;  // trekkes svakt tilbake mot 1
-      state.fx[m.id] = Math.max(0.6, Math.min(1.4, v));
+      state.fx[m.id] = Math.max(m.fxFloor || 0.6, Math.min(1.4, v));
+    });
+    if (state.day % Config.monthLength === 0) risks(state);
+  }
+
+  // Fase 22: valutakrise og politisk uro i de nye regionene. Sjekkes hver måned med egen tilfeldighet.
+  function risks(state) {
+    var c = Config.marketRisk;
+    Config.markets.forEach(function (m, i) {
+      if (!m.risk) return;
+      var n = Investments.dayNoise(state.day, 1700 + i);
+      var mine = state.subsidiaries.filter(function (s) { return s.market === m.id; }).length;
+      if (n() < m.risk.crisis) {
+        var drop = c.crisisDrop[0] + n() * (c.crisisDrop[1] - c.crisisDrop[0]);
+        state.fx[m.id] = Math.max(m.fxFloor || 0.6, fx(state, m.id) * (1 - drop));
+        if (mine) Engine.log(state, 'bad', '💱 Valutakrise i ' + name(m) + '! ' + m.currency + ' falt ' + Math.round(drop * 100) +
+          ' % mot kronen, og alt du tjener der er verdt mindre.');
+      }
+      if (n() < m.risk.unrest && !state.marketModifiers[m.id]) {
+        state.marketModifiers[m.id] = { mult: c.unrestMult, days: c.unrestDays, label: 'Politisk uro' };
+        if (mine) Engine.log(state, 'bad', '🪧 Politisk uro i ' + name(m) + '. Selskapene dine der får ' + Math.round((1 - c.unrestMult) * 100) +
+          ' % mindre omsetning i ' + c.unrestDays + ' dager.');
+      }
     });
   }
+
+  function name(m) { return m.name; }
 
   var CONTINENTS = MapData.continents;
   var VIEWS = MapData.views;
@@ -72,6 +98,6 @@ var World = (function () {
     return clampView({ x: v.x + dx, y: v.y + dy, w: v.w, h: v.h });
   }
 
-  return { market: market, fx: fx, tick: tick, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
+  return { market: market, fx: fx, tick: tick, risks: risks, name: name, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
     clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
 })();

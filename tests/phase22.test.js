@@ -93,3 +93,41 @@ test('Markedsføring: lojalitetsprogrammet koster en andel av salget og beskytte
   for (var i = 0; i < 30; i++) { w.Marketing.tick(a, { demand: 0, revenue: 0 }); w.Marketing.tick(b, { demand: 0, revenue: 0 }); }
   assert.ok(a.reputation > b.reputation + 1, 'omdømme ' + b.reputation + ' → ' + a.reputation);
 });
+
+test('Nye land: valutakrise og politisk uro rammer bare landene med risiko', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e8;
+  w.DevTools.apply(s, 'unlock');
+  ['nigeria', 'argentina', 'sorafrika', 'emiratene'].forEach(function (id) {
+    assert.ok(w.World.market(id).risk, id + ' har risiko');
+    assert.ok(w.Group.establish(s, 'kaffebar', id), 'kan etablere i ' + id);
+  });
+  var crises = 0, unrest = 0, safeHit = false;
+  for (var m = 1; m <= 240; m++) {
+    s.day = m * 30;
+    s.marketModifiers = {};
+    var before = JSON.stringify(s.fx);
+    var n0 = s.log.length;
+    w.World.risks(s);
+    s.log.slice(0, s.log.length - n0).forEach(function (l) {
+      if (/Valutakrise/.test(l.text)) crises++;
+      if (/Politisk uro/.test(l.text)) unrest++;
+    });
+    if (s.marketModifiers.norge || s.marketModifiers.sverige) safeHit = true;
+    ['nigeria', 'argentina'].forEach(function (id) { assert.ok(w.World.fx(s, id) >= w.World.market(id).fxFloor - 1e-9, 'gulv'); });
+  }
+  assert.ok(crises > 5, 'valutakriser over 20 år: ' + crises);
+  assert.ok(unrest > 5, 'uro over 20 år: ' + unrest);
+  assert.ok(!safeHit, 'de trygge landene rammes ikke');
+  T.noNaN(s.fx, 'valuta');
+});
+
+test('Nye land: valutaen svinger uten å endre hovedstrømmen av tilfeldige tall', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  var calls = 0, rand = function () { calls++; return 0.5; };
+  w.World.tick(s, rand);
+  var withRisk = w.Config.markets.filter(function (m) { return m.fxVolatility && !m.risk; }).length;
+  assert.equal(calls, withRisk, 'bare de gamle landene bruker rand()');
+});

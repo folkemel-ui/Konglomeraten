@@ -536,8 +536,24 @@ var Config = {
     { id: 'brasil', name: 'Brasil', city: 'São Paulo', lon: -46.6, lat: -23.5, currency: 'BRL', size: 1.4, costLevel: 0.6, tax: 0.34, competition: 0.25, setupMult: 0.9, fxVolatility: 0.008,
       culture: { kaffebar: 1.4, klesmerke: 1.0, app: 0.9, matbil: 1.3, verksted: 0.9, bakeri: 0.9, hotell: 1.0 } },
     { id: 'australia', name: 'Australia', city: 'Sydney', lon: 151.2, lat: -33.9, currency: 'AUD', size: 1.3, costLevel: 1.05, tax: 0.3, competition: 0.25, setupMult: 1.5, fxVolatility: 0.004,
-      culture: { kaffebar: 1.4, klesmerke: 1.0, app: 1.0, matbil: 1.1, verksted: 1.0, bakeri: 0.9, hotell: 1.3 } }
+      culture: { kaffebar: 1.4, klesmerke: 1.0, app: 1.0, matbil: 1.1, verksted: 1.0, bakeri: 0.9, hotell: 1.3 } },
+    // Fase 22: nye regioner med egne risikoer. risk = sjanse per måned for valutakrise (crisis) og politisk uro (unrest).
+    // fxFloor = hvor lavt valutaen kan falle. Valutaen svinger med egen tilfeldighet (World.tick).
+    { id: 'emiratene', name: 'Emiratene', fullName: 'De forente arabiske emirater', city: 'Dubai', region: 'Midtøsten', lon: 55.3, lat: 25.2, currency: 'AED', size: 1.1, costLevel: 1.05, tax: 0.09, competition: 0.2, setupMult: 1.4, fxVolatility: 0.001,
+      risk: { crisis: 0, unrest: 0.015 }, fxFloor: 0.6,
+      culture: { kaffebar: 1.1, klesmerke: 1.3, app: 1.1, matbil: 0.8, verksted: 1.1, bakeri: 0.9, hotell: 1.6 } },
+    { id: 'nigeria', name: 'Nigeria', city: 'Lagos', region: 'Afrika', lon: 3.4, lat: 6.5, currency: 'NGN', size: 1.0, costLevel: 0.65, tax: 0.3, competition: 0.25, setupMult: 0.8, fxVolatility: 0.012,
+      risk: { crisis: 0.025, unrest: 0.035 }, fxFloor: 0.35,
+      culture: { kaffebar: 0.7, klesmerke: 1.2, app: 1.2, matbil: 1.2, verksted: 1.0, bakeri: 1.1, hotell: 0.9 } },
+    { id: 'sorafrika', name: 'Sør-Afrika', city: 'Johannesburg', region: 'Afrika', lon: 28.0, lat: -26.2, currency: 'ZAR', size: 1.0, costLevel: 0.6, tax: 0.27, competition: 0.2, setupMult: 0.8, fxVolatility: 0.008,
+      risk: { crisis: 0.012, unrest: 0.025 }, fxFloor: 0.45,
+      culture: { kaffebar: 1.0, klesmerke: 1.0, app: 1.0, matbil: 1.2, verksted: 1.2, bakeri: 1.0, hotell: 1.3 } },
+    { id: 'argentina', name: 'Argentina', city: 'Buenos Aires', region: 'Sør-Amerika', lon: -58.4, lat: -34.6, currency: 'ARS', size: 1.0, costLevel: 0.6, tax: 0.35, competition: 0.2, setupMult: 0.75, fxVolatility: 0.014,
+      risk: { crisis: 0.03, unrest: 0.02 }, fxFloor: 0.35,
+      culture: { kaffebar: 1.3, klesmerke: 1.1, app: 1.0, matbil: 1.0, verksted: 0.9, bakeri: 1.4, hotell: 1.0 } }
   ],
+  // Fase 22: hva som skjer i en valutakrise og ved politisk uro.
+  marketRisk: { crisisDrop: [0.25, 0.4], unrestMult: 0.6, unrestDays: 60 },
 
   // Bransjer for datterselskaper (forenklet: tall per nivå).
   // revenue = omsetning per dag, varCost = andel av omsetningen som går til varer,

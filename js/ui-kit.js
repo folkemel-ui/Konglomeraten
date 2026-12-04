@@ -454,7 +454,7 @@ var UIKit = (function () {
   // Ikon foran en tittel (emoji, skjult for skjermlesere).
   function icon(ch) { return ch ? h('span', { class: 'emoji-icon', 'aria-hidden': 'true', text: ch }) : null; }
   // Merke med landkode (flagg-emoji vises ikke på Windows).
-  var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU' };
+  var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU', emiratene: 'AE', nigeria: 'NG', sorafrika: 'ZA', argentina: 'AR' };
   function countryBadge(id) {
     return h('span', { class: 'country-code', 'aria-hidden': 'true', text: COUNTRY_CODES[id] || id.slice(0, 2).toUpperCase() });
   }
