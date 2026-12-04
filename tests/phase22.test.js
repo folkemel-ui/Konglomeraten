@@ -199,3 +199,27 @@ test('Romvirksomhet: romskrot og ulykker skjer av og til', function () {
   assert.equal(s.space.ventures.sats + s.space.ventures.satsLost, 20);
   assert.ok(paused > 0, 'turismen ble stanset minst én gang');
 });
+
+test('Eiendeler: kunst, yacht og privatfly gir hver sin varige fordel', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e8;
+  s.personalWealth = 1e9;
+  w.DevTools.apply(s, 'unlock');
+  var hours = w.Group.manualHours(s), free = w.Engine.freeHours(s);
+  var fs = { price: 1000000 };
+  assert.equal(w.Group.forSalePrice(s, fs), 1000000);
+  ['kunst', 'yacht', 'privatfly'].forEach(function (id) { assert.ok(w.Personal.buy(s, id), id); });
+  assert.equal(w.Personal.perk(s, 'reputation'), 5, 'kunsten løfter omdømmet');
+  assert.near(w.Personal.repBonus(s), (s.person.leaderRep - 50) * 0.2 + 5, 1e-9);
+  assert.equal(w.Group.forSalePrice(s, fs), 900000, 'yachten gir billigere oppkjøp');
+  assert.near(w.Group.manualHours(s), hours * 0.6, 1e-9, 'privatflyet sparer reisetid');
+  w.Group.establish(s, 'kaffebar', 'sverige');
+  s.subsidiaries[0].management = 'manual';
+  assert.near(w.Engine.freeHours(s), free - hours * 0.6, 1e-9, 'ett selskap tar 60 % av timene');
+  // Kjøp til nedsatt pris
+  s.forSale = [{ id: 999, name: 'Test', sector: 'kaffebar', market: 'norge', level: 1, director: null, reputation: 50, price: 500000 }];
+  var money = s.money;
+  assert.ok(w.Group.buy(s, 999));
+  assert.equal(money - s.money, 450000);
+});

@@ -406,7 +406,8 @@ Numrene er fra listen over deler av spillet som kan utvides.
   - De tre fantes fra før, så det kom fire nye: bedriftsakademi (direktørene gir 6 % mer), datasenter (40 % mindre papirarbeid), containerhavn (+8 % for datterselskapene i utlandet) og landemerke i sentrum (+15 % verdi og 1,5 mill. i leie hver måned).
 - [x] 14 Romselskapet videre – satellitter som gir inntekt, månebase eller romturisme etter raketten
   - «Virksomhet i rommet» i Romselskap: satellitter etter bæreraketten (nettverkseffekt, romskrot), romturisme i tre nivåer etter romstasjonen (ulykker stanser den en stund) og månebase i tre trinn etter måneferden (+15 % verdi, poeng og to nye prestasjoner).
-- [ ] 16 Eiendeler som betyr noe – yacht, privatfly og kunstsamling som gir omdømme, nettverk eller mindre reisetid
+- [x] 16 Eiendeler som betyr noe – yacht, privatfly og kunstsamling som gir omdømme, nettverk eller mindre reisetid
+  - Kunstsamlingen holder selskapets omdømme 5 høyere, yachten gjør oppkjøp 10 % billigere, og privatflyet gjør at datterselskaper du leder selv tar 40 % færre timer. Fordelen står på kortet i Privat.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

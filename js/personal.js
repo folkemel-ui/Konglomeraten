@@ -41,7 +41,7 @@ var Personal = (function () {
   }
 
   function workload(state) {
-    var used = Engine.hoursUsed(state) + Config.group.manualHours * Group.manualCount(state);
+    var used = Engine.hoursUsed(state) + Group.manualHours(state) * Group.manualCount(state);
     return used / Config.hoursPerDay;
   }
 
@@ -87,7 +87,13 @@ var Personal = (function () {
   }
 
   // Omdømmet ditt som leder påvirker selskapets omdømme og verdi.
-  function repBonus(state) { return (p(state).leaderRep - 50) * 0.2; }
+  function repBonus(state) { return (p(state).leaderRep - 50) * 0.2 + perk(state, 'reputation'); }
+
+  // Fase 22: varige fordeler fra eiendelene (Config.possessions[].perk). Summen av det du eier.
+  function perk(state, key) {
+    if (!state.person) return 0;
+    return possessionList(state).reduce(function (s, x) { return s + (x.perk && x.perk[key] || 0); }, 0);
+  }
   function valuationFactor(state) { return 1 + (p(state).leaderRep - 50) / 250; }
 
   function changeRep(state, d) {
@@ -527,7 +533,7 @@ var Personal = (function () {
   return {
     newPerson: newPerson, age: age, childAge: childAge, adultChildren: adultChildren, onVacation: onVacation,
     efficiency: efficiency, workload: workload, stressChange: stressChange, relief: relief, possessionValue: possessionValue,
-    netWorth: netWorth, repBonus: repBonus, valuationFactor: valuationFactor, changeRep: changeRep,
+    netWorth: netWorth, repBonus: repBonus, perk: perk, valuationFactor: valuationFactor, changeRep: changeRep,
     tick: tick, buy: buy, sell: sell, vacation: vacation, donate: donate, setSalary: setSalary, setTrainee: setTrainee,
     retire: retire, resolveSuccession: resolveSuccession, resolvePartner: resolvePartner,
     traitOf: traitOf, triggerLifeEvent: triggerLifeEvent, LIFE_EVENTS: LIFE_EVENTS
