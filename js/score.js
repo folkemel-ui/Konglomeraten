@@ -18,8 +18,9 @@ var Score = (function () {
       { id: 'years', label: 'År i drift', detail: years + ' år', points: years * c.perYear }
     ];
     var spaceDone = Space.founded(state) ? state.space.version : 0;
-    if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner',
-      points: spaceDone * (c.perSpaceVersion || 0) });
+    var moon = spaceDone && SpaceBiz.baseDone(state);   // fase 22: månebasen teller som en versjon til
+    if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' + (moon ? ' · månebase' : ''),
+      points: (spaceDone + (moon ? 1 : 0)) * (c.perSpaceVersion || 0) });
     var base = parts.reduce(function (s, p) { return s + p.points; }, 0);
     var mult = state.gameOver ? (c.endMultiplier[state.gameOverKind] || 1) : 1;
     if (mult !== 1) {

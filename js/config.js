@@ -865,7 +865,23 @@ var Config = {
           { id: 'motor', icon: '🔥', label: 'Supertung motor', cost: 400000000, days: 180 }
         ],
         build: { cost: 500000000, days: 120 } }
-    ]
+    ],
+    // Fase 22: virksomheter etter rakettene (js/spacebiz.js). needs = versjonen som må være skutt opp.
+    ventures: {
+      satellites: { needs: 'v2', cost: 15000000, income: 900000, network: 0.03, max: 24, lossChance: 0.01 },
+      tourism: { needs: 'v4', accidentChance: 0.02, pauseMonths: 3, accidentRep: -10,
+        levels: [
+          { label: 'Romturisme', icon: '🧑‍🚀', cost: 150000000, income: 8000000, text: 'Turister betaler for en tur rundt jorda.' },
+          { label: 'Romhotell', icon: '🏨', cost: 300000000, income: 18000000, text: 'En uke i bane med utsikt over hele jorda.' },
+          { label: 'Luksushotell i bane', icon: '✨', cost: 600000000, income: 35000000, text: 'De rikeste i verden står i kø.' }
+        ] },
+      moonbase: { needs: 'v5', income: 60000000, value: 0.15,
+        stages: [
+          { label: 'Landingsplass', icon: '🛬', cost: 400000000, days: 120 },
+          { label: 'Boligmoduler', icon: '🏠', cost: 600000000, days: 150 },
+          { label: 'Gruvedrift', icon: '⛏️', cost: 800000000, days: 180 }
+        ] }
+    }
   },
 
   // Direktørpersonligheter. factor = hvor mye bedre selskapet går, volatility = hvor mye resultatene svinger.

@@ -842,17 +842,56 @@ var UIGroup = (function () {
   // ---------- Romselskap ----------
 
   var spaceKey = null;
+  // Fase 22: virksomhetene etter rakettene. Vises når den første er låst opp (eller i gang).
+  function renderVentures(state, box) {
+    var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.ventures, x = SpaceBiz.state(state);
+    if (!SpaceBiz.unlocked(state, 'satellites')) return;
+    box.appendChild(h('h3', { text: 'Virksomhet i rommet' }));
+    var list = h('div', { class: 'channels' });
+    function card(title, icon, action, label, meta, running) {
+      var why = SpaceBiz.problem(state, action);
+      var btn = label ? h('button', { class: 'small', 'data-action': 'space-' + action, text: label }) : null;
+      if (btn && why) { btn.disabled = true; btn.title = why; }
+      list.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [UIKit.titled(title, icon), btn || h('span'), h('span', { class: 'meta', text: meta })]));
+    }
+    // Satellitter
+    card('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️', 'satellite', x.sats < c.satellites.max ? 'Skyt opp (' + fmt(c.satellites.cost) + ')' : null,
+      (x.sats ? 'Gir ' + fmt(SpaceBiz.satIncome(state)) + '/mnd. ' : '') + 'Hver satellitt gir ' + fmt(c.satellites.income) + '/mnd, og nettverket blir ' +
+      Math.round(c.satellites.network * 100) + ' % mer verdt per satellitt. Romskrot kan treffe dem.' + (x.satsLost ? ' Tapt så langt: ' + x.satsLost + '.' : ''), x.sats > 0);
+    // Romturisme
+    if (SpaceBiz.unlocked(state, 'tourism')) {
+      var lv = SpaceBiz.tourismLevel(state), nt = SpaceBiz.nextTourism(state);
+      card(lv ? lv.label : 'Romturisme', lv ? lv.icon : '🧑‍🚀', 'tourism', nt ? (lv ? 'Utvid' : 'Start') + ' (' + fmt(nt.cost) + ')' : null,
+        (lv ? (x.paused > 0 ? 'Stanset i ' + x.paused + ' mnd etter en ulykke. ' : 'Gir ' + fmt(lv.income) + '/mnd. ') : '') +
+        (nt ? 'Neste: ' + nt.label.toLowerCase() + ' – ' + fmt(nt.income) + '/mnd. ' + nt.text : 'Høyeste nivå.') + ' Ulykker kan stanse turismen en stund.', !!lv);
+    } else {
+      card('Romturisme', '🧑‍🚀', 'tourism', null, 'Låses opp når ' + SpaceBiz.needsLabel('tourism').toLowerCase() + 'en er skutt opp.');
+    }
+    // Månebase
+    if (SpaceBiz.unlocked(state, 'moonbase')) {
+      var st = SpaceBiz.nextStage(state), done = SpaceBiz.baseDone(state);
+      var steps = c.moonbase.stages.map(function (t, i) { return (i < x.base.stage ? '✓ ' : '') + t.label; }).join(' → ');
+      card('Månebase', '🌕', 'base', done || SpaceBiz.baseBuilding(state) ? null : 'Bygg ' + st.label.toLowerCase() + ' (' + fmt(st.cost) + ')',
+        (done ? 'I drift: ' + fmt(c.moonbase.income) + '/mnd og +' + Math.round(c.moonbase.value * 100) + ' % selskapsverdi. '
+          : SpaceBiz.baseBuilding(state) ? st.label + ' bygges: ' + x.base.daysLeft + ' d igjen. ' : 'Ferdig base gir ' + fmt(c.moonbase.income) + '/mnd og +' + Math.round(c.moonbase.value * 100) + ' % selskapsverdi. ') + steps, done);
+    } else {
+      card('Månebase', '🌕', 'base', null, 'Låses opp når måneferden er fullført.');
+    }
+    box.appendChild(list);
+  }
+
   function renderSpace(state) {
     var c = Config.space, s = state.space;
     var sum = document.getElementById('space-summary'), fmtS = UIKit.fmt;
     if (!Space.founded(state)) sum.textContent = 'Ikke startet · koster ' + fmtS(c.foundCost);
-    else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp · inntekt ' + fmtS(Space.monthlyIncome(state)) + '/mnd';
+    else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state)) + '/mnd';
     else sum.textContent = 'Versjon ' + (s.version + 1) + ' av ' + Space.versions().length + ': ' + Space.current(state).label +
-      ' · inntekt ' + fmtS(Space.monthlyIncome(state)) + '/mnd · drift ' + fmtS(Space.monthlyCost(state)) + '/mnd';
+      ' · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state)) + '/mnd · drift ' + fmtS(Space.monthlyCost(state)) + '/mnd';
     var afford = Space.founded(state) ? ['develop', 'retest'].map(function (a) {
       var v = Space.current(state);
       return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
-    }).join() + (Space.problem(state, 'build') ? 0 : 1) : (Space.problem(state, 'found') ? 0 : 1);
+    }).join() + (Space.problem(state, 'build') ? 0 : 1) + ['satellite', 'tourism', 'base'].map(function (a) { return SpaceBiz.problem(state, a) ? 0 : 1; }).join('')
+      : (Space.problem(state, 'found') ? 0 : 1);
     var key = JSON.stringify(s) + afford + state.business.name;
     if (key === spaceKey) return;
     spaceKey = key;
@@ -884,16 +923,17 @@ var UIGroup = (function () {
     var ok = s.launches.filter(function (l) { return l.success; }).length;
     var dl = h('dl', { class: 'facts' });
     UIKit.setList(dl, [
-      ['Inntekt per måned', fmt(Space.monthlyIncome(state))],
+      ['Inntekt per måned', fmt(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state))],
       ['Drift per måned', fmt(Space.monthlyCost(state))],
       ['Selskapet blir verdt', '+' + Math.round((Space.valuationFactor(state) - 1) * 100) + ' %'],
       ['Oppskytinger', ok + ' vellykket av ' + s.launches.length]
     ]);
     box.appendChild(dl);
+    renderVentures(state, box);
 
     var v = Space.current(state);
     if (!v) {
-      box.appendChild(h('p', { class: 'good', text: '🌕 Romselskapet har nådd alle målene – familien er en del av romhistorien.' }));
+      box.appendChild(h('p', { class: 'good', text: '🌕 Alle rakettene er skutt opp – familien er en del av romhistorien.' }));
       return;
     }
     box.appendChild(h('h3', {}, [UIKit.titled(v.label, v.icon)]));

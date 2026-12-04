@@ -35,6 +35,8 @@ var Achievements = (function () {
     { id: 'space-founded', title: 'Romalderen', text: 'Grunnlegg et romselskap.', check: function (s) { return Space.founded(s); } },
     { id: 'space-launch', title: 'Løftet av', text: 'Skyt opp din første rakett med hell.', check: function (s) { return Space.founded(s) && s.space.version >= 1; } },
     { id: 'space-moon', title: 'Ett lite steg', text: 'Fullfør måneferden.', check: function (s) { return Space.founded(s) && Space.finished(s); } },
+    { id: 'space-sats', title: 'Eget nettverk', text: 'Ha 10 satellitter i bane.', check: function (s) { return Space.founded(s) && SpaceBiz.state(s).sats >= 10; } },
+    { id: 'space-base', title: 'Månebyen', text: 'Bygg ferdig månebasen.', check: function (s) { return Space.founded(s) && SpaceBiz.baseDone(s); } },
     { id: 'family', title: 'Familiebedrift', text: 'Få ditt første barn.', check: function (s) { return s.person.children.length > 0 || s.person.generation > 1; } },
     { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },
     { id: 'generation-3', title: 'Dynasti', text: 'Nå tredje generasjon.', check: function (s) { return s.person.generation >= 3; } },
