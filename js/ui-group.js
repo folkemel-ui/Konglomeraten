@@ -27,7 +27,7 @@ var UIGroup = (function () {
     handlers = hd;
     H = UI.helpers;
     ['world-map', 'market-detail', 'subsidiaries', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
-     'group-summary', 'megaprojects', 'space'].forEach(function (id) { el[id] = $(id); });
+     'group-summary', 'megaprojects', 'space', 'grouprd', 'grouprd-summary', 'ranking', 'ranking-all', 'ranking-summary'].forEach(function (id) { el[id] = $(id); });
     buildMap();
 
     // Alle knapper i fase 4-panelene bruker data-action.
@@ -738,6 +738,75 @@ var UIGroup = (function () {
     renderStock(state);
     renderProjects(state);
     renderSpace(state);
+    renderResearch(state);
+    renderRanking(state);
+  }
+
+  // ---------- Fase 21: felles forskning ----------
+
+  var rdKey = null;
+  function renderResearch(state) {
+    var h = UIKit.h, fmt = UIKit.fmt, cur = state.groupRD.current, list = GroupRD.sectors(state);
+    var key = (cur ? cur.sector + cur.daysLeft : '') + '|' + list.map(function (id) {
+      return id + GroupRD.level(state, id) + (GroupRD.problem(state, id) ? 0 : 1) + GroupRD.subsIn(state, id).length + ':' + Math.round(GroupRD.nextGain(state, id) / 1000);
+    }).join();
+    if (key === rdKey) return;
+    rdKey = key;
+    var levels = list.reduce(function (s, id) { return s + GroupRD.level(state, id); }, 0);
+    el['grouprd-summary'].textContent = !list.length ? 'Start et datterselskap for å forske sammen.'
+      : 'Nivå ' + levels + ' av ' + list.length * Config.groupRD.maxLevel + ' i ' + list.length + (list.length === 1 ? ' bransje' : ' bransjer') +
+        (cur ? ' · forsker på ' + Config.sectors[cur.sector].label.toLowerCase() + ' (' + cur.daysLeft + ' d igjen)' : '');
+    el.grouprd.innerHTML = '';
+    list.forEach(function (id) {
+      var sec = Config.sectors[id], lv = GroupRD.level(state, id), max = lv >= Config.groupRD.maxLevel;
+      var running = cur && cur.sector === id, n = GroupRD.subsIn(state, id).length;
+      var btn = max ? UIKit.pill('Fullt')
+        : running ? UIKit.pill(cur.daysLeft + ' d igjen')
+        : h('button', { class: 'small', 'data-action': 'research', 'data-arg': id, text: fmt(GroupRD.cost(state, id)) });
+      var why = !max && !running ? GroupRD.problem(state, id) : null;
+      if (why) { btn.disabled = true; btn.title = why; }
+      var now = Math.round((GroupRD.subFactor(state, { sector: id }) - 1) * 100);
+      var meta = 'Nivå ' + lv + ' av ' + Config.groupRD.maxLevel + ' · ' + n + (n === 1 ? ' datterselskap' : ' datterselskaper') +
+        (now > 0 ? ' · nå +' + now + ' % omsetning' : '');
+      if (!max) meta += ' · neste nivå ca. +' + fmt(GroupRD.nextGain(state, id)) + '/mnd, ' + GroupRD.days(state, id) + ' dager';
+      if (id === state.industry) meta += ' · samme bransje som hjemmebedriften';
+      el.grouprd.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [
+        UIKit.titled(sec.label, sec.icon), btn, h('span', { class: 'meta', text: meta }),
+        h('div', { class: 'rd-steps', 'aria-hidden': 'true' }, Array.apply(null, Array(Config.groupRD.maxLevel)).map(function (_, i) {
+          return h('span', { class: i < lv ? 'on' : running && i === lv ? 'busy' : '' });
+        }))
+      ]));
+    });
+  }
+
+  // ---------- Fase 21: rangering ----------
+
+  var rankKey = null;
+  function rankRow(r) {
+    var h = UIKit.h;
+    return h('li', { class: r.you ? 'you' : '' }, [
+      h('span', { class: 'rank-no', text: r.rank + '.' }),
+      h('span', { class: 'rank-name' }, [UIKit.titled(r.name, r.icon), h('small', { text: r.you ? 'Deg' : r.owner })]),
+      h('span', { class: 'amount', text: UIKit.short(r.value) })
+    ]);
+  }
+  function renderRanking(state) {
+    var t = Rivals.table(state), you = t.find(function (r) { return r.you; }), nx = Rivals.next(state);
+    var key = t.map(function (r) { return r.id + Math.round(r.value / 1e4); }).join();
+    if (key === rankKey) return;
+    rankKey = key;
+    el['ranking-summary'].textContent = 'Nummer ' + you.rank + ' av ' + t.length +
+      (nx ? ' · ' + UIKit.short(nx.gap) + ' til du går forbi ' + nx.name : ' · du er størst av alle') +
+      (state.ranking.best && state.ranking.best < you.rank ? ' · beste plass: ' + state.ranking.best : '');
+    // Kort liste: nummer 1, og de nærmeste rundt deg
+    var near = t.filter(function (r) { return r.rank === 1 || Math.abs(r.rank - you.rank) <= 2; });
+    el.ranking.innerHTML = '';
+    near.forEach(function (r, i) {
+      if (i > 0 && r.rank > near[i - 1].rank + 1) el.ranking.appendChild(UIKit.h('li', { class: 'gap', text: '…' }));
+      el.ranking.appendChild(rankRow(r));
+    });
+    el['ranking-all'].innerHTML = '';
+    t.forEach(function (r) { el['ranking-all'].appendChild(rankRow(r)); });
   }
 
   // ---------- Megaprosjekter ----------

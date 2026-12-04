@@ -387,8 +387,10 @@ Numrene er fra forslagslisten for UI-oppgraderinger etter fase 19.
 
 ## Fase 21 – Konsernet vokser sammen
 Numrene er fra forslagslisten etter fase 20.
-- [ ] 5 Forskning på tvers av konsernet – en felles FoU-avdeling som gir datterselskapene i samme bransje bedre produkter
-- [ ] 8 Rangering mot rivalene – en liste over de største konsernene der du klatrer
+- [x] 5 Forskning på tvers av konsernet – en felles FoU-avdeling som gir datterselskapene i samme bransje bedre produkter
+  - Kortet «Felles forskning» i Konsern: fem nivåer per bransje, +8 % omsetning per nivå for alle datterselskapene i bransjen. Datterselskaper i samme bransje som hjemmebedriften får +3 % per produkt utviklet hjemme, og hjemmebedriften får +2 % kunder per nivå.
+- [x] 8 Rangering mot rivalene – en liste over de største konsernene der du klatrer
+  - Kortet «Rangering» i Konsern: 14 oppdiktede konsern fra 5 mill. til 400 mrd. som vokser hver måned. Du måles på selskapsverdien og får beskjed i loggen når du går forbi noen eller faller.
 
 ## Fase 22 – Mer å bygge
 Numrene er fra listen over deler av spillet som kan utvides.

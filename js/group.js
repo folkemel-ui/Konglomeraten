@@ -42,6 +42,7 @@ var Group = (function () {
     if (sub.boostDays > 0) f *= 1.25;
     if (state.marketModifiers[sub.market]) f *= state.marketModifiers[sub.market].mult;
     f *= Projects.subRevenueFactor(state);
+    f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
     return f;
   }
 

@@ -1288,3 +1288,17 @@ details.more[open] > summary { margin-bottom: 8px; }
   .pick-card .muted { grid-column: 2 / -1; }
   .buy-row button { width: 100%; }
 }
+
+/* Fase 21: felles forskning og rangering */
+.rd-steps { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 4px; }
+.rd-steps span { flex: 1; height: 5px; border-radius: 3px; background: var(--border); }
+.rd-steps span.on { background: var(--good); }
+.rd-steps span.busy { background: var(--accent); opacity: .6; }
+.rank-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.rank-list li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; }
+.rank-list li.you { background: color-mix(in srgb, var(--area, var(--accent)) 16%, transparent); font-weight: 600; }
+.rank-list li.gap { display: block; text-align: center; color: var(--muted); padding: 0; }
+.rank-no { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rank-name { display: flex; flex-direction: column; min-width: 0; }
+.rank-name small { color: var(--muted); font-size: 12px; font-weight: normal; }
+.rank-list .amount { font-variant-numeric: tabular-nums; }

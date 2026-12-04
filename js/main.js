@@ -140,6 +140,7 @@
         case 'ipo': Stock.ipo(state, Number(a)); break;
         case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
         case 'issue': Stock.issueShares(state); break;
+        case 'research': GroupRD.start(state, a); break;
       }
       Achievements.check(state);
     }, 'konsern'),

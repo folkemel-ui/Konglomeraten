@@ -112,6 +112,9 @@ var Engine = (function () {
         if (state.ui.unlocked[t]) state.ui.intros[t] = state.day;
       });
     }
+    // Fase 21: felles forskning i konsernet og rangering mot rivalene
+    if (state.groupRD === undefined) state.groupRD = { levels: {}, current: null };
+    Rivals.ensure(state);
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -463,6 +466,7 @@ var Engine = (function () {
     inArea('konsern', function () {
       World.tick(state, rand);
       Group.tick(state, rand);
+      GroupRD.tick(state);
       Space.tick(state, rand);
     });
 
@@ -603,7 +607,7 @@ var Engine = (function () {
       Marketing.tick(state, t);
       Events.tick(state, rand);
       Competitors.tick(state, rand);
-      inArea('konsern', function () { Stock.tick(state, rand); });
+      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); });
       inArea('privat', function () { Personal.tick(state, rand); });
       Achievements.check(state);
     }
