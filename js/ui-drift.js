@@ -212,7 +212,7 @@ var UIDrift = (function () {
       msg = '▼ Du lager for lite – rundt ' + Math.max(1, Math.round(demand - effective)) + ' kunder går tomhendt.'; cls = 'warn';
     } else if (effective > demand * 1.2) {
       msg = b.spoilRate > 0
-        ? '▲ Du lager mer enn kundene vil ha – det som ikke selges, kastes.'
+        ? (b.leftover ? '▲ Du lager mer enn kundene vil ha – resten selges billig eller kastes.' : '▲ Du lager mer enn kundene vil ha – det som ikke selges, kastes.')
         : '▲ Du lager mer enn kundene vil ha – resten havner på lageret.';
       cls = 'warn';
     } else {
@@ -258,6 +258,7 @@ var UIDrift = (function () {
       ['Solgt', t.sold + ' ' + b.unit],
       ['Tapte kunder (tomt)', t.lostCustomers, t.lostCustomers > 0 ? 'warn' : '']
     ];
+    if (b.leftover) rows.push(['Solgt billig på kvelden', (t.leftover || 0) + ' ' + b.unit + (t.leftoverRevenue ? ' (' + fmt(t.leftoverRevenue) + ')' : '')]);
     if (b.spoilRate > 0) rows.push(['Kastet', t.wasted + ' ' + b.unit, t.wasted > 0 ? 'warn' : '']);
     rows.push(['Salg', fmt(t.revenue), 'good']);
     if (t.creditSales) rows.push(['…hvorav betales senere', fmt(t.creditSales), 'muted']);

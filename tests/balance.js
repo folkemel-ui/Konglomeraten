@@ -17,7 +17,8 @@ var BANDS = {
   // Fase 14 (12 spill per bransje): app er treg i starten fordi bedriftene betaler etter 30 dager.
   app: { maxBankrupt: 0.25, value: { 1: [130e3, 4e6], 2: [5e6, 150e6], 3: [50e6, 600e6], 5: [150e6, 1.5e9] } },
   matbil: { maxBankrupt: 0.2, value: { 1: [1.5e6, 15e6], 2: [15e6, 150e6], 3: [35e6, 350e6], 5: [100e6, 1e9] } },
-  verksted: { maxBankrupt: 0.25, value: { 1: [700e3, 7e6], 2: [30e6, 280e6], 3: [50e6, 480e6], 5: [100e6, 900e6] } }
+  verksted: { maxBankrupt: 0.25, value: { 1: [700e3, 7e6], 2: [30e6, 280e6], 3: [50e6, 480e6], 5: [100e6, 900e6] } },
+  bakeri: { maxBankrupt: 0.2, value: { 1: [300e3, 5e6], 2: [10e6, 120e6], 3: [25e6, 250e6], 5: [80e6, 800e6] } }
 };
 
 function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor(b.length / 2)] : NaN; }

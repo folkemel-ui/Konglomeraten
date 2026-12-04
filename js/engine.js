@@ -425,6 +425,14 @@ var Engine = (function () {
     // 3. Svinn
     t.wasted = Math.ceil(biz.stock * b.spoilRate);
     biz.stock -= t.wasted;
+    // Fase 22: bakeriet selger noe av det som ellers kastes, billig på slutten av dagen.
+    if (b.leftover && t.wasted > 0) {
+      t.leftover = Math.floor(t.wasted * b.leftover.share);
+      t.leftoverRevenue = Math.round(t.leftover * biz.price * b.leftover.price);
+      t.wasted -= t.leftover;
+      t.revenue += t.leftoverRevenue;
+      state.money += t.leftoverRevenue;
+    }
 
     // 4. Papirarbeid
     var wasOk = adminOk(state);
