@@ -390,6 +390,16 @@ Numrene er fra forslagslisten etter fase 20.
 - [ ] 5 Forskning på tvers av konsernet – en felles FoU-avdeling som gir datterselskapene i samme bransje bedre produkter
 - [ ] 8 Rangering mot rivalene – en liste over de største konsernene der du klatrer
 
+## Fase 22 – Mer å bygge
+Numrene er fra listen over deler av spillet som kan utvides.
+- [ ] 1 Flere hjemmebransjer – bakeri, verksted eller app-selskap som startbransjer med egne regler
+- [ ] 3 Utsalgssteder med beliggenhet – sentrum, kjøpesenter eller forstad med ulik husleie, kunder og sesong
+- [ ] 5 Flere markedsføringskanaler – sosiale medier, sponsing og lojalitetsprogram med effekt som bygger seg opp over tid
+- [ ] 10 Flere land og regioner – Midtøsten, Afrika og Sør-Amerika med egne risikoer (valutakrise, politisk uro)
+- [ ] 13 Flere megaprosjekter – hovedkontor, forskningssenter og logistikksenter med varig effekt
+- [ ] 14 Romselskapet videre – satellitter som gir inntekt, månebase eller romturisme etter raketten
+- [ ] 16 Eiendeler som betyr noe – yacht, privatfly og kunstsamling som gir omdømme, nettverk eller mindre reisetid
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
