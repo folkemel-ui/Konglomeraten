@@ -409,6 +409,11 @@ Numrene er fra listen over deler av spillet som kan utvides.
 - [x] 16 Eiendeler som betyr noe – yacht, privatfly og kunstsamling som gir omdømme, nettverk eller mindre reisetid
   - Kunstsamlingen holder selskapets omdømme 5 høyere, yachten gjør oppkjøp 10 % billigere, og privatflyet gjør at datterselskaper du leder selv tar 40 % færre timer. Fordelen står på kortet i Privat.
 
+## Fase 23 – Leverandører og dynastiets historie
+Numrene er fra listen over nye features etter fase 22.
+- [ ] 8 Leverandører du kan kjøpe – kjøp grossisten din, så blir råvarene billigere og ingen kan stenge leveransen
+- [ ] 20 Tidslinje for dynastiet – viktige øyeblikk på en tidslinje (første overskudd, børsnotering, måneferd, generasjonsskifter)
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
