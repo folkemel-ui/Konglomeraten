@@ -28,7 +28,7 @@ var Group = (function () {
       return state && Personal.onVacation(state) ? cfg().unmanagedFactor : cfg().manualFactor;
     }
     if (sub.management === 'director' && sub.director) {
-      return 0.75 + 0.07 * sub.director.skill + Config.personalities[sub.director.personality].factor;
+      return 0.75 + 0.07 * sub.director.skill + Config.personalities[sub.director.personality].factor + Projects.directorBonus(state);
     }
     return cfg().unmanagedFactor;
   }
@@ -43,6 +43,7 @@ var Group = (function () {
     if (state.marketModifiers[sub.market]) f *= state.marketModifiers[sub.market].mult;
     f *= Projects.subRevenueFactor(state);
     f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
+    f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
     return f;
   }
 
