@@ -398,7 +398,8 @@ Numrene er fra listen over deler av spillet som kan utvides.
   - Bakeri som sjette startbransje (verksted og app fantes fra før). Egen regel: halvparten av svinnet selges for 40 % av prisen på kvelden. Fullt i desember og på lørdager, egne produkter og hendelsestekster.
 - [x] 3 Utsalgssteder med beliggenhet – sentrum, kjøpesenter eller forstad med ulik husleie, kunder og sesong
   - Velg nabolag, sentrum, kjøpesenter eller forstad når du åpner et nytt utsalgssted (Vekst i Drift). Ulik pris, husleie og kunder, og sentrum er rolig i helgene mens kjøpesenteret er fullt i helgene og i desember. Gamle utsalgssteder blir «nabolag».
-- [ ] 5 Flere markedsføringskanaler – sosiale medier, sponsing og lojalitetsprogram med effekt som bygger seg opp over tid
+- [x] 5 Flere markedsføringskanaler – sosiale medier, sponsing og lojalitetsprogram med effekt som bygger seg opp over tid
+  - «Faste programmer» i Markedsføring: fast i sosiale medier, hovedsponsor (omdømmet stiger) og lojalitetsprogram (3 % av salget, konkurrentene tar færre kunder). Effekten bygges opp over måneder og faller sakte når du stopper.
 - [ ] 10 Flere land og regioner – Midtøsten, Afrika og Sør-Amerika med egne risikoer (valutakrise, politisk uro)
 - [ ] 13 Flere megaprosjekter – hovedkontor, forskningssenter og logistikksenter med varig effekt
 - [ ] 14 Romselskapet videre – satellitter som gir inntekt, månebase eller romturisme etter raketten

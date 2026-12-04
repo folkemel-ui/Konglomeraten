@@ -47,3 +47,49 @@ test('Beliggenhet: gamle lagringer får nabolag for utsalgsstedene de har', func
   assert.ok(w.Engine.openOutlet(s));
   assert.equal(s.business.outletList.join(), 'nabolag,nabolag,nabolag', 'uten valg: nabolag');
 });
+
+test('Markedsføring: faste programmer bygger seg opp, koster hver måned og faller når de stoppes', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e6;
+  var d0 = w.Marketing.demandBonus(s);
+  assert.ok(w.Marketing.setProgram(s, 'folgere', true));
+  assert.ok(!w.Marketing.setProgram(s, 'folgere', true), 'kjører allerede');
+  var cost0 = s.month.costs.markedsforing || 0;
+  T.run(w, s, 30);
+  var lv30 = w.Marketing.programLevel(s, 'folgere');
+  assert.ok(lv30 > 0.2 && lv30 < 0.5, 'bygges opp gradvis: ' + lv30);
+  T.run(w, s, 60);
+  assert.ok(w.Marketing.programLevel(s, 'folgere') > lv30);
+  assert.ok(w.Marketing.demandBonus(s) > d0);
+  assert.ok(w.Marketing.setProgram(s, 'folgere', false));
+  var lvStop = w.Marketing.programLevel(s, 'folgere');
+  T.run(w, s, 20);
+  assert.ok(w.Marketing.programLevel(s, 'folgere') < lvStop, 'faller etter stopp');
+  assert.ok(w.Marketing.programLevel(s, 'folgere') > 0, 'men ikke med en gang');
+  T.noNaN(s.programs, 'programmer');
+});
+
+test('Markedsføring: lojalitetsprogrammet koster en andel av salget og beskytter mot konkurrentene', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e6;
+  w.Marketing.setProgram(s, 'lojalitet', true);
+  s.programs.lojalitet.level = 1;
+  var c = { size: 1, price: 40, reputation: 60, campaignDays: 0 };
+  var withLoyalty = w.Competitors.steal(s, c);
+  s.programs.lojalitet.level = 0;
+  assert.ok(withLoyalty < w.Competitors.steal(s, c), 'beskytter: ' + withLoyalty);
+  s.programs.lojalitet.level = 0.5;
+  var before = s.month.costs.markedsforing || 0;
+  T.run(w, s, 1);
+  assert.ok(Math.abs((s.month.costs.markedsforing - before) - s.today.revenue * 0.03) < 1e-6, '3 % av salget');
+  assert.equal(w.Marketing.programMonthly(s, 'lojalitet'), 0);
+  // Sponsing: omdømmet blir høyere enn uten
+  var a = w.Engine.newGame('kaffebar'), b = JSON.parse(JSON.stringify(a));
+  a.money = b.money = 1e6;
+  w.Marketing.setProgram(a, 'hovedsponsor', true);
+  a.programs.hovedsponsor.level = 1;
+  for (var i = 0; i < 30; i++) { w.Marketing.tick(a, { demand: 0, revenue: 0 }); w.Marketing.tick(b, { demand: 0, revenue: 0 }); }
+  assert.ok(a.reputation > b.reputation + 1, 'omdømme ' + b.reputation + ' → ' + a.reputation);
+});

@@ -405,6 +405,17 @@ var Config = {
       { id: 'avis', label: 'Annonse i lokalavisen', cost: 9000, days: 30, demand: 0.45, brand: 6, reputation: 0 },
       { id: 'sponsing', label: 'Sponse idrettslaget', cost: 7000, days: 60, demand: 0.1, brand: 3, reputation: 12 }
     ],
+    // Fase 22: faste programmer som bygger seg opp over tid (level 0–1) og koster hver måned.
+    // build = hvor fort de bygges opp per dag (andel av det som mangler), decay = hvor fort de faller når du stopper.
+    // monthly ganges med (1 + 0,5 per ekstra utsalgssted). revenueShare = andel av salget i stedet for fast pris.
+    programs: [
+      { id: 'folgere', label: 'Fast i sosiale medier', icon: '📱', monthly: 6000, demand: 0.2, build: 0.012, decay: 0.02,
+        text: 'Daglige innlegg og en egen følgerskare. Tar et par måneder å bygge opp, og forsvinner sakte når du slutter.' },
+      { id: 'hovedsponsor', label: 'Hovedsponsor for byens lag', icon: '🏟️', monthly: 15000, demand: 0.06, reputation: 0.05, build: 0.008, decay: 0.01,
+        text: 'Navnet ditt på drakta. Omdømmet stiger måned for måned så lenge avtalen varer.' },
+      { id: 'lojalitet', label: 'Lojalitetsprogram', icon: '💳', revenueShare: 0.03, demand: 0.08, protection: 0.6, build: 0.01, decay: 0.03,
+        text: 'Stempelkort og medlemspriser. Koster 3 % av salget, men medlemmene blir hos deg når konkurrentene lokker.' }
+    ],
     brandDemand: 0.006,     // merkevare 50 = +30 % kunder
     brandDecayPerDay: 0.05,
     startReputation: 50     // omdømme 50 = normalt, 100 = +40 % kunder, 0 = −40 %

@@ -87,6 +87,7 @@
     setRole: act(function (id, role) { Staff.setRole(state, id, role); }, 'ansatte'),
     postJob: act(function () { Staff.postJob(state); }, 'ansatte'),
     startCampaign: act(function (id) { Marketing.start(state, id); }),
+    setProgram: act(function (id, on) { Marketing.setProgram(state, id, on); }),
     order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
     signContract: act(function (id) { Supply.signContract(state, id); }),
