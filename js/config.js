@@ -260,6 +260,58 @@ var Config = {
         summer: null,
         viral: null
       }
+    },
+    // Fase 22: bakeriet. Egen regel: det som ikke selges, selges billig på slutten av dagen (leftover) i stedet for å kastes.
+    bakeri: {
+      label: 'Bakeri', icon: '🥐',
+      defaultName: 'Steinovnen',
+      tagline: 'Ferskt hver morgen, fullt før jul',
+      description: 'Ferskt brød hver morgen, travle lørdager og kø før jul. Det som ikke blir solgt, selges billig på slutten av dagen – litt får du igjen, resten kastes.',
+      pros: ['Kundene betaler kontant', 'Rester selges billig i stedet for å kastes', 'Fullt i desember og i helgene'],
+      cons: ['Mye svinn hvis du baker for mye', 'Stille om sommeren'],
+      product: 'brød',
+      unit: 'brød',
+      unitSingular: 'brød',
+      unitCost: 18,
+      startPrice: 59,
+      referencePrice: 59,
+      baseDemand: 17,
+      elasticity: 1.6,
+      unitsPerHour: 10,
+      startProduction: 22,
+      spoilRate: 0.7,
+      leftover: { share: 0.5, price: 0.4 },   // halvparten av svinnet selges for 40 % av prisen
+      rent: 6000,
+      weekendBoost: 1.35,
+      creditShare: 0,
+      creditDays: 0,
+      supplierCreditDays: 0,
+      supplierCreditLimit: 0,
+      adminNeeded: 2,
+      startHours: { production: 3, sales: 5, admin: 2 },
+      rawLabel: 'mel og smør',
+      storageBase: 400,
+      startRawStock: 150,
+      defaultSupplier: 'grossist',
+      suppliers: [
+        { id: 'molle', name: 'Lokal mølle', quality: 1.1, price: 21, leadDays: 1, reliability: 0.96, minOrder: 40, creditDays: 0 },
+        { id: 'grossist', name: 'Bakerigrossisten', quality: 1, price: 18, leadDays: 2, reliability: 0.92, minOrder: 80, creditDays: 0 },
+        { id: 'import', name: 'Importmel på pall', quality: 0.9, price: 12, leadDays: 10, reliability: 0.75, minOrder: 300, creditDays: 0 }
+      ],
+      competitorNames: { lavpris: 'Brødkassa', premium: 'Surdeigsmesteren', holding: 'Bakehuset Gruppen' },
+      season: [0.92, 0.9, 0.95, 1.05, 0.98, 0.95, 0.88, 0.92, 1.0, 1.02, 1.08, 1.35],
+      outletLabel: 'bakeri', outletNew: 'Nytt bakeri',
+      outletCost: 100000,
+      outletRent: 6000,
+      texts: {
+        rawPrices: 'Melprisene', repairBill: 'Reparasjon av steinovnen', repairLog: 'Steinovnen sprakk midt i morgenbakingen.',
+        complaint: 'En kunde sier hun fant en skrue i brødet',
+        bigClients: ['Hotellet ved torget', 'Barnehagene i bydelen', 'Kantinen på rådhuset'],
+        machine: 'en ny steinovn med dobbel kapasitet',
+        winter: { label: 'Julestemning', mult: 1.25, text: 'Snø og julestemning – alle vil ha kanelboller!' },
+        summer: { label: 'Fellesferie', mult: 0.8, text: 'Fellesferie – halve byen er på hytta.' },
+        viral: { label: 'Viral kanelbolle', text: 'En kjent influenser kalte kanelbollen din «landets beste»!' }
+      }
     }
   },
 
@@ -567,6 +619,13 @@ var Config = {
       { id: 'app', icon: '📲', label: 'Forhåndsbestilling i app', cost: 150000, days: 40, demand: 0.12, price: 0, text: 'Bestill og hent uten kø.' },
       { id: 'catering', icon: '🍱', label: 'Catering til bedrifter', cost: 400000, days: 60, demand: 0.12, price: 0.08, text: 'Lunsj til kontorer – også om vinteren.' },
       { id: 'kokk', icon: '📺', label: 'Kjent TV-kokk på menyen', cost: 2000000, days: 90, demand: 0.2, price: 0.12, text: 'Alle vil smake retten fra TV.' }
+    ],
+    bakeri: [
+      { id: 'kaffe', icon: '☕', label: 'Kaffe til bollen', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'En kopp kaffe til – folk blir sittende.' },
+      { id: 'surdeig', icon: '🍞', label: 'Surdeigsbrød', cost: 90000, days: 30, demand: 0.05, price: 0.12, text: 'Langtidshevet og dyrt – kundene elsker det.' },
+      { id: 'kaker', icon: '🎂', label: 'Bestilling av kaker', cost: 180000, days: 40, demand: 0.12, price: 0.03, text: 'Bursdager, bryllup og konfirmasjoner.' },
+      { id: 'kafe', icon: '🪑', label: 'Kafé med sitteplasser', cost: 500000, days: 60, demand: 0.15, price: 0.05, text: 'Et sted å sitte – folk kommer for å bli.' },
+      { id: 'butikk', icon: '🛒', label: 'Brødet ditt i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.03, text: 'Bakeriet ditt i hyllene over hele byen.' }
     ],
     verksted: [
       { id: 'dekk', icon: '🛞', label: 'Dekkhotell', cost: 40000, days: 20, demand: 0.1, price: 0, text: 'Kundene kommer tilbake to ganger i året.' },
