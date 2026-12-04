@@ -425,7 +425,7 @@ var Config = {
     { label: 'Black Friday', month: 10, from: 24, to: 27, mult: 1.4, industries: ['app'] },
     { label: 'Dekkskift', month: 3, from: 10, to: 30, mult: 1.3, industries: ['verksted'] },
     { label: 'Dekkskift', month: 9, from: 15, to: 30, mult: 1.3, industries: ['verksted'] },
-    { label: 'Julehandel', month: 11, from: 10, to: 23, mult: 1.25, industries: ['kaffebar', 'klesmerke', 'matbil'] },
+    { label: 'Julehandel', month: 11, from: 10, to: 23, mult: 1.25, industries: ['kaffebar', 'klesmerke', 'matbil', 'bakeri'] },
     { label: 'Romjul', month: 11, from: 27, to: 30, mult: 0.7 },
     { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.85, industries: ['klesmerke'] },
     { label: 'Fellesferie', month: 6, from: 1, to: 21, mult: 0.7, industries: ['app', 'verksted'] }
@@ -481,7 +481,15 @@ var Config = {
       { label: 'Eget produksjonslokale', productivity: 1.6, rentMult: 2, cost: 250000, maxHours: 160 }
     ],
     salesHoursPerOutlet: 30,  // salgstimer hvert utsalgssted har plass til
-    overflowShare: 0.2
+    overflowShare: 0.2,
+    // Fase 22: beliggenhet for nye utsalgssteder. demand/rent/cost ganges med outletDemand, outletRent og outletCost.
+    // weekend ganges med kundene i helgen, december med kundene i desember.
+    locations: [
+      { id: 'nabolag', label: 'Nabolag', icon: '🏘️', demand: 1, rent: 1, cost: 1, weekend: 1, december: 1, text: 'Vanlig beliggenhet blant boligene.' },
+      { id: 'sentrum', label: 'Sentrum', icon: '🏙️', demand: 1.45, rent: 1.9, cost: 1.3, weekend: 0.8, december: 1.1, text: 'Mange folk på hverdager, men dyr husleie og rolig i helgene.' },
+      { id: 'kjopesenter', label: 'Kjøpesenter', icon: '🛍️', demand: 1.15, rent: 1.5, cost: 1.2, weekend: 1.35, december: 1.35, text: 'Fullt i helgene og i julehandelen.' },
+      { id: 'forstad', label: 'Forstad', icon: '🌳', demand: 0.7, rent: 0.5, cost: 0.75, weekend: 1.1, december: 1, text: 'Billig husleie, men færre kunder.' }
+    ]
   },
 
   // Investor

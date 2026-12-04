@@ -396,7 +396,8 @@ Numrene er fra forslagslisten etter fase 20.
 Numrene er fra listen over deler av spillet som kan utvides.
 - [x] 1 Flere hjemmebransjer – bakeri, verksted eller app-selskap som startbransjer med egne regler
   - Bakeri som sjette startbransje (verksted og app fantes fra før). Egen regel: halvparten av svinnet selges for 40 % av prisen på kvelden. Fullt i desember og på lørdager, egne produkter og hendelsestekster.
-- [ ] 3 Utsalgssteder med beliggenhet – sentrum, kjøpesenter eller forstad med ulik husleie, kunder og sesong
+- [x] 3 Utsalgssteder med beliggenhet – sentrum, kjøpesenter eller forstad med ulik husleie, kunder og sesong
+  - Velg nabolag, sentrum, kjøpesenter eller forstad når du åpner et nytt utsalgssted (Vekst i Drift). Ulik pris, husleie og kunder, og sentrum er rolig i helgene mens kjøpesenteret er fullt i helgene og i desember. Gamle utsalgssteder blir «nabolag».
 - [ ] 5 Flere markedsføringskanaler – sosiale medier, sponsing og lojalitetsprogram med effekt som bygger seg opp over tid
 - [ ] 10 Flere land og regioner – Midtøsten, Afrika og Sør-Amerika med egne risikoer (valutakrise, politisk uro)
 - [ ] 13 Flere megaprosjekter – hovedkontor, forskningssenter og logistikksenter med varig effekt

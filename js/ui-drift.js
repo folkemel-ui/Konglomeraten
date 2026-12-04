@@ -19,7 +19,8 @@ var UIDrift = (function () {
     el.growth.addEventListener('click', function (e) {
       var b = e.target.closest('[data-growth]');
       if (!b) return;
-      if (b.dataset.growth === 'outlet') handlers.openOutlet();
+      if (b.dataset.growth === 'outlet') handlers.openOutlet(outletLoc);
+      if (b.dataset.growth === 'loc') { outletLoc = b.dataset.loc; if (lastState) { growthKey = null; renderGrowth(lastState, Engine.industry(lastState), lastState.business); } }
       if (b.dataset.growth === 'premises') handlers.upgradePremises();
       if (b.dataset.growth === 'manager-hire') handlers.hireManager();
       if (b.dataset.growth === 'manager-fire' && confirm('Si opp ' + b.dataset.name + '? Da må du styre bedriften og fordele timene selv.')) handlers.fireManager();
@@ -63,28 +64,42 @@ var UIDrift = (function () {
   }
 
   // Vekst hjemme: flere utsalgssteder og større lokale.
-  var growthKey = null;
+  var growthKey = null, outletLoc = 'nabolag';
+  // Fase 22: «3 kaffebarer (1 i sentrum, 1 i forstad)»
+  function outletText(state, b, biz) {
+    var count = {};
+    Engine.outletList(state).forEach(function (id) { if (id !== 'nabolag') count[id] = (count[id] || 0) + 1; });
+    var parts = Config.growth.locations.filter(function (l) { return count[l.id]; }).map(function (l) { return count[l.id] + ' i ' + l.label.toLowerCase(); });
+    return biz.outlets + ' ' + b.outletLabel + (biz.outlets > 1 ? 'er' : '') + (parts.length ? ' (' + parts.join(', ') + ')' : '');
+  }
   function renderGrowth(state, b, biz) {
     var prem = Engine.premises(state), next = Engine.nextPremises(state);
-    el['growth-intro'].textContent = biz.outlets + ' ' + b.outletLabel + (biz.outlets > 1 ? 'er' : '') + ' · ' + prem.label +
+    var loc = Engine.location(outletLoc), locCost = Engine.outletCost(state, loc.id);
+    el['growth-intro'].textContent = outletText(state, b, biz) + ' · ' + prem.label +
       ' · husleie ' + fmt(Engine.monthlyRent(state)) + '/mnd';
     el['growth-intro'].textContent += ' · plass til ' + Engine.salesRoom(state) + ' salgstimer og ' + Engine.productionRoom(state) +
       ' produksjonstimer (bruker ' + Math.round(Engine.totalHours(state, 'sales')) + ' og ' + Math.round(Engine.totalHours(state, 'production')) + ')';
     // Knappene bygges bare på nytt når noe endres – ellers kan et klikk forsvinne mens spillet går.
     var mgrNow = Manager.get(state);
-    var key = [state.industry, biz.outlets, prem.label, next ? next.cost : '', state.money >= b.outletCost, next ? state.money >= next.cost : '',
+    var key = [state.industry, biz.outlets, outletLoc, prem.label, next ? next.cost : '', state.money >= locCost, next ? state.money >= next.cost : '',
       mgrNow ? JSON.stringify(mgrNow) : '', Manager.salary(state), !Manager.problem(state, 'hire'), isUnlocked(state, 'ansatte')].join('|');
     if (key === growthKey) return;
     growthKey = key;
     el.growth.innerHTML = '';
     var full = biz.outlets >= Config.growth.maxOutlets;
     var ob = full ? h('span', { class: 'muted small', text: 'Fullt' })
-      : h('button', { class: 'small', 'data-growth': 'outlet', text: fmt(b.outletCost) });
-    if (!full && state.money < b.outletCost) ob.disabled = true;
+      : h('button', { class: 'small', 'data-growth': 'outlet', 'aria-label': (b.outletNew || 'Ny ' + b.outletLabel) + ' i ' + loc.label.toLowerCase() + ' for ' + fmt(locCost), text: fmt(locCost) });
+    if (!full && state.money < locCost) ob.disabled = true;
+    var extras = [];
+    if (loc.weekend !== 1) extras.push((loc.weekend > 1 ? 'flere' : 'færre') + ' i helgene');
+    if (loc.december > 1) extras.push('travelt i desember');
     el.growth.appendChild(h('div', { class: 'channel' }, [
       h('strong', { text: b.outletNew || 'Ny ' + b.outletLabel }), ob,
-      h('span', { class: 'meta', text: '+' + Math.round(Config.growth.outletDemand * 100) + ' % kunder · +' +
-        fmt(b.outletRent) + ' husleie/mnd · +' + Config.growth.salesHoursPerOutlet + ' salgstimer · mer papirarbeid' })
+      h('div', { class: 'segmented loc-picker', role: 'group', 'aria-label': 'Beliggenhet' }, Config.growth.locations.map(function (l) {
+        return h('button', { 'data-growth': 'loc', 'data-loc': l.id, 'aria-pressed': String(l.id === loc.id), title: l.text, text: l.icon + ' ' + l.label });
+      })),
+      h('span', { class: 'meta', text: '+' + Math.round(Config.growth.outletDemand * loc.demand * 100) + ' % kunder' + (extras.length ? ' (' + extras.join(', ') + ')' : '') +
+        ' · +' + fmt(Math.round(b.outletRent * loc.rent)) + ' husleie/mnd · +' + Config.growth.salesHoursPerOutlet + ' salgstimer · mer papirarbeid. ' + loc.text })
     ]));
     if (next) {
       var pb = h('button', { class: 'small', 'data-growth': 'premises', text: fmt(next.cost) });
