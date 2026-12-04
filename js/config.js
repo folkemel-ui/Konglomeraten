@@ -502,6 +502,41 @@ var Config = {
     overheadExp: 1.3
   },
 
+  // Fase 21: felles forskning for alle datterselskapene i samme bransje. Ett prosjekt om gangen.
+  // Kostnad = bransjens setup x costShare x costGrowth^nivå x (sum av nivåene i bransjen)^levelExp.
+  groupRD: {
+    maxLevel: 5,
+    step: 0.08,          // +8 % omsetning per nivå for datterselskapene i bransjen
+    costShare: 0.45,
+    costGrowth: 1.5,
+    levelExp: 0.85,
+    baseDays: 40,
+    daysPerLevel: 15,
+    homeSynergy: 0.03,   // datterselskap i samme bransje som hjemmebedriften: +3 % per produkt du har utviklet hjemme
+    homeBoost: 0.02      // og hjemmebedriften får +2 % kunder per nivå i sin egen bransje
+  },
+
+  // Fase 21: rangering mot de største (oppdiktede) konsernene. Verdien vokser med growth per år, med svingninger.
+  rivals: {
+    volatility: 0.12,
+    list: [
+      { id: 'tinde', name: 'Tindegruppen', owner: 'Ruth Tinde', icon: '⛰️', value: 5e6, growth: 0.12 },
+      { id: 'kyst', name: 'Kystlinjen AS', owner: 'Even Strøm', icon: '🌊', value: 15e6, growth: 0.11 },
+      { id: 'brenner', name: 'Brenner & Co', owner: 'Ada Brenner', icon: '🔥', value: 40e6, growth: 0.1 },
+      { id: 'granitt', name: 'Granitt Kapital', owner: 'Johan Berg', icon: '🪨', value: 9e7, growth: 0.09 },
+      { id: 'havorn', name: 'Havørn Holding', owner: 'Liv Havørn', icon: '🦅', value: 2e8, growth: 0.09 },
+      { id: 'vestkyst', name: 'Vestkyst Konsern', owner: 'Mats Vik', icon: '⚓', value: 4.5e8, growth: 0.08 },
+      { id: 'solberg', name: 'Solberg-familien', owner: 'Agnes Solberg', icon: '☀️', value: 1e9, growth: 0.08 },
+      { id: 'aurora', name: 'Aurora Industrier', owner: 'Nils Aurdal', icon: '🌌', value: 2.5e9, growth: 0.07 },
+      { id: 'isbre', name: 'Isbre Industri', owner: 'Tove Isaksen', icon: '🧊', value: 6e9, growth: 0.07 },
+      { id: 'midnatt', name: 'Midnattsol Group', owner: 'Kai Lunde', icon: '🌅', value: 1.5e10, growth: 0.06 },
+      { id: 'polar', name: 'Polarstjerne Invest', owner: 'Sara Nordli', icon: '⭐', value: 3.5e10, growth: 0.06 },
+      { id: 'nordhav', name: 'Nordhav Holding', owner: 'Erik Havdal', icon: '🚢', value: 8e10, growth: 0.05 },
+      { id: 'fjellvik', name: 'Fjellvik-gruppen', owner: 'Ingrid Fjellvik', icon: '🏔️', value: 1.8e11, growth: 0.05 },
+      { id: 'nordlys', name: 'Nordlys Global', owner: 'Henrik Lys', icon: '🌠', value: 4e11, growth: 0.04 }
+    ]
+  },
+
   // Produktutvikling: nye produkter tar tid å utvikle og gir flere kunder (demand) og/eller
   // høyere normalpris (price ganges med referanseprisen). Ett prosjekt om gangen.
   products: {

@@ -67,7 +67,7 @@ var Products = (function () {
   function demandFactor(state) {
     var f = 1 + state.research.qualityLevel * cfg().qualityStep;
     list(state).forEach(function (p) { if (has(state, p.id)) f *= 1 + p.demand; });
-    return f;
+    return f * GroupRD.homeFactor(state);   // fase 21: konsernets forskning i samme bransje
   }
 
   // Ganges med referanseprisen: kundene godtar høyere pris.

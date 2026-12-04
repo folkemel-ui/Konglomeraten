@@ -18,6 +18,8 @@ For testing i Claude sitt nettleserpanel: start `konglomerat` fra `.claude/launc
 - `js/score.js` – poengsum (`Score.calc`) og rader til dynastitavlen. Tavla lagres av `Save.hall/addToHall` i `konglomerat-hall`; sluttskjermen registrerer et spill én gang (`state.ui.hallRank`).
 - `js/manager.js` – daglig leder for hjemmebedriften (`state.business.manager`): egne timer (`Manager.hours`, med i `Engine.totalHours`), ukentlig prisjustering og automatikk. Kjøres først i `Engine.tick`.
 - `js/space.js` – romselskapet (`state.space`, `Config.space`): deler → rakett → oppskyting, versjon for versjon. Kjøres daglig fra `Engine.tick`; `Space.valuationFactor` brukes i `Engine.valuation`, poeng i `Score.calc`.
+- `js/grouprd.js` (GroupRD) – felles forskning i konsernet (`state.groupRD`, `Config.groupRD`): nivå per bransje, `subFactor` brukes i `Group.revenueFactor`, `homeFactor` i `Products.demandFactor`. Kjøres daglig fra `Engine.tick`.
+- `js/rivals.js` (Rivals) – rangering mot oppdiktede konsern (`state.ranking`, `Config.rivals`), målt på `Engine.valuation`. Oppdateres ved månedsslutt (`Rivals.tick`), egen tilfeldighet via `Investments.dayNoise`.
 - `js/projects.js` – megaprosjekter (`state.megaprojects`). Andre moduler leser effektene via faktorene (`Projects.valuationFactor` osv.).
 - Kostnader: bruk alltid `Engine.addCost(state, beløp, kategori)` (kategorier i `Config.costCategories`), ikke `state.month.cost +=`. Månedsrapporten viser fordelingen (fase 19). Datterselskapene legges også i `state.month.subRevenue`/`subCost`.
 - Logg: `Engine.inArea(område, fn)` gir logglinjene et område (`ansatte`, `konsern`, `privat`; ellers drift) til grupperingen i månedsrapporten. Rekorder i `state.records`.

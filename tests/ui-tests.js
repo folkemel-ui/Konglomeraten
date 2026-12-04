@@ -80,7 +80,7 @@
     drift: ['status-strip', 'balance', 'today-cards', 'hours', 'cashflow', 'chart-summary', 'growth'],
     marked: ['supply-facts', 'suppliers', 'contract', 'products', 'competitors', 'channels'],
     ansatte: ['employees', 'candidates'],
-    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects', 'space'],
+    konsern: ['market-detail', 'subsidiaries', 'for-sale', 'stock-panel', 'megaprojects', 'space', 'ranking'],
     finans: ['loan-types', 'loan-buttons', 'investor'],
     privat: ['person', 'family', 'possessions', 'investments'],
     logg: ['log', 'log-stats', 'achievements', 'stats-table', 'dynasty-list', 'live-score']
@@ -258,6 +258,18 @@
       var vw3 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
       report('Kartet kan zoomes og tilbakestilles', vw1 < vw0 && vw2 < vw1 && vw3 === vw0, [vw0, vw1, vw2, vw3].map(Math.round).join(' → '));
       report('Kartet har markører for landene', w.document.querySelectorAll('#world-map .marker').length === w.Config.markets.length);
+
+      // Fase 21: felles forskning og rangering
+      report('Rangeringen vises med deg i listen', /Nummer \d+ av \d+/.test(text(w, 'ranking-summary')) &&
+        !!w.document.querySelector('#ranking li.you') && w.document.querySelectorAll('#ranking-all li').length === w.Rivals.total(), text(w, 'ranking-summary'));
+      report('Felles forskning har en oppsummering', text(w, 'grouprd-summary').length > 0 &&
+        w.document.querySelectorAll('#grouprd .channel').length === w.GroupRD.sectors(w.Save.load()).length, text(w, 'grouprd-summary'));
+      var rdBtn = w.document.querySelector('#grouprd [data-action="research"]:not([disabled])');
+      if (rdBtn) {
+        rdBtn.click();
+        await wait(50);
+        report('Felles forskning kan startes', /forsker på/.test(text(w, 'grouprd-summary')), text(w, 'grouprd-summary'));
+      }
 
       // 5d5. Valgt bransje for ny virksomhet blir stående (sprang før tilbake til kaffebar)
       var sectorSel = w.document.getElementById('establish-sector');
