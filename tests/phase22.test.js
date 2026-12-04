@@ -131,3 +131,27 @@ test('Nye land: valutaen svinger uten å endre hovedstrømmen av tilfeldige tall
   var withRisk = w.Config.markets.filter(function (m) { return m.fxVolatility && !m.risk; }).length;
   assert.equal(calls, withRisk, 'bare de gamle landene bruker rand()');
 });
+
+test('Megaprosjekter: akademi, datasenter, havn og landemerke gir hver sin varige fordel', function () {
+  var w = T.world();
+  var s = w.Engine.newGame('kaffebar');
+  s.money = 1e9;
+  w.DevTools.apply(s, 'unlock');
+  w.Group.establish(s, 'kaffebar', 'norge');
+  w.Group.establish(s, 'kaffebar', 'sverige');
+  var no = s.subsidiaries[0], se = s.subsidiaries[1];
+  no.director = { name: 'X', skill: 3, personality: Object.keys(w.Config.personalities)[0], salary: 1 };
+  no.management = 'director';
+  var mf = w.Group.managementFactor(no, s), admin = w.Engine.adminNeeded(s), val = w.Engine.valuation(s);
+  var rNo = w.Group.expected(s, no).revenue, rSe = w.Group.expected(s, se).revenue;
+  ['akademi', 'datasenter', 'havn', 'skyskraper'].forEach(function (id) { assert.ok(w.Projects.build(s, id), id); });
+  assert.near(w.Group.managementFactor(no, s) - mf, 0.06, 1e-9, 'akademiet');
+  assert.near(w.Engine.adminNeeded(s), admin * 0.6, 1e-9, 'datasenteret');
+  assert.near(w.Group.expected(s, se).revenue / rSe, 1.08, 1e-9, 'havna gjelder utlandet');
+  assert.ok(w.Group.expected(s, no).revenue / rNo > 1.05, 'norsk selskap med direktør får bare akademiet');
+  assert.above(w.Engine.valuation(s), val * 1.14);
+  var rev = s.month.revenue;
+  s.day = 30;
+  w.Engine.tick(s, w.rand);
+  assert.ok(s.monthHistory[s.monthHistory.length - 1].revenue >= rev + 1500000, 'leieinntekter i måneden');
+});

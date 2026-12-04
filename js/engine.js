@@ -324,9 +324,9 @@ var Engine = (function () {
   }
 
   function adminNeeded(state) {
-    return industry(state).adminNeeded + Staff.adminLoad(state) +
+    return (industry(state).adminNeeded + Staff.adminLoad(state) +
       Config.growth.outletAdmin * (state.business.outlets - 1) +
-      Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0);
+      Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0)) * Projects.adminFactor(state);
   }
 
   // Forventet antall kunder i dag (uten tilfeldig støy).
@@ -514,6 +514,12 @@ var Engine = (function () {
       if (overhead > 0) {
         addBill(state, 'other', 'Konsernadministrasjon', overhead, state.day);
         addCost(state, overhead, 'konsern');
+      }
+      var towerRent = Projects.rentIncome(state);   // fase 22: leietakerne i landemerket
+      if (towerRent > 0) {
+        state.money += towerRent;
+        state.month.revenue += towerRent;
+        state.totals.revenue += towerRent;
       }
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {

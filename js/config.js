@@ -776,7 +776,16 @@ var Config = {
     { id: 'forskning', icon: '🔬', label: 'Forskningssenter', cost: 75000000,
       text: 'Alle datterselskapene får 10 % mer omsetning.' },
     { id: 'stiftelse', icon: '🤝', label: 'Familiestiftelse', cost: 100000000,
-      text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' }
+      text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' },
+    // Fase 22: flere megaprosjekter
+    { id: 'akademi', icon: '🎓', label: 'Bedriftsakademi', cost: 30000000,
+      text: 'Direktørene dine får kurs og nettverk: alle datterselskaper med direktør gir 6 % mer.' },
+    { id: 'datasenter', icon: '🖥️', label: 'Eget datasenter', cost: 50000000,
+      text: 'Fakturaer, lønn og regnskap går av seg selv: 40 % mindre papirarbeid i hovedkontoret.' },
+    { id: 'havn', icon: '🚢', label: 'Egen containerhavn', cost: 120000000,
+      text: 'Varene går rett ut i verden: datterselskapene utenfor Norge får 8 % mer omsetning.' },
+    { id: 'skyskraper', icon: '🏙️', label: 'Landemerke i sentrum', cost: 250000000,
+      text: 'Et tårn med navnet ditt på toppen. Selskapet blir verdt 15 % mer, og leietakerne betaler deg 1,5 mill. i måneden.' }
   ],
 
   // Daglig leder for hjemmebedriften (fase 14): jobber selv (hours), fordeler timene sine dit de gir mest,

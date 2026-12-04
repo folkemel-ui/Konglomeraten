@@ -26,7 +26,12 @@ var Projects = (function () {
   }
 
   // ---------- Effekter ----------
-  function valuationFactor(state) { return has(state, 'hovedkontor') ? 1.1 : 1; }
+  function valuationFactor(state) { return (has(state, 'hovedkontor') ? 1.1 : 1) * (has(state, 'skyskraper') ? 1.15 : 1); }
+  // Fase 22
+  function directorBonus(state) { return state && has(state, 'akademi') ? 0.06 : 0; }
+  function adminFactor(state) { return has(state, 'datasenter') ? 0.6 : 1; }
+  function foreignFactor(state, sub) { return sub.market !== 'norge' && has(state, 'havn') ? 1.08 : 1; }
+  function rentIncome(state) { return has(state, 'skyskraper') ? 1500000 : 0; }
   function subRevenueFactor(state) { return has(state, 'forskning') ? 1.1 : 1; }
   function unitCostFactor(state) { return has(state, 'logistikk') ? 0.8 : 1; }
   function subVarCostFactor(state) { return has(state, 'logistikk') ? 0.95 : 1; }
@@ -38,6 +43,6 @@ var Projects = (function () {
     list: list, find: find, has: has, canBuild: canBuild, build: build,
     valuationFactor: valuationFactor, subRevenueFactor: subRevenueFactor, unitCostFactor: unitCostFactor,
     subVarCostFactor: subVarCostFactor, campaignCostFactor: campaignCostFactor, brandDecayFactor: brandDecayFactor,
-    keepsWealthTogether: keepsWealthTogether
+    keepsWealthTogether: keepsWealthTogether, directorBonus: directorBonus, adminFactor: adminFactor, foreignFactor: foreignFactor, rentIncome: rentIncome
   };
 })();
