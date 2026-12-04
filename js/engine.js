@@ -82,6 +82,7 @@ var Engine = (function () {
     if (state.business.manager === undefined) state.business.manager = null;
     // Fase 10: vekst hjemme, skatt, megaprosjekter
     if (state.business.outlets === undefined) state.business.outlets = 1;
+    if (state.business.outletList === undefined) state.business.outletList = [];   // fase 22: beliggenhet
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
     if (state.space === undefined) state.space = Space.newState();
@@ -259,20 +260,45 @@ var Engine = (function () {
   // Husleie per måned: lokalet ditt (større lokale koster mer) + hvert ekstra utsalgssted.
   function monthlyRent(state) {
     var b = industry(state);
-    return Math.round(b.rent * premises(state).rentMult + b.outletRent * (state.business.outlets - 1));
+    var extra = outletList(state).reduce(function (s, id) { return s + location(id).rent; }, 0);
+    return Math.round(b.rent * premises(state).rentMult + b.outletRent * extra);
+  }
+
+  // Fase 22: beliggenheten til hvert ekstra utsalgssted (det første er alltid i nabolaget).
+  function location(id) {
+    var l = Config.growth.locations;
+    return l.find(function (x) { return x.id === id; }) || l[0];
+  }
+  function outletList(state) {
+    var biz = state.business, list = biz.outletList || (biz.outletList = []);
+    while (list.length < biz.outlets - 1) list.push('nabolag');
+    if (list.length > biz.outlets - 1) list.length = Math.max(0, biz.outlets - 1);
+    return list;
+  }
+  function outletCost(state, locId) { return Math.round(industry(state).outletCost * location(locId).cost / 1000) * 1000; }
+
+  // Hvor mange kunder ett utsalgssted på denne beliggenheten gir i dag (1 = som et vanlig i nabolaget).
+  function locationWeight(state, id) {
+    var l = location(id), w = l.demand;
+    if (isWeekend(state.day)) w *= l.weekend;
+    if (calendar(state.day).month === 11) w *= l.december;
+    return w;
   }
 
   function outletDemandFactor(state) {
-    return 1 + Config.growth.outletDemand * (state.business.outlets - 1);
+    var sum = outletList(state).reduce(function (s, id) { return s + locationWeight(state, id); }, 0);
+    return 1 + Config.growth.outletDemand * sum;
   }
 
-  function openOutlet(state) {
-    var b = industry(state);
-    if (state.business.outlets >= Config.growth.maxOutlets || state.money < b.outletCost) return false;
-    state.money -= b.outletCost;
+  function openOutlet(state, locId) {
+    var b = industry(state), loc = location(locId || 'nabolag'), cost = outletCost(state, loc.id);
+    if (state.business.outlets >= Config.growth.maxOutlets || state.money < cost) return false;
+    outletList(state);
+    state.money -= cost;
     state.business.outlets += 1;
-    addLog(state, 'good', 'Du åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + ' for ' + formatMoney(b.outletCost) +
-      '. Flere kunder – men også mer husleie og papirarbeid.');
+    state.business.outletList.push(loc.id);
+    addLog(state, 'good', 'Du åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + (loc.id === 'nabolag' ? '' : ' i ' + loc.label.toLowerCase()) +
+      ' for ' + formatMoney(cost) + '. Flere kunder – men også mer husleie og papirarbeid.');
     return true;
   }
 
@@ -830,7 +856,7 @@ var Engine = (function () {
     monthlyRent: monthlyRent,
     premises: premises,
     nextPremises: nextPremises,
-    openOutlet: openOutlet,
+    openOutlet: openOutlet, location: location, outletList: outletList, outletCost: outletCost, locationWeight: locationWeight,
     upgradePremises: upgradePremises,
     groupOverhead: groupOverhead,
     outletDemandFactor: outletDemandFactor,

@@ -65,7 +65,7 @@
     stepHours: act(function (key, delta) { Engine.setHours(state, key, state.hours[key] + delta); }),
     payBill: act(function (id) { Engine.payBill(state, id); }),
     takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
-    openOutlet: act(function () { Engine.openOutlet(state); }),
+    openOutlet: act(function (loc) { Engine.openOutlet(state, loc); }),
     upgradePremises: act(function () { Engine.upgradePremises(state); }),
     hireManager: act(function () { Manager.hire(state); }),
     fireManager: act(function () { Manager.fire(state); }),

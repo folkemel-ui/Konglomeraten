@@ -1302,3 +1302,6 @@ details.more[open] > summary { margin-bottom: 8px; }
 .rank-name { display: flex; flex-direction: column; min-width: 0; }
 .rank-name small { color: var(--muted); font-size: 12px; font-weight: normal; }
 .rank-list .amount { font-variant-numeric: tabular-nums; }
+/* Fase 22: beliggenhet for nye utsalgssteder */
+.loc-picker { grid-column: 1 / -1; flex-wrap: wrap; margin: 4px 0 2px; justify-self: start; }
+.loc-picker button { font-size: 12px; }
