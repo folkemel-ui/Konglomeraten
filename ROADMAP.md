@@ -414,6 +414,14 @@ Numrene er fra listen over nye features etter fase 22.
 - [ ] 8 Leverandører du kan kjøpe – kjøp grossisten din, så blir råvarene billigere og ingen kan stenge leveransen
 - [ ] 20 Tidslinje for dynastiet – viktige øyeblikk på en tidslinje (første overskudd, børsnotering, måneferd, generasjonsskifter)
 
+## Fase 24 – Verdikjede, nye sektorer, lyd og nyheter
+Numrene er fra listen over områder som kan utvides etter fase 23-planen.
+- [ ] 5 Vertikal integrasjon – bygger videre på leverandørkjøpet i fase 23: egne datterselskaper leverer råvarer til hverandre og til hjemmebedriften
+- [ ] 11 Flere sektorer for datterselskaper – rederi, energi, media, bank, eiendomsutvikling og dagligvare, hver med sitt særpreg
+- [ ] 26 Lyd og musikk – bakgrunnsmusikk og egne lyder for salg, månedsslutt, rekorder og kriser
+- [ ] 27 Avis/nyhetsfeed – overskrifter om deg, rivalene og verden, laget fra loggen og hendelsene
+- [ ] 28 Kart med mer liv – byer, ruter mellom datterselskapene og hendelser som vises på kartet
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -423,7 +431,6 @@ Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 10 Direktører med historie (kan gå til rivaler, bli konsernsjef eller arving utenfor familien)
 - 11 Mer liv i familien (barn med egne karrierer, strid om arven, søsken)
 - 12 Rivaler på konsernnivå som konkurrerer om oppkjøp og land
-- 14 Bedre lyd – musikk og ulike lyder for salg, månedsslutt og kriser
 - Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
 - Tilgjengelighet: full gjennomgang med tastatur og skjermleser
