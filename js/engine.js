@@ -102,6 +102,7 @@ var Engine = (function () {
     }
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
+    if (state.supply.owned === undefined) state.supply.owned = {};   // fase 23: leverandører du eier
     if (state.pendingEvents === undefined) state.pendingEvents = [];
     if (state.yearHistory === undefined) state.yearHistory = [];
     if (state.research === undefined) state.research = { current: null, done: {}, qualityLevel: 0 };
@@ -131,13 +132,14 @@ var Engine = (function () {
         state.competitorNext[k] = Math.max(state.competitorNext[k], state.day + 1 + i * 20);
       });
     }
+    Timeline.ensure(state);   // fase 23: dynastiets tidslinje (gamle lagringer fylles ut med det vi vet)
     return state;
   }
 
   // Hva selskapet er verdt (brukes av investorer og oppkjøpere).
   function valuation(state) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state);
+    var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
 
@@ -151,6 +153,7 @@ var Engine = (function () {
   }
 
   function endGame(state, kind, reason) {
+    Timeline.add(state, Timeline.END_ICONS[kind] || '🏁', reason, { big: true, key: 'end' });
     state.gameOver = true;
     state.gameOverKind = kind;
     state.gameOverReason = reason;
@@ -520,6 +523,12 @@ var Engine = (function () {
         state.money += towerRent;
         state.month.revenue += towerRent;
         state.totals.revenue += towerRent;
+      }
+      var supplierIncome = Supply.ownedIncome(state);   // fase 23: leverandørene du eier, selger også til andre
+      if (supplierIncome > 0) {
+        state.money += supplierIncome;
+        state.month.revenue += supplierIncome;
+        state.totals.revenue += supplierIncome;
       }
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {

@@ -419,6 +419,19 @@
     </section>
 
     <section data-tab="logg" class="card wide">
+      <div class="card-head">
+        <h2>Dynastiets historie</h2>
+        <div class="segmented" role="group" aria-label="Vis øyeblikk" id="timeline-modes">
+          <button data-timeline="all" aria-pressed="true">Alt</button>
+          <button data-timeline="big" aria-pressed="false">De store øyeblikkene</button>
+        </div>
+      </div>
+      <p class="small card-summary" id="timeline-summary"></p>
+      <div class="timeline" id="timeline"></div>
+      <p class="hint">Første overskudd, børsnotering, oppskytinger, bryllup, barn og generasjonsskifter havner her av seg selv.</p>
+    </section>
+
+    <section data-tab="logg" class="card wide">
       <h2>Logg</h2>
       <dl class="facts log-stats" id="log-stats"></dl>
       <div class="log-tools">
@@ -610,6 +623,7 @@
   <script src="js/marketing.js"></script>
   <script src="js/events.js"></script>
   <script src="js/achievements.js"></script>
+  <script src="js/timeline.js"></script>
   <script src="js/supply.js"></script>
   <script src="js/manager.js"></script>
   <script src="js/competitors.js"></script>

@@ -22,6 +22,7 @@ var Projects = (function () {
       Personal.changeRep(state, 10);
     }
     Engine.log(state, 'good', '🏗️ ' + p.label + ' er ferdig (' + fmt(p.cost) + '). ' + p.text);
+    Timeline.add(state, '🏗️', p.label + ' sto ferdig.', { key: 'mega:' + id });
     return true;
   }
 

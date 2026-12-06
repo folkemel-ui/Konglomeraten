@@ -29,6 +29,14 @@ var UILog = (function () {
     });
     el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
     $('share-dynasty').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
+    $('timeline-modes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-timeline]');
+      if (!b) return;
+      timelineMode = b.dataset.timeline;
+      $('timeline-modes').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      timelineKey = null;
+      if (lastState) renderTimeline(lastState);
+    });
     K.chartTip(el['stats-chart'], $('stats-tip'), $('stats-dot'), function () { return statsGeom; });
     $('stats-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-stats]');
@@ -40,6 +48,7 @@ var UILog = (function () {
   }
 
   var logFilter = 'all', logArea = 'all', logKey = null, statsMode = 'valuation';
+  var timelineMode = 'all', timelineKey = null;
   var LOG_MAX = 300;   // så mange linjer vises (resten finnes med søk eller filter)
   var statsGeom = null;
 
@@ -47,7 +56,40 @@ var UILog = (function () {
     lastState = state;
     renderLog(state);
     renderStats(state);
+    renderTimeline(state);
     renderAchievements(state);
+  }
+
+  // Fase 23: dynastiets tidslinje, nyeste år øverst. Bygges bare på nytt når noe nytt har skjedd.
+  function renderTimeline(state) {
+    var list = state.timeline ? state.timeline.list : [];
+    var key = list.length + ':' + timelineMode + ':' + state.person.generation;
+    if (key === timelineKey) return;
+    timelineKey = key;
+    var big = list.filter(function (e) { return e.big; }).length;
+    var first = list.length ? Engine.calendar(list[0].day).year : 1;
+    $('timeline-summary').textContent = list.length + ' øyeblikk over ' + (Engine.calendar(state.day).year - first + 1) + ' år · ' +
+      big + ' store · generasjon ' + state.person.generation + ' leder nå';
+    var box = $('timeline');
+    box.innerHTML = '';
+    var years = Timeline.byYear(state);
+    var shown = 0;
+    years.forEach(function (y) {
+      var items = y.items.filter(function (e) { return timelineMode === 'all' || e.big; });
+      if (!items.length) return;
+      var ul = h('ul', { class: 'tl-items' });
+      items.slice().reverse().forEach(function (e) {
+        var c = Engine.calendar(e.day);
+        ul.appendChild(h('li', { class: e.big ? 'big' : '' }, [
+          h('span', { class: 'tl-icon', 'aria-hidden': 'true', text: e.icon }),
+          h('span', { class: 'tl-text', text: e.text }),
+          h('span', { class: 'when', text: c.dayOfMonth + '. ' + Config.monthNames[c.month] + (e.gen > 1 ? ' · gen. ' + e.gen : '') })
+        ]));
+        shown++;
+      });
+      box.appendChild(h('div', { class: 'tl-year' }, [h('h3', { class: 'tl-label', text: 'År ' + y.year }), ul]));
+    });
+    if (!shown) box.appendChild(h('p', { class: 'muted small', text: 'Ingen øyeblikk her ennå.' }));
   }
 
   function renderLog(state) {

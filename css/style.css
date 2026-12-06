@@ -1305,3 +1305,13 @@ details.more[open] > summary { margin-bottom: 8px; }
 /* Fase 22: beliggenhet for nye utsalgssteder */
 .loc-picker { grid-column: 1 / -1; flex-wrap: wrap; margin: 4px 0 2px; justify-self: start; }
 .loc-picker button { font-size: 12px; }
+/* Fase 23: dynastiets tidslinje */
+.timeline { max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.tl-year { position: relative; padding-left: 14px; border-left: 2px solid var(--border); margin: 0 0 8px 6px; }
+.tl-label { margin: 0 0 4px -14px; padding-left: 10px; font-size: 13px; color: var(--accent); }
+.tl-items { list-style: none; margin: 0; padding: 0; }
+.tl-items li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.tl-items li:last-child { border-bottom: 0; }
+.tl-items li.big .tl-text { font-weight: 600; }
+.tl-items li.big { background: var(--tint-accent); border-radius: 6px; padding-left: 4px; }
+.tl-items .when { color: var(--muted); font-size: 12px; white-space: nowrap; }

@@ -207,8 +207,10 @@ var Events = (function () {
     },
     {
       id: 'supplier-bankrupt', weight: 0.4, minDay: 60,
+      // Leverandører du eier selv, går ikke konkurs.
+      when: function (state) { return Supply.list(state).some(function (s) { return !Supply.owns(state, s.id); }); },
       run: function (state, rand) {
-        var list = Supply.list(state);
+        var list = Supply.list(state).filter(function (s) { return !Supply.owns(state, s.id); });
         var s = list[Math.floor(rand() * list.length)];
         Supply.makeUnavailable(state, s.id, 45);
         Engine.log(state, 'bad', s.name + ' har store problemer og tar ikke imot bestillinger de neste 45 dagene.' +

@@ -13,6 +13,7 @@ var Achievements = (function () {
     { id: 'sold-10000', title: 'Ti tusen solgt', text: 'Selg 10 000 enheter totalt.', check: function (s) { return s.totals.sold >= 10000; } },
     { id: 'debt-free', title: 'Gjeldfri', text: 'Betal ned et banklån helt.', check: function (s) { return s.stats.loansTaken > 0 && s.loans.length === 0; } },
     { id: 'investor', title: 'Investert i', text: 'Få en investor med på laget.', check: function (s) { return s.ownership < 100; } },
+    { id: 'own-supplier', title: 'Hele kjeden', text: 'Kjøp en av leverandørene dine.', check: function (s) { return Object.keys(s.supply.owned || {}).length >= 1; } },
     { id: 'own-warehouse', title: 'Lagersjef', text: 'Flytt inn i eget lager.', check: function (s) { return s.supply.storageLevel >= 2; } },
     { id: 'competitor-beaten', title: 'Siste mann på banen', text: 'Se en konkurrent gå konkurs.', check: function (s) { return s.stats.competitorsBeaten >= 1; } },
     { id: 'market-leader', title: 'Markedsleder', text: 'Ha over halvparten av markedet.', check: function (s) { return s.competitors.length >= 2 && Competitors.marketShare(s) > 0.5; } },
@@ -53,6 +54,7 @@ var Achievements = (function () {
         Engine.log(state, 'good', '🏆 Prestasjon låst opp: ' + a.title + '!');
       }
     });
+    Timeline.check(state);   // fase 23: milepælene havner også på dynastiets tidslinje
   }
 
   return { LIST: LIST, check: check };

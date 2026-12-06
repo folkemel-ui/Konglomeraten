@@ -225,6 +225,7 @@ var Personal = (function () {
         };
         pr.children.push(child);
         Engine.log(state, 'good', '👶 Du og ' + pr.partner.name + ' har fått et barn: ' + child.name.split(' ')[0] + '!');
+        Timeline.add(state, '👶', child.name + ' ble født.');
       }
     }
     // Barn i lære blir flinkere (raskere for de ambisiøse)
@@ -365,6 +366,7 @@ var Personal = (function () {
     pr.stress = Math.min(100, pr.stress + 25);
     changeRep(state, -5);
     Engine.log(state, 'bad', pr.partner.name + ' har gått fra deg – du var aldri hjemme. Skilsmissen kostet deg ' + fmt(loss) + '.');
+    Timeline.add(state, '💔', pr.name + ' og ' + pr.partner.name + ' ble skilt.');
     pr.partner = null;
   }
 
@@ -373,6 +375,7 @@ var Personal = (function () {
     if (choice === 'yes') {
       pr.partner = { name: data.name, happiness: 70, sinceDay: state.day };
       Engine.log(state, 'good', '❤️ Du og ' + data.name + ' er et par.');
+      Timeline.add(state, '💍', pr.name + ' og ' + data.name + ' ble et par.');
     } else {
       Engine.log(state, 'info', 'Du valgte jobben. Kanskje en annen gang.');
     }
@@ -488,6 +491,7 @@ var Personal = (function () {
       name: pr.name, generation: pr.generation, fromDay: pr.startDay, toDay: state.day,
       age: Math.floor(age(state)), how: how, netWorth: Math.round(netWorth(state))
     });
+    Timeline.add(state, how === 'døde' ? '🕯️' : '🌅', pr.name + ' ' + how + ', ' + Math.floor(age(state)) + ' år gammel.', { big: how === 'døde' });
   }
 
   function resolveSuccession(state, choice, data) {
@@ -528,6 +532,7 @@ var Personal = (function () {
     state.personalWealth = share;
     state.person = next;
     Engine.log(state, 'good', '👑 ' + heir.name + ' er ny toppsjef i ' + state.business.name + ' – generasjon ' + next.generation + '!');
+    Timeline.add(state, '👑', heir.name + ' tok over som generasjon ' + next.generation + '.', { big: true });
   }
 
   return {

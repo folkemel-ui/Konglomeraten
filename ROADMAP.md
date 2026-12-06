@@ -411,8 +411,10 @@ Numrene er fra listen over deler av spillet som kan utvides.
 
 ## Fase 23 – Leverandører og dynastiets historie
 Numrene er fra listen over nye features etter fase 22.
-- [ ] 8 Leverandører du kan kjøpe – kjøp grossisten din, så blir råvarene billigere og ingen kan stenge leveransen
-- [ ] 20 Tidslinje for dynastiet – viktige øyeblikk på en tidslinje (første overskudd, børsnotering, måneferd, generasjonsskifter)
+- [x] 8 Leverandører du kan kjøpe – kjøp grossisten din, så blir råvarene billigere og ingen kan stenge leveransen
+  - «Kjøp» på leverandørkortene i Marked (vises når du har råd til halve prisen). Prisen er rundt tre års normalt varekjøp i bransjen. En egen leverandør gir 22 % billigere råvarer, 99 % pålitelighet, kan ikke stenges eller gå konkurs, tjener 0,8 % av kjøpesummen i måneden på andre kunder og teller med i selskapsverdien. Kan selges for 70 %. Ny prestasjon «Hele kjeden».
+- [x] 20 Tidslinje for dynastiet – viktige øyeblikk på en tidslinje (første overskudd, børsnotering, måneferd, generasjonsskifter)
+  - Kortet «Dynastiets historie» i Logg, gruppert per år, med filter for de store øyeblikkene. Milepælene hentes fra prestasjonene, rangeringen og selskapsverdien, og generasjonsskifter, dødsfall, bryllup, barn, skilsmisser, megaprosjekter, oppskytinger, leverandørkjøp og slutten på spillet legges til der de skjer. Gamle lagringer fylles ut med det som er kjent fra før.
 
 ## Fase 24 – Verdikjede, nye sektorer, lyd og nyheter
 Numrene er fra listen over områder som kan utvides etter fase 23-planen.

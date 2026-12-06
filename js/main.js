@@ -92,6 +92,8 @@
     order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
     signContract: act(function (id) { Supply.signContract(state, id); }),
+    buySupplier: act(function (id) { Supply.buy(state, id); }),
+    sellSupplier: act(function (id) { Supply.sell(state, id); }),
     research: act(function (id) { Products.start(state, id); }),
     cancelContract: act(function () { Supply.cancelContract(state); }),
     setAuto: act(function (on) { Supply.setAuto(state, on); }),

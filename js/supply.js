@@ -10,12 +10,14 @@ var Supply = (function () {
   }
 
   function isAvailable(state, id) {
+    if (owns(state, id)) return true;   // din egen leverandør stenger ikke for deg
     var until = state.supply.unavailable[id];
     return !until || state.day >= until;
   }
 
   function price(state, id) {
-    return Math.round(supplier(state, id).price * Events.costMult(state) * Projects.unitCostFactor(state));
+    var own = owns(state, id) ? 1 - Config.supply.buyout.discount : 1;
+    return Math.round(supplier(state, id).price * own * Events.costMult(state) * Projects.unitCostFactor(state));
   }
 
   // Kostnad per enhet hos valgt leverandør (brukes til å vise fortjeneste per salg).
@@ -74,7 +76,8 @@ var Supply = (function () {
     var cost = qty * unit;
     var eta = state.day + s.leadDays;
     var arrival = eta;
-    var reliability = s.reliability + (contract ? Config.supply.contract.reliabilityBonus : 0);
+    var reliability = owns(state, id) ? Math.max(s.reliability, Config.supply.buyout.reliability)
+      : s.reliability + (contract ? Config.supply.contract.reliabilityBonus : 0);
     if (rand() > reliability) {
       var c = Config.supply;
       arrival += c.delayMin + Math.floor(rand() * (c.delayMax - c.delayMin + 1));
@@ -272,7 +275,79 @@ var Supply = (function () {
   }
 
   function makeUnavailable(state, id, days) {
+    if (owns(state, id)) return false;
     state.supply.unavailable[id] = state.day + days;
+    return true;
+  }
+
+  // ---------- Fase 23: kjøp leverandøren ----------
+  // state.supply.owned = { leverandør-id: { day, paid } }
+
+  function bcfg() { return Config.supply.buyout; }
+  function owned(state) { return state.supply.owned || {}; }
+  function owns(state, id) { return !!owned(state)[id]; }
+  function ownedList(state) { return list(state).filter(function (s) { return owns(state, s.id); }); }
+
+  // Kjøpesum: hva leverandøren omsetter for med bransjens normale salg i priceDays dager.
+  function buyPrice(state, id) {
+    var s = supplier(state, id);
+    if (!s) return 0;
+    var b = Engine.industry(state);
+    return Math.round(s.price * b.baseDemand * bcfg().priceDays / 1000) * 1000;
+  }
+
+  function sellPrice(state, id) {
+    var o = owned(state)[id];
+    return o ? Math.round(o.paid * bcfg().sellShare / 1000) * 1000 : 0;
+  }
+
+  function buyProblem(state, id) {
+    var s = supplier(state, id);
+    if (!s) return 'Ukjent leverandør';
+    if (owns(state, id)) return 'Du eier allerede ' + s.name;
+    var cost = buyPrice(state, id);
+    if (state.money < cost) return 'Ikke nok penger (' + fmt(cost) + ')';
+    return null;
+  }
+
+  // Vises på leverandørkortet når du har råd til halve prisen, eller allerede eier den.
+  function showBuy(state, id) {
+    return owns(state, id) || state.money >= buyPrice(state, id) * bcfg().showShare;
+  }
+
+  function buy(state, id) {
+    if (buyProblem(state, id)) return false;
+    var s = supplier(state, id), cost = buyPrice(state, id);
+    state.money -= cost;
+    if (!state.supply.owned) state.supply.owned = {};
+    state.supply.owned[id] = { day: state.day, paid: cost };
+    delete state.supply.unavailable[id];
+    state.stats.suppliersBought = (state.stats.suppliersBought || 0) + 1;
+    Engine.log(state, 'good', '🏭 Du kjøpte ' + s.name + ' for ' + fmt(cost) + '. Råvarene blir ' +
+      Math.round(bcfg().discount * 100) + ' % billigere, og leveransene kommer alltid fram.');
+    Timeline.add(state, '🏭', 'Kjøpte leverandøren ' + s.name + ' for ' + fmt(cost) + '.', { key: 'supplier:' + id });
+    return true;
+  }
+
+  function sell(state, id) {
+    if (!owns(state, id)) return false;
+    var s = supplier(state, id), got = sellPrice(state, id);
+    state.money += got;
+    delete state.supply.owned[id];
+    Engine.log(state, 'info', 'Du solgte ' + s.name + ' for ' + fmt(got) + '.');
+    return true;
+  }
+
+  // Overskudd fra leverandørenes andre kunder, per måned.
+  function ownedIncome(state) {
+    var o = owned(state);
+    return Object.keys(o).reduce(function (sum, id) { return sum + Math.round(o[id].paid * bcfg().profitPerMonth); }, 0);
+  }
+
+  // Verdien av leverandørene du eier (teller med i selskapsverdien).
+  function ownedValue(state) {
+    var o = owned(state);
+    return Object.keys(o).reduce(function (sum, id) { return sum + o[id].paid * bcfg().valueShare; }, 0);
   }
 
   return {
@@ -283,6 +358,8 @@ var Supply = (function () {
     storageLevel: storageLevel, nextStorageLevel: nextStorageLevel, upgradeStorage: upgradeStorage,
     monthlyStorageCost: monthlyStorageCost, delayAll: delayAll, makeUnavailable: makeUnavailable,
     quality: quality, contractWeeklyQty: contractWeeklyQty, contractUnitPrice: contractUnitPrice, contractProblem: contractProblem,
-    signContract: signContract, cancelContract: cancelContract, cancelFee: cancelFee, contractTick: contractTick
+    signContract: signContract, cancelContract: cancelContract, cancelFee: cancelFee, contractTick: contractTick,
+    owns: owns, ownedList: ownedList, buyPrice: buyPrice, sellPrice: sellPrice, buyProblem: buyProblem, showBuy: showBuy,
+    buy: buy, sell: sell, ownedIncome: ownedIncome, ownedValue: ownedValue
   };
 })();

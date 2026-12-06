@@ -328,7 +328,11 @@ var Config = {
     ],
     // Kvalitet: råvarene på lager har en snittkvalitet som ganges med etterspørselen (1 = vanlig).
     // Fast avtale: leveranse hver uke til avtalt pris, i en periode.
-    contract: { days: 90, everyDays: 7, discount: 0.1, reliabilityBonus: 0.05, cancelShare: 0.25 }
+    contract: { days: 90, everyDays: 7, discount: 0.1, reliabilityBonus: 0.05, cancelShare: 0.25 },
+    // Fase 23: kjøp leverandøren. Prisen = enhetspris x bransjens normale salg per dag x priceDays.
+    // Egen leverandør: råvarene til kostpris (discount), leverer alltid (reliability), kan ikke stenges,
+    // og tjener penger på andre kunder (profitPerMonth av kjøpesummen). Selges for sellShare.
+    buyout: { priceDays: 1100, discount: 0.22, reliability: 0.99, profitPerMonth: 0.008, valueShare: 0.8, sellShare: 0.7, showShare: 0.5 }
   },
 
   // AI-konkurrenter
