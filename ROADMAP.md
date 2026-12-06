@@ -429,6 +429,36 @@ Numrene er fra listen over områder som kan utvides etter fase 23-planen.
 - [x] 28 Kart med mer liv – byer, ruter mellom datterselskapene og hendelser som vises på kartet
   - Datterselskapene fordeles på flere byer i hvert land (Bergen, Hamburg, Los Angeles …), med prikker og navn når du zoomer inn. Verdikjeden vises som bevegelige ruter mellom landene, og siste nytt fra et land vises som et ikon på kartet og i landpanelet.
 
+## Fase 25 – Ryddigere og mer levende grensesnitt
+Numrene er fra listen over forbedringer i design og UI etter fase 24.
+- [ ] 1 Lavere toppfelt på PC – dato, kassa og tidskontroller på én linje, varselet inn i bjella
+- [ ] 2 Fanene får plass – korte navn, «Mer ▾»-meny eller rulle-piler når fanene ikke får plass
+- [ ] 4 Færre og tydeligere badges – rødt bare for det som haster, dempet prikk for nytt
+- [ ] 6 KPI-kort med mindre tomrom og minigraf ved tallene
+- [ ] 7 Felles rutenett for kortene – fast rutenett med to kolonner på PC, like kort side om side
+- [ ] 11 Glidere for pris, produksjon, timer og lønn, med knappene til finjustering
+- [ ] 12 Egen bekreftelsesdialog i spillets stil, og «Angre» ved små handlinger
+- [ ] 13 Én tydelig hovedhandling per kort, resten som sekundære knapper
+- [ ] 14 Tall som forklarer seg selv – etiketter og verktøytips i toppfeltet
+- [ ] 16 Enhetlige tall – kort form overalt, fullt beløp bare i detaljer
+- [ ] 17 Stolper med farge etter nivå og en kort forklaring
+- [ ] 18 Animerte tall – kassa og resultat teller og blinker grønt eller rødt (respekterer redusert bevegelse)
+- [ ] 19 Feiring ved store øyeblikk – egen helskjerm for børsnotering, måneferd, generasjonsskifte og førsteplass
+- [ ] 20 Illustrasjoner per bransje – SVG-motiv i Drift som vokser med utsalgsstedene
+
+## Fase 26 – Bedre verdenskart
+Numrene er fra listen over forbedringer til verdenskart-kortet.
+- [ ] 1 Større kart – over hele bredden, med landpanelet som en skuff under eller over kartet
+- [ ] 2 Tegnforklaring – hva grønn, rød, oransje og de stiplede linjene betyr
+- [ ] 3 Hjemlandet synes alltid – eget symbol for hovedkontoret, med ring for overskudd eller underskudd
+- [ ] 4 Navn som ikke kolliderer – skjules når det er trangt, vises ved peker, eller samles i klynger
+- [ ] 5 Færre linjer – verdikjeden av og på med en bryter, eller bare for valgt land
+- [ ] 7 Kartmodus med farger på landene – resultat, antall selskaper, hvor godt bransjen passer, risiko eller skatt
+- [ ] 8 Landgrenser og bedre konturer – trykk på selve landet, ikke bare prikken
+- [ ] 12 Selskapene i landet som en liste – resultat, nivå og knapper, som en mini-konserntabell
+- [ ] 13 Kortere landdetaljer – faktaradene som brikker, så «Start ny virksomhet» kommer høyere opp
+- [ ] 15 Graf per land – resultatet de siste 12 månedene og kurven for valutaen
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -441,7 +471,6 @@ Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - Mål underveis med tidsfrist og belønning
 - Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
 - Tilgjengelighet: full gjennomgang med tastatur og skjermleser
-- Egen bekreftelsesdialog i spillets stil og «Angre» ved små handlinger
 - Kort som kan foldes sammen, og som husker valget (Forsyningskjede, Direktører, Oppkjøp)
 - Innføringen i fanene blir en liten «?» ved tittelen når den er sett én gang
 - Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
