@@ -463,9 +463,174 @@ var UIKit = (function () {
   // Liten statuslapp på høyre side av et valgkort: «Lansert», «Bygget», «12 d igjen».
   function pill(text, tone) { return h('span', { class: 'pill ' + (tone || 'good'), text: text }); }
 
+  // ---------- Fase 25 ----------
+
+  // Bekreftelse i spillets stil (i stedet for confirm). opts: { ok, cancel, danger, title }.
+  // Testene kan svare på forhånd med localStorage['konglomerat-test-answer'] = 'yes' | 'no'.
+  var askCallback = null;
+  function ask(text, opts, onYes) {
+    if (typeof opts === 'function') { onYes = opts; opts = {}; }
+    opts = opts || {};
+    var pre = null;
+    try { pre = localStorage.getItem('konglomerat-test-answer'); } catch (e) { /* ingen lagring */ }
+    if (pre === 'yes' || pre === 'no') { window.__lastQuestion = text; if (pre === 'yes' && onYes) onYes(); return; }
+    var box = $('confirm');
+    if (!box) { if (window.confirm(text) && onYes) onYes(); return; }
+    $('confirm-title').textContent = opts.title || 'Er du sikker?';
+    $('confirm-text').textContent = text;
+    var ok = $('confirm-ok');
+    ok.textContent = opts.ok || 'Ja';
+    ok.className = opts.danger ? 'danger' : 'primary';
+    $('confirm-cancel').textContent = opts.cancel || 'Avbryt';
+    askCallback = onYes || null;
+    box.dataset.returnFocus = document.activeElement && document.activeElement.id ? document.activeElement.id : '';
+    box.classList.remove('hidden');
+    ok.focus();
+  }
+  function closeAsk(yes) {
+    var box = $('confirm');
+    if (!box || box.classList.contains('hidden')) return;
+    box.classList.add('hidden');
+    var back = box.dataset.returnFocus && $(box.dataset.returnFocus);
+    if (back) back.focus({ preventScroll: true });
+    var cb = askCallback;
+    askCallback = null;
+    if (yes && cb) cb();
+  }
+  function initAsk() {
+    var box = $('confirm');
+    if (!box) return;
+    $('confirm-ok').addEventListener('click', function () { closeAsk(true); });
+    $('confirm-cancel').addEventListener('click', function () { closeAsk(false); });
+    box.addEventListener('click', function (e) { if (e.target === box) closeAsk(false); });
+    document.addEventListener('keydown', function (e) {
+      if (box.classList.contains('hidden')) return;
+      // Mens dialogen er åpen, går ingen hurtigtaster videre (mellomrom skal trykke knappen, ikke starte tiden).
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); closeAsk(false); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var ok = $('confirm-ok'), no = $('confirm-cancel');
+        (document.activeElement === ok ? no : ok).focus();
+      }
+    }, true);
+  }
+  function asking() { var b = $('confirm'); return !!b && !b.classList.contains('hidden'); }
+
+  // Stolpe med farge etter nivå og en kort forklaring. opts: { warn, bad (grenser i %), invert (lavt er dårlig), note, title }.
+  function levelBar(value, opts) {
+    opts = opts || {};
+    var v = Math.max(0, Math.min(100, value)), warnAt = opts.warn === undefined ? 50 : opts.warn, badAt = opts.bad === undefined ? 90 : opts.bad;
+    var lvl = opts.invert ? (v <= 100 - badAt ? 'bad' : v <= 100 - warnAt ? 'warn' : 'good') : (v >= badAt ? 'bad' : v >= warnAt ? 'warn' : 'good');
+    var wrap = h('div', { class: 'level-bar' }, [bar(v, lvl, opts.title || '')]);
+    if (opts.note) wrap.appendChild(h('div', { class: 'level-note ' + lvl, text: opts.note }));
+    return wrap;
+  }
+
+  // Tall som teller mot ny verdi og blinker grønt eller rødt (respekterer innstillingen for animasjoner).
+  var counters = new WeakMap();
+  function countTo(node, value, format, flash) {
+    if (!node) return;
+    var c = counters.get(node);
+    var anim = !window.UISettings || UISettings.animations();
+    if (!c) { c = { shown: value, to: value, raf: 0 }; counters.set(node, c); node.textContent = format(value); return; }
+    if (value === c.to) { if (!c.raf) node.textContent = format(value); return; }
+    var from = c.raf ? c.shown : c.to;
+    if (flash !== false && anim && Math.abs(value - from) >= 1) {
+      var up = value > from;
+      node.classList.remove('flash-up', 'flash-down');
+      void node.offsetWidth;
+      node.classList.add(up ? 'flash-up' : 'flash-down');
+    }
+    c.to = value;
+    if (!anim) { if (c.raf) cancelAnimationFrame(c.raf); c.raf = 0; c.shown = value; node.textContent = format(value); return; }
+    c.from = from; c.start = performance.now();
+    if (c.raf) return;
+    var step = function (now) {
+      var t = Math.min(1, (now - c.start) / 500), e = 1 - Math.pow(1 - t, 3);
+      c.shown = t >= 1 ? c.to : c.from + (c.to - c.from) * e;
+      node.textContent = format(c.shown);
+      c.raf = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    c.raf = requestAnimationFrame(step);
+  }
+
+  // Nøkkeltallskort som oppdateres på stedet (fase 25), slik at tallene kan telle og blinke.
+  // list = [{ key, label, value (tekst) | raw + format, cls, note, noteCls, spark (tall), title, extra }]
+  function kpiCards(box, list) {
+    var keep = {};
+    list.forEach(function (k, i) {
+      var key = k.key || k.label;
+      keep[key] = true;
+      var card = box.querySelector('[data-kpi="' + key + '"]');
+      if (!card) {
+        card = h('div', { class: 'kpi-card', 'data-kpi': key }, [
+          h('span', { class: 'kpi-label' }), h('span', { class: 'kpi-big' }), h('span', { class: 'kpi-trend' }), h('span', { class: 'kpi-extra' })
+        ]);
+      }
+      if (box.children[i] !== card) box.insertBefore(card, box.children[i] || null);
+      var lab = card.children[0], big = card.children[1], note = card.children[2], extra = card.children[3];
+      lab.textContent = k.label;
+      big.className = 'kpi-big ' + (k.cls || '');
+      if (k.raw !== undefined && k.format) countTo(big, k.raw, k.format);
+      else big.textContent = k.value;
+      note.className = 'kpi-trend ' + (k.noteCls || 'muted');
+      note.textContent = k.note || '';
+      note.hidden = !k.note;
+      if (k.title) card.title = k.title; else card.removeAttribute('title');
+      var sparkKey = k.spark ? k.spark.join(',') : '';
+      if (card.dataset.spark !== sparkKey) {
+        card.dataset.spark = sparkKey;
+        var old = card.querySelector('.sparkline');
+        if (old) old.remove();
+        card.classList.toggle('has-spark', !!(k.spark && k.spark.length > 1));
+        if (k.spark && k.spark.length > 1) card.appendChild(sparkline(k.spark, k.label + ', siste ' + k.spark.length + ' måneder'));
+      }
+      extra.innerHTML = '';
+      if (k.extra) extra.appendChild(k.extra);
+      extra.hidden = !k.extra;
+    });
+    Array.prototype.slice.call(box.children).forEach(function (c) { if (!c.dataset.kpi || !keep[c.dataset.kpi]) c.remove(); });
+  }
+  // Siste n måneder av et felt i monthHistory (til minigrafene)
+  function history(state, field, n) {
+    return state.monthHistory.slice(-(n || 12)).map(function (m) { return m[field] || 0; });
+  }
+
+  // Glidere (fase 25): mens du drar i en glider, tegnes ikke kortet den ligger i på nytt.
+  var slidingNow = false;
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pointerdown', function (e) { if (e.target && e.target.type === 'range') slidingNow = true; }, true);
+    window.addEventListener('pointerup', function () { slidingNow = false; }, true);
+    window.addEventListener('pointercancel', function () { slidingNow = false; }, true);
+  }
+  function sliding() { return slidingNow; }
+  function range(opts) {
+    var r = h('input', { type: 'range', class: 'range', min: String(opts.min), max: String(opts.max), step: String(opts.step || 1),
+      'aria-label': opts.label || '' });
+    Object.keys(opts.data || {}).forEach(function (k) { r.dataset[k] = opts.data[k]; });
+    r.value = String(opts.value);
+    if (opts.disabled) r.disabled = true;
+    return r;
+  }
+  function setRange(r, min, max, value, disabled) {
+    if (!r || (slidingNow && document.activeElement === r)) return;
+    r.min = String(min); r.max = String(max);
+    if (document.activeElement !== r || !slidingNow) r.value = String(value);
+    r.disabled = !!disabled;
+    r.style.setProperty('--fill', (max > min ? (value - min) / (max - min) * 100 : 0) + '%');
+  }
+
+  // Månedsnavn til etiketter: «okt.», «des.»
+  function monthShort(day) {
+    var name = Config.monthNames[Engine.calendar(day).month];
+    return name.length > 4 ? name.slice(0, 3) + '.' : name;
+  }
+
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
-    colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart
+    colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
+    ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

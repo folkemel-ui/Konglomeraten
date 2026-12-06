@@ -40,7 +40,7 @@
       <span id="day">1. januar, år 1</span>
     </div>
     <div class="kpis" id="kpis"></div>
-    <div class="money-wrap" id="money-wrap"><div class="money" id="money">10 000 kr</div></div>
+    <div class="money-wrap" id="money-wrap"><span class="kpi-label">Kasse</span><div class="money" id="money">10 000 kr</div></div>
     <div class="speed" role="group" aria-label="Tid">
       <button id="play" class="play" title="Start / pause (mellomrom)" aria-label="Start">▶</button>
       <select id="speed-select" aria-label="Hastighet" title="Hastighet (+ og − på tastaturet)">
@@ -106,6 +106,7 @@
         <section data-tab="drift" class="card">
           <h2 id="biz-name">Bedriften</h2>
           <div class="muted small" id="biz-industry"></div>
+          <div class="biz-scene" id="biz-scene" role="img"></div>
 
           <div class="control">
             <label for="price" id="price-label">Pris</label>
@@ -116,6 +117,7 @@
               <button data-step="price" data-delta="1">+1</button>
               <button data-step="price" data-delta="10">+10</button>
             </div>
+            <input type="range" class="range" id="price-range" aria-label="Pris (glider)">
             <div class="hint" id="price-hint"></div>
             <details class="more">
               <summary>Vis mer</summary>
@@ -135,6 +137,7 @@
               <button data-step="production" data-delta="1">+1</button>
               <button data-step="production" data-delta="5">+5</button>
             </div>
+            <input type="range" class="range" id="production-range" aria-label="Lag per dag (glider)">
             <label class="check small auto-prod"><input type="checkbox" id="auto-production"> Lag det kundene trenger</label>
           </div>
 
@@ -224,14 +227,14 @@
       <div class="buttons" id="job-post"></div>
     </section>
 
-    <section data-tab="marked" class="card wide">
+    <section data-tab="marked" class="card wide pair">
       <h2>Produktutvikling</h2>
       <p class="card-summary" id="research-status"></p>
       <div class="channels" id="products"></div>
       <p class="hint">Nye produkter gir flere kunder, bedre kvalitet gir mer per kunde. Ett prosjekt om gangen.</p>
     </section>
 
-    <section data-tab="marked" class="card wide">
+    <section data-tab="marked" class="card wide pair">
       <h2>Markedsføring</h2>
       <dl class="facts" id="brand-facts"></dl>
       <div class="channels" id="channels"></div>
@@ -270,14 +273,14 @@
       <div id="directors"></div>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <section data-tab="konsern" class="card wide pair group-panel">
       <h2>Verdikjeden</h2>
       <p class="card-summary" id="chain-summary"></p>
       <div class="channels" id="chains"></div>
       <p class="hint">Datterselskapene leverer til hverandre: et bakeri gir kaffebarene billigere bakst, et rederi frakter varene, og en egen bank gir billigere lån. Effekten er full når leverandørsektoren har 10 nivåer til sammen i konsernet. Lenkene vises også som ruter på kartet.</p>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <section data-tab="konsern" class="card wide pair group-panel">
       <h2>Felles forskning</h2>
       <p class="card-summary" id="grouprd-summary"></p>
       <div class="channels" id="grouprd"></div>
@@ -306,7 +309,7 @@
       <div id="stock-panel"></div>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <section data-tab="konsern" class="card wide pair group-panel">
       <h2>Megaprosjekter</h2>
       <p class="card-summary" id="projects-summary"></p>
       <div class="channels" id="megaprojects"></div>
@@ -614,6 +617,30 @@
         </label>
         <button class="primary" id="report-continue">Fortsett</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Fase 25: bekreftelse i spillets stil (UIKit.ask) -->
+  <div class="overlay hidden" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="dialog confirm">
+      <h2 id="confirm-title">Er du sikker?</h2>
+      <p id="confirm-text"></p>
+      <div class="buttons confirm-buttons">
+        <button id="confirm-cancel" class="secondary">Avbryt</button>
+        <button id="confirm-ok" class="primary">Ja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fase 25: feiring ved store øyeblikk (UI.celebrate) -->
+  <div class="celebrate hidden" id="celebrate" role="dialog" aria-modal="false" aria-labelledby="celebrate-text">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="celebrate-card">
+      <div class="celebrate-icon" id="celebrate-icon" aria-hidden="true"></div>
+      <div class="report-kicker" id="celebrate-kicker">Et stort øyeblikk</div>
+      <h2 id="celebrate-text"></h2>
+      <p class="muted small" id="celebrate-date"></p>
+      <button class="primary" id="celebrate-close">Fortsett</button>
     </div>
   </div>
 

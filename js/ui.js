@@ -60,6 +60,11 @@ var UI = (function () {
     var p = panels();
     Object.keys(p).forEach(function (k) { if (p[k]) p[k].init(handlers); });
     if (window.UISettings) UISettings.init(handlers);
+    K.initAsk();   // fase 25: bekreftelse i spillets stil
+    $('celebrate-close').addEventListener('click', closeCelebration);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('celebrate').classList.contains('hidden')) { e.stopPropagation(); closeCelebration(); }
+    }, true);
     if (window.UIDev) UIDev.init(handlers);
 
     document.addEventListener('keydown', function (e) {
@@ -106,7 +111,7 @@ var UI = (function () {
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { if (lastState) render(lastState, lastSpeed); }, 150);
+      resizeTimer = setTimeout(function () { fitTabs(); if (lastState) render(lastState, lastSpeed); }, 150);
     });
   }
 
@@ -264,7 +269,10 @@ var UI = (function () {
     document.querySelectorAll('#layout > [data-tab]').forEach(function (sec) {
       sec.hidden = sec.dataset.tab !== activeTab;
     });
+    var fitKey = activeTab + ':' + visibleTabButtons().length;
+    if (fitKey !== lastFitKey) { lastFitKey = fitKey; fitTabs(); }
   }
+  var lastFitKey = '';
 
   function visibleTabButtons() {
     return Array.prototype.filter.call(document.querySelectorAll('[data-tab-button]'), function (b) { return !b.hidden; });
@@ -296,6 +304,28 @@ var UI = (function () {
     while (box.children.length > 4) box.removeChild(box.firstChild);
     setTimeout(function () { t.classList.add('leaving'); }, 3200);
     setTimeout(function () { t.remove(); }, 3700);
+  }
+
+  // Fase 25: lite varsel med «Angre». onUndo returnerer false hvis det er for sent.
+  function undoToast(text, onUndo) {
+    var box = $('toasts');
+    if (!box) return;
+    var btn = h('button', { class: 'small', text: 'Angre', 'aria-label': 'Angre: ' + text });
+    var t = h('div', { class: 'toast undo-toast', role: 'status' }, [h('span', { text: text }), btn]);
+    var done = false;
+    btn.addEventListener('click', function () {
+      if (done) return;
+      done = true;
+      var ok = onUndo();
+      t.firstChild.textContent = ok === false ? 'For sent å angre – dagen er over' : 'Angret';
+      btn.remove();
+      setTimeout(function () { t.classList.add('leaving'); }, 1200);
+      setTimeout(function () { t.remove(); }, 1700);
+    });
+    box.appendChild(t);
+    while (box.children.length > 4) box.removeChild(box.firstChild);
+    setTimeout(function () { done = true; t.classList.add('leaving'); }, 6000);
+    setTimeout(function () { t.remove(); }, 6500);
   }
 
   // «Mens du spolte»: oppsummering når farten settes ned etter rask spoling (Advisor.catchUp).
@@ -354,6 +384,75 @@ var UI = (function () {
     knownAchievements = ids.length;
   }
 
+  // ---------- Fase 25: feiring ved store øyeblikk ----------
+  // Nye store øyeblikk i tidslinjen (børsnotering, måneferd, generasjonsskifte, førsteplass …) får en egen skjerm.
+  // Starten, slutten og dødsfall feires ikke.
+  var celebrateGame = null, celebrateSeen = null, celebrateResume = 0;
+  var NO_PARTY = /^(🕯️|🌅|🌱)$/;
+  function checkCelebration(state) {
+    var list = state.timeline && state.timeline.list;
+    if (!list) return;
+    if (celebrateGame !== state) {
+      celebrateGame = state;
+      celebrateSeen = {};
+      list.forEach(function (e) { celebrateSeen[e.day + '|' + e.text] = true; });
+      return;
+    }
+    var fresh = null;
+    list.forEach(function (e) {
+      var k = e.day + '|' + e.text;
+      if (celebrateSeen[k]) return;
+      celebrateSeen[k] = true;
+      if (e.big && !NO_PARTY.test(e.icon) && e.day >= state.day - 1) fresh = e;
+    });
+    if (fresh && !state.gameOver) celebrate(fresh, state);
+  }
+  function celebrate(e, state) {
+    var box = $('celebrate');
+    if (!box) return;
+    $('celebrate-icon').textContent = e.icon;
+    $('celebrate-text').textContent = e.text;
+    $('celebrate-date').textContent = Engine.dateText(e.day);
+    box.classList.remove('hidden');
+    if (lastSpeed > 0 && !celebrateResume) { celebrateResume = lastSpeed; handlers.setSpeed(0); }
+    if (window.UISettings && UISettings.beep) UISettings.beep('record');
+    if ($('sr-live')) $('sr-live').textContent = 'Stort øyeblikk: ' + e.text;
+    $('celebrate-close').focus({ preventScroll: true });
+    confetti();
+  }
+  function closeCelebration() {
+    var box = $('celebrate');
+    if (!box || box.classList.contains('hidden')) return;
+    box.classList.add('hidden');
+    var c = $('confetti');
+    if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    if (celebrateResume) { var s = celebrateResume; celebrateResume = 0; handlers.setSpeed(s); }
+  }
+  // Konfetti på et lerret – hoppes over når animasjoner er slått av.
+  function confetti() {
+    var c = $('confetti');
+    if (!c || !animationsOn()) return;
+    var w = c.width = window.innerWidth, hgt = c.height = window.innerHeight, ctx = c.getContext('2d');
+    var css = getComputedStyle(document.documentElement);
+    var colors = ['--accent', '--good', '--warn', '--demand', '--area'].map(function (v) { return css.getPropertyValue(v).trim() || '#f5b342'; });
+    var bits = [];
+    for (var i = 0; i < 140; i++) {
+      bits.push({ x: Math.random() * w, y: -20 - Math.random() * hgt * 0.5, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3,
+        r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.2, s: 5 + Math.random() * 6, c: colors[i % colors.length] });
+    }
+    var start = performance.now();
+    function frame(now) {
+      if ($('celebrate').classList.contains('hidden')) return;
+      ctx.clearRect(0, 0, w, hgt);
+      bits.forEach(function (b) {
+        b.x += b.vx; b.y += b.vy; b.r += b.vr; b.vy += 0.03;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); ctx.restore();
+      });
+      if (now - start < 4000) requestAnimationFrame(frame); else ctx.clearRect(0, 0, w, hgt);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function animationsOn() { return !window.UISettings || UISettings.animations(); }
 
   // Tall som teller seg fram til ny verdi (pengene i toppfeltet).
@@ -363,7 +462,8 @@ var UI = (function () {
     if (c.shown === null || !animationsOn() || Math.abs(value - c.shown) < 500) {
       if (c.raf) cancelAnimationFrame(c.raf);
       c.raf = 0; c.shown = value; c.to = value;
-      el.money.textContent = Engine.formatMoney(value);
+      el.money.textContent = fmt(value);
+      el.money.title = 'Kasse: ' + Engine.formatMoney(value);
       return;
     }
     if (value === c.to && c.raf) return;
@@ -373,7 +473,8 @@ var UI = (function () {
       var t = Math.min(1, (now - c.start) / 450);
       var eased = 1 - Math.pow(1 - t, 3);
       c.shown = t >= 1 ? c.to : c.from + (c.to - c.from) * eased;
-      el.money.textContent = Engine.formatMoney(c.shown);
+      el.money.textContent = fmt(c.shown);
+      if (t >= 1) el.money.title = 'Kasse: ' + Engine.formatMoney(c.to);
       c.raf = t < 1 ? requestAnimationFrame(step) : 0;
     };
     c.raf = requestAnimationFrame(step);
@@ -410,8 +511,11 @@ var UI = (function () {
         badge.className = 'badge info';
         return;
       }
-      badge.textContent = c.n > 0 && k !== activeTab ? (c.n > 9 ? '9+' : String(c.n)) : '';
-      badge.className = 'badge ' + c.cls;
+      // Fase 25: rødt tall bare når noe haster; ellers en dempet prikk (antallet står i aria-label).
+      var show = c.n > 0 && k !== activeTab;
+      var urgent = show && c.cls === 'bad';
+      badge.textContent = urgent ? (c.n > 9 ? '9+' : String(c.n)) : '';
+      badge.className = 'badge ' + (urgent ? 'bad' : show ? 'dot ' + (c.cls === 'warn' ? 'warn' : 'quiet') : '');
     });
   }
 
@@ -429,6 +533,7 @@ var UI = (function () {
     checkUnlocks(state);
     renderTopbar(state, lastSpeed);
     checkAchievementToasts(state);
+    checkCelebration(state);
     var now = Date.now();
     var lazy = opts && opts.lazy && !state.gameOver && !state.decisions.length;
     if (!lazy || now - lastPanelRender >= PANEL_INTERVAL) {
@@ -685,29 +790,62 @@ var UI = (function () {
     play.classList.toggle('active', speed > 0);
     if (speed > 0) $('speed-select').value = String(speed);
 
+    // Nøkkeltallene bygges én gang og oppdateres, slik at resultatet kan telle og blinke (fase 25).
     var kp = $('kpis');
-    kp.innerHTML = '';
+    if (!topKpi) {
+      kp.innerHTML = '';
+      topKpi = {
+        result: h('span', { class: 'kpi', tabindex: '0' }), resultLabel: h('span', { class: 'kpi-label' }), resultValue: h('span', { class: 'kpi-value' }),
+        age: h('span', { class: 'kpi' }), ageValue: h('span', { class: 'kpi-value' }),
+        stress: h('button', { class: 'kpi stress-kpi' }), meter: h('span', { class: 'stress-meter' }, [h('span')])
+      };
+      topKpi.result.appendChild(topKpi.resultLabel); topKpi.result.appendChild(topKpi.resultValue);
+      topKpi.age.appendChild(h('span', { class: 'kpi-label', text: 'Alder' })); topKpi.age.appendChild(topKpi.ageValue);
+      topKpi.stress.appendChild(h('span', { class: 'kpi-label', text: 'Stress' })); topKpi.stress.appendChild(topKpi.meter);
+      kp.appendChild(topKpi.result); kp.appendChild(topKpi.age); kp.appendChild(topKpi.stress);
+    }
     var hasMonth = state.day > Config.monthLength;
+    var last = hasMonth && state.monthHistory.length ? state.monthHistory[state.monthHistory.length - 1] : null;
+    var rev = last ? last.revenue : state.month.revenue, cost = last ? last.cost : state.month.cost;
     var value = hasMonth ? state.lastMonthProfit : state.month.revenue - state.month.cost;
     var tr = hasMonth ? trend(state.lastMonthProfit, state.day > Config.monthLength * 2 ? state.prevMonthProfit : null) : { sign: '', cls: '' };
-    kp.appendChild(h('span', { class: 'kpi', title: hasMonth ? 'Resultat forrige måned' : 'Resultat hittil denne måneden' }, [
-      h('span', { class: 'kpi-label', text: hasMonth ? 'Forrige mnd' : 'Denne mnd' }),
-      h('span', { class: 'kpi-value ' + (value >= 0 ? 'good' : 'bad'), text: (value >= 0 ? '+' : '') + short(value) + (tr.sign ? ' ' + tr.sign : '') })
-    ]));
+    var monthName = K.monthShort(hasMonth ? state.day - Config.monthLength : state.day);
+    topKpi.resultLabel.textContent = 'Resultat ' + monthName + (hasMonth ? '' : ' så langt');
+    topKpi.result.title = (hasMonth ? 'Resultat i ' : 'Resultat hittil i ') + Config.monthNames[Engine.calendar(hasMonth ? state.day - Config.monthLength : state.day).month] +
+      ': inntekter ' + Engine.formatMoney(rev) + ' − kostnader ' + Engine.formatMoney(cost) + ' = ' + Engine.formatMoney(value) +
+      (tr.sign ? '. Pil: endring fra måneden før.' : '');
+    topKpi.result.setAttribute('aria-label', topKpi.result.title);
+    topKpi.resultValue.className = 'kpi-value ' + (value >= 0 ? 'good' : 'bad');
+    K.countTo(topKpi.resultValue, value, function (v) { return (v >= 0 ? '+' : '') + short(v) + (tr.sign ? ' ' + tr.sign : ''); });
     var pr = state.person;
-    kp.appendChild(h('span', { class: 'kpi', title: pr.name }, [
-      h('span', { class: 'kpi-label', text: 'Alder' }),
-      h('span', { class: 'kpi-value', text: Math.floor(Personal.age(state)) + ' år' })
-    ]));
+    topKpi.age.title = pr.name + ', ' + Math.floor(Personal.age(state)) + ' år';
+    topKpi.ageValue.textContent = Math.floor(Personal.age(state)) + ' år';
     var stressCls = pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good';
-    var stressBtn = h('button', { class: 'kpi stress-kpi', title: 'Stress ' + Math.round(pr.stress) + ' av 100', 'aria-label': 'Stress ' + Math.round(pr.stress) + ' av 100',
-      'data-kpi-tab': 'privat' }, [
-      h('span', { class: 'kpi-label', text: 'Stress' }),
-      h('span', { class: 'stress-meter ' + stressCls }, [h('span')])
-    ]);
-    stressBtn.querySelector('.stress-meter span').style.width = Math.round(pr.stress) + '%';
-    if (!isUnlocked(state, 'privat')) stressBtn.removeAttribute('data-kpi-tab');
-    kp.appendChild(stressBtn);
+    var stressText = 'Stress ' + Math.round(pr.stress) + ' av 100' + (pr.stress >= 75 ? ' – farlig høyt, ta fri' : pr.stress >= 50 ? ' – høyt' : ' – greit');
+    topKpi.stress.title = stressText;
+    topKpi.stress.setAttribute('aria-label', stressText);
+    topKpi.meter.className = 'stress-meter ' + stressCls;
+    topKpi.meter.firstChild.style.width = Math.round(pr.stress) + '%';
+    if (isUnlocked(state, 'privat')) topKpi.stress.setAttribute('data-kpi-tab', 'privat'); else topKpi.stress.removeAttribute('data-kpi-tab');
+  }
+  var topKpi = null;
+
+  // Fase 25: fanene får plass – korte navn når de lange ikke får plass, og en glidende kant hvis det fortsatt er for trangt.
+  function fitTabs() {
+    var tabs = $('tabs');
+    if (!tabs) return;
+    var mobile = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+    tabs.classList.remove('compact', 'overflow');
+    if (!mobile) {
+      if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('compact');
+      if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add('overflow');
+    }
+    var cur = tabs.querySelector('[aria-selected="true"]');
+    if (cur && tabs.scrollWidth > tabs.clientWidth + 1) {
+      var l = cur.offsetLeft - tabs.offsetLeft, r = l + cur.offsetWidth;
+      if (l < tabs.scrollLeft) tabs.scrollLeft = l - 8;
+      else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 24;
+    }
   }
 
   function togglePlay() {
@@ -1055,7 +1193,7 @@ var UI = (function () {
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport, reportToast: reportToast, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
-    statusStrip: statusStrip, goTo: goTo, toast: toast, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
+    statusStrip: statusStrip, goTo: goTo, toast: toast, undoToast: undoToast, celebrate: celebrate, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
     helpers: { h: h, fmt: fmt, setList: setList, round1: round1, bar: K.bar, stars: K.stars,
       short: short, trend: trend, lineChart: K.lineChart, showTab: function (t) { showTab(t); } }

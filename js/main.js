@@ -52,6 +52,31 @@
     };
   }
 
+  // Fase 25: små handlinger kan angres samme dag. Tilstanden tas vare på før handlingen,
+  // og «Angre» i varselet legger den tilbake hvis dagen ikke er over.
+  function undoable(fn, area, label) {
+    var run = act(fn, area);
+    return function () {
+      if (!state || state.gameOver) return run.apply(null, arguments);
+      var before = state, snap = JSON.stringify(state), day = state.day;
+      var text = typeof label === 'function' ? label.apply(null, arguments) : label;
+      run.apply(null, arguments);
+      if (state !== before || JSON.stringify(state) === snap) return;   // ingenting skjedde
+      UI.undoToast(text, function () {
+        if (!state || state !== before || state.day !== day || state.gameOver) return false;
+        state = Engine.ensureFields(JSON.parse(snap));
+        render();
+        persist();
+        return true;
+      });
+    };
+  }
+  function staffName(id) {
+    var e = state && state.employees.find(function (x) { return x.id === id; });
+    var c = state && state.candidates.find(function (x) { return x.id === id; });
+    return (e || c || {}).name || '';
+  }
+
   UI.init({
     setSpeed: setSpeed,
     togglePause: function () { setSpeed(speed === 0 ? lastSpeed : 0); },
@@ -65,10 +90,10 @@
     stepHours: act(function (key, delta) { Engine.setHours(state, key, state.hours[key] + delta); }),
     payBill: act(function (id) { Engine.payBill(state, id); }),
     takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
-    openOutlet: act(function (loc) { Engine.openOutlet(state, loc); }),
-    upgradePremises: act(function () { Engine.upgradePremises(state); }),
-    hireManager: act(function () { Manager.hire(state); }),
-    fireManager: act(function () { Manager.fire(state); }),
+    openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
+    upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
+    hireManager: undoable(function () { Manager.hire(state); }, 'drift', 'Daglig leder ansatt'),
+    fireManager: undoable(function () { Manager.fire(state); }, 'drift', 'Daglig leder sagt opp'),
     buildProject: act(function (id) { Projects.build(state, id); }),
     space: act(function (action, id) {
       if (action === 'found') Space.found(state);
@@ -80,25 +105,25 @@
       Achievements.check(state);
     }),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
-    hire: act(function (id) { Staff.hire(state, id); }, 'ansatte'),
-    fire: act(function (id) { Staff.fire(state, id); }, 'ansatte'),
-    raise: act(function (id) { Staff.giveRaise(state, id); }, 'ansatte'),
-    raiseAll: act(function () { Staff.giveRaiseAll(state); }, 'ansatte'),
-    train: act(function (id) { Staff.train(state, id); }, 'ansatte'),
+    hire: undoable(function (id) { Staff.hire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er ansatt'; }),
+    fire: undoable(function (id) { Staff.fire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sagt opp'; }),
+    raise: undoable(function (id) { Staff.giveRaise(state, id); }, 'ansatte', function (id) { return staffName(id) + ' fikk lønnsøkning'; }),
+    raiseAll: undoable(function () { Staff.giveRaiseAll(state); }, 'ansatte', 'Alle ansatte fikk lønnsøkning'),
+    train: undoable(function (id) { Staff.train(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sendt på kurs'; }),
     setRole: act(function (id, role) { Staff.setRole(state, id, role); }, 'ansatte'),
     postJob: act(function () { Staff.postJob(state); }, 'ansatte'),
-    startCampaign: act(function (id) { Marketing.start(state, id); }),
-    setProgram: act(function (id, on) { Marketing.setProgram(state, id, on); }),
-    order: act(function (id, qty) { Supply.order(state, id, qty, false); }),
+    startCampaign: undoable(function (id) { Marketing.start(state, id); }, 'drift', 'Kampanjen er startet'),
+    setProgram: undoable(function (id, on) { Marketing.setProgram(state, id, on); }, 'drift', function (id, on) { return on ? 'Programmet er startet' : 'Programmet er stoppet'; }),
+    order: undoable(function (id, qty) { Supply.order(state, id, qty, false); }, 'drift', function (id, qty) { return 'Bestilt ' + qty; }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
-    signContract: act(function (id) { Supply.signContract(state, id); }),
+    signContract: undoable(function (id) { Supply.signContract(state, id); }, 'drift', 'Avtalen er signert'),
     buySupplier: act(function (id) { Supply.buy(state, id); }),
     sellSupplier: act(function (id) { Supply.sell(state, id); }),
-    research: act(function (id) { Products.start(state, id); }),
-    cancelContract: act(function () { Supply.cancelContract(state); }),
+    research: undoable(function (id) { Products.start(state, id); }, 'drift', 'Utviklingen er i gang'),
+    cancelContract: undoable(function () { Supply.cancelContract(state); }, 'drift', 'Avtalen er sagt opp'),
     setAuto: act(function (on) { Supply.setAuto(state, on); }),
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
-    upgradeStorage: act(function () { Supply.upgradeStorage(state); }),
+    upgradeStorage: undoable(function () { Supply.upgradeStorage(state); }, 'drift', 'Flyttet til større lager'),
     // Fase 5: privatliv og arv.
     personal: act(function (action, a, b) {
       switch (action) {

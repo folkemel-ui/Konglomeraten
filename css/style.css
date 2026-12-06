@@ -1338,3 +1338,136 @@ details.more[open] > summary { margin-bottom: 8px; }
   body:not(.no-anim) .map .map-event { animation: marker-pop .8s ease-out both; transform-box: fill-box; transform-origin: center; }
 }
 @keyframes chain-flow { to { stroke-dashoffset: -14; } }
+
+/* ---------- Fase 25: ryddigere og mer levende grensesnitt ---------- */
+
+/* 1 Lavere toppfelt på PC: dato, varsel, nøkkeltall, kasse og tid på én linje, fanene under */
+.money-wrap { display: flex; flex-direction: column; line-height: 1.15; }
+.money-wrap .kpi-label { padding-left: 4px; }
+@media (min-width: 1000px) {
+  .topbar { padding: 8px 20px; gap: 18px; row-gap: 6px; }
+  .topbar .brand { order: 0; }
+  .topbar .clock { order: 1; }
+  .topbar .alerts { order: 2; flex: 1 1 160px; margin: 0; min-width: 0; }
+  .topbar .kpis { order: 3; margin-left: auto; }
+  .topbar .money-wrap { order: 4; }
+  .topbar .speed { order: 5; }
+  .topbar .tabs { order: 9; margin-bottom: -8px; }
+  .topbar .alerts:empty { display: block; }
+  .alert-bar .alert.compact { padding-top: 4px; padding-bottom: 4px; }
+  .alert-panel { width: min(520px, 90vw); }
+  .topbar .clock #weekday { display: none; }
+}
+@media (min-width: 1440px) {
+  .topbar .clock #weekday { display: inline; }
+}
+
+/* 2 Faner som får plass */
+.tabs.compact .label-long { display: none; }
+.tabs.compact .label-short { display: inline; }
+.tabs.compact button { padding-left: 9px; padding-right: 9px; }
+.tabs.overflow { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+
+/* 4 Færre og tydeligere merker: rødt tall når noe haster, ellers en dempet prikk */
+.badge.dot, .badge.dot:empty { display: inline-block; min-width: 0; width: 7px; height: 7px; padding: 0; margin-left: 4px; background: var(--muted); opacity: .8; }
+.badge.dot.warn { background: var(--warn); opacity: 1; }
+@media (max-width: 720px) { .tabs .badge.dot { top: 7px; left: calc(50% + 9px); } }
+
+/* 14 Tall som forklarer seg selv */
+.kpi[title], .money[title] { cursor: help; }
+button.kpi[data-kpi-tab] { cursor: pointer; }
+
+/* 18 Animerte tall */
+.flash-up { animation: num-flash-up .8s ease-out; }
+.flash-down { animation: num-flash-down .8s ease-out; }
+@keyframes num-flash-up { from { background: var(--tint-accent); color: var(--good); } }
+@keyframes num-flash-down { from { background: var(--tint-bad); color: var(--bad); } }
+.kpi-value, .kpi-big { border-radius: 4px; }
+body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
+
+/* 6 Nøkkeltallskort: mindre tomrom, minigraf til høyre */
+.kpi-card { padding: 8px 10px; gap: 1px; }
+.kpi-card.has-spark { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: start; }
+.kpi-card.has-spark > :not(.sparkline) { grid-column: 1; }
+.kpi-card.has-spark > .sparkline { grid-column: 2; grid-row: 1 / span 3; width: 72px; height: 30px; align-self: center; }
+.kpi-card > [hidden] { display: none; }
+.kpi-card .kpi-extra { grid-column: 1 / -1; margin-top: 4px; }
+
+/* 7 Felles rutenett: to kolonner på PC, like kort side om side */
+.layout { grid-auto-flow: dense; }
+@media (min-width: 1200px) {
+  .layout { max-width: 1280px; }
+  .card.wide.pair { grid-column: auto; }
+}
+
+/* 11 Glidere */
+.range {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 6px 0 0; padding: 0; background: transparent; cursor: pointer;
+  --fill: 50%;
+}
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--area) var(--fill), var(--panel-2) var(--fill)); }
+.range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--panel-2); }
+.range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--area); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--text); border: 3px solid var(--area); }
+.range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--area); }
+.range:disabled { opacity: .4; cursor: not-allowed; }
+.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hours .row .range { grid-column: 1 / -1; margin: 0; }
+.hours .hours-level { grid-column: 1 / -1; }
+.hours .hours-level:empty { display: none; }
+.control.salary .range { max-width: 320px; display: block; }
+
+/* 12 Bekreftelse i spillets stil */
+#confirm { z-index: 70; }
+.dialog.confirm { max-width: 420px; text-align: left; border-color: var(--accent); }
+.dialog.confirm h2 { color: var(--text); font-size: 18px; text-transform: none; letter-spacing: 0; margin-bottom: 8px; }
+.dialog.confirm p { margin: 0 0 16px; line-height: 1.45; }
+.confirm-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.confirm-buttons button.danger { background: var(--bad); color: #fff; border-color: var(--bad); font-weight: 600; padding: 8px 16px; }
+.toast.undo-toast { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* 13 Én hovedknapp per kort */
+.card button.small.primary { padding: 3px 10px; }
+
+/* 17 Stolper farget etter nivå, med forklaring */
+.level-bar .bar { grid-column: auto; }
+.level-note { font-size: 12px; margin-top: 3px; color: var(--muted); }
+.level-note.warn { color: var(--warn); }
+.level-note.bad { color: var(--bad); }
+.meter .bar.good > div { background: var(--good); }
+
+/* 19 Feiring ved store øyeblikk */
+.celebrate { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; background: rgba(0, 0, 0, .55); padding: 16px; }
+.celebrate.hidden { display: none; }
+.celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.celebrate-card {
+  position: relative; max-width: 460px; text-align: center; padding: 28px 28px 22px; border-radius: 16px;
+  background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+.celebrate-icon { font-size: 64px; line-height: 1; margin-bottom: 8px; }
+.celebrate-card h2 { color: var(--text); font-size: 22px; text-transform: none; letter-spacing: 0; margin: 6px 0; }
+.celebrate-card p { margin: 0 0 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-anim) .celebrate:not(.hidden) .celebrate-card { animation: celebrate-in .5s cubic-bezier(.2, 1.4, .4, 1); }
+  body:not(.no-anim) .celebrate:not(.hidden) .celebrate-icon { animation: celebrate-bounce 1.2s ease-in-out 2; }
+}
+@keyframes celebrate-in { from { opacity: 0; transform: scale(.8); } }
+@keyframes celebrate-bounce { 50% { transform: translateY(-8px) scale(1.08); } }
+
+/* 20 Bildet av bedriften i Drift */
+.biz-scene { margin: 4px 0 12px; border-radius: 8px; overflow: hidden; background: linear-gradient(180deg, var(--tint-accent), transparent 85%); }
+.biz-scene svg { display: block; width: 100%; height: auto; max-height: 110px; }
+.biz-scene .sc-ground { fill: var(--panel-2); }
+.biz-scene .sc-sun { fill: var(--accent); opacity: .6; }
+.biz-scene .sc-wall { fill: var(--panel-2); stroke: var(--border); stroke-width: 1; }
+.biz-scene .sc-wall.main { stroke: var(--area); }
+.biz-scene .sc-roof { fill: var(--area); }
+.biz-scene .sc-awning { fill: var(--accent); opacity: .85; }
+.biz-scene .sc-sign { fill: var(--bg); stroke: var(--area); stroke-width: 1; }
+.biz-scene .sc-window { fill: var(--accent); opacity: .55; }
+.biz-scene .sc-door { fill: var(--bg); stroke: var(--border); }
+.biz-scene .sc-line { stroke: var(--border); stroke-width: 1; }
+.biz-scene .sc-wheel { fill: var(--text); }
+.biz-scene .sc-icon { font-size: 14px; }
+.biz-scene .sc-icon.small { font-size: 10px; }
+.biz-scene .sc-more { font-size: 12px; font-weight: 700; fill: var(--muted); }

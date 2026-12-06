@@ -34,15 +34,6 @@ var UIFinance = (function () {
     renderChart(state);
   }
 
-  function kpi(label, value, cls, note, noteCls, extra) {
-    return h('div', { class: 'kpi-card' }, [
-      h('span', { class: 'kpi-label', text: label }),
-      h('span', { class: 'kpi-big ' + (cls || ''), text: value }),
-      note ? h('span', { class: 'kpi-trend ' + (noteCls || 'muted'), text: note }) : null,
-      extra || null
-    ]);
-  }
-
   function lastMonth(state) { return state.monthHistory[state.monthHistory.length - 1] || null; }
 
   // Nøkkeltall øverst (fase 20): gjeld mot taket, renter, avdrag per måned og eierandel.
@@ -54,13 +45,18 @@ var UIFinance = (function () {
     if (key === kpiKey) return;
     kpiKey = key;
     var box = el['finance-kpis'];
-    box.innerHTML = '';
     var use = max > 0 ? debt / max : 0;
-    box.appendChild(kpi('Gjeld', debt ? short(debt) : 'Ingen', debt ? '' : 'good', 'av maks ' + short(max), 'muted',
-      bar(use * 100, use > 0.8 ? 'bad' : use > 0.5 ? 'warn' : 'good', Math.round(use * 100) + ' % av det du kan låne')));
-    box.appendChild(kpi('Avdrag og renter', monthly ? short(monthly) + '/mnd' : '–', '', state.loans.length ? state.loans.length + (state.loans.length === 1 ? ' lån' : ' lån') : 'ingen lån'));
-    box.appendChild(kpi('Renter forrige mnd', interest === null ? '–' : short(interest), interest ? 'bad' : '', 'inkl. purregebyr'));
-    box.appendChild(kpi('Kassa', short(state.money), state.money < 0 ? 'bad' : '', debt ? 'netto ' + short(state.money - debt) + ' etter lånene' : 'ingen lån å trekke fra'));
+    // Fase 25: kortene oppdateres på stedet, med minigraf og stolpe farget etter nivå.
+    K.kpiCards(box, [
+      { key: 'debt', label: 'Gjeld', value: debt ? short(debt) : 'Ingen', cls: debt ? '' : 'good', note: 'av maks ' + short(max), spark: K.history(state, 'debt'),
+        title: 'Gjeld: ' + Engine.formatMoney(debt) + ' av maks ' + Engine.formatMoney(max),
+        extra: K.levelBar(use * 100, { warn: 50, bad: 80, title: Math.round(use * 100) + ' % av det du kan låne',
+          note: use > 0.8 ? 'Nær taket – lite rom for nye lån' : use > 0.5 ? 'Over halvparten av taket' : debt ? 'God avstand til taket' : '' }) },
+      { key: 'pay', label: 'Avdrag og renter', value: monthly ? short(monthly) + '/mnd' : '–', note: state.loans.length ? state.loans.length + ' lån' : 'ingen lån' },
+      { key: 'interest', label: 'Renter forrige mnd', value: interest === null ? '–' : short(interest), cls: interest ? 'bad' : '', note: 'inkl. purregebyr' },
+      { key: 'cash', label: 'Kassa', raw: state.money, format: short, cls: state.money < 0 ? 'bad' : '', spark: K.history(state, 'cash'),
+        note: debt ? 'netto ' + short(state.money - debt) + ' etter lånene' : 'ingen lån å trekke fra', title: 'Kassa: ' + Engine.formatMoney(state.money) }
+    ]);
   }
 
   // Ett kort per lån (fase 20): restgjeld, rente, måneder igjen og hvor mye som er nedbetalt.

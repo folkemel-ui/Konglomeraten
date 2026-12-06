@@ -57,10 +57,10 @@ var UIInvest = (function () {
       case 'amount-cancel': amountFor = null; redraw(); return;
       case 'amount-go': depositAmount(arg); return;
       case 'buyProperty': handlers.personal('buyProperty', buyType, buyMarket); break;
-      case 'sellProperty': if (!confirm('Selge ' + b.dataset.name + '?')) return; handlers.personal(a, arg); break;
+      case 'sellProperty': UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
       case 'buyPlot': handlers.personal('buyPlot', arg, buyMarket); break;
       case 'sellPlot': case 'sellProject': case 'sellCollectible':
-        if (!confirm(b.dataset.confirm)) return; handlers.personal(a, arg); break;
+        UIKit.ask(b.dataset.confirm, { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
       default: handlers.personal(a, arg, arg2);
     }
     redraw();

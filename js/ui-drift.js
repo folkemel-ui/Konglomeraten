@@ -23,7 +23,7 @@ var UIDrift = (function () {
       if (b.dataset.growth === 'loc') { outletLoc = b.dataset.loc; if (lastState) { growthKey = null; renderGrowth(lastState, Engine.industry(lastState), lastState.business); } }
       if (b.dataset.growth === 'premises') handlers.upgradePremises();
       if (b.dataset.growth === 'manager-hire') handlers.hireManager();
-      if (b.dataset.growth === 'manager-fire' && confirm('Si opp ' + b.dataset.name + '? Da må du styre bedriften og fordele timene selv.')) handlers.fireManager();
+      if (b.dataset.growth === 'manager-fire') handlers.fireManager();   // kan angres (fase 25)
     });
     el.chart.addEventListener('mousemove', chartHover);
     el.chart.addEventListener('pointerdown', chartHover);   // trykk på mobil viser verdien
@@ -39,6 +39,13 @@ var UIDrift = (function () {
     });
     el.price.addEventListener('change', function () { handlers.setPrice(Number(el.price.value)); });
     el.production.addEventListener('change', function () { handlers.setProduction(Number(el.production.value)); });
+    // Fase 25: glidere for grove endringer, knappene for finjustering.
+    $('price-range').addEventListener('input', function (e) { el.price.value = e.target.value; handlers.setPrice(Number(e.target.value)); });
+    $('production-range').addEventListener('input', function (e) { el.production.value = e.target.value; handlers.setProduction(Number(e.target.value)); });
+    el.hours.addEventListener('input', function (e) {
+      var r = e.target.closest('[data-hours-range]');
+      if (r && lastState) handlers.stepHours(r.dataset.hoursRange, Number(r.value) - lastState.hours[r.dataset.hoursRange]);
+    });
     $('auto-production').addEventListener('change', function () { handlers.setAutoProduction($('auto-production').checked); });
     el.hours.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hours]');
@@ -88,7 +95,7 @@ var UIDrift = (function () {
     el.growth.innerHTML = '';
     var full = biz.outlets >= Config.growth.maxOutlets;
     var ob = full ? h('span', { class: 'muted small', text: 'Fullt' })
-      : h('button', { class: 'small', 'data-growth': 'outlet', 'aria-label': (b.outletNew || 'Ny ' + b.outletLabel) + ' i ' + loc.label.toLowerCase() + ' for ' + fmt(locCost), text: fmt(locCost) });
+      : h('button', { class: 'small primary', 'data-growth': 'outlet', 'aria-label': (b.outletNew || 'Ny ' + b.outletLabel) + ' i ' + loc.label.toLowerCase() + ' for ' + fmt(locCost), text: fmt(locCost) });
     if (!full && state.money < locCost) ob.disabled = true;
     var extras = [];
     if (loc.weekend !== 1) extras.push((loc.weekend > 1 ? 'flere' : 'færre') + ' i helgene');
@@ -136,7 +143,92 @@ var UIDrift = (function () {
 
   function goTo(tab, focusId) { UI.goTo(tab, focusId); }
 
+  // Fase 25: et lite bilde av bedriften som vokser – garasjen, lokalet og utsalgsstedene.
+  var sceneKey = null;
+  function renderScene(state, b, biz) {
+    var box = $('biz-scene');
+    if (!box) return;
+    var garage = !state.employees.length && !(biz.premises || 0) && biz.outlets <= 1;
+    // Bredden følger kortet, så bakken går helt ut og flere utsalgssteder får plass.
+    var W = box.clientWidth ? Math.max(320, Math.min(640, Math.round(box.clientWidth * 96 / 110))) : 320;
+    var key = [state.industry, biz.premises || 0, biz.outlets, garage, state.subsidiaries.length > 0, W].join('|');
+    if (key === sceneKey) return;
+    sceneKey = key;
+    var NS = 'http://www.w3.org/2000/svg', H = 96, G = 84;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('aria-hidden', 'true');
+    function el2(tag, attrs, text) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (text) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    // Himmel og bakke
+    el2('rect', { x: 0, y: G, width: W, height: H - G, class: 'sc-ground' });
+    el2('circle', { cx: W - 30, cy: 20, r: 9, class: 'sc-sun' });
+    var truck = state.industry === 'matbil';
+    var x = 14;
+    // Hovedbygget: garasje, lite lokale, større lokale eller eget produksjonslokale.
+    var level = garage ? 0 : (biz.premises || 0) + 1;
+    var bw = [56, 64, 78, 96][level], bh = [34, 40, 54, 68][level];
+    if (truck && level <= 1) {
+      el2('rect', { x: x, y: G - 30, width: 58, height: 24, rx: 4, class: 'sc-wall' });
+      el2('rect', { x: x + 58, y: G - 22, width: 16, height: 16, rx: 3, class: 'sc-roof' });
+      el2('rect', { x: x + 8, y: G - 26, width: 26, height: 10, rx: 2, class: 'sc-window' });
+      el2('circle', { cx: x + 14, cy: G - 4, r: 5, class: 'sc-wheel' });
+      el2('circle', { cx: x + 60, cy: G - 4, r: 5, class: 'sc-wheel' });
+      el2('text', { x: x + 46, y: G - 12, class: 'sc-icon', 'text-anchor': 'middle' }, b.icon);
+      x += 86;
+    } else {
+      if (level === 0) {
+        el2('path', { d: 'M' + x + ' ' + (G - bh + 8) + ' L' + (x + bw / 2) + ' ' + (G - bh - 6) + ' L' + (x + bw) + ' ' + (G - bh + 8) + ' Z', class: 'sc-roof' });
+        el2('rect', { x: x + 2, y: G - bh + 8, width: bw - 4, height: bh - 8, class: 'sc-wall' });
+        el2('rect', { x: x + 10, y: G - 22, width: bw - 20, height: 22, class: 'sc-door' });
+        for (var l = 0; l < 4; l++) el2('line', { x1: x + 10, x2: x + bw - 10, y1: G - 18 + l * 5, y2: G - 18 + l * 5, class: 'sc-line' });
+        el2('text', { x: x + bw / 2, y: G - bh + 4, class: 'sc-icon small', 'text-anchor': 'middle' }, b.icon);
+      } else {
+        el2('rect', { x: x, y: G - bh, width: bw, height: bh, rx: 2, class: 'sc-wall main' });
+        el2('rect', { x: x - 2, y: G - bh - 4, width: bw + 4, height: 6, rx: 2, class: 'sc-roof' });
+        el2('rect', { x: x + 6, y: G - bh + 6, width: bw - 12, height: 14, rx: 2, class: 'sc-sign' });
+        el2('text', { x: x + bw / 2, y: G - bh + 17, class: 'sc-icon small', 'text-anchor': 'middle' }, b.icon);
+        var rows = Math.max(1, Math.floor((bh - 34) / 14));
+        for (var r = 0; r < rows; r++) {
+          for (var wx = x + 8; wx + 10 <= x + bw - 8; wx += 16) el2('rect', { x: wx, y: G - bh + 26 + r * 14, width: 10, height: 8, rx: 1, class: 'sc-window' });
+        }
+        el2('rect', { x: x + bw / 2 - 7, y: G - 14, width: 14, height: 14, class: 'sc-door' });
+        if (level === 3) el2('rect', { x: x + bw - 14, y: G - bh - 18, width: 7, height: 16, class: 'sc-wall' });   // pipe
+      }
+      x += bw + 12;
+    }
+    // Utsalgssteder: ett lite bygg (eller én matbil) per sted, opptil så mange som får plass.
+    var extra = Math.max(0, biz.outlets - 1), room = Math.floor((W - x - 10) / 30), shown = Math.min(extra, room - (extra > room ? 1 : 0));
+    for (var i = 0; i < shown; i++) {
+      var ox = x + i * 30;
+      if (truck) {
+        el2('rect', { x: ox, y: G - 16, width: 20, height: 12, rx: 2, class: 'sc-wall' });
+        el2('rect', { x: ox + 20, y: G - 12, width: 6, height: 8, rx: 1, class: 'sc-roof' });
+        el2('circle', { cx: ox + 5, cy: G - 3, r: 3, class: 'sc-wheel' });
+        el2('circle', { cx: ox + 21, cy: G - 3, r: 3, class: 'sc-wheel' });
+      } else {
+        el2('rect', { x: ox, y: G - 26, width: 24, height: 26, rx: 2, class: 'sc-wall' });
+        el2('path', { d: 'M' + (ox - 2) + ' ' + (G - 26) + ' h28 l-3 6 h-22 z', class: 'sc-awning' });
+        el2('rect', { x: ox + 4, y: G - 15, width: 7, height: 8, class: 'sc-window' });
+        el2('rect', { x: ox + 14, y: G - 13, width: 6, height: 13, class: 'sc-door' });
+      }
+    }
+    if (extra > shown) el2('text', { x: x + shown * 30 + 4, y: G - 8, class: 'sc-more' }, '+' + (extra - shown));
+    if (state.subsidiaries.length) el2('text', { x: W - 58, y: 26, class: 'sc-icon', 'text-anchor': 'middle' }, '🌍');
+    var desc = (garage ? 'Garasjen' : Engine.premises(state).label) + (biz.outlets > 1 ? ' og ' + biz.outlets + ' utsalgssteder' : '');
+    box.setAttribute('aria-label', desc);
+    box.title = desc;
+    box.innerHTML = '';
+    box.appendChild(svg);
+  }
+
   function renderBusiness(state, b, biz) {
+    renderScene(state, b, biz);
     el['biz-name'].textContent = biz.name;
     el['biz-industry'].textContent = b.label;
     el['price-label'].textContent = 'Pris per ' + (b.unitSingular || b.unit);
@@ -175,6 +267,10 @@ var UIDrift = (function () {
     // Med automatisk produksjon vises dagens mål (motoren setter det samme når dagen starter).
     if (auto) el.production.value = Engine.autoProductionTarget(state);
     document.querySelectorAll('[data-step="production"]').forEach(function (bt) { bt.disabled = auto; });
+    var pMax = Math.max(Math.round(uc * 3), Math.round(biz.price * 1.5), 10);
+    K.setRange($('price-range'), Math.max(1, Math.floor(uc * 0.8)), pMax, biz.price, !!mgr);
+    var prodNow = auto ? Engine.autoProductionTarget(state) : biz.production;
+    K.setRange($('production-range'), 0, Math.max(10, Math.round(Engine.capacity(state) * 1.5), Math.round(demand * 2), prodNow + 5), prodNow, auto);
 
     renderBalance(state, b, biz, demand);
 
@@ -318,23 +414,39 @@ var UIDrift = (function () {
         bar: adminBar, barClass: Engine.adminOk(state) ? (backlog > 0 ? 'warn' : '') : 'bad' }
     ];
 
-    el.hours.innerHTML = '';
+    // Fase 25: radene bygges én gang og oppdateres, slik at glideren ikke forsvinner mens du drar.
+    var maxH = Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state);
+    if (!el.hours.querySelector('[data-hours-row]')) {
+      el.hours.innerHTML = '';
+      rows.forEach(function (r) {
+        el.hours.appendChild(h('div', { class: 'row', 'data-hours-row': r.key }, [
+          h('span', { class: 'name', text: r.name }),
+          h('span', { class: 'stepper' }, [
+            h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '-1', text: '−', 'aria-label': r.name + ': én time mindre' }),
+            h('span', { class: 'value' }),
+            h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '1', text: '+', 'aria-label': r.name + ': én time mer' })
+          ]),
+          K.range({ min: 0, max: maxH, value: hrs[r.key], label: r.name + ' (timer)', data: { hoursRange: r.key } }),
+          h('span', { class: 'effect' }),
+          h('div', { class: 'hours-level' })
+        ]));
+      });
+    }
     rows.forEach(function (r) {
-      var row = h('div', { class: 'row' }, [
-        h('span', { class: 'name', text: r.name }),
-        h('span', { class: 'stepper' }, [
-          h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '-1', text: '−' }),
-          h('span', { class: 'value', text: hrs[r.key] + ' t' }),
-          h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '1', text: '+' })
-        ]),
-        h('span', { class: 'effect' + (r.key === 'admin' && adminDiff < 0 ? ' warn' : ''), text: r.effect })
-      ]);
+      var row = el.hours.querySelector('[data-hours-row="' + r.key + '"]');
+      row.querySelector('.value').textContent = hrs[r.key] + ' t';
+      K.setRange(row.querySelector('.range'), 0, maxH, hrs[r.key]);
+      var eff = row.querySelector('.effect');
+      eff.className = 'effect' + (r.key === 'admin' && adminDiff < 0 ? ' warn' : '');
+      eff.textContent = r.effect;
+      var lvl = row.querySelector('.hours-level');
+      lvl.innerHTML = '';
       if (r.bar !== undefined) {
-        var bar = h('div', { class: 'bar ' + r.barClass, title: 'Etterslep i papirarbeid' }, [h('div')]);
-        bar.firstChild.style.width = r.bar + '%';
-        row.appendChild(bar);
+        // Fase 17: stolpen får farge etter nivå og en kort forklaring.
+        lvl.appendChild(K.levelBar(r.bar, { warn: 1, bad: 100, title: 'Etterslep i papirarbeid',
+          note: r.barClass === 'bad' ? 'Papirarbeidet hoper seg opp – det koster bøter og kunder' : r.bar > 0 ? 'Litt etter med papirene' : 'Papirene er à jour' }));
+        if (r.barClass === 'bad') lvl.querySelector('.bar').className = 'bar bad';
       }
-      el.hours.appendChild(row);
     });
     var manual = Group.manualCount(state) * Group.manualHours(state);
     free = Engine.freeHours(state);

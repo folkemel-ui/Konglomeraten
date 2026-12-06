@@ -20,7 +20,7 @@ var UIMarket = (function () {
       var b = e.target.closest('[data-contract]');
       if (!b) return;
       if (b.dataset.contract === 'cancel') {
-        if (confirm('Si opp avtalen? Det koster ' + b.dataset.fee + '.')) handlers.cancelContract();
+        handlers.cancelContract();   // kan angres (fase 25)
       } else {
         handlers.signContract(b.dataset.contract);
       }
@@ -31,12 +31,12 @@ var UIMarket = (function () {
       var s = e.target.closest('[data-supplier]');
       if (s) handlers.setSupplier(s.dataset.supplier);
       var buy = e.target.closest('[data-buy-supplier]');
-      if (buy && confirm('Kjøpe ' + buy.dataset.name + ' for ' + buy.dataset.price + '?')) handlers.buySupplier(buy.dataset.buySupplier);
+      if (buy) UIKit.ask('Kjøpe ' + buy.dataset.name + ' for ' + buy.dataset.price + '?', { title: 'Kjøpe leverandøren', ok: 'Kjøp' }, function () { handlers.buySupplier(buy.dataset.buySupplier); });
       var sell = e.target.closest('[data-sell-supplier]');
-      if (sell && confirm('Selge ' + sell.dataset.name + ' for ' + sell.dataset.price + '? Du mister rabatten og den sikre leveransen.')) handlers.sellSupplier(sell.dataset.sellSupplier);
+      if (sell) UIKit.ask('Selge ' + sell.dataset.name + ' for ' + sell.dataset.price + '? Du mister rabatten og den sikre leveransen.', { title: 'Selge leverandøren', ok: 'Selg', danger: true }, function () { handlers.sellSupplier(sell.dataset.sellSupplier); });
     });
     el.storage.addEventListener('click', function (e) {
-      if (e.target.closest('[data-storage]') && confirm('Flytte til større lager? Det koster mer i måneden.')) handlers.upgradeStorage();
+      if (e.target.closest('[data-storage]')) handlers.upgradeStorage();   // kan angres (fase 25)
     });
     el['auto-order'].addEventListener('change', function () { handlers.setAuto(el['auto-order'].checked); });
     document.querySelectorAll('[data-cover]').forEach(function (btn) {
@@ -46,7 +46,6 @@ var UIMarket = (function () {
     el.programs.addEventListener('click', function (e) {
       var b = e.target.closest('[data-program]');
       if (!b) return;
-      if (b.dataset.on === '0' && !confirm('Stoppe «' + b.dataset.name + '»? Effekten forsvinner litt etter litt.')) return;
       handlers.setProgram(b.dataset.program, b.dataset.on === '1');
     });
     el.channels.addEventListener('click', function (e) {
@@ -155,7 +154,8 @@ var UIMarket = (function () {
       if (s.leadDays === minLead) best.push(K.pill('Raskest', 'good'));
       if (s.reliability === maxRel && best.length < 3) best.push(K.pill('Mest pålitelig', 'good'));
       if (r.owned) best.unshift(K.pill('🏭 Din egen', 'good'));
-      var orderBtn = h('button', { class: 'small', 'data-order': s.id, 'data-qty': r.qty,
+      // Fase 25: én hovedknapp – bestillingen hos leverandøren du har valgt.
+      var orderBtn = h('button', { class: 'small' + (chosen ? ' primary' : ''), 'data-order': s.id, 'data-qty': r.qty,
         text: 'Bestill ' + r.qty + ' (' + short(r.qty * r.price) + ')', title: r.problem || fmt(r.qty * r.price) });
       if (r.problem || r.qty <= 0) orderBtn.disabled = true;
       var useBtn = chosen ? K.pill('✓ Valgt', 'good') : h('button', { class: 'small secondary', 'data-supplier': s.id, text: 'Velg' });

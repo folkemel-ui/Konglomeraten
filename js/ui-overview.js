@@ -16,36 +16,35 @@ var UIOverview = (function () {
     });
   }
 
-  function kpi(label, value, cls, note, noteCls) {
-    return h('div', { class: 'kpi-card' }, [
-      h('span', { class: 'kpi-label', text: label }),
-      h('span', { class: 'kpi-big ' + (cls || ''), text: value }),
-      note ? h('span', { class: 'kpi-trend ' + (noteCls || ''), text: note }) : null
-    ]);
-  }
-
   function signed(n) { return (n >= 0 ? '+' : '−') + short(Math.abs(n)); }
 
   function renderKpis(state) {
+    // Fase 25: kortene oppdateres på stedet – tallene teller og blinker, og minigrafen viser de siste 12 månedene.
     var box = $('ov-kpis');
-    box.innerHTML = '';
+    var hist = K.history;
     var cashDelta = state.money - state.month.startCash;
-    box.appendChild(kpi('Kassa', short(state.money), '', (cashDelta >= 0 ? '▲ ' : '▼ ') + signed(cashDelta) + ' denne måneden',
-      cashDelta >= 0 ? 'good' : 'bad'));
-    var hist = state.monthHistory, prev = hist.length > 1 ? hist[hist.length - 2].profit : null;
+    var list = [{ key: 'cash', label: 'Kassa', raw: state.money, format: short, spark: hist(state, 'cash'),
+      note: (cashDelta >= 0 ? '▲ ' : '▼ ') + signed(cashDelta) + ' denne måneden', noteCls: cashDelta >= 0 ? 'good' : 'bad',
+      title: 'Kassa: ' + Engine.formatMoney(state.money) }];
+    var mh = state.monthHistory, prev = mh.length > 1 ? mh[mh.length - 2].profit : null;
     var p = state.lastMonthProfit;
     var tr = K.trend(p, prev);
-    box.appendChild(kpi('Resultat forrige måned', signed(p), p >= 0 ? 'good' : 'bad', tr.sign ? tr.sign + ' mot måneden før' : '', tr.cls));
-    box.appendChild(kpi('Selskapets verdi', short(Engine.valuation(state)), '',
-      state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', 'muted'));
+    list.push({ key: 'profit', label: 'Resultat ' + (state.day > Config.monthLength ? K.monthShort(state.day - Config.monthLength) : 'forrige måned'),
+      raw: p, format: signed, cls: p >= 0 ? 'good' : 'bad', spark: hist(state, 'profit'),
+      note: tr.sign ? tr.sign + ' mot måneden før' : '', noteCls: tr.cls, title: 'Inntekter minus kostnader forrige måned: ' + Engine.formatMoney(p) });
+    var val = Engine.valuation(state);
+    list.push({ key: 'value', label: 'Selskapets verdi', raw: val, format: short, spark: hist(state, 'valuation'),
+      note: state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', title: 'Verdi: ' + Engine.formatMoney(val) });
     if (UI.isUnlocked(state, 'privat')) {
       // Fase 18: investeringene og markedet under den private formuen
       var invd = Investments.value(state), ph = Investments.marketPhase(state);
-      box.appendChild(kpi('Privat formue', short(state.personalWealth + invd), '',
-        invd ? 'investert ' + short(invd) + ' · ' + ph.icon + ' ' + ph.label.toLowerCase() : 'markedet: ' + ph.label.toLowerCase(),
-        invd ? (Investments.gainThisYear(state) >= 0 ? 'good' : 'bad') : 'muted'));
+      list.push({ key: 'wealth', label: 'Privat formue', raw: state.personalWealth + invd, format: short, spark: hist(state, 'netWorth'),
+        note: invd ? 'investert ' + short(invd) + ' · ' + ph.icon + ' ' + ph.label.toLowerCase() : 'markedet: ' + ph.label.toLowerCase(),
+        noteCls: invd ? (Investments.gainThisYear(state) >= 0 ? 'good' : 'bad') : 'muted',
+        title: 'Privat formue: ' + Engine.formatMoney(state.personalWealth + invd) });
     }
-    else box.appendChild(kpi('Ansatte i alt', String(Group.employeeCount(state)), '', '', ''));
+    else list.push({ key: 'staff', label: 'Ansatte i alt', value: String(Group.employeeCount(state)), spark: hist(state, 'employees') });
+    K.kpiCards(box, list);
   }
 
   function renderTodo(state) {

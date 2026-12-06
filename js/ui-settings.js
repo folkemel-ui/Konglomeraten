@@ -53,9 +53,11 @@ var UISettings = (function () {
       if (!b) return;
       var slot = Number(b.dataset.slot);
       if (b.dataset.slotAction === 'switch') { handlers.switchSlot(slot); close(); }
-      if (b.dataset.slotAction === 'delete' && confirm('Slette spillet på plass ' + slot + '? Det kan ikke angres.')) {
-        handlers.deleteSlot(slot);
-        if (slot === Save.activeSlot()) close(); else renderSlots();
+      if (b.dataset.slotAction === 'delete') {
+        UIKit.ask('Slette spillet på plass ' + slot + '? Det kan ikke angres.', { title: 'Slette lagringen', ok: 'Slett', danger: true }, function () {
+          handlers.deleteSlot(slot);
+          if (slot === Save.activeSlot()) close(); else renderSlots();
+        });
       }
     });
 
@@ -117,10 +119,10 @@ var UISettings = (function () {
       if (window.UIDev) UIDev.toggle(true);
     });
     $('restart-game').addEventListener('click', function () {
-      if (confirm('Starte på nytt? Spillet på den aktive plassen blir slettet.')) {
+      UIKit.ask('Starte på nytt? Spillet på den aktive plassen blir slettet.', { title: 'Nytt spill', ok: 'Start på nytt', danger: true }, function () {
         close();
         handlers.newGame();
-      }
+      });
     });
   }
 
@@ -213,10 +215,11 @@ var UISettings = (function () {
     var status = $('code-status');
     Save.fromCode($('save-code').value).then(function (state) {
       if (!state) { status.textContent = 'Fant ingen gyldig lagring i koden.'; return; }
-      if (!confirm('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?')) return;
-      handlers.importState(state);
-      status.textContent = 'Spillet er hentet inn.';
-      renderSlots();
+      UIKit.ask('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?', { title: 'Hente inn spillet', ok: 'Erstatt', danger: true }, function () {
+        handlers.importState(state);
+        status.textContent = 'Spillet er hentet inn.';
+        renderSlots();
+      });
     });
   }
 
@@ -231,10 +234,11 @@ var UISettings = (function () {
         $('import-status').textContent = 'Filen er ikke en gyldig lagring fra Konglomerat.';
         return;
       }
-      if (!confirm('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?')) return;
-      handlers.importState(state);
-      $('import-status').textContent = 'Lagringen er hentet inn.';
-      renderSlots();
+      UIKit.ask('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?', { title: 'Hente inn lagringen', ok: 'Erstatt', danger: true }, function () {
+        handlers.importState(state);
+        $('import-status').textContent = 'Lagringen er hentet inn.';
+        renderSlots();
+      });
     };
     reader.readAsText(file);
   }
@@ -341,5 +345,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, onRender: onRender, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

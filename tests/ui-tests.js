@@ -123,11 +123,14 @@
       report('Oversikten tar deg til fanen', !!ovBtn && w.document.querySelector('[data-tab-button="konsern"]').getAttribute('aria-selected') === 'true');
       report('Oversikten har ikoner for fanene', w.document.querySelectorAll('#ov-tabs svg use').length >= 7);
 
-      // Fanemerket: en fane med tall åpnes der det første som venter ligger
+      // Fanemerket: en fane med merke (rødt tall eller prikk, fase 25) åpnes der det første som venter ligger
       w.document.querySelector('[data-tab-button="oversikt"]').click();   // Konsern var åpen fra testen over
       var withBadge = Array.prototype.find.call(w.document.querySelectorAll('[data-tab-button]:not([hidden])'), function (b) {
-        return /^\d/.test(b.querySelector('.badge').textContent) && b.title && b.getAttribute('aria-selected') !== 'true';
+        var bd = b.querySelector('.badge');
+        return (/^\d/.test(bd.textContent) || bd.classList.contains('dot')) && b.title && b.getAttribute('aria-selected') !== 'true';
       });
+      var badgeKinds = Array.prototype.map.call(w.document.querySelectorAll('[data-tab-button] .badge'), function (bd) { return bd.className + ':' + bd.textContent; });
+      report('Bare røde merker har tall', badgeKinds.every(function (k) { return !/\d/.test(k.split(':')[1]) || /\bbad\b/.test(k); }), badgeKinds.join(' '));
       if (withBadge) {
         withBadge.click();
         report('Fanemerket tar deg til det første som venter', withBadge.getAttribute('aria-selected') === 'true' &&
@@ -429,11 +432,13 @@
       for (var tries = 0; tries < 40 && !/#spill=K/.test(w.document.getElementById('save-code').value); tries++) await wait(50);
       var link = w.document.getElementById('save-code').value;
       report('Lagringslenke lages', /#spill=K[01]\./.test(link), link.slice(0, 60));
-      var oldConfirm = w.confirm;
-      w.confirm = function () { return true; };
+      // Fase 25: spørsmålet kommer i spillets egen dialog (UIKit.ask), som testen svarer ja på.
       w.document.getElementById('load-save-code').click();
+      for (tries = 0; tries < 40 && !visible(w, 'confirm') && !/hentet inn/.test(text(w, 'code-status')); tries++) await wait(50);
+      var askShown = visible(w, 'confirm');
+      if (askShown) w.document.getElementById('confirm-ok').click();
       for (tries = 0; tries < 40 && !/hentet inn/.test(text(w, 'code-status')); tries++) await wait(50);
-      w.confirm = oldConfirm;
+      report('Bekreftelsen vises i spillets egen dialog', askShown || !!w.localStorage.getItem('konglomerat-test-answer'), askShown ? 'dialog' : 'svart på forhånd');
       report('Spillet hentes inn fra lenken', /hentet inn/.test(text(w, 'code-status')) && w.Save.load().business.name === nameBefore, text(w, 'code-status'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));

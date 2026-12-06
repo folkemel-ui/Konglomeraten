@@ -39,17 +39,23 @@ var UIGroup = (function () {
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'build-project') {
-          if (confirm('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) handlers.buildProject(b.dataset.arg);
+          UIKit.ask('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Nytt megaprosjekt', ok: 'Bygg' }, function () { handlers.buildProject(b.dataset.arg); });
           return;
         }
         if (a.indexOf('space-') === 0) {
           var sa = a.slice(6);
-          if (sa === 'found' && !confirm('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
-          if (sa === 'launch' && !confirm('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.')) return;
+          if (sa === 'found') { UIKit.ask('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Romselskap', ok: 'Start' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
+          if (sa === 'launch') { UIKit.ask('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.', { title: 'Oppskyting', ok: 'Skyt opp' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
           handlers.space(sa, b.dataset.arg);
           return;
         }
-        if (a === 'sell' && !confirm('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?')) return;
+        if (a === 'sell') {
+          var sellId = b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, sellArg2 = b.dataset.arg2;
+          UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Selge selskapet', ok: 'Selg', danger: true }, function () {
+            handlers.group('sell', sellId, sellArg2);
+          });
+          return;
+        }
         if (a === 'establish') {
           var sel = $('establish-sector');
           handlers.group('establish', sel.value, selectedMarket);

@@ -14,10 +14,10 @@ var UIStaff = (function () {
     el.employees.addEventListener('click', function (e) {
       var b = e.target.closest('[data-raise],[data-fire],[data-train],[data-raise-all]');
       if (!b) return;
-      if (b.dataset.raiseAll && confirm('Gi alle ansatte ' + Math.round(Config.staff.raise * 100) + ' % lønnsøkning?')) handlers.raiseAll();
+      if (b.dataset.raiseAll) handlers.raiseAll();   // små handlinger kan angres (fase 25)
       if (b.dataset.train) handlers.train(Number(b.dataset.train));
       if (b.dataset.raise) handlers.raise(Number(b.dataset.raise));
-      if (b.dataset.fire && confirm('Si opp ' + b.dataset.name + '?')) handlers.fire(Number(b.dataset.fire));
+      if (b.dataset.fire) handlers.fire(Number(b.dataset.fire));
     });
     el.employees.addEventListener('toggle', function (e) {
       if (e.target.dataset && e.target.dataset.group) openGroups[e.target.dataset.group] = e.target.open;
@@ -142,6 +142,9 @@ var UIStaff = (function () {
 
     el.candidates.innerHTML = '';
     var clist = h('ul', { class: 'emp-grid' });
+    // Fase 25: hovedknappen står på søkeren som gir mest ferdighet for pengene.
+    var bestId = null, bestScore = -1;
+    state.candidates.forEach(function (c) { var sc = c.skill / Math.max(1, c.salary); if (sc > bestScore) { bestScore = sc; bestId = c.id; } });
     state.candidates.forEach(function (c) {
       var market = Staff.marketSalary(c.skill);
       clist.appendChild(h('li', { class: 'emp-card candidate' }, [
@@ -156,7 +159,8 @@ var UIStaff = (function () {
         h('div', { class: 'vc-tags' }, [K.pill(Staff.ROLES[c.role], 'muted'),
           c.salary > market * 1.05 ? K.pill('Dyr', 'warn') : c.salary < market * 0.95 ? K.pill('Rimelig', 'good') : null]),
         h('span', { class: 'muted small', text: 'Ca. ' + round1(Config.staff.hoursPerEmployee * c.skill / 3) + ' t/dag · markedslønn ' + short(market) }),
-        h('div', { class: 'actions' }, [h('button', { class: 'small', 'data-hire': c.id, text: 'Ansett' })])
+        h('div', { class: 'actions' }, [h('button', { class: 'small' + (c.id === bestId ? ' primary' : ''), 'data-hire': c.id, text: 'Ansett',
+          title: c.id === bestId ? 'Mest ferdighet for pengene' : '' })])
       ]));
     });
     if (!state.candidates.length) clist.appendChild(h('li', { class: 'muted small', text: 'Ingen søkere akkurat nå.' }));

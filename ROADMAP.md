@@ -431,20 +431,34 @@ Numrene er fra listen over områder som kan utvides etter fase 23-planen.
 
 ## Fase 25 – Ryddigere og mer levende grensesnitt
 Numrene er fra listen over forbedringer i design og UI etter fase 24.
-- [ ] 1 Lavere toppfelt på PC – dato, kassa og tidskontroller på én linje, varselet inn i bjella
-- [ ] 2 Fanene får plass – korte navn, «Mer ▾»-meny eller rulle-piler når fanene ikke får plass
-- [ ] 4 Færre og tydeligere badges – rødt bare for det som haster, dempet prikk for nytt
-- [ ] 6 KPI-kort med mindre tomrom og minigraf ved tallene
-- [ ] 7 Felles rutenett for kortene – fast rutenett med to kolonner på PC, like kort side om side
-- [ ] 11 Glidere for pris, produksjon, timer og lønn, med knappene til finjustering
-- [ ] 12 Egen bekreftelsesdialog i spillets stil, og «Angre» ved små handlinger
-- [ ] 13 Én tydelig hovedhandling per kort, resten som sekundære knapper
-- [ ] 14 Tall som forklarer seg selv – etiketter og verktøytips i toppfeltet
-- [ ] 16 Enhetlige tall – kort form overalt, fullt beløp bare i detaljer
-- [ ] 17 Stolper med farge etter nivå og en kort forklaring
-- [ ] 18 Animerte tall – kassa og resultat teller og blinker grønt eller rødt (respekterer redusert bevegelse)
-- [ ] 19 Feiring ved store øyeblikk – egen helskjerm for børsnotering, måneferd, generasjonsskifte og førsteplass
-- [ ] 20 Illustrasjoner per bransje – SVG-motiv i Drift som vokser med utsalgsstedene
+- [x] 1 Lavere toppfelt på PC – dato, kassa og tidskontroller på én linje, varselet inn i bjella
+  - Fra 1000 px står dato, varsellinje, nøkkeltall, kasse og tid på én linje, fanene under. Ukedagen skjules når det er trangt.
+- [x] 2 Fanene får plass – korte navn, «Mer ▾»-meny eller rulle-piler når fanene ikke får plass
+  - Korte navn når de lange ikke får plass (`fitTabs` i ui.js), og en glidende kant hvis det fortsatt er trangt. Valgt fane rulles fram.
+- [x] 4 Færre og tydeligere badges – rødt bare for det som haster, dempet prikk for nytt
+  - Rødt tall bare for `bad`, gul prikk for advarsler og grå prikk ellers. Antallet står fortsatt i skjermlesernavnet.
+- [x] 6 KPI-kort med mindre tomrom og minigraf ved tallene
+  - `UIKit.kpiCards` oppdaterer kortene på stedet med minigraf for de siste 12 månedene (Oversikt og Finansiering).
+- [x] 7 Felles rutenett for kortene – fast rutenett med to kolonner på PC, like kort side om side
+  - Fra 1200 px er siden bredere, og kort med klassen `pair` står side om side (produktutvikling og markedsføring, verdikjeden og forskning, børs og megaprosjekter).
+- [x] 11 Glidere for pris, produksjon, timer og lønn, med knappene til finjustering
+  - `UIKit.range`/`setRange`. Timeradene bygges én gang, og lønnskortet tegnes ikke på nytt mens du drar (`UIKit.sliding`).
+- [x] 12 Egen bekreftelsesdialog i spillets stil, og «Angre» ved små handlinger
+  - `UIKit.ask(tekst, { title, ok, danger }, vedJa)` erstatter `confirm`. Små handlinger (ansette, si opp, lønnsøkning, kurs, kampanjer, bestilling, lager, avtaler, utsalgssted, lokale, daglig leder) går gjennom `undoable` i main.js og gir et varsel med «Angre» samme dag.
+- [x] 13 Én tydelig hovedhandling per kort, resten som sekundære knapper
+  - Hovedknapp på nytt utsalgssted, bestilling hos valgt leverandør og søkeren som gir mest ferdighet for pengene.
+- [x] 14 Tall som forklarer seg selv – etiketter og verktøytips i toppfeltet
+  - «Resultat nov.» med inntekter og kostnader i verktøytipset, «Kasse» over pengene, stress med forklaring.
+- [x] 16 Enhetlige tall – kort form overalt, fullt beløp bare i detaljer
+  - Kassa i toppfeltet og nøkkeltallene bruker kort form, fullt beløp i verktøytipset.
+- [x] 17 Stolper med farge etter nivå og en kort forklaring
+  - `UIKit.levelBar` for papirarbeid og gjeldstaket. Stress, helse og omdømme er grønne når alt er bra.
+- [x] 18 Animerte tall – kassa og resultat teller og blinker grønt eller rødt (respekterer redusert bevegelse)
+  - `UIKit.countTo` i toppfeltet og nøkkeltallskortene.
+- [x] 19 Feiring ved store øyeblikk – egen helskjerm for børsnotering, måneferd, generasjonsskifte og førsteplass
+  - Nye store øyeblikk i tidslinjen gir en egen skjerm med konfetti og lyd (`checkCelebration` i ui.js). Spillet pauses til du trykker «Fortsett». Starten, slutten og dødsfall feires ikke.
+- [x] 20 Illustrasjoner per bransje – SVG-motiv i Drift som vokser med utsalgsstedene
+  - Garasjen, lokalet (tre størrelser) eller matbilen, med ett lite bygg per utsalgssted og en globus når du har datterselskaper (`renderScene` i ui-drift.js).
 
 ## Fase 26 – Bedre verdenskart
 Numrene er fra listen over forbedringer til verdenskart-kortet.

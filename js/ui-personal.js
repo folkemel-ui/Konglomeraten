@@ -10,12 +10,21 @@ var UIPersonal = (function () {
     ['person', 'family', 'possessions'].forEach(function (id) { el[id] = $(id); });
     UIInvest.init(hd);   // investeringene har egen fil (ui-invest.js)
     document.querySelectorAll('.personal-panel').forEach(function (panel) {
+      // Fase 25: glider for lønn – endringen gjelder når du slipper.
+      panel.addEventListener('change', function (e) {
+        var r = e.target.closest('[data-salary-range]');
+        if (r) handlers.personal('salary', r.value);
+      });
+      panel.addEventListener('input', function (e) {
+        var r = e.target.closest('[data-salary-range]');
+        if (r) { var v = r.parentNode.querySelector('.stepper .value'); if (v) v.textContent = H.fmt(Number(r.value)); }
+      });
       panel.addEventListener('click', function (e) {
         var b = e.target.closest('[data-paction]');
         if (!b || b.disabled) return;
         var a = b.dataset.paction;
-        if (a === 'sell' && !confirm('Selge ' + b.dataset.name + '?')) return;
-        if (a === 'retire' && !confirm('Vil du gi fra deg ledelsen av selskapet?')) return;
+        if (a === 'sell') { UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
+        if (a === 'retire') { UIKit.ask('Vil du gi fra deg ledelsen av selskapet?', { title: 'Gå av', ok: 'Gå av', danger: true }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
         handlers.personal(a, b.dataset.arg, b.dataset.arg2);
       });
     });
@@ -35,6 +44,7 @@ var UIPersonal = (function () {
     var age = Personal.age(state);
     var change = Personal.stressChange(state);
     var box = el.person;
+    if (UIKit.sliding() && box.contains(document.activeElement)) return;   // glideren for lønn er i bruk
     box.innerHTML = '';
     box.appendChild(h('h3', { text: pr.name + (pr.generation > 1 ? ' (generasjon ' + pr.generation + ')' : '') }));
     box.appendChild(h('p', { class: 'muted small', text: Math.floor(age) + ' år · talent ' + H.stars(pr.talent) +
@@ -42,9 +52,9 @@ var UIPersonal = (function () {
 
     var meters = h('div', { class: 'meters' });
     [
-      ['Stress', pr.stress, stressText(pr.stress) + ' (' + (change >= 0 ? '+' : '−') + H.round1(Math.abs(change)) + '/dag)', pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : ''],
-      ['Helse', pr.health, Math.round(pr.health) + ' / 100', pr.health < 30 ? 'bad' : pr.health < 60 ? 'warn' : ''],
-      ['Omdømme som leder', pr.leaderRep, Math.round(pr.leaderRep) + ' / 100', pr.leaderRep < 35 ? 'bad' : '']
+      ['Stress', pr.stress, stressText(pr.stress) + ' (' + (change >= 0 ? '+' : '−') + H.round1(Math.abs(change)) + '/dag)', pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good'],
+      ['Helse', pr.health, Math.round(pr.health) + ' / 100' + (pr.health < 30 ? ' – svak' : pr.health < 60 ? ' – middels' : ' – god'), pr.health < 30 ? 'bad' : pr.health < 60 ? 'warn' : 'good'],
+      ['Omdømme som leder', pr.leaderRep, Math.round(pr.leaderRep) + ' / 100' + (pr.leaderRep < 35 ? ' – svakt' : pr.leaderRep >= 65 ? ' – sterkt' : ''), pr.leaderRep < 35 ? 'bad' : pr.leaderRep >= 65 ? 'good' : '']
     ].forEach(function (m) {
       meters.appendChild(h('div', { class: 'meter' }, [
         h('div', { class: 'meter-head' }, [h('span', { text: m[0] }), h('span', { class: 'muted', text: m[2] })]),
@@ -80,6 +90,7 @@ var UIPersonal = (function () {
         h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary + c.salaryStep), text: '+10k' }),
         h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary + c.salaryStep * 5), text: '+50k' })
       ]),
+      UIKit.range({ min: 0, max: Math.min(c.salaryMax, Math.max(200000, pr.salary * 2)), step: c.salaryStep, value: pr.salary, label: 'Lønn (glider)', data: { salaryRange: '1' } }),
       h('div', { class: 'hint', text: 'Etter ' + Math.round(c.incomeTax * 100) + ' % skatt får du ' + fmt(salaryNet) + ' i måneden. Lønnen er en kostnad for selskapet.' })
     ]));
 
