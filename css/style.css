@@ -1315,3 +1315,26 @@ details.more[open] > summary { margin-bottom: 8px; }
 .tl-items li.big .tl-text { font-weight: 600; }
 .tl-items li.big { background: var(--tint-accent); border-radius: 6px; padding-left: 4px; }
 .tl-items .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+/* Fase 24: avisen i Oversikt */
+.paper-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--text); padding-bottom: 4px; margin-bottom: 8px; }
+.paper-lead { padding: 6px 0 10px; border-bottom: 1px solid var(--border); }
+.paper-lead h3 { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 1.25; margin: 2px 0 4px; }
+.paper-lead.tone-bad h3 { color: var(--bad); }
+.paper-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin-right: 6px; }
+.paper-list { list-style: none; margin: 0; padding: 0; columns: 2 320px; column-gap: 20px; }
+.paper-list li { break-inside: avoid; display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.paper-list li.tone-bad .paper-tag { color: var(--bad); }
+.paper-list li.tone-good .paper-tag { color: var(--good); }
+.paper-list .when { color: var(--muted); font-size: 11px; white-space: nowrap; }
+/* Fase 24: kart med byer, verdikjede og hendelser */
+.map .city-link { stroke: var(--good); stroke-width: 1; opacity: .5; vector-effect: non-scaling-stroke; }
+.map .city circle { fill: var(--good); stroke: var(--map-sea); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .city text { fill: var(--muted); font-family: system-ui, sans-serif; paint-order: stroke; stroke: var(--map-sea); }
+.map #map-cities, .map #map-events { pointer-events: none; }
+.map .chain-route { fill: none; stroke: var(--demand); stroke-width: 1.5; stroke-dasharray: 2 5; opacity: .75; vector-effect: non-scaling-stroke; pointer-events: stroke; }
+.map .map-event { font-family: system-ui, sans-serif; pointer-events: auto; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-anim) .map .chain-route { animation: chain-flow 3s linear infinite; }
+  body:not(.no-anim) .map .map-event { animation: marker-pop .8s ease-out both; transform-box: fill-box; transform-origin: center; }
+}
+@keyframes chain-flow { to { stroke-dashoffset: -14; } }

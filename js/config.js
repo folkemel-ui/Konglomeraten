@@ -556,6 +556,22 @@ var Config = {
       risk: { crisis: 0.03, unrest: 0.02 }, fxFloor: 0.35,
       culture: { kaffebar: 1.3, klesmerke: 1.1, app: 1.0, matbil: 1.0, verksted: 0.9, bakeri: 1.4, hotell: 1.0 } }
   ],
+  // Fase 24: flere byer per land (datterselskapene fordeles på dem, og de vises på kartet).
+  cities: {
+    norge: [{ name: 'Bergen', lon: 5.3, lat: 60.4 }, { name: 'Trondheim', lon: 10.4, lat: 63.4 }, { name: 'Stavanger', lon: 5.7, lat: 58.97 }, { name: 'Tromsø', lon: 18.96, lat: 69.65 }],
+    sverige: [{ name: 'Göteborg', lon: 11.97, lat: 57.7 }, { name: 'Malmö', lon: 13.0, lat: 55.6 }],
+    danmark: [{ name: 'Aarhus', lon: 10.2, lat: 56.15 }],
+    tyskland: [{ name: 'Hamburg', lon: 10.0, lat: 53.55 }, { name: 'München', lon: 11.58, lat: 48.14 }, { name: 'Köln', lon: 6.96, lat: 50.94 }],
+    uk: [{ name: 'Manchester', lon: -2.24, lat: 53.48 }, { name: 'Edinburgh', lon: -3.19, lat: 55.95 }],
+    usa: [{ name: 'Los Angeles', lon: -118.24, lat: 34.05 }, { name: 'Chicago', lon: -87.63, lat: 41.88 }, { name: 'Miami', lon: -80.19, lat: 25.76 }, { name: 'Seattle', lon: -122.33, lat: 47.6 }],
+    japan: [{ name: 'Osaka', lon: 135.5, lat: 34.69 }, { name: 'Sapporo', lon: 141.35, lat: 43.06 }],
+    brasil: [{ name: 'Rio de Janeiro', lon: -43.2, lat: -22.9 }, { name: 'Brasília', lon: -47.88, lat: -15.79 }],
+    australia: [{ name: 'Melbourne', lon: 144.96, lat: -37.81 }, { name: 'Perth', lon: 115.86, lat: -31.95 }],
+    emiratene: [{ name: 'Abu Dhabi', lon: 54.37, lat: 24.45 }],
+    nigeria: [{ name: 'Abuja', lon: 7.4, lat: 9.06 }],
+    sorafrika: [{ name: 'Cape Town', lon: 18.42, lat: -33.92 }, { name: 'Durban', lon: 31.03, lat: -29.86 }],
+    argentina: [{ name: 'Córdoba', lon: -64.18, lat: -31.42 }]
+  },
   // Fase 22: hva som skjer i en valutakrise og ved politisk uro.
   marketRisk: { crisisDrop: [0.25, 0.4], unrestMult: 0.6, unrestDays: 60 },
 
@@ -569,7 +585,26 @@ var Config = {
     matbil: { icon: '🚚', label: 'Matbil', revenue: 1400, varCost: 0.35, fixed: 16000, setup: 40000, volatility: 0.2, employees: 3 },
     verksted: { icon: '🔧', label: 'Verksted', revenue: 3000, varCost: 0.45, fixed: 34000, setup: 90000, volatility: 0.12, employees: 8 },
     bakeri: { icon: '🥐', label: 'Bakeri', revenue: 2100, varCost: 0.38, fixed: 26000, setup: 70000, volatility: 0.12, employees: 7 },
-    hotell: { icon: '🏨', label: 'Hotell', revenue: 9000, varCost: 0.3, fixed: 150000, setup: 450000, volatility: 0.2, employees: 40 }
+    hotell: { icon: '🏨', label: 'Hotell', revenue: 9000, varCost: 0.3, fixed: 150000, setup: 450000, volatility: 0.2, employees: 40 },
+    // Fase 24: seks nye sektorer med hvert sitt særpreg (trait, se Group). culture = hvor godt sektoren passer i landet (ellers 1).
+    rederi: { icon: '🚢', label: 'Rederi', revenue: 18000, varCost: 0.45, fixed: 220000, setup: 700000, volatility: 0.3, employees: 30, trait: 'cyclic',
+      note: 'Følger konjunkturene: tjener godt i oppgangstider og dårlig i nedgang.',
+      culture: { norge: 1.3, danmark: 1.2, japan: 1.1, emiratene: 1.3, nigeria: 1.1 } },
+    energi: { icon: '⚡', label: 'Energi', revenue: 16000, varCost: 0.35, fixed: 250000, setup: 900000, volatility: 0.06, employees: 25, trait: 'utility',
+      note: 'Dyrt å starte, men svinger nesten ikke. Gir billigere strøm til hele konsernet.',
+      culture: { norge: 1.3, emiratene: 1.4, nigeria: 1.2, australia: 1.1, tyskland: 0.9 } },
+    media: { icon: '📰', label: 'Media', revenue: 5800, varCost: 0.3, fixed: 90000, setup: 150000, volatility: 0.25, employees: 15, trait: 'media',
+      note: 'Mediehuset gir konsernet bedre omdømme hver måned.',
+      culture: { uk: 1.3, usa: 1.3, sverige: 1.1, nigeria: 1.2, brasil: 1.1 } },
+    bank: { icon: '🏦', label: 'Bank', revenue: 9000, varCost: 0.25, fixed: 160000, setup: 600000, volatility: 0.15, employees: 20, trait: 'bank',
+      note: 'Egen bank gir billigere nye lån.',
+      culture: { uk: 1.3, usa: 1.2, emiratene: 1.3, japan: 1.1, argentina: 0.8 } },
+    eiendom: { icon: '🏗️', label: 'Eiendomsutvikling', revenue: 7000, varCost: 0.5, fixed: 80000, setup: 400000, volatility: 0.2, employees: 12, trait: 'property',
+      note: 'Bygningene stiger i verdi: selskapsverdien øker litt hver måned (opptil det dobbelte).',
+      culture: { emiratene: 1.4, uk: 1.2, australia: 1.2, usa: 1.1 } },
+    dagligvare: { icon: '🛒', label: 'Dagligvare', revenue: 7500, varCost: 0.62, fixed: 70000, setup: 200000, volatility: 0.05, employees: 35, trait: 'staple',
+      note: 'Lav margin, men folk må handle mat: kriser og uro biter nesten ikke.',
+      culture: { norge: 1.1, tyskland: 1.2, sorafrika: 1.2, brasil: 1.1, japan: 0.9 } }
   },
 
   group: {
@@ -590,7 +625,29 @@ var Config = {
     directorSalaryPerSkill: 5000,
     overheadBase: 4000,       // konsernadministrasjon per måned = overheadBase x (antall datterselskaper - overheadFree)^overheadExp
     overheadFree: 2,          // de to første datterselskapene er gratis å administrere
-    overheadExp: 1.3
+    overheadExp: 1.3,
+    // Fase 24: særpreg for de nye sektorene.
+    cyclic: { opp: 1.25, topp: 1.1, ned: 0.75, bunn: 0.9 },   // rederiet følger markedssyklusen (Investments.marketPhase)
+    stapleCrisis: 0.25,        // dagligvare merker bare en fjerdedel av kriser og uro
+    propertyGrowth: 0.015,     // eiendom: +1,5 % verdi per måned, opptil +100 %
+    propertyMax: 1,
+    // Fase 24: verdikjeden. Datterselskaper i «from» leverer til selskapene i «to» ('*' = alle).
+    // Full effekt når sektoren har chainFull nivåer til sammen i konsernet. Hjemmebedriften får effekten
+    // på råvarene hvis bransjen står i «to» (kind 'cost').
+    // kind: cost = lavere varekostnad, fixed = lavere faste kostnader, revenue = mer omsetning,
+    //       reputation = omdømme hver måned, loan = lavere rente på nye lån.
+    chainFull: 10,
+    chains: [
+      { id: 'bakst', from: 'bakeri', to: ['kaffebar', 'hotell', 'dagligvare'], kind: 'cost', cut: 0.1, text: 'Bakeriene leverer brød og bakst' },
+      { id: 'innkjop', from: 'dagligvare', to: ['matbil', 'kaffebar', 'hotell', 'bakeri'], kind: 'cost', cut: 0.08, text: 'Dagligvarekjeden kjøper inn råvarer i stort' },
+      { id: 'frakt', from: 'rederi', to: ['klesmerke', 'dagligvare', 'verksted'], kind: 'cost', cut: 0.1, text: 'Rederiet frakter varene' },
+      { id: 'service', from: 'verksted', to: ['matbil', 'rederi'], kind: 'cost', cut: 0.06, text: 'Verkstedene holder biler og skip i gang' },
+      { id: 'digital', from: 'app', to: ['bank', 'media', 'dagligvare'], kind: 'cost', cut: 0.05, text: 'App-selskapet lager de digitale løsningene' },
+      { id: 'strom', from: 'energi', to: '*', kind: 'fixed', cut: 0.06, text: 'Eget kraftselskap gir billigere strøm' },
+      { id: 'gjester', from: 'hotell', to: ['kaffebar', 'bakeri', 'matbil'], kind: 'revenue', bonus: 0.05, text: 'Hotellgjestene blir kunder' },
+      { id: 'omtale', from: 'media', to: '*', kind: 'reputation', amount: 2, text: 'Mediehuset gir god omtale' },
+      { id: 'kreditt', from: 'bank', to: '*', kind: 'loan', cut: 0.25, text: 'Egen bank gir billigere lån' }
+    ]
   },
 
   // Fase 21: felles forskning for alle datterselskapene i samme bransje. Ett prosjekt om gangen.
@@ -970,6 +1027,37 @@ var Config = {
   logLength: 300,
 
   // Millisekunder per spilldag for hver hastighet.
+  // Fase 24: avisen. phase = overskrift når markedssyklusen skifter. filler = småsaker hver måned
+  // ({rival}, {country}, {sector}, {product}, {business} fylles inn).
+  news: {
+    name: 'Kapitalposten',
+    max: 80,
+    phase: {
+      opp: 'Optimismen er tilbake: børsene stiger over hele verden',
+      topp: 'Ekspertene advarer: «Prisene er for høye, renta må opp»',
+      ned: 'Nedgangstider: bedriftene holder igjen og børsene faller',
+      bunn: 'Bunnen kan være nådd – investorene leter etter kupp'
+    },
+    filler: [
+      { icon: '☕', tag: 'Forbruker', text: 'Undersøkelse: nordmenn bruker mer penger på {product} enn noen gang' },
+      { icon: '📉', tag: 'Forbruker', text: 'Folk sparer mer – butikkene merker det i {country}' },
+      { icon: '🏢', tag: 'Rivaler', text: '{rival} kjøper opp et mindre selskap innen {sector}' },
+      { icon: '🏢', tag: 'Rivaler', text: '{rival} henter ny toppsjef fra utlandet' },
+      { icon: '🗳️', tag: 'Politikk', text: 'Valg i {country}: næringslivet venter på nye skatteregler' },
+      { icon: '🌍', tag: 'Verden', text: 'Rekordmange turister i {country} i år' },
+      { icon: '🚢', tag: 'Verden', text: 'Fraktprisene stiger etter trengsel i havnene' },
+      { icon: '⚡', tag: 'Økonomi', text: 'Strømprisen faller – gode tider for bedrifter med store bygg' },
+      { icon: '💻', tag: 'Teknologi', text: 'Ny teknologi gjør {sector} billigere å drive' },
+      { icon: '🧑‍🎓', tag: 'Arbeidsliv', text: 'Mangel på folk innen {sector}: lønningene stiger' },
+      { icon: '🏦', tag: 'Økonomi', text: 'Sentralbanken holder renta uendret' },
+      { icon: '📊', tag: 'Børs', text: 'Analytikere: «{sector} er neste års vinner»' },
+      { icon: '🌧️', tag: 'Vær', text: 'Uvær i {country} stenger veier og butikker i flere dager' },
+      { icon: '🎓', tag: 'Gründer', text: 'Rekordmange unge vil starte egen bedrift – mange nevner {business} som forbilde' },
+      { icon: '🔎', tag: 'Granskning', text: 'Konkurransetilsynet ser nærmere på store konsern innen {sector}' },
+      { icon: '🤝', tag: 'Rivaler', text: '{rival} og en utenlandsk partner bygger ny fabrikk i {country}' }
+    ]
+  },
+
   speeds: { 1: 2500, 2: 1250, 5: 500, 10: 250, 20: 125 },
 
   // Kalender: et spillår har 12 måneder à 30 dager (samme som monthLength og person.daysPerYear).

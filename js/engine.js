@@ -132,6 +132,8 @@ var Engine = (function () {
         state.competitorNext[k] = Math.max(state.competitorNext[k], state.day + 1 + i * 20);
       });
     }
+    Group.ensureCities(state);   // fase 24: datterselskapene får en by
+    News.ensure(state);   // fase 24: avisen
     Timeline.ensure(state);   // fase 23: dynastiets tidslinje (gamle lagringer fylles ut med det vi vet)
     return state;
   }
@@ -657,7 +659,7 @@ var Engine = (function () {
       Marketing.tick(state, t);
       Events.tick(state, rand);
       Competitors.tick(state, rand);
-      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); });
+      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
       inArea('privat', function () { Personal.tick(state, rand); });
       Achievements.check(state);
     }
@@ -758,7 +760,7 @@ var Engine = (function () {
     var t = loanType(typeId);
     if (!canTakeLoan(state, amount, t.id)) return false;
     state.loans.push({
-      id: state.nextId++, type: t.id, label: t.label, rate: t.annualRate,
+      id: state.nextId++, type: t.id, label: t.label, rate: Math.round(t.annualRate * Group.loanRateFactor(state) * 10000) / 10000,   // fase 24: egen bank
       principal: amount, remaining: amount, payment: loanPayment(amount, t.id),
       paymentsLeft: t.months, nextDueDay: state.day + Config.monthLength
     });

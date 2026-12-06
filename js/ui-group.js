@@ -26,7 +26,7 @@ var UIGroup = (function () {
   function init(hd) {
     handlers = hd;
     H = UI.helpers;
-    ['world-map', 'market-detail', 'subsidiaries', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
+    ['world-map', 'market-detail', 'subsidiaries', 'chains', 'chain-summary', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
      'group-summary', 'megaprojects', 'space', 'grouprd', 'grouprd-summary', 'ranking', 'ranking-all', 'ranking-summary'].forEach(function (id) { el[id] = $(id); });
     buildMap();
 
@@ -91,11 +91,15 @@ var UIGroup = (function () {
       root.appendChild(svg('path', { d: d, class: 'land' }));
     });
     root.appendChild(svg('g', { id: 'map-lines' }));
+    root.appendChild(svg('g', { id: 'map-cities' }));   // fase 24: byene der du har selskaper
     root.appendChild(svg('g', { id: 'map-markers' }));
+    root.appendChild(svg('g', { id: 'map-events' }));   // fase 24: nyheter og hendelser i landene
     el['world-map'].appendChild(root);
     el.svg = root;
     el.lines = root.querySelector('#map-lines');
     el.markers = root.querySelector('#map-markers');
+    el.cities = root.querySelector('#map-cities');
+    el.events = root.querySelector('#map-events');
     el.tip = H.h('div', { class: 'map-tip', role: 'tooltip', hidden: '' });
     el['world-map'].appendChild(el.tip);
 
@@ -259,7 +263,9 @@ var UIGroup = (function () {
         var profit = subs.reduce(function (s2, x) { return s2 + x.lastMonthProfit; }, 0);
         var mod = state.marketModifiers[m.id];
         return subs.length + ':' + subs.reduce(function (s2, x) { return s2 + x.level; }, 0) + ':' + (profit < 0 ? '-' : '+') + ':' + (mod ? mod.label : '');
-      }).join(',');
+      }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
+      Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
+      Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',');
     if (key === mapKey) return;
     mapKey = key;
 
@@ -267,6 +273,9 @@ var UIGroup = (function () {
     var home = World.project(10.7, 59.9);
     el.lines.innerHTML = '';
     el.markers.innerHTML = '';
+    el.cities.innerHTML = '';
+    el.events.innerHTML = '';
+    renderMapLife(state, k);
     Config.markets.forEach(function (m) {
       var p = World.project(m.lon, m.lat);
       var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
@@ -302,13 +311,73 @@ var UIGroup = (function () {
     });
   }
 
+  // Fase 24: byer, ruter i verdikjeden og hendelser på kartet.
+  function renderMapLife(state, k) {
+    // Byene utenom hovedbyen der du har selskaper: liten prikk og tynn linje til hovedbyen.
+    var seen = {};
+    state.subsidiaries.forEach(function (s) {
+      var m = World.market(s.market);
+      if (!s.city || s.city === m.city || seen[s.market + s.city]) return;
+      seen[s.market + s.city] = true;
+      var c = World.cities(s.market).find(function (x) { return x.name === s.city; });
+      if (!c) return;
+      var p = World.project(c.lon, c.lat), cap = World.project(m.lon, m.lat);
+      el.cities.appendChild(svg('line', { x1: cap.x, y1: cap.y, x2: p.x, y2: p.y, class: 'city-link' }));
+      var g = svg('g', { class: 'city' });
+      g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: 3.5 * k }));
+      if (k < 0.45) {   // navnet vises bare når kartet er zoomet inn
+        var t = svg('text', { x: p.x + 6 * k, y: p.y + 4 * k });
+        t.style.fontSize = (12 * k) + 'px';
+        t.style.strokeWidth = (2.5 * k) + 'px';
+        t.textContent = s.city;
+        g.appendChild(t);
+      }
+      el.cities.appendChild(g);
+    });
+    // Verdikjeden: ruter fra land med leverandøren til land med kundene (høyst 12, ingen dobbelt).
+    var pairs = {}, n = 0;
+    Group.chains(state).forEach(function (r) {
+      if (!r.strength) return;
+      var fromM = {}, toM = {};
+      state.subsidiaries.forEach(function (s) {
+        if (s.sector === r.chain.from) fromM[s.market] = true;
+        else if (r.targets.indexOf(s.sector) >= 0) toM[s.market] = true;
+      });
+      if (r.home) toM.norge = true;
+      Object.keys(fromM).forEach(function (a) {
+        Object.keys(toM).forEach(function (b) {
+          var id = [a, b].sort().join('-');
+          if (a === b || pairs[id] || n >= 12) return;
+          pairs[id] = true; n++;
+          var pa = World.project(World.market(a).lon, World.market(a).lat), pb = World.project(World.market(b).lon, World.market(b).lat);
+          var mx = (pa.x + pb.x) / 2, my = Math.max(pa.y, pb.y) + Math.abs(pa.x - pb.x) * 0.12;   // buer nedover, ikke oppå konsernrutene
+          var path = svg('path', { d: 'M' + pa.x + ' ' + pa.y + ' Q' + mx + ' ' + my + ' ' + pb.x + ' ' + pb.y, class: 'chain-route', pathLength: '100' });
+          path.appendChild(svg('title', {})).textContent = Config.sectors[r.chain.from].label + ': ' + r.chain.text.toLowerCase();
+          el.lines.appendChild(path);
+        });
+      });
+    });
+    // Hendelser: den nyeste nyheten fra landet de siste 30 dagene, eller uro/oppsving.
+    Config.markets.forEach(function (m) {
+      var news = News.latestFor(state, m.id, 30), mod = state.marketModifiers[m.id];
+      var icon = news ? news.icon : mod ? (mod.mult > 1 ? '📈' : '🪧') : null;
+      if (!icon) return;
+      var p = World.project(m.lon, m.lat);
+      var t = svg('text', { x: p.x + 10 * k, y: p.y - 10 * k, class: 'map-event' + (news && news.tone === 'bad' ? ' bad' : '') });
+      t.style.fontSize = (16 * k) + 'px';
+      t.textContent = icon;
+      t.appendChild(svg('title', {})).textContent = news ? news.head : mod.label;
+      el.events.appendChild(t);
+    });
+  }
+
   function renderMarketDetail(state) {
     if (document.activeElement && document.activeElement.id === 'establish-sector') return; // ikke lukk listen mens du velger
     var h = H.h, fmt = H.fmt;
     var m = World.market(selectedMarket);
     var fxv = World.fx(state, m.id);
     var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
-    var best = Object.keys(m.culture).sort(function (a, b) { return m.culture[b] - m.culture[a]; }).slice(0, 2)
+    var best = Object.keys(Config.sectors).sort(function (a, b) { return World.culture(m, b) - World.culture(m, a); }).slice(0, 2)
       .map(function (k) { return Config.sectors[k].label.toLowerCase(); });
     var mod = state.marketModifiers[m.id];
 
@@ -331,13 +400,17 @@ var UIGroup = (function () {
     if (subs.length) {
       box.appendChild(h('p', { class: 'small', text: 'Dine selskaper her: ' + subs.map(function (s) { return s.name + ' (nivå ' + s.level + ')'; }).join(', ') }));
     }
+    var news = News.latestFor(state, m.id, 60);   // fase 24: siste nytt fra landet
+    if (news) box.appendChild(h('p', { class: 'small' }, [
+      h('span', { class: 'paper-tag', text: Config.news.name }), document.createTextNode(news.icon + ' ' + news.head)
+    ]));
 
     // Etabler ny virksomhet
     // Valget huskes i establishSector: panelet er alt tømt her, så lista kan ikke leses.
     var prev = Config.sectors[establishSector] ? establishSector : 'kaffebar';
     var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
     Object.keys(Config.sectors).forEach(function (k) {
-      var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round((m.culture[k] || 1) * 100) + ' %)' });
+      var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round(World.culture(m, k) * 100) + ' %)' });
       if (k === prev) o.selected = true;
       select.appendChild(o);
     });
@@ -350,7 +423,8 @@ var UIGroup = (function () {
     box.appendChild(h('div', { class: 'establish' }, [
       h('label', { for: 'establish-sector', text: 'Start ny virksomhet i ' + m.name }),
       h('div', { class: 'buttons' }, [select, btn]),
-      h('div', { class: 'hint', text: 'Ca. ' + fmt(profit) + ' i måneden før skatt hvis du leder det selv (nivå 1).' })
+      h('div', { class: 'hint', text: 'Ca. ' + fmt(profit) + ' i måneden før skatt hvis du leder det selv (nivå 1). Starter i ' +
+        Group.nextCity(state, m.id) + '.' + (Config.sectors[sectorId].note ? ' ' + Config.sectors[sectorId].note : '') })
     ]));
   }
 
@@ -742,6 +816,47 @@ var UIGroup = (function () {
     renderSpace(state);
     renderResearch(state);
     renderRanking(state);
+    renderChains(state);
+  }
+
+  // ---------- Fase 24: verdikjeden ----------
+
+  var chainKey = null;
+  function renderChains(state) {
+    var h = UIKit.h, rows = Group.chains(state);
+    var key = rows.map(function (r) { return r.levels + ':' + r.users + (r.home ? 'h' : ''); }).join();
+    if (key === chainKey) return;
+    chainKey = key;
+    var active = rows.filter(function (r) { return r.strength > 0; });
+    var homeCut = Math.round((1 - Group.homeCostFactor(state)) * 100);
+    el['chain-summary'].textContent = active.length + ' av ' + rows.length + ' lenker er i gang' +
+      (homeCut > 0 ? ' · hjemmebedriften får råvarene ' + homeCut + ' % billigere' : '') +
+      (active.length ? '' : ' · start et datterselskap i en leverandørsektor for å komme i gang');
+    el.chains.innerHTML = '';
+    // De som er i gang først, så de du kan starte.
+    rows.slice().sort(function (a, b) { return b.strength - a.strength; }).forEach(function (r) {
+      var c = r.chain, from = Config.sectors[c.from], pct = Math.round(r.strength * 100);
+      var effect = c.kind === 'cost' ? Math.round(c.cut * r.strength * 100) + ' % lavere varekostnad'
+        : c.kind === 'fixed' ? Math.round(c.cut * r.strength * 100) + ' % lavere faste kostnader'
+        : c.kind === 'revenue' ? '+' + Math.round(c.bonus * r.strength * 100) + ' % omsetning'
+        : c.kind === 'loan' ? Math.round(c.cut * r.strength * 100) + ' % lavere rente på nye lån'
+        : '+' + Math.max(r.strength ? 1 : 0, Math.round(c.amount * r.strength)) + ' omdømme i måneden';
+      var to = r.all ? 'hele konsernet' : r.targets.map(function (t) { return Config.sectors[t].label.toLowerCase(); }).join(', ');
+      var meta = c.text + ' → ' + to + '. Nå: ' + effect + ' · ' + r.levels + ' av ' + Config.group.chainFull + ' nivåer' +
+        (r.users ? ' · ' + r.users + (r.users === 1 ? ' selskap har nytte' : ' selskaper har nytte') : '') +
+        (r.home ? ' · også hjemmebedriften' : '');
+      if (!r.strength) {
+        var full = c.kind === 'revenue' ? '+' + Math.round(c.bonus * 100) + ' % omsetning' : c.kind === 'reputation' ? '+' + c.amount + ' omdømme i måneden'
+          : Math.round(c.cut * 100) + ' % ' + (c.kind === 'cost' ? 'lavere varekostnad' : c.kind === 'fixed' ? 'lavere faste kostnader' : 'lavere rente på nye lån');
+        meta = c.text + ' → ' + to + '. Full effekt: ' + full + (r.home ? ' · også hjemmebedriften' : '') + '.';
+      }
+      el.chains.appendChild(h('div', { class: 'channel' + (r.strength ? ' running' : '') }, [
+        UIKit.titled(from.label, from.icon),
+        r.strength ? UIKit.pill(pct + ' %', r.strength >= 1 ? 'good' : 'warn') : UIKit.pill('Ikke startet', 'muted'),
+        h('span', { class: 'meta', text: meta }),
+        r.strength ? UIKit.bar(pct, 'good', 'Styrke ' + pct + ' %') : null
+      ]));
+    });
   }
 
   // ---------- Fase 21: felles forskning ----------

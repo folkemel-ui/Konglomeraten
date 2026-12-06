@@ -112,6 +112,36 @@ var UIOverview = (function () {
     renderKpis(state);
     renderTodo(state);
     renderTabs(state);
+    renderNews(state);
+  }
+
+  // Fase 24: avisen. Hovedsaken stort, resten som en liste. Tegnes bare på nytt når det kommer nyheter.
+  var newsKey = null;
+  function renderNews(state) {
+    var list = News.list(state);
+    var key = list.length + ':' + (list[0] ? list[0].day + list[0].head : '');
+    if (key === newsKey) return;
+    newsKey = key;
+    var box = $('ov-news'), f = News.front(state, 7);
+    box.innerHTML = '';
+    var date = function (d) { var c = Engine.calendar(d); return c.dayOfMonth + '. ' + Config.monthNames[c.month] + ' år ' + c.year; };
+    box.appendChild(h('div', { class: 'paper-head' }, [
+      h('span', { class: 'muted small', text: 'Nyheter om deg, rivalene og verden' }),
+      h('span', { class: 'muted small', text: Engine.dateText(state.day) })
+    ]));
+    box.appendChild(h('article', { class: 'paper-lead tone-' + f.lead.tone }, [
+      h('span', { class: 'paper-tag', text: f.lead.tag }),
+      h('h3', null, [h('span', { 'aria-hidden': 'true', text: f.lead.icon + ' ' }), document.createTextNode(f.lead.head)]),
+      h('span', { class: 'muted small', text: date(f.lead.day) })
+    ]));
+    if (!f.rest.length) return;
+    box.appendChild(h('ul', { class: 'paper-list' }, f.rest.map(function (n) {
+      return h('li', { class: 'tone-' + n.tone }, [
+        h('span', { class: 'paper-icon', 'aria-hidden': 'true', text: n.icon }),
+        h('span', null, [h('span', { class: 'paper-tag', text: n.tag }), document.createTextNode(n.head)]),
+        h('span', { class: 'when', text: date(n.day) })
+      ]);
+    })));
   }
 
   return { init: init, render: render };

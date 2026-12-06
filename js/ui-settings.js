@@ -3,11 +3,11 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true };
+  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true };
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
-  var audio = null;
+  var lastDay = null, lastSaleSound = 0, musicStarted = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -79,6 +79,30 @@ var UISettings = (function () {
       store();
       if (settings.sound) beep('good');
     });
+    // Fase 24: musikk og volum
+    UISound.setVolume(settings.volume);
+    $('music-toggle').addEventListener('change', function () {
+      settings.music = $('music-toggle').checked;
+      store();
+      var state = handlers.currentState();
+      if (state) UISound.mood(state);
+      UISound.setMusic(settings.music);
+      musicStarted = settings.music;
+    });
+    $('volume-range').addEventListener('input', function () {
+      settings.volume = Number($('volume-range').value) / 100;
+      UISound.setVolume(settings.volume);
+    });
+    $('volume-range').addEventListener('change', function () {
+      store();
+      if (settings.sound) beep('sale');
+    });
+    // Nettleseren lar ikke musikk starte av seg selv: den starter ved første klikk eller tastetrykk.
+    var startMusic = function () {
+      if (settings.music && !musicStarted) { UISound.setMusic(true); musicStarted = true; }
+    };
+    document.addEventListener('pointerdown', startMusic);
+    document.addEventListener('keydown', startMusic);
     $('theme-choice').addEventListener('click', function (e) {
       var b = e.target.closest('[data-theme-choice]');
       if (!b) return;
@@ -103,6 +127,8 @@ var UISettings = (function () {
   function open() {
     $('default-speed').value = String(settings.defaultSpeed);
     $('sound-toggle').checked = settings.sound;
+    $('music-toggle').checked = settings.music;
+    $('volume-range').value = String(Math.round(settings.volume * 100));
     $('report-setting').value = settings.reportMode;
     $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
@@ -217,26 +243,25 @@ var UISettings = (function () {
 
   function beep(kind) {
     if (!settings.sound) return;
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      var notes = { good: [660, 880], bad: [220, 165], ping: [880], achievement: [523, 659, 784] }[kind] || [440];
-      notes.forEach(function (f, i) {
-        var o = audio.createOscillator(), g = audio.createGain();
-        var t = audio.currentTime + i * 0.11;
-        o.type = kind === 'bad' ? 'triangle' : 'sine';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        o.connect(g).connect(audio.destination);
-        o.start(t);
-        o.stop(t + 0.2);
-      });
-    } catch (e) { /* lyd ikke tilgjengelig */ }
+    UISound.play(kind);
   }
+
+  var CRISIS = /krise|konkurs|uro|pandemi|storm|streik|priskrig|skandale/i;
 
   // Kalles etter hver tegning: spiller lyd og gir skjermlesere beskjed om viktige nye hendelser.
   function onRender(state) {
+    UISound.mood(state);
+    // Fase 24: lyd for månedsslutt (eller rekord) og et lite «kling» for salg, høyst hvert 6. sekund.
+    var newDay = lastDay !== null && state.day !== lastDay;
+    var monthEnd = newDay && Math.floor((state.day - 1) / Config.monthLength) !== Math.floor((lastDay - 1) / Config.monthLength);
+    lastDay = state.day;
+    if (monthEnd) {
+      var last = state.monthHistory[state.monthHistory.length - 1];
+      beep(last && last.records && last.records.length ? 'record' : 'month');
+    } else if (newDay && state.today && state.today.revenue > 0 && Date.now() - lastSaleSound > 6000) {
+      lastSaleSound = Date.now();
+      beep('sale');
+    }
     if (lastLogTop === null) { lastLogTop = state.log[0]; return; }
     var fresh = [];
     for (var i = 0; i < state.log.length && state.log[i] !== lastLogTop; i++) fresh.push(state.log[i]);
@@ -247,7 +272,8 @@ var UISettings = (function () {
       var top = important[0];
       $('sr-live').textContent = top.text;
       if (/🏆/.test(top.text)) beep('achievement');
-      else beep(top.type);
+      else if (top.type === 'bad' && CRISIS.test(top.text)) beep('crisis');
+      else if (!monthEnd) beep(top.type);
     }
     var d = state.decisions[0];
     if (d && d.id !== lastDecisionId) beep('ping');

@@ -32,11 +32,13 @@ var World = (function () {
       if (n() < m.risk.crisis) {
         var drop = c.crisisDrop[0] + n() * (c.crisisDrop[1] - c.crisisDrop[0]);
         state.fx[m.id] = Math.max(m.fxFloor || 0.6, fx(state, m.id) * (1 - drop));
+        News.add(state, 'Valutakrise i ' + name(m) + ': ' + m.currency + ' faller ' + Math.round(drop * 100) + ' %', { icon: '💱', tag: 'Verden', tone: 'bad', market: m.id });
         if (mine) Engine.log(state, 'bad', '💱 Valutakrise i ' + name(m) + '! ' + m.currency + ' falt ' + Math.round(drop * 100) +
           ' % mot kronen, og alt du tjener der er verdt mindre.');
       }
       if (n() < m.risk.unrest && !state.marketModifiers[m.id]) {
         state.marketModifiers[m.id] = { mult: c.unrestMult, days: c.unrestDays, label: 'Politisk uro' };
+        News.add(state, 'Politisk uro i ' + name(m) + ': demonstrasjoner i ' + m.city, { icon: '🪧', tag: 'Verden', tone: 'bad', market: m.id });
         if (mine) Engine.log(state, 'bad', '🪧 Politisk uro i ' + name(m) + '. Selskapene dine der får ' + Math.round((1 - c.unrestMult) * 100) +
           ' % mindre omsetning i ' + c.unrestDays + ' dager.');
       }
@@ -44,6 +46,19 @@ var World = (function () {
   }
 
   function name(m) { return m.name; }
+
+  // Fase 24: hvor godt en sektor passer i et land. De nye sektorene har tallene sine i Config.sectors[x].culture.
+  function culture(m, sectorId) {
+    if (m.culture[sectorId] !== undefined) return m.culture[sectorId];
+    var s = Config.sectors[sectorId];
+    return (s && s.culture && s.culture[m.id]) || 1;
+  }
+
+  // Fase 24: byene i et land – hovedbyen først, så de i Config.cities.
+  function cities(id) {
+    var m = market(id);
+    return [{ name: m.city, lon: m.lon, lat: m.lat }].concat(Config.cities[id] || []);
+  }
 
   var CONTINENTS = MapData.continents;
   var VIEWS = MapData.views;
@@ -98,6 +113,6 @@ var World = (function () {
     return clampView({ x: v.x + dx, y: v.y + dy, w: v.w, h: v.h });
   }
 
-  return { market: market, fx: fx, tick: tick, risks: risks, name: name, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
+  return { market: market, fx: fx, tick: tick, risks: risks, name: name, culture: culture, cities: cities, CONTINENTS: CONTINENTS, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
     clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
 })();

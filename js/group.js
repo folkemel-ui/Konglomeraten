@@ -14,7 +14,13 @@ var Group = (function () {
     matbil: ['Gatekjøkkenet', 'Hjulmat', 'Rullende Gryte', 'Smak på Hjul'],
     verksted: ['Skrutrekkeren', 'Motorhuset', 'Fiksern', 'Mekka'],
     bakeri: ['Brødboden', 'Surdeigen', 'Kringla', 'Steinovnen'],
-    hotell: ['Fjordhotellet', 'Nattlys', 'Grand Nord', 'Havnehotellet']
+    hotell: ['Fjordhotellet', 'Nattlys', 'Grand Nord', 'Havnehotellet'],
+    rederi: ['Havørn Shipping', 'Bølgeline', 'Nordkapp Rederi', 'Ankerfeste'],
+    energi: ['Fossekraft', 'Vindkast Energi', 'Solgløtt', 'Nordlys Kraft'],
+    media: ['Morgenposten', 'Kanal Nord', 'Pressehuset', 'Ukebladet'],
+    bank: ['Sparebanken Fjell', 'Kronebanken', 'Myntverket Bank', 'Grunnfjell Finans'],
+    eiendom: ['Byggmester', 'Tomtefeltet', 'Kvartal Eiendom', 'Grunnmur'],
+    dagligvare: ['Handlekurven', 'Matbua', 'Nærkjøp', 'Hverdagen']
   };
 
   function pick(arr, rand) { return arr[Math.floor(rand() * arr.length)]; }
@@ -35,21 +41,34 @@ var Group = (function () {
 
   function revenueFactor(state, sub) {
     var m = World.market(sub.market);
-    var f = managementFactor(sub, state) * m.size * (1 - m.competition) * (m.culture[sub.sector] || 1);
+    var trait = sector(sub.sector).trait;
+    var f = managementFactor(sub, state) * m.size * (1 - m.competition) * World.culture(m, sub.sector);
     f *= World.fx(state, sub.market);
     f *= 0.6 + 0.8 * sub.reputation / 100;
-    f *= Events.demandMult(state);
+    f *= trait === 'staple' ? soften(Events.demandMult(state)) : Events.demandMult(state);
     if (sub.boostDays > 0) f *= 1.25;
-    if (state.marketModifiers[sub.market]) f *= state.marketModifiers[sub.market].mult;
+    var mm = state.marketModifiers[sub.market];
+    if (mm) f *= trait === 'staple' ? soften(mm.mult) : mm.mult;
+    if (trait === 'cyclic') f *= cfg().cyclic[Investments.marketPhase(state).id] || 1;   // fase 24: rederiet følger konjunkturene
+    f *= chainFactor(state, sub.sector, 'revenue');   // fase 24: verdikjeden
     f *= Projects.subRevenueFactor(state);
     f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
     f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
     return f;
   }
 
+  // Fase 24: dagligvare merker bare en del av kriser og uro.
+  function soften(mult) { return mult < 1 ? 1 - (1 - mult) * cfg().stapleCrisis : mult; }
+
+  // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
+  function varCostRate(state, sub) {
+    return sector(sub.sector).varCost * Projects.subVarCostFactor(state) * chainFactor(state, sub.sector, 'cost');
+  }
+
   function fixedPerDay(state, sub) {
     var m = World.market(sub.market);
-    var f = sector(sub.sector).fixed * Math.pow(sub.level, 0.9) * m.costLevel * World.fx(state, sub.market) / Config.monthLength;
+    var f = sector(sub.sector).fixed * Math.pow(sub.level, 0.9) * m.costLevel * World.fx(state, sub.market) / Config.monthLength *
+      chainFactor(state, sub.sector, 'fixed');
     if (sub.management === 'director' && sub.director) f += sub.director.salary / Config.monthLength;
     return f;
   }
@@ -57,7 +76,7 @@ var Group = (function () {
   function expected(state, sub) {
     var s = sector(sub.sector);
     var revenue = s.revenue * sub.level * revenueFactor(state, sub);
-    var cost = revenue * s.varCost * Projects.subVarCostFactor(state) + fixedPerDay(state, sub);
+    var cost = revenue * varCostRate(state, sub) + fixedPerDay(state, sub);
     return { revenue: revenue, cost: cost, profit: revenue - cost };
   }
 
@@ -67,7 +86,88 @@ var Group = (function () {
 
   function assetValue(sub) {
     var m = World.market(sub.market);
-    return sector(sub.sector).setup * m.setupMult * sub.level * 0.6;
+    return sector(sub.sector).setup * m.setupMult * sub.level * 0.6 * (1 + (sub.appreciation || 0));   // fase 24: eiendom stiger i verdi
+  }
+
+  // ---------- Fase 24: verdikjeden ----------
+  // Summen av nivåene per sektor, regnet ut én gang per dag og konsern.
+  var sumCache = { state: null, key: '' , sums: {} };
+  function levelSums(state) {
+    var key = state.day + ':' + state.subsidiaries.length + ':' + state.subsidiaries.reduce(function (s, x) { return s + x.level; }, 0);
+    if (sumCache.state === state && sumCache.key === key) return sumCache.sums;
+    var sums = {};
+    state.subsidiaries.forEach(function (x) { sums[x.sector] = (sums[x.sector] || 0) + x.level; });
+    sumCache = { state: state, key: key, sums: sums };
+    return sums;
+  }
+
+  function chainTargets(c) { return c.to === '*' ? Object.keys(Config.sectors) : c.to; }
+
+  // 0–1: hvor sterk en lenke er (full ved chainFull nivåer i leverandørsektoren).
+  function chainStrength(state, c) {
+    return Math.min(1, (levelSums(state)[c.from] || 0) / cfg().chainFull);
+  }
+
+  // Faktor for en sektor (eller hjemmebransjen) og en type effekt. Ingen sektor leverer til seg selv.
+  function chainFactor(state, sectorId, kind) {
+    var f = 1;
+    cfg().chains.forEach(function (c) {
+      if (c.kind !== kind || c.from === sectorId) return;
+      if (c.to !== '*' && c.to.indexOf(sectorId) < 0) return;
+      var st = chainStrength(state, c);
+      if (!st) return;
+      if (kind === 'revenue') f *= 1 + c.bonus * st;
+      else f *= 1 - c.cut * st;
+    });
+    return f;
+  }
+
+  // Hjemmebedriften: billigere råvarer fra egne datterselskaper.
+  function homeCostFactor(state) { return chainFactor(state, state.industry, 'cost'); }
+  // Egen bank: lavere rente på nye lån.
+  function loanRateFactor(state) { return chainFactor(state, '', 'loan'); }
+
+  // Alle lenkene til visningen, med styrke og hvem som har nytte av dem.
+  function chains(state) {
+    var sums = levelSums(state);
+    return cfg().chains.map(function (c) {
+      var targets = chainTargets(c);
+      var users = state.subsidiaries.filter(function (x) { return x.sector !== c.from && targets.indexOf(x.sector) >= 0; }).length;
+      var home = c.kind === 'cost' && targets.indexOf(state.industry) >= 0;
+      return { chain: c, strength: chainStrength(state, c), levels: sums[c.from] || 0, users: users, home: home,
+        all: c.to === '*', targets: targets };
+    });
+  }
+
+  // Mediehuset: omdømme hver måned for hjemmebedriften og datterselskapene.
+  function mediaBoost(state) {
+    var c = cfg().chains.find(function (x) { return x.kind === 'reputation'; });
+    var st = c ? chainStrength(state, c) : 0;
+    if (!st) return 0;
+    var amount = Math.max(1, Math.round(c.amount * st));
+    if (state.reputation < 90) Marketing.changeReputation(state, amount);
+    state.subsidiaries.forEach(function (x) { if (x.sector !== 'media') x.reputation = Math.min(100, x.reputation + amount); });
+    return amount;
+  }
+
+  // ---------- Fase 24: byer ----------
+  // Datterselskapene fordeles på landets byer (hovedstaden først), så kartet får liv.
+  function nextCity(state, marketId) {
+    var list = World.cities(marketId);
+    var n = state.subsidiaries.filter(function (x) { return x.market === marketId; }).length;
+    return list[n % list.length].name;
+  }
+
+  function ensureCities(state) {
+    var count = {};
+    state.subsidiaries.forEach(function (x) {
+      if (x.city) return;
+      var list = World.cities(x.market);
+      var cityName = list.map(function (c) { return c.name; }).find(function (n) { return x.name.indexOf(n) >= 0; });
+      count[x.market] = (count[x.market] || 0);
+      x.city = cityName || list[count[x.market] % list.length].name;
+      count[x.market]++;
+    });
   }
 
   function saleValue(state, sub) {
@@ -113,6 +213,7 @@ var Group = (function () {
   function addSubsidiary(state, opts) {
     var sub = {
       id: state.nextId++, name: opts.name, sector: opts.sector, market: opts.market, level: opts.level || 1,
+      city: opts.city || nextCity(state, opts.market),
       management: 'none', director: opts.director || null, reputation: opts.reputation || 50,
       monthProfit: 0, lastMonthProfit: 0, boostDays: 0, skimmed: 0, foundedDay: state.day, acquired: !!opts.acquired
     };
@@ -126,8 +227,8 @@ var Group = (function () {
     var cost = setupCost(sectorId, marketId);
     if (state.money < cost) return false;
     state.money -= cost;
-    var m = World.market(marketId);
-    var sub = addSubsidiary(state, { name: state.business.name + ' ' + sector(sectorId).label + ' ' + m.city, sector: sectorId, market: marketId });
+    var city = nextCity(state, marketId);
+    var sub = addSubsidiary(state, { name: state.business.name + ' ' + sector(sectorId).label + ' ' + city, sector: sectorId, market: marketId, city: city });
     state.stats.established += 1;
     Engine.log(state, 'good', 'Du startet ' + sub.name + ' for ' + fmt(cost) + '.' +
       (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + hoursText(state) + ' t/dag).' : ' Det trenger en leder!'));
@@ -223,8 +324,9 @@ var Group = (function () {
     var director = rand() < 0.5 ? makeDirector(state, rand) : null;
     var tmp = { sector: sectorId, market: marketId, level: level, management: director ? 'director' : 'none', director: director, reputation: 40 + Math.round(rand() * 30), boostDays: 0 };
     var price = Math.round((assetValue(tmp) + Math.max(0, expectedMonthlyProfit(state, tmp)) * 10) * (0.9 + rand() * 0.4) / 1000) * 1000;
+    var city = nextCity(state, marketId);
     return {
-      id: state.nextId++, name: pick(COMPANY[sectorId], rand) + ' ' + World.market(marketId).city,
+      id: state.nextId++, name: pick(COMPANY[sectorId], rand) + ' ' + city, city: city,
       sector: sectorId, market: marketId, level: level, director: director, reputation: tmp.reputation, price: price
     };
   }
@@ -235,7 +337,7 @@ var Group = (function () {
     c.price = forSalePrice(state, c);
     state.money -= c.price;
     state.forSale = state.forSale.filter(function (x) { return x.id !== id; });
-    addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
+    addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, city: c.city, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
     state.stats.acquisitions += 1;
     Engine.log(state, 'good', 'Oppkjøp! ' + c.name + ' er nå en del av konsernet (' + fmt(c.price) + ').');
     return true;
@@ -293,7 +395,7 @@ var Group = (function () {
       var vol = s.volatility * (sub.director ? Config.personalities[sub.director.personality].volatility : 1);
       var e = expected(state, sub);
       var revenue = Math.max(0, e.revenue * (1 + (rand() * 2 - 1) * vol));
-      var cost = revenue * s.varCost * Projects.subVarCostFactor(state) + fixedPerDay(state, sub);
+      var cost = revenue * varCostRate(state, sub) + fixedPerDay(state, sub);
       var profit = revenue - cost;
       if (sub.director && sub.director.personality === 'gradig' && profit > 0) {
         var skim = profit * 0.08;
@@ -330,6 +432,7 @@ var Group = (function () {
       // Fase 20: resultatet de siste 12 månedene, til minigrafen i konserntabellen
       sub.profitHistory = (sub.profitHistory || []).concat([Math.round(sub.monthProfit)]).slice(-12);
       sub.monthProfit = 0;
+      if (sector(sub.sector).trait === 'property') sub.appreciation = Math.min(cfg().propertyMax, (sub.appreciation || 0) + cfg().propertyGrowth);
 
       if (!sub.director) return;
       var p = sub.director.personality;
@@ -352,6 +455,10 @@ var Group = (function () {
         });
       }
     });
+    var boost = mediaBoost(state);   // fase 24: mediehuset
+    if (boost && state.day % (Config.monthLength * 3) === 0) {
+      Engine.log(state, 'good', '📰 Mediehusene dine ga god omtale: omdømmet steg med ' + boost + ' denne måneden.');
+    }
   }
 
   function resolveGreedy(state, choice, data) {
@@ -376,6 +483,8 @@ var Group = (function () {
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, buy: buy, competitorPrice: competitorPrice,
-    buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy
+    buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy,
+    varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
+    loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY
   };
 })();

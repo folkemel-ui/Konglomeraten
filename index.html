@@ -82,6 +82,11 @@
       <h2>Fanene</h2>
       <div class="ov-tabs" id="ov-tabs"></div>
     </section>
+    <section data-tab="oversikt" class="card wide">
+      <h2>Kapitalposten</h2>
+      <div class="paper" id="ov-news"></div>
+      <p class="hint">Avisen skriver om deg, konkurrentene, rivalene og verden. Nyheter fra et land vises også på kartet i Konsern.</p>
+    </section>
 
     <section data-tab="drift" class="wide status-strip" id="status-strip" aria-live="polite"></section>
 
@@ -263,6 +268,13 @@
       <div id="subsidiaries"></div>
       <h3 class="section-title">Direktører som søker jobb</h3>
       <div id="directors"></div>
+    </section>
+
+    <section data-tab="konsern" class="card wide group-panel">
+      <h2>Verdikjeden</h2>
+      <p class="card-summary" id="chain-summary"></p>
+      <div class="channels" id="chains"></div>
+      <p class="hint">Datterselskapene leverer til hverandre: et bakeri gir kaffebarene billigere bakst, et rederi frakter varene, og en egen bank gir billigere lån. Effekten er full når leverandørsektoren har 10 nivåer til sammen i konsernet. Lenkene vises også som ruter på kartet.</p>
     </section>
 
     <section data-tab="konsern" class="card wide group-panel">
@@ -514,9 +526,18 @@
         </select>
       </div>
       <div class="setting-row">
-        <label for="sound-toggle">Lyd</label>
+        <label for="sound-toggle">Lydeffekter</label>
         <input type="checkbox" id="sound-toggle">
       </div>
+      <div class="setting-row">
+        <label for="music-toggle">Musikk</label>
+        <input type="checkbox" id="music-toggle">
+      </div>
+      <div class="setting-row">
+        <label for="volume-range">Volum</label>
+        <input type="range" id="volume-range" min="0" max="100" step="5">
+      </div>
+      <p class="hint">Musikken følger spillet: lysere i gode tider og mørkere i kriser. Egne lyder for salg, månedsslutt, rekorder og kriser.</p>
       <div class="setting-row">
         <label for="anim-toggle">Animasjoner</label>
         <input type="checkbox" id="anim-toggle">
@@ -624,6 +645,7 @@
   <script src="js/events.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/timeline.js"></script>
+  <script src="js/news.js"></script>
   <script src="js/supply.js"></script>
   <script src="js/manager.js"></script>
   <script src="js/competitors.js"></script>
@@ -656,6 +678,7 @@
   <script src="js/ui-group.js"></script>
   <script src="js/ui-invest.js"></script>
   <script src="js/ui-personal.js"></script>
+  <script src="js/ui-sound.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-share.js"></script>
   <script src="js/main.js"></script>

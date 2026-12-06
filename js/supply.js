@@ -17,7 +17,7 @@ var Supply = (function () {
 
   function price(state, id) {
     var own = owns(state, id) ? 1 - Config.supply.buyout.discount : 1;
-    return Math.round(supplier(state, id).price * own * Events.costMult(state) * Projects.unitCostFactor(state));
+    return Math.round(supplier(state, id).price * own * Events.costMult(state) * Projects.unitCostFactor(state) * Group.homeCostFactor(state));
   }
 
   // Kostnad per enhet hos valgt leverandør (brukes til å vise fortjeneste per salg).

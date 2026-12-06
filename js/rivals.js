@@ -67,6 +67,7 @@ var Rivals = (function () {
       Engine.log(state, 'good', '📈 Du har gått forbi ' + text + ' og er nå nummer ' + now + ' av ' + total() + ' konsern.' +
         (now === 1 ? ' Du er størst av alle!' : ''));
       if (now < state.ranking.best) state.ranking.best = now;
+      News.add(state, state.business.name + ' går forbi ' + text + (now === 1 ? ' og er størst av alle' : ' på listen over de største'), { icon: '📈', tag: 'Rangering', tone: 'good' });
     } else if (now > before) {
       Engine.log(state, 'warn', '📉 Du har falt til nummer ' + now + ' på listen over de største konsernene.');
     }

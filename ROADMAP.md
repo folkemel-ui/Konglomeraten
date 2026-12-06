@@ -418,11 +418,16 @@ Numrene er fra listen over nye features etter fase 22.
 
 ## Fase 24 – Verdikjede, nye sektorer, lyd og nyheter
 Numrene er fra listen over områder som kan utvides etter fase 23-planen.
-- [ ] 5 Vertikal integrasjon – bygger videre på leverandørkjøpet i fase 23: egne datterselskaper leverer råvarer til hverandre og til hjemmebedriften
-- [ ] 11 Flere sektorer for datterselskaper – rederi, energi, media, bank, eiendomsutvikling og dagligvare, hver med sitt særpreg
-- [ ] 26 Lyd og musikk – bakgrunnsmusikk og egne lyder for salg, månedsslutt, rekorder og kriser
-- [ ] 27 Avis/nyhetsfeed – overskrifter om deg, rivalene og verden, laget fra loggen og hendelsene
-- [ ] 28 Kart med mer liv – byer, ruter mellom datterselskapene og hendelser som vises på kartet
+- [x] 5 Vertikal integrasjon – bygger videre på leverandørkjøpet i fase 23: egne datterselskaper leverer råvarer til hverandre og til hjemmebedriften
+  - Kortet «Verdikjeden» i Konsern med ni lenker (`Config.group.chains`): bakeri, dagligvare, rederi, verksted og app gir lavere varekostnad til bestemte sektorer, energi gir lavere faste kostnader for alle, hotell gir flere kunder, media gir omdømme hver måned og bank gir billigere nye lån. Full effekt ved 10 nivåer i leverandørsektoren. Hjemmebedriften får billigere råvarer når bransjen står på listen.
+- [x] 11 Flere sektorer for datterselskaper – rederi, energi, media, bank, eiendomsutvikling og dagligvare, hver med sitt særpreg
+  - Rederiet følger markedssyklusen, energi svinger nesten ikke, media gir omdømme, bank gir billigere lån, eiendom stiger i verdi hver måned (opptil det dobbelte) og dagligvare merker bare en fjerdedel av kriser og uro. Egne tall for hvor godt de passer i hvert land, og særpreget vises når du starter et selskap.
+- [x] 26 Lyd og musikk – bakgrunnsmusikk og egne lyder for salg, månedsslutt, rekorder og kriser
+  - `js/ui-sound.js` lager lyden i nettleseren. Musikken skifter mellom rolig, gode tider og krise etter hvordan det går. Innstillinger for lydeffekter, musikk og volum.
+- [x] 27 Avis/nyhetsfeed – overskrifter om deg, rivalene og verden, laget fra loggen og hendelsene
+  - «Kapitalposten» i Oversikt: nyheter fra tidslinjen, konkurrenter som kommer og går konkurs, rangeringen, valutakriser og uro i alle land, markedssyklusen, rekorder, rivaler som vokser og småsaker hver måned.
+- [x] 28 Kart med mer liv – byer, ruter mellom datterselskapene og hendelser som vises på kartet
+  - Datterselskapene fordeles på flere byer i hvert land (Bergen, Hamburg, Los Angeles …), med prikker og navn når du zoomer inn. Verdikjeden vises som bevegelige ruter mellom landene, og siste nytt fra et land vises som et ikon på kartet og i landpanelet.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
