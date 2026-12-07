@@ -500,6 +500,13 @@ Numrene er fra forslagslisten etter fase 26.
 - [x] 14 Lyst tema – kartfargene skal fungere i både mørkt og lyst tema
 - [x] Mindre prikker – prikkene vokser med antall nivåer (opptil 20 px pluss ring) og tar for mye plass; hold dem små og med fast størrelse, og vis antallet som et lite tall i stedet
 
+## Fase 28 – Kartet lever
+Numrene er fra forslagslisten etter fase 27.
+- [ ] 13 Handelsruter med flyt – små prikker som beveger seg langs verdikjeden, raskere jo sterkere den er
+- [ ] 14 Klynger når du zoomer ut – mange byer i et land samles til én prikk
+- [ ] 15 Kartet i Oversikt – et lite kart med de viktigste tallene, og et trykk tar deg til Konsern
+- [ ] 16 Tidsreise på kartet – en glider viser hvordan konsernet spredte seg år for år
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
