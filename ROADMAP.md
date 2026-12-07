@@ -526,6 +526,13 @@ Numrene er fra forslagslisten for Konsern og børs etter fase 28.
   - `days` per prosjekt i `Config.megaprojects` (30–150 dager), `state.megaBuilding`, `Projects.tick`/`finish`/`progress`. Betales ved start. Balansen er sjekket.
 - [x] 19 Romselskapet får sin egen scene – et SVG-bilde av raketten som bygges del for del
 
+## Fase 30 – Kreditt, forsikring, veldedighet og årsrapport
+Numrene er fra forslagslisten etter fase 29.
+- [ ] 10 Kredittvurdering – en karakter fra AAA til C som styrer renta på lån, ut fra gjeld, resultat og betalingshistorikk
+- [ ] 12 Forsikring – betal litt hver måned for å dempe brann, innbrudd og søksmål
+- [ ] 14 Veldedighet og stiftelser – gi bort penger for omdømme og prestasjoner, med en egen arv etter deg
+- [ ] 16 Årsrapport – en egen skjerm ved nyttår med årets tall, høydepunkter og sammenligning med året før
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -542,3 +549,20 @@ Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - Innføringen i fanene blir en liten «?» ved tittelen når den er sett én gang
 - Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
 - Kompakt visning i innstillingene (mindre luft og skrift på PC)
+Ikke valgt fra forslagslisten etter fase 29:
+- Ukeplan – timer og pris per ukedag
+- Kundetilfredshet som eget tall, med anmeldelser som påvirker omdømmet
+- Lager og svinn – varer som går ut på dato, og «bestill selv»-modus
+- Forhandling med leverandører – lavere pris mot lengre avtale
+- Konkurrenter som svarer på prisendringer og kampanjer
+- Markedsundersøkelse som gir hint om hvilket produkt du bør utvikle
+- Trivsel og oppsigelser, med lønnssamtaler og bonuser
+- Opplæring og karriere – ansatte kan bli skiftleder, daglig leder eller direktør
+- Fagforening og streik som sjelden hendelse
+- Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
+- Helse og alder med valg (trening, legesjekk, ferie)
+- Arvingens opplæring – skole eller arbeid i bedriften gir bedre egenskaper
+- Rekordtavle – beste måneder, største oppkjøp og raskeste vekst
+- Eksportere statistikk som CSV
+- Lagre før store valg (øyeblikksbilde du kan gå tilbake til)
+- Viktige hendelser setter farten ned til 1x i stedet for å stoppe
