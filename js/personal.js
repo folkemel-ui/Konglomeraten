@@ -417,15 +417,9 @@ var Personal = (function () {
   }
 
   function donate(state) {
+    // Fase 30: gaver går via Charity (formål, stiftelse). Denne gir 10 % til lokalsamfunnet.
     var amount = Math.round(state.personalWealth * cfg().donationShare / 1000) * 1000;
-    if (amount < 10000) return false;
-    state.personalWealth -= amount;
-    var gain = Math.max(2, Math.min(15, Math.log10(amount) * 2 - 6));
-    changeRep(state, gain);
-    Marketing.changeReputation(state, 2);
-    state.stats.donated = (state.stats.donated || 0) + amount;
-    Engine.log(state, 'good', 'Du ga ' + fmt(amount) + ' til veldedighet. Folk setter pris på det.');
-    return true;
+    return Charity.give(state, 'lokal', amount);
   }
 
   function setSalary(state, value) {

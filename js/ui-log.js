@@ -29,6 +29,8 @@ var UILog = (function () {
     });
     el['log-search'].addEventListener('input', function () { logKey = null; if (lastState) renderLog(lastState); });
     $('share-dynasty').addEventListener('click', function () { if (lastState) UIShare.open(lastState); });
+    // Fase 30: årsrapportene for årene som er ferdige
+    $('open-year-report').addEventListener('click', function () { if (lastState) UIYear.show(lastState, undefined, { browse: true }); });
     $('timeline-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-timeline]');
       if (!b) return;
@@ -58,6 +60,7 @@ var UILog = (function () {
     renderStats(state);
     renderTimeline(state);
     renderAchievements(state);
+    $('open-year-report').hidden = !state.yearHistory.length;
   }
 
   // Fase 23: dynastiets tidslinje, nyeste år øverst. Bygges bare på nytt når noe nytt har skjedd.

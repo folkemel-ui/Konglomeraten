@@ -5,7 +5,7 @@ var UIFinance = (function () {
   var lineChart = K.lineChart, monthChart = K.monthChart;
   var el = {}, handlers = {}, lastState = null;
   var loanTypeId = 'bank';   // valgt låntype (bare visning)
-  var chartKey = null, chartGeom = null, kpiKey = null, loansKey = null, ownKey = null;
+  var chartKey = null, chartGeom = null, kpiKey = null, loansKey = null, ownKey = null, creditKey = null, insureKey = null;
   function isUnlocked(state, tab) { return UI.isUnlocked(state, tab); }
   function showTab(tab) { UI.showTab(tab); }
   function grab(ids) { ids.forEach(function (id) { el[id] = $(id); }); }
@@ -22,6 +22,11 @@ var UIFinance = (function () {
       var b = e.target.closest('[data-loan-type]');
       if (b && lastState) { loanTypeId = b.dataset.loanType; renderFinance(lastState); }
     });
+    // Fase 30: forsikringene slås av og på
+    $('insurance').addEventListener('change', function (e) {
+      var cb = e.target.closest('[data-insure]');
+      if (cb) handlers.insure(cb.dataset.insure, cb.checked);
+    });
     el.investor.addEventListener('click', function (e) {
       var b = e.target.closest('[data-investor]');
       if (b) handlers.investor(b.dataset.investor === 'yes');
@@ -32,6 +37,98 @@ var UIFinance = (function () {
     lastState = state;
     renderFinance(state);
     renderChart(state);
+    renderCredit(state);
+    renderInsurance(state);
+  }
+
+  function rateText(r) { return String(Math.round(r * 1000) / 10).replace('.', ',') + ' %'; }
+
+  // ---------- Fase 30: kredittvurdering ----------
+  function gradeTone(id) {
+    var i = Config.credit.grades.findIndex(function (g) { return g.id === id; });
+    return i <= 2 ? 'good' : i <= 3 ? 'muted' : i <= 5 ? 'warn' : 'bad';
+  }
+
+  function renderCredit(state) {
+    if (!state.credit) return;
+    var g = Credit.grade(state), live = Credit.calc(state);
+    var key = [g.id, state.credit.score, live.score, state.credit.history.length, Group.loanRateFactor(state)].join('|');
+    if (key === creditKey) return;
+    creditKey = key;
+    var grades = Config.credit.grades, idx = grades.indexOf(g);
+    var next = idx > 0 ? grades[idx - 1] : null;
+    $('credit-summary').textContent = 'Karakter ' + g.id + ' (' + g.text.toLowerCase() + ') · ' + state.credit.score + ' av 100 poeng' +
+      (g.rate !== 1 ? ' · ' + (g.rate < 1 ? '−' : '+') + Math.round(Math.abs(g.rate - 1) * 100) + ' % på renta' : ' · vanlig rente');
+    var box = $('credit');
+    box.innerHTML = '';
+    var hist = state.credit.history.map(function (x) { return x.score; });
+    box.appendChild(h('div', { class: 'credit-top' }, [
+      h('div', { class: 'credit-grade tone-' + gradeTone(g.id), title: g.text }, [h('span', { text: g.id })]),
+      h('div', { class: 'credit-main' }, [
+        h('div', { class: 'credit-scale', 'aria-hidden': 'true' }, grades.slice().reverse().map(function (x) {
+          return h('span', { class: x.id === g.id ? 'on tone-' + gradeTone(x.id) : '', text: x.id });
+        })),
+        bar(state.credit.score, gradeTone(g.id) === 'muted' ? '' : gradeTone(g.id), state.credit.score + ' av 100'),
+        h('span', { class: 'muted small', text: next ? (next.min - state.credit.score) + ' poeng til ' + next.id + (live.score !== state.credit.score ? ' · nå ' + live.score + ' poeng (settes ved månedsslutt)' : '')
+          : 'Toppkarakter' })
+      ]),
+      hist.length > 1 ? K.sparkline(hist, 'Poeng per måned') : null
+    ]));
+    var rows = h('ul', { class: 'credit-parts' });
+    live.parts.forEach(function (p) {
+      rows.appendChild(h('li', null, [
+        h('span', { text: p.label }),
+        h('span', { class: 'muted small', text: p.text }),
+        h('span', { class: 'credit-pts ' + (p.points > 0 ? 'good' : p.points < 0 ? 'bad' : 'muted'), text: (p.points > 0 ? '+' : p.points < 0 ? '−' : '') + Math.abs(p.points) })
+      ]));
+    });
+    box.appendChild(rows);
+    box.appendChild(h('p', { class: 'muted small', text: 'Rente på nye lån nå: ' + Config.loanTypes.map(function (t) {
+      return t.label + ' ' + rateText(Engine.loanRate(state, t.id));
+    }).join(' · ') + '.' }));
+  }
+
+  // ---------- Fase 30: forsikring ----------
+  function renderInsurance(state) {
+    if (!state.insurance) return;
+    var ins = state.insurance;
+    var key = [JSON.stringify(ins.active), Insurance.totalPremium(state), ins.covered, ins.incidents.length, ins.claims.length,
+      Config.insurance.types.map(function (t) { return Insurance.premium(state, t.id); }).join(',')].join('|');
+    if (key === insureKey) return;
+    insureKey = key;
+    var n = Insurance.activeCount(state), total = Insurance.totalPremium(state);
+    $('insurance-summary').textContent = n ? n + ' av ' + Config.insurance.types.length + ' forsikringer · ' + short(total) + ' i måneden' +
+      (ins.covered ? ' · har dekket ' + short(ins.covered) : '') : 'Ingen forsikringer. Brann, innbrudd og rettssaker betaler du selv.';
+    var box = $('insurance');
+    box.innerHTML = '';
+    Config.insurance.types.forEach(function (t) {
+      var on = Insurance.has(state, t.id);
+      var cb = h('input', { type: 'checkbox', 'data-insure': t.id, 'aria-label': t.label });
+      cb.checked = on;
+      box.appendChild(h('label', { class: 'insure-row' + (on ? ' on' : '') }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: t.icon }),
+        h('span', { class: 'insure-main' }, [
+          h('strong', { text: t.label }),
+          h('span', { class: 'muted small', text: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.' })
+        ]),
+        h('span', { class: 'insure-price', text: short(Insurance.premium(state, t.id)) + '/mnd' }),
+        h('span', { class: 'switch' }, [cb, h('span', { class: 'switch-ui', 'aria-hidden': 'true' })])
+      ]));
+    });
+    var claims = $('insurance-claims');
+    claims.innerHTML = '';
+    var items = ins.incidents.slice(0, 4).map(function (x) {
+      return { day: x.day, text: x.text + ': ' + short(x.amount) + (x.insured ? ' (forsikret)' : ' (uforsikret)'), cls: x.insured ? 'good' : 'bad' };
+    }).concat(ins.claims.slice(0, 4).filter(function (c) {
+      return !ins.incidents.some(function (x) { return x.day === c.day; });
+    }).map(function (c) { return { day: c.day, text: c.text + ': forsikringen dekket ' + short(c.covered) + ' av ' + short(c.amount), cls: 'good' }; }))
+      .sort(function (a, b) { return b.day - a.day; }).slice(0, 5);
+    if (items.length) {
+      claims.appendChild(h('h3', { class: 'section-title', text: 'Skader' }));
+      claims.appendChild(h('ul', { class: 'insure-claims' }, items.map(function (x) {
+        return h('li', { class: x.cls }, [h('span', { class: 'muted small', text: Engine.dateText(x.day) }), h('span', { text: x.text })]);
+      })));
+    }
   }
 
   function lastMonth(state) { return state.monthHistory[state.monthHistory.length - 1] || null; }
@@ -173,19 +270,20 @@ var UIFinance = (function () {
     Config.loanTypes.forEach(function (lt) {
       var blocked = Engine.loanTypeBlocked(state, lt.id);
       var b = h('button', { class: 'small' + (lt.id === t.id ? ' active' : ''), 'data-loan-type': lt.id,
-        'aria-pressed': String(lt.id === t.id), text: lt.label + ' · ' + Math.round(lt.annualRate * 100) + ' %',
+        'aria-pressed': String(lt.id === t.id), text: lt.label + ' · ' + rateText(Engine.loanRate(state, lt.id)),
         title: blocked || lt.text });
       if (blocked) b.disabled = true;
       el['loan-types'].appendChild(b);
     });
-    el['loan-info'].textContent = t.text + ' ' + Math.round(t.annualRate * 100) + ' % rente, ' + t.months +
+    var myRate = Engine.loanRate(state, t.id);
+    el['loan-info'].textContent = t.text + ' ' + rateText(myRate) + ' rente' + (myRate !== t.annualRate ? ' (vanlig ' + rateText(t.annualRate) + ', kredittvurdering ' + Credit.grade(state).id + ')' : '') + ', ' + t.months +
       ' måneder. Gjeld nå: ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) + '.';
     el['loan-buttons'].innerHTML = '';
     Config.loan.options.forEach(function (amount) {
       if (amount > Engine.maxDebt(state)) return;
       if (t.maxTotal && amount > t.maxTotal) return;
       var b = h('button', { 'data-loan': amount, text: 'Lån ' + fmt(amount),
-        title: fmt(Engine.loanPayment(amount, t.id)) + ' i måneden' });
+        title: fmt(Engine.loanPayment(amount, t.id, myRate)) + ' i måneden' });
       if (!Engine.canTakeLoan(state, amount, t.id)) b.disabled = true;
       el['loan-buttons'].appendChild(b);
     });

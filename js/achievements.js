@@ -42,6 +42,10 @@ var Achievements = (function () {
     { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },
     { id: 'generation-3', title: 'Dynasti', text: 'Nå tredje generasjon.', check: function (s) { return s.person.generation >= 3; } },
     { id: 'philanthropist', title: 'Filantrop', text: 'Gi bort 1 000 000 kr til veldedighet.', check: function (s) { return (s.stats.donated || 0) >= 1000000; } },
+    { id: 'foundation', title: 'Stifter', text: 'Opprett en stiftelse som deler ut penger hvert år.', check: function (s) { return !!(s.charity && s.charity.foundation); } },
+    { id: 'giver-50m', title: 'Mesén', text: 'Gi bort 50 000 000 kr til veldedighet.', check: function (s) { return (s.stats.donated || 0) >= 50000000; } },
+    { id: 'credit-aaa', title: 'Toppkarakter', text: 'Få kredittvurderingen AAA.', check: function (s) { return !!(s.credit && s.credit.grade === 'AAA'); } },
+    { id: 'insured', title: 'Føre var', text: 'Ha alle forsikringene samtidig.', check: function (s) { return typeof Insurance !== 'undefined' && Insurance.activeCount(s) === Config.insurance.types.length; } },
     { id: 'rich-100m', title: 'Privat formue', text: 'Ha 100 millioner kr i privat formue.', check: function (s) { return s.personalWealth >= 100000000; } },
     { id: 'year-1', title: 'Ett år i drift', text: 'Hold bedriften i live i 360 dager.', check: function (s) { return s.day > 360; } },
     { id: 'millionaire', title: 'Første million', text: 'Ha 1 000 000 kr i kassa.', check: function (s) { return s.money >= 1000000; } }

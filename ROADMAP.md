@@ -528,10 +528,14 @@ Numrene er fra forslagslisten for Konsern og børs etter fase 28.
 
 ## Fase 30 – Kreditt, forsikring, veldedighet og årsrapport
 Numrene er fra forslagslisten etter fase 29.
-- [ ] 10 Kredittvurdering – en karakter fra AAA til C som styrer renta på lån, ut fra gjeld, resultat og betalingshistorikk
-- [ ] 12 Forsikring – betal litt hver måned for å dempe brann, innbrudd og søksmål
-- [ ] 14 Veldedighet og stiftelser – gi bort penger for omdømme og prestasjoner, med en egen arv etter deg
-- [ ] 16 Årsrapport – en egen skjerm ved nyttår med årets tall, høydepunkter og sammenligning med året før
+- [x] 10 Kredittvurdering – en karakter fra AAA til C som styrer renta på lån, ut fra gjeld, resultat og betalingshistorikk
+  - `js/credit.js` (Credit): poeng 0–100 fra gjeld, margin, purringer siste år, størrelse og forsikring. Karakteren settes ved månedsslutt og når en regning ikke blir betalt, og ganges med renta i `Engine.loanRate`. Nytt spill starter på BBB (vanlig rente). Kort i Finans.
+- [x] 12 Forsikring – betal litt hver måned for å dempe brann, innbrudd og søksmål
+  - `js/insurance.js` (Insurance): tre forsikringer med premie etter omsetningen, egenandel 2 000 kr. Dekker reparasjon, storm, brann, innbrudd og rettssaker (`Insurance.damage`). Brann og innbrudd er nye og bruker egen tilfeldighet. Ny kostnadskategori «Forsikring». Balansen er sjekket.
+- [x] 14 Veldedighet og stiftelser – gi bort penger for omdømme og prestasjoner, med en egen arv etter deg
+  - `js/charity.js` (Charity): fire formål med ulik effekt (deg, selskapet, stress), stiftelse fra 1 mill. som deler ut 5 % i året også etter deg. Gitt bort teller 1,5 ganger i poengsummen. Nye prestasjoner: Stifter, Mesén, Toppkarakter, Føre var. Kort i Privat (erstatter knappen «Gi til veldedighet»).
+- [x] 16 Årsrapport – en egen skjerm ved nyttår med årets tall, høydepunkter og sammenligning med året før
+  - `js/ui-year.js` (UIYear) og `#year-report`. `Advisor.yearReport(state, år)` gir måneder, beste/svakeste måned, høydepunkter fra tidslinjen og en oppsummering. Månedsrapporten har ikke lenger årsdelen («Se desember» åpner den). Tidligere år åpnes fra «Årsrapporter» i Statistikk.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

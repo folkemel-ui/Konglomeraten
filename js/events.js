@@ -43,11 +43,11 @@ var Events = (function () {
       var chance = 0.45 + (Engine.adminOk(state) ? 0.15 : 0) + (state.reputation - 50) / 200;
       if (rand() < chance) {
         Marketing.changeReputation(state, 4);
-        Engine.addBill(state, 'other', 'Advokat (rettssak)', data.lawyer, state.day + 14);
+        Insurance.damage(state, 'liability', 'Advokat (rettssak)', data.lawyer, 14);
         Engine.log(state, 'good', '⚖️ Du vant rettssaken! Advokaten koster ' + fmt(data.lawyer) + ', men omdømmet ditt styrket seg.');
       } else {
         var total = data.claim * 2 + data.lawyer;
-        Engine.addBill(state, 'other', 'Erstatning og saksomkostninger', total, state.day + 14);
+        Insurance.damage(state, 'liability', 'Erstatning og saksomkostninger', total, 14);
         Marketing.changeReputation(state, -10);
         Engine.log(state, 'bad', '⚖️ Du tapte rettssaken. Erstatning og saksomkostninger: ' + fmt(total) + '. Avisene skrev om saken.');
       }
@@ -136,7 +136,7 @@ var Events = (function () {
       id: 'repair', weight: 1.2,
       run: function (state) {
         var amount = 4000;
-        Engine.addBill(state, 'other', texts(state).repairBill, amount, state.day + 7);
+        Insurance.damage(state, 'property', texts(state).repairBill, amount, 7);   // fase 30: forsikring
         Engine.log(state, 'bad', texts(state).repairLog +
           ' Reparasjonen koster ' + fmt(amount) + ' (betales om 7 dager).');
       }
@@ -175,7 +175,7 @@ var Events = (function () {
     {
       id: 'storm', weight: 0.3, minDay: 60,
       run: function (state) {
-        Engine.addBill(state, 'other', 'Stormskader', 8000, state.day + 14);
+        Insurance.damage(state, 'property', 'Stormskader', 8000, 14);
         addModifier(state, 'Etter stormen', { days: 5, demandMult: 0.7 });
         Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(8000) + ', og færre kunder i 5 dager.');
       }
@@ -352,7 +352,7 @@ var Events = (function () {
       },
       resolve: function (state, choice, data, rand) {
         if (choice === 'settle') {
-          Engine.addBill(state, 'other', 'Forlik', data.settle, state.day + 14);
+          Insurance.damage(state, 'liability', 'Forlik', data.settle, 14);
           Engine.log(state, 'info', 'Du inngikk forlik. Saken er ute av verden.');
         } else {
           var days = 30 + Math.floor(rand() * 31);

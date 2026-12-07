@@ -378,6 +378,21 @@
       <p class="hint">Kassa og banklån ved slutten av hver måned. Rentene er det lånene kostet den måneden.</p>
     </section>
 
+    <section data-tab="finans" class="card pair">
+      <h2>Kredittvurdering</h2>
+      <p class="card-summary" id="credit-summary"></p>
+      <div class="credit" id="credit"></div>
+      <p class="hint">Bankene gir selskapet en karakter fra AAA til C ut fra gjeld, resultat, betalinger og størrelse. Karakteren settes ved månedsslutt og bestemmer renta på nye lån. Lån du alt har, beholder renta de fikk.</p>
+    </section>
+
+    <section data-tab="finans" class="card pair">
+      <h2>Forsikring</h2>
+      <p class="card-summary" id="insurance-summary"></p>
+      <div class="insure-list" id="insurance"></div>
+      <div id="insurance-claims"></div>
+      <p class="hint">Premien betales ved månedsslutt og følger omsetningen i hjemmebedriften. Ved en skade betaler du egenandelen og en liten del selv – forsikringen tar resten.</p>
+    </section>
+
     <section data-tab="drift" class="card wide">
       <div class="card-head">
         <h2 id="chart-title">Kassa siste dager</h2>
@@ -433,6 +448,14 @@
       <p class="hint">Investeringer teller med i formuen din og arves. Ved arv deles de likt mellom barna, med mindre familien har en stiftelse.</p>
     </section>
 
+    <section data-tab="privat" class="card wide personal-panel">
+      <h2>Veldedighet</h2>
+      <p class="card-summary" id="charity-summary"></p>
+      <div class="vgrid" id="charity-causes"></div>
+      <div id="charity-foundation"></div>
+      <p class="hint">Gaver kommer fra din private formue og gir omdømme – til deg, selskapet eller begge, etter formålet. En ny gave innen 30 dager gir halv effekt. Det som er gitt bort, teller 1,5 ganger i poengsummen.</p>
+    </section>
+
     <section data-tab="logg" class="card wide">
       <div class="card-head">
         <h2>Statistikk</h2>
@@ -453,7 +476,7 @@
       <ul class="flow" id="dynasty-list"></ul>
       <h3 class="section-title">Poeng så langt</h3>
       <div class="score-box" id="live-score"></div>
-      <div class="buttons"><button id="share-dynasty">Del dynastiet</button></div>
+      <div class="buttons"><button id="share-dynasty">Del dynastiet</button><button class="secondary" id="open-year-report" hidden>Årsrapporter</button></div>
     </section>
 
     <section data-tab="logg" class="card wide">
@@ -615,11 +638,6 @@
       <div class="report-kicker" id="report-kicker">Månedsrapport</div>
       <h2 id="report-title"></h2>
       <div class="report-mood" id="report-mood"></div>
-      <div class="report-year" id="report-year" hidden>
-        <div class="kpi-cards" id="report-year-cards"></div>
-        <ul class="report-events" id="report-year-list"></ul>
-        <h3 id="report-month-title">Desember</h3>
-      </div>
       <div class="kpi-cards" id="report-cards"></div>
       <div class="report-split" id="report-split" hidden></div>
       <div class="report-costs" id="report-costs" hidden></div>
@@ -656,6 +674,29 @@
   </div>
 
   <!-- Fase 25: feiring ved store øyeblikk (UI.celebrate) -->
+  <!-- Fase 30: årsrapporten -->
+  <div class="overlay hidden" id="year-report" role="dialog" aria-modal="true" aria-labelledby="year-title">
+    <div class="dialog report year-dialog">
+      <div class="year-head">
+        <div>
+          <div class="report-kicker">Årsrapport</div>
+          <h2 id="year-title"></h2>
+          <p class="muted small" id="year-leader"></p>
+        </div>
+        <div class="year-nav" id="year-nav"></div>
+      </div>
+      <p class="year-summary" id="year-summary"></p>
+      <div class="kpi-cards year-cards" id="year-cards"></div>
+      <div class="year-chart" id="year-chart"></div>
+      <h3>Høydepunkter</h3>
+      <ul class="report-events year-highlights" id="year-highlights"></ul>
+      <div class="report-actions">
+        <button class="secondary" id="year-month">Se desember</button>
+        <button class="primary" id="year-continue">Fortsett</button>
+      </div>
+    </div>
+  </div>
+
   <div class="celebrate hidden" id="celebrate" role="dialog" aria-modal="false" aria-labelledby="celebrate-text">
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="celebrate-card">
@@ -706,6 +747,9 @@
   <script src="js/rivals.js"></script>
   <script src="js/stock.js"></script>
   <script src="js/personal.js"></script>
+  <script src="js/credit.js"></script>
+  <script src="js/insurance.js"></script>
+  <script src="js/charity.js"></script>
   <script src="js/projects.js"></script>
   <script src="js/space.js"></script>
   <script src="js/spacebiz.js"></script>
@@ -728,6 +772,7 @@
   <script src="js/ui-group.js"></script>
   <script src="js/ui-invest.js"></script>
   <script src="js/ui-personal.js"></script>
+  <script src="js/ui-year.js"></script>
   <script src="js/ui-sound.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-share.js"></script>

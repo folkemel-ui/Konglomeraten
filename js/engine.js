@@ -120,6 +120,10 @@ var Engine = (function () {
     // Fase 21: felles forskning i konsernet og rangering mot rivalene
     if (state.groupRD === undefined) state.groupRD = { levels: {}, current: null };
     Rivals.ensure(state);
+    // Fase 30: forsikring, veldedighet og kredittvurdering
+    Insurance.ensure(state);
+    Charity.ensure(state);
+    Credit.ensure(state);
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -234,7 +238,11 @@ var Engine = (function () {
       valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), subsidiaries: state.subsidiaries.length,
       personalWealth: Math.round(state.personalWealth), netWorth: Math.round(Personal.netWorth(state)),
       generation: state.person.generation, leader: state.person.name, partial: !!partial,
-      markets: World.marketCounts(state)   // fase 28: tidsreisen på kartet
+      markets: World.marketCounts(state),   // fase 28: tidsreisen på kartet
+      // Fase 30: årsrapporten
+      credit: state.credit ? state.credit.grade : null, donated: Math.round((state.stats && state.stats.donated) || 0),
+      foundation: state.charity && state.charity.foundation ? Math.round(state.charity.foundation.capital) : 0,
+      reputation: Math.round(state.reputation), insured: state.insurance ? Math.round(state.insurance.covered) : 0
     };
   }
 
@@ -541,6 +549,7 @@ var Engine = (function () {
         addBill(state, 'rent', 'Lagerleie', storage, state.day);
         addCost(state, storage, 'husleie');
       }
+      Insurance.monthly(state);   // fase 30: forsikringspremien
       var salaries = Staff.monthEndSalary(state);
       if (salaries > 0) {
         addBill(state, 'salary', 'Lønn til ansatte', salaries, state.day);
@@ -580,6 +589,7 @@ var Engine = (function () {
         bill.amount += fee;
         t.fees += fee;
         addCost(state, fee, 'renter');
+        Credit.noteLate(state);   // fase 30: purringer trekker ned kredittvurderingen
         addLog(state, 'bad', bill.text + ' ble ikke betalt' + (auto ? ' (for lite penger)' : ' (papirarbeidet hoper seg opp)') +
           '. Purregebyr ' + formatMoney(fee) + '.');
       }
@@ -649,6 +659,8 @@ var Engine = (function () {
         records: monthRecords(state, profit, state.month.revenue)
       });
       if (state.monthHistory.length > 36) state.monthHistory.shift();
+      Credit.monthly(state);   // fase 30
+      inArea('privat', function () { Charity.monthly(state); });
       if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
       state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {} };
     }
@@ -662,6 +674,7 @@ var Engine = (function () {
       inArea('ansatte', function () { Staff.tick(state, rand); });
       Marketing.tick(state, t);
       Events.tick(state, rand);
+      Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
       Competitors.tick(state, rand);
       inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
       inArea('privat', function () { Personal.tick(state, rand); });
@@ -754,24 +767,32 @@ var Engine = (function () {
     return debt(state) + amount <= maxDebt(state);
   }
 
-  function loanPayment(amount, typeId) {
+  // Fase 30: renta du får på et nytt lån nå (egen bank og kredittvurdering).
+  function loanRate(state, typeId) {
     var t = loanType(typeId);
-    var r = t.annualRate / 12, n = t.months;
+    return Math.round(t.annualRate * Group.loanRateFactor(state) * Credit.rateFactor(state) * 10000) / 10000;
+  }
+
+  function loanPayment(amount, typeId, rate) {
+    var t = loanType(typeId);
+    var r = (rate !== undefined ? rate : t.annualRate) / 12, n = t.months;
     return Math.round(amount * r / (1 - Math.pow(1 + r, -n)));
   }
 
   function takeLoan(state, amount, typeId) {
     var t = loanType(typeId);
     if (!canTakeLoan(state, amount, t.id)) return false;
+    var rate = loanRate(state, t.id);   // fase 24: egen bank, fase 30: kredittvurdering
     state.loans.push({
-      id: state.nextId++, type: t.id, label: t.label, rate: Math.round(t.annualRate * Group.loanRateFactor(state) * 10000) / 10000,   // fase 24: egen bank
-      principal: amount, remaining: amount, payment: loanPayment(amount, t.id),
+      id: state.nextId++, type: t.id, label: t.label, rate: rate, grade: Credit.grade(state).id,
+      principal: amount, remaining: amount, payment: loanPayment(amount, t.id, rate),
       paymentsLeft: t.months, nextDueDay: state.day + Config.monthLength
     });
     state.money += amount;
     state.stats.loansTaken += 1;
     addLog(state, 'info', t.label + ': banken lånte deg ' + formatMoney(amount) + '. Du betaler ' +
-      formatMoney(loanPayment(amount, t.id)) + ' i måneden i ' + t.months + ' måneder.');
+      formatMoney(loanPayment(amount, t.id, rate)) + ' i måneden i ' + t.months + ' måneder (' + String(Math.round(rate * 1000) / 10).replace('.', ',') +
+      ' % rente, kredittvurdering ' + Credit.grade(state).id + ').');
     return true;
   }
 
@@ -872,7 +893,7 @@ var Engine = (function () {
     payBill: payBill,
     takeLoan: takeLoan,
     canTakeLoan: canTakeLoan,
-    loanPayment: loanPayment,
+    loanPayment: loanPayment, loanRate: loanRate,
     loanType: loanType,
     loanTypeBlocked: loanTypeBlocked,
     monthlyRent: monthlyRent,

@@ -478,6 +478,58 @@ var Config = {
       text: 'Til store investeringer: fem år å betale på. Krever at selskapet er verdt minst 1 million.' }
   ],
 
+  // Fase 30: kredittvurdering. Poeng 0–100 (Credit.calc) gir en karakter, og karakteren ganges med renta på nye lån.
+  credit: {
+    base: 50,
+    debtMax: 15, debtMin: -25, debtSlope: 40,     // ingen gjeld +15, fullt lånetak −25
+    marginWeight: 100, marginMax: 20,             // 10 % margin = +10
+    latePenalty: 6, maxLatePenalty: 30, lateMemoryDays: 360, cleanMax: 10,
+    sizeMax: 12, insuredBonus: 3,
+    grades: [
+      { id: 'AAA', min: 90, rate: 0.7, text: 'Bankene står i kø' },
+      { id: 'AA', min: 80, rate: 0.8, text: 'Svært god' },
+      { id: 'A', min: 70, rate: 0.9, text: 'God' },
+      { id: 'BBB', min: 60, rate: 1, text: 'Grei' },
+      { id: 'BB', min: 50, rate: 1.15, text: 'Usikker' },
+      { id: 'B', min: 40, rate: 1.3, text: 'Svak' },
+      { id: 'CCC', min: 30, rate: 1.5, text: 'Risikabel' },
+      { id: 'C', min: 0, rate: 1.8, text: 'Nær mislighold' }
+    ]
+  },
+
+  // Fase 30: forsikring for hjemmebedriften. Premie = base + rate × omsetningen i måneden.
+  // cover = andelen av skaden forsikringen betaler (etter egenandelen).
+  insurance: {
+    deductible: 2000,
+    types: [
+      { id: 'property', icon: '🔥', label: 'Brann og skade', base: 300, rate: 0.008, cover: 0.85,
+        text: 'Dekker brann, storm og reparasjoner i lokalet.' },
+      { id: 'theft', icon: '🔓', label: 'Innbrudd og tyveri', base: 200, rate: 0.004, cover: 0.9,
+        text: 'Dekker innbrudd, knuste vinduer og stjålne varer.' },
+      { id: 'liability', icon: '⚖️', label: 'Ansvar og rettssaker', base: 300, rate: 0.006, cover: 0.75,
+        text: 'Dekker forlik, erstatning og advokat når noen saksøker deg.' }
+    ],
+    fire: { chance: 0.0012, minDay: 90, min: 15000, share: 0.4, days: 7, demandMult: 0.5 },
+    theft: { chance: 0.0016, minDay: 45, min: 3000, share: 0.1 }
+  },
+
+  // Fase 30: veldedighet og stiftelser. leader/company = hvor mye av omdømmet som går til deg og selskapet.
+  charity: {
+    minGift: 10000, shares: [0.01, 0.05, 0.1], maxGain: 12, cooldownDays: 30, newsFrom: 1000000,
+    legacyWeight: 1.5,     // gitt bort teller 1,5 ganger i poengsummen
+    causes: [
+      { id: 'lokal', icon: '🏘️', label: 'Lokalsamfunnet', leader: 0.5, company: 1, stress: 0,
+        text: 'Idrettslag, korps og bydelsfest. Kundene merker det.', thanks: 'Nabolaget heier på bedriften.' },
+      { id: 'utdanning', icon: '🎓', label: 'Utdanning', leader: 1, company: 0.5, stress: 0,
+        text: 'Stipender og skoler. Gir deg navn som leder.', thanks: 'Stipendet bærer navnet ditt.' },
+      { id: 'helse', icon: '🏥', label: 'Helse og forskning', leader: 0.8, company: 0.3, stress: 1,
+        text: 'Sykehus og forskning. Gir også ro i sjelen.', thanks: 'Det føles godt å hjelpe.' },
+      { id: 'klima', icon: '🌱', label: 'Klima og natur', leader: 0.7, company: 0.7, stress: 0,
+        text: 'Skog, hav og fornybar energi. Litt for alle.', thanks: 'Avisene skriver pent om deg.' }
+    ],
+    foundation: { minStart: 1000000, payout: 0.05, growth: 0.06, effect: 0.25 }
+  },
+
   // Skatt og rente
   tax: {
     homeRate: 0.22        // skatt på overskuddet i hjemmebedriften (underskudd kan trekkes fra senere)
@@ -822,6 +874,7 @@ var Config = {
     perGeneration: 500,       // for hver generasjon etter den første
     perYear: 20,
     perSpaceVersion: 250,     // for hver vellykket versjon i romselskapet
+    // Fase 30: veldedighet regnes via Charity.legacy (kroner) delt på krPerPoint
     endMultiplier: { bankrupt: 0.75, fired: 0.9, retired: 1.1 },
     hallSize: 20              // så mange dynastier dynastitavlen husker
   },
@@ -1070,6 +1123,7 @@ var Config = {
     { id: 'utvikling', label: 'Utvikling', color: 'mix' },
     { id: 'renter', label: 'Renter og gebyr', color: 'bad' },
     { id: 'skatt', label: 'Skatt', color: 'muted' },
+    { id: 'forsikring', label: 'Forsikring', color: 'insure' },
     { id: 'konsern', label: 'Konsern', color: 'sub' },
     { id: 'annet', label: 'Annet', color: 'other' }
   ],

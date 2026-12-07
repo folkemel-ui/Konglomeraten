@@ -17,6 +17,12 @@ var Score = (function () {
         points: (generations - 1) * c.perGeneration },
       { id: 'years', label: 'År i drift', detail: years + ' år', points: years * c.perYear }
     ];
+    var legacy = typeof Charity !== 'undefined' ? Charity.legacy(state) : 0;   // fase 30: gitt bort og stiftelsen
+    if (legacy > 0) {
+      var f = state.charity.foundation;
+      parts.push({ id: 'charity', label: 'Veldedighet', detail: Engine.formatMoney(state.charity.given) + ' gitt bort' + (f ? ' · ' + f.name : ''),
+        points: Math.round(legacy / c.krPerPoint) });
+    }
     var spaceDone = Space.founded(state) ? state.space.version : 0;
     var moon = spaceDone && SpaceBiz.baseDone(state);   // fase 22: månebasen teller som en versjon til
     if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' + (moon ? ' · månebase' : ''),

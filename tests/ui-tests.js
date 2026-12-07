@@ -253,11 +253,15 @@
       w.document.querySelector('[data-tab-button="konsern"]').click();
       var mapSvg = w.document.querySelector('#world-map svg');
       var vw0 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      // Zoomen animeres i 400 ms når siden er synlig: vent til den er ferdig.
       w.document.querySelector('[data-map-zoom="in"]').click();
+      await wait(500);
       var vw1 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
       mapSvg.dispatchEvent(new w.WheelEvent('wheel', { deltaY: -100, clientX: 100, clientY: 100, bubbles: true, cancelable: true }));
+      await wait(500);
       var vw2 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
       w.document.querySelector('[data-map-view="verden"]').click();
+      await wait(500);
       var vw3 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
       report('Kartet kan zoomes og tilbakestilles', vw1 < vw0 && vw2 < vw1 && vw3 === vw0, [vw0, vw1, vw2, vw3].map(Math.round).join(' → '));
       report('Kartet har markører for landene', w.document.querySelectorAll('#world-map .marker').length === w.Config.markets.length);
@@ -391,13 +395,33 @@
         w.Engine.tick(ys, Math.random);
         while (ys.decisions.length) w.Engine.resolveDecision(ys, ys.decisions[0].id, ys.decisions[0].choices[ys.decisions[0].choices.length - 1].id);
       }
+      // Fase 30: årsrapporten er en egen skjerm
+      w.UIYear.show(ys, undefined, { browse: true });
+      report('Årsrapporten vises som egen skjerm', visible(w, 'year-report') && /År 1/.test(text(w, 'year-title')) &&
+        w.document.querySelectorAll('#year-cards .kpi-card').length >= 7, text(w, 'year-title'));
+      report('Årsrapporten har resultat per måned', w.document.querySelectorAll('#year-chart rect').length === 12);
+      report('Årsrapporten har høydepunkter', w.document.querySelectorAll('#year-highlights li').length > 0 && text(w, 'year-summary').length > 10);
+      report('«Se desember» skjules når du blar', w.document.getElementById('year-month').hidden);
+      w.document.getElementById('year-continue').click();
+      report('Årsrapporten lukkes', !visible(w, 'year-report'));
       w.UI.showMonthReport(ys);
-      report('Årsrapporten vises ved nyttår', visible(w, 'report-year') && text(w, 'report-kicker') === 'Årsrapport' &&
-        w.document.querySelectorAll('#report-year-cards .kpi-card').length === 4, text(w, 'report-title'));
+      report('Månedsrapporten er bare for måneden', text(w, 'report-kicker') === 'Månedsrapport');
       w.document.getElementById('report-continue').click();
-      w.UI.showMonthReport(w.Save.load());
-      report('Vanlig månedsrapport uten årsdel', !visible(w, 'report-year') && text(w, 'report-kicker') === 'Månedsrapport');
-      w.document.getElementById('report-continue').click();
+
+      // Fase 30: kreditt, forsikring og veldedighet
+      var fs = w.Save.load();
+      w.Engine.ensureFields(fs);
+      w.UI.showTab('finans');
+      w.UIFinance.render(fs);
+      report('Kredittvurderingen vises', /^[A-C]{1,3}$/.test(w.document.querySelector('#credit .credit-grade').textContent) &&
+        w.document.querySelectorAll('#credit .credit-parts li').length >= 3);
+      report('Tre forsikringer med bryter', w.document.querySelectorAll('#insurance [data-insure]').length === 3);
+      fs.personalWealth = 5e6;
+      w.UI.showTab('privat');
+      w.UIPersonal.render(fs);
+      report('Veldedighet: fire formål med gaveknapper', w.document.querySelectorAll('#charity-causes .vcard').length === 4 &&
+        w.document.querySelectorAll('#charity-causes [data-paction="give"]:not([disabled])').length > 0);
+      report('Stiftelse kan opprettes', !!w.document.querySelector('#charity-foundation [data-paction="fund"]:not([disabled])'));
 
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');

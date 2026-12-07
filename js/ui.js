@@ -66,6 +66,7 @@ var UI = (function () {
       if (e.key === 'Escape' && !$('celebrate').classList.contains('hidden')) { e.stopPropagation(); closeCelebration(); }
     }, true);
     if (window.UIDev) UIDev.init(handlers);
+    if (window.UIYear) UIYear.init(handlers);
 
     document.addEventListener('keydown', function (e) {
       if (reportOpen && e.key === 'Escape') { closeMonthReport(); return; }
@@ -854,6 +855,7 @@ var UI = (function () {
 
   function togglePlay() {
     if (reportOpen) { closeMonthReport(); return; }
+    if (window.UIYear && UIYear.isOpen()) { UIYear.close(); return; }
     handlers.setSpeed(lastSpeed > 0 ? 0 : Number($('speed-select').value));
   }
 
@@ -1018,7 +1020,7 @@ var UI = (function () {
     renderCosts(r);
     renderPersonal(r);
     renderReportEvents(r, false);
-    renderYearReport(state);
+    $('report-kicker').textContent = 'Månedsrapport';   // fase 30: årsrapporten har egen skjerm (ui-year.js)
     $('report-advice').textContent = r.advice;
     $('report-toggle').value = UISettings.reportMode();
     $('month-report').classList.remove('hidden');
@@ -1143,47 +1145,6 @@ var UI = (function () {
     while (box.children.length > 4) box.removeChild(box.firstChild);
     setTimeout(function () { t.classList.add('leaving'); }, 9000);
     setTimeout(function () { t.remove(); }, 9500);
-  }
-
-  function r0(state) { var m = state.monthHistory[state.monthHistory.length - 1]; return m ? m.profit : 0; }
-
-  // Ved nyttår får månedsrapporten en del om hele året.
-  function renderYearReport(state) {
-    var box = $('report-year');
-    var yr = Advisor.yearJustEnded(state) ? Advisor.yearReport(state) : null;
-    box.hidden = !yr;
-    $('report-kicker').textContent = yr ? 'Årsrapport' : 'Månedsrapport';
-    if (!yr) return;
-    $('report-title').textContent = 'År ' + yr.year + ' er over';
-    $('report-month-title').textContent = 'Desember: ' + (r0(state) >= 0 ? 'overskudd ' : 'underskudd ') + short(Math.abs(r0(state)));
-    var n = yr.now, p = yr.prev;
-    function vs(a, b) { if (!p) return ''; var t = trend(a, b); return t.sign ? t.sign + ' mot året før' : ''; }
-    function cls(a, b) { return p ? trend(a, b).cls : ''; }
-    var cards = $('report-year-cards');
-    cards.innerHTML = '';
-    [
-      { label: 'Omsetning i år', value: short(n.revenue), note: vs(n.revenue, p && p.revenue), noteCls: cls(n.revenue, p && p.revenue) },
-      { label: 'Resultat i år', value: (n.profit >= 0 ? '+' : '') + short(n.profit), cls: n.profit >= 0 ? 'good' : 'bad',
-        note: vs(n.profit, p && p.profit), noteCls: cls(n.profit, p && p.profit) },
-      { label: 'Selskapsverdi', value: short(n.valuation), note: vs(n.valuation, p && p.valuation), noteCls: cls(n.valuation, p && p.valuation) },
-      { label: 'Ansatte', value: n.employees.toLocaleString('nb-NO'), note: n.subsidiaries ? n.subsidiaries + ' datterselskaper' : '' }
-    ].forEach(function (k) {
-      cards.appendChild(h('div', { class: 'kpi-card' }, [
-        h('span', { class: 'kpi-label', text: k.label }),
-        h('span', { class: 'kpi-big ' + (k.cls || ''), text: k.value }),
-        k.note ? h('span', { class: 'kpi-trend ' + (k.noteCls || ''), text: k.note }) : null
-      ]));
-    });
-    var list = $('report-year-list');
-    list.innerHTML = '';
-    yr.achievements.forEach(function (t) {
-      list.appendChild(h('li', { class: 'good' }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: '🏆' }), h('span', { text: 'Prestasjon: ' + t })]));
-    });
-    yr.events.forEach(function (ev) {
-      list.appendChild(h('li', { class: ev.type }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
-        h('span', { text: ev.text })]));
-    });
-    if (!list.children.length) list.appendChild(h('li', { class: 'muted', text: 'Et rolig år.' }));
   }
 
   function closeMonthReport() {

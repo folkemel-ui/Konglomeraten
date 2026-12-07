@@ -104,6 +104,7 @@
       if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action);
       Achievements.check(state);
     }),
+    insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
     hire: undoable(function (id) { Staff.hire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er ansatt'; }),
     fire: undoable(function (id) { Staff.fire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sagt opp'; }),
@@ -130,6 +131,9 @@
         case 'salary': Personal.setSalary(state, Number(a)); break;
         case 'vacation': Personal.vacation(state); break;
         case 'donate': Personal.donate(state); break;
+        case 'give': Charity.give(state, b, Number(a)); break;      // fase 30: a = beløp, b = formål
+        case 'fund': Charity.fund(state, Number(a), b); break;
+        case 'fcause': Charity.setCause(state, a); break;
         case 'buy': Personal.buy(state, a); break;
         case 'sell': Personal.sell(state, a); break;
         case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
@@ -286,7 +290,16 @@
         }
         // Månedsslutt: pause og vis månedsrapporten (kan slås av i innstillingene).
         // Ved nyttår vises rapporten alltid (med årsoppsummering).
-        if (Advisor.monthJustEnded(state) && (UISettings.monthlyReport() || Advisor.yearJustEnded(state))) {
+        // Fase 30: ved nyttår kommer årsrapporten som egen skjerm (med «Se desember»).
+        if (Advisor.yearJustEnded(state)) {
+          speedAfterReport = speed;
+          speed = 0;
+          persist();
+          render();
+          UIYear.show(state, undefined, { fromLoop: true });
+          break;
+        }
+        if (Advisor.monthJustEnded(state) && UISettings.monthlyReport()) {
           speedAfterReport = speed;
           speed = 0;
           persist();

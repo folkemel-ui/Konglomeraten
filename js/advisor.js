@@ -172,12 +172,14 @@ var Advisor = (function () {
     return !!state.today && state.today.day % (Config.monthLength * 12) === 0 && state.yearHistory.length > 0;
   }
 
-  // Oppsummering av året som nettopp er ferdig: tall mot året før, prestasjoner og de største hendelsene.
-  function yearReport(state) {
+  // Oppsummering av et år (standard: det som nettopp er ferdig): tall mot året før, månedene,
+  // høydepunkter fra tidslinjen, prestasjoner og de største hendelsene. Fase 30: egen skjerm.
+  function yearReport(state, year) {
     var hist = state.yearHistory;
-    var y = hist[hist.length - 1];
+    var idx = year === undefined ? hist.length - 1 : hist.findIndex(function (h) { return h.year === year; });
+    var y = hist[idx];
     if (!y) return null;
-    var prev = hist.length > 1 ? hist[hist.length - 2] : null;
+    var prev = idx > 0 ? hist[idx - 1] : null;
     var perYear = Config.monthLength * 12;
     var from = (y.year - 1) * perYear, to = y.year * perYear;
     var achievements = Achievements.LIST.filter(function (a) {
@@ -188,7 +190,25 @@ var Advisor = (function () {
       return l.day > from && l.day <= to && (l.type === 'good' || l.type === 'bad') && !/år \d+: (overskudd|underskudd)/.test(l.text) &&
         /[🚀🦄⚖️🤝🏗️👶❤️💔👑📅🏆]|Ny fane|lansert|startet|kjøpte|børs|konkurs/i.test(l.text);
     }).slice(0, 6);
-    return { year: y.year, now: y, prev: prev, achievements: achievements, events: events };
+    var months = state.monthHistory.filter(function (m) { return m.endDay > from && m.endDay <= to; }).map(function (m) {
+      return { day: m.endDay, label: Config.monthNames[Engine.calendar(m.endDay).month], profit: m.profit, revenue: m.revenue };
+    });
+    var best = null, worst = null;
+    months.forEach(function (m) {
+      if (!best || m.profit > best.profit) best = m;
+      if (!worst || m.profit < worst.profit) worst = m;
+    });
+    var highlights = ((state.timeline && state.timeline.list) || []).filter(function (e) { return e.day > from && e.day <= to; })
+      .map(function (e) { return { day: e.day, icon: e.icon, text: e.text, big: !!e.big }; });
+    var given = y.donated !== undefined ? y.donated - (prev && prev.donated !== undefined ? prev.donated : 0) : null;
+    var growth = prev && prev.valuation > 0 ? y.valuation / prev.valuation - 1 : null;
+    var fmt = Engine.formatMoney;
+    var summary = (y.profit >= 0 ? 'Året ga et overskudd på ' : 'Året ga et underskudd på ') + fmt(Math.abs(y.profit)) + '.' +
+      (growth !== null ? ' Selskapet er verdt ' + Math.round(Math.abs(growth) * 100) + ' % ' + (growth >= 0 ? 'mer' : 'mindre') + ' enn for et år siden.' : '') +
+      (best && months.length > 1 ? ' Beste måned var ' + best.label + '.' : '');
+    return { year: y.year, now: y, prev: prev, achievements: achievements, events: events, months: months, best: best, worst: worst,
+      highlights: highlights, given: given, growth: growth, summary: summary,
+      years: hist.map(function (h) { return h.year; }) };
   }
 
   // ---------- «Mens du spolte» (fase 14) ----------

@@ -24,6 +24,12 @@ var UIPersonal = (function () {
         if (!b || b.disabled) return;
         var a = b.dataset.paction;
         if (a === 'sell') { UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
+        if (a === 'fund' && !Charity.foundation(lastState)) {
+          UIKit.ask('Opprette ' + Charity.foundationName(lastState) + ' med ' + H.fmt(Number(b.dataset.arg)) + '?\nPengene er gitt bort for godt. Stiftelsen deler ut ' +
+            Math.round(Config.charity.foundation.payout * 100) + ' % i året, også etter deg.', { title: 'Ny stiftelse', ok: 'Opprett' },
+            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
+          return;
+        }
         if (a === 'retire') { UIKit.ask('Vil du gi fra deg ledelsen av selskapet?', { title: 'Gå av', ok: 'Gå av', danger: true }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
         handlers.personal(a, b.dataset.arg, b.dataset.arg2);
       });
@@ -96,10 +102,8 @@ var UIPersonal = (function () {
 
     var vac = h('button', { 'data-paction': 'vacation', text: 'Ta ' + c.vacationDays + ' dager ferie (' + fmt(c.vacationCost) + ')' });
     if (pr.vacationDays > 0 || state.personalWealth < c.vacationCost) vac.disabled = true;
-    var donation = Math.round(state.personalWealth * c.donationShare / 1000) * 1000;
-    var don = h('button', { class: 'secondary', 'data-paction': 'donate', text: 'Gi ' + fmt(Math.max(0, donation)) + ' til veldedighet' });
-    if (donation < 10000) don.disabled = true;
-    box.appendChild(h('div', { class: 'buttons' }, [vac, don]));
+    // Fase 30: gaver har fått eget kort (Veldedighet).
+    box.appendChild(h('div', { class: 'buttons' }, [vac]));
   }
 
   function renderFamily(state) {
@@ -190,12 +194,92 @@ var UIPersonal = (function () {
     });
   }
 
+  // ---------- Fase 30: veldedighet og stiftelse ----------
+  var charityKey = null, lastState = null;
+  function renderCharity(state) {
+    var h = H.h, fmt = H.fmt, short = H.short;
+    var ch = state.charity;
+    if (!ch) return;
+    var f = ch.foundation, opts = Charity.options(state);
+    var key = [Math.round(state.personalWealth / 1000), ch.given, ch.lastDay > state.day - Config.charity.cooldownDays, f ? f.capital + f.cause : 0].join('|');
+    if (key === charityKey) return;
+    charityKey = key;
+    $('charity-summary').textContent = ch.given ? 'Du har gitt bort ' + fmt(ch.given) + (f ? ' · ' + f.name + ' har ' + short(f.capital) : '')
+      : 'Du har ikke gitt noe ennå. Gaver gir omdømme og teller i poengsummen.';
+    var grid = $('charity-causes');
+    grid.innerHTML = '';
+    var soon = state.day - ch.lastDay < Config.charity.cooldownDays;
+    Config.charity.causes.forEach(function (c) {
+      var given = ch.byCause[c.id] || 0;
+      grid.appendChild(h('div', { class: 'vcard' + (given ? ' owned' : ' empty') }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: c.icon }),
+        h('div', { class: 'vc-main' }, [
+          h('div', { class: 'vc-title' }, [h('span', { text: c.label })]),
+          h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: given ? short(given) : 'Ingen gaver' })])
+        ]),
+        h('div', { class: 'vc-actions' }, opts.map(function (o) {
+          var b = h('button', { class: 'small', 'data-paction': 'give', 'data-arg': String(o.amount), 'data-arg2': c.id,
+            text: 'Gi ' + short(o.amount), title: Math.round(o.share * 100) + ' % av formuen din' + (soon ? ' – halv effekt så rett etter forrige gave' : '') });
+          if (!o.ok) b.disabled = true;
+          return b;
+        })),
+        h('p', { class: 'vc-meta', text: c.text })
+      ]));
+    });
+    var fb = $('charity-foundation');
+    fb.innerHTML = '';
+    var k = Config.charity.foundation;
+    if (!f) {
+      var start = Math.max(k.minStart, Math.round(state.personalWealth * 0.1 / 100000) * 100000);
+      var sel = h('select', { id: 'foundation-cause', 'aria-label': 'Formål for stiftelsen' }, Config.charity.causes.map(function (c) {
+        return h('option', { value: c.id, text: c.icon + ' ' + c.label });
+      }));
+      var btn = h('button', { 'data-paction': 'fund', 'data-arg': String(start), 'data-arg2': Config.charity.causes[0].id,
+        text: 'Opprett stiftelse med ' + short(start) });
+      if (state.personalWealth < k.minStart) btn.disabled = true;
+      sel.addEventListener('change', function () { btn.dataset.arg2 = sel.value; });
+      fb.appendChild(h('div', { class: 'foundation-box empty' }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '🕊️' }),
+        h('div', null, [
+          h('strong', { text: 'Stiftelse' }),
+          h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål – også etter at du er borte. Krever minst ' + short(k.minStart) + '.' })
+        ]),
+        h('div', { class: 'buttons' }, [sel, btn])
+      ]));
+    } else {
+      var c0 = Charity.cause(f.cause);
+      var yearly = Math.round(f.capital * k.payout);
+      var sel2 = h('select', { 'data-fcause': '1', 'aria-label': 'Formål for stiftelsen' }, Config.charity.causes.map(function (c) {
+        var o = h('option', { value: c.id, text: c.icon + ' ' + c.label });
+        if (c.id === f.cause) o.selected = true;
+        return o;
+      }));
+      sel2.addEventListener('change', function () { handlers.personal('fcause', sel2.value); });
+      var adds = [1e6, 1e7].map(function (v) {
+        var b = h('button', { class: 'small', 'data-paction': 'fund', 'data-arg': String(v), 'data-arg2': f.cause, text: '+' + short(v) });
+        if (state.personalWealth < v) b.disabled = true;
+        return b;
+      });
+      fb.appendChild(h('div', { class: 'foundation-box' }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '🕊️' }),
+        h('div', null, [
+          h('strong', { text: f.name }),
+          h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: short(f.capital) }), UIKit.pill('deler ut ca. ' + short(yearly) + '/år', 'muted')]),
+          h('p', { class: 'muted small', text: 'Opprettet av ' + f.founder + ' ' + Engine.dateText(f.founded) + '. Har delt ut ' + fmt(f.paidOut) + ' til nå, nå til ' + c0.label.toLowerCase() + '.' })
+        ]),
+        h('div', { class: 'buttons' }, [sel2].concat(adds))
+      ]));
+    }
+  }
+
   function render(state) {
     if (!state.person) return;
+    lastState = state;
     renderPerson(state);
     renderFamily(state);
     renderPossessions(state);
     UIInvest.render(state);
+    renderCharity(state);
   }
 
   return { init: init, render: render };
