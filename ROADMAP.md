@@ -502,10 +502,14 @@ Numrene er fra forslagslisten etter fase 26.
 
 ## Fase 28 – Kartet lever
 Numrene er fra forslagslisten etter fase 27.
-- [ ] 13 Handelsruter med flyt – små prikker som beveger seg langs verdikjeden, raskere jo sterkere den er
-- [ ] 14 Klynger når du zoomer ut – mange byer i et land samles til én prikk
-- [ ] 15 Kartet i Oversikt – et lite kart med de viktigste tallene, og et trykk tar deg til Konsern
-- [ ] 16 Tidsreise på kartet – en glider viser hvordan konsernet spredte seg år for år
+- [x] 13 Handelsruter med flyt – små prikker som beveger seg langs verdikjeden, raskere jo sterkere den er
+  - Prøvd med prikker som gled langs rutene, men det så urolig ut. Ble i stedet rolige, hele linjer uten animasjon, tykkere jo sterkere kjeden er, som lyser opp når du peker på landet.
+- [x] 14 Klynger når du zoomer ut – mange byer i et land samles til én prikk
+  - `World.cityGroups(state)`. Zoomet ut: én prikk med antall byer; zoomet inn: hver by med navn.
+- [x] 15 Kartet i Oversikt – et lite kart med de viktigste tallene, og et trykk tar deg til Konsern
+  - `UIGroup.miniMap(boks, state)`, vises når Konsern er låst opp og du har datterselskaper.
+- [x] 16 Tidsreise på kartet – en glider viser hvordan konsernet spredte seg år for år
+  - Årsoppgjøret lagrer `markets` (selskaper per land) i `state.yearHistory`. `World.mapTimeline(state)` gir ett punkt per år; gamle lagringer anslås ut fra `foundedDay`. «Spill av» går gjennom årene.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

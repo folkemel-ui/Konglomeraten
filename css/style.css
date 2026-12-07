@@ -1339,10 +1339,8 @@ details.more[open] > summary { margin-bottom: 8px; }
 .map .chain-route { fill: none; stroke: var(--demand); stroke-width: 1.5; stroke-dasharray: 2 5; opacity: .75; vector-effect: non-scaling-stroke; pointer-events: stroke; }
 .map .map-event { font-family: system-ui, sans-serif; pointer-events: auto; cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.no-anim) .map .chain-route { animation: chain-flow 3s linear infinite; }
   body:not(.no-anim) .map .map-event { animation: marker-pop .8s ease-out both; transform-box: fill-box; transform-origin: center; }
 }
-@keyframes chain-flow { to { stroke-dashoffset: -14; } }
 
 /* ---------- Fase 25: ryddigere og mer levende grensesnitt ---------- */
 
@@ -1580,3 +1578,39 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .lg-swatch.land-neutral { border-radius: 3px; background: var(--muted); opacity: .6; }
 .lg-swatch.land-none { border-radius: 3px; background: var(--map-land); border: 1px solid var(--muted); }
 .lg-swatch.dot-none { background: var(--map-other); }
+
+/* ---------- Fase 28: kartet lever ---------- */
+/* Verdikjeden: rolige, hele linjer uten animasjon (tykkelsen settes etter styrken). */
+.map .chain-route { stroke-dasharray: none; stroke-linecap: round; opacity: .45; }
+.map .chain-route.hot { opacity: .95; }
+.lg-swatch.chain { border-top-style: solid; }
+
+/* Byklynger når kartet er zoomet ut. */
+.map .city.cluster circle { fill: var(--good); stroke: var(--map-dot-edge); stroke-width: 1.2; }
+.map .city .cluster-n { fill: var(--on-accent); stroke: none; font-weight: 700; }
+.map #map-cities .city.cluster { pointer-events: auto; }
+
+/* Tidsreise. */
+.map-time { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+.map-time[hidden] { display: none; }
+.map-time-slider { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 220px; }
+.map-time-slider input { flex: 1; accent-color: var(--accent); }
+.map-time-label { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 90px; }
+.map-time-label.past { color: var(--accent); }
+.map.in-past #map-countries .country.lv-good { fill: var(--accent); }
+.map.in-past .marker.owned .dot { fill: var(--accent); }
+.map .hq-ring.past { stroke: var(--muted); }
+
+/* Lite kart i Oversikt. */
+.ov-map { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
+.ov-map:hover .mini-map, .ov-map:focus-visible .mini-map { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mini-map { pointer-events: none; }
+.mini-map .land { stroke-width: .4; }
+.mini-map .route { stroke-width: 1.2; opacity: .6; }
+.mini-dot { stroke: var(--map-dot-edge); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mini-dot.good { fill: var(--good); }
+.mini-dot.bad { fill: var(--bad); }
+.mini-dot.home { fill: var(--accent); stroke-width: 3; }
+.mini-dot.home.good { stroke: var(--good); }
+.mini-dot.home.bad { stroke: var(--bad); }
+.ov-map-figures { margin: 8px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }

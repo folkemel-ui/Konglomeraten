@@ -10,6 +10,7 @@ var UIOverview = (function () {
       var b = e.target.closest('[data-ov-tab]');
       if (b) UI.goTo(b.dataset.ovTab, b.dataset.ovFocus || '');
     });
+    $('ov-map').addEventListener('click', function () { UI.showTab('konsern'); });
     $('ov-tabs').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ov-goto]');
       if (b) UI.showTab(b.dataset.ovGoto);
@@ -112,6 +113,22 @@ var UIOverview = (function () {
     renderTodo(state);
     renderTabs(state);
     renderNews(state);
+    renderMap(state);
+  }
+
+  // Fase 28: lite verdenskart med landene du er i, og de viktigste tallene. Et trykk går til Konsern.
+  function renderMap(state) {
+    var card = $('ov-map-card');
+    var show = state.subsidiaries.length > 0 && UI.isUnlocked(state, 'konsern');
+    card.hidden = !show;
+    if (!show) return;
+    UIGroup.miniMap($('ov-map'), state);
+    var counts = World.marketCounts(state), lands = Object.keys(counts).filter(function (id) { return id !== 'norge'; }).length;
+    var profit = state.subsidiaries.reduce(function (a, s) { return a + (s.lastMonthProfit || 0); }, 0);
+    var text = lands + (lands === 1 ? ' land' : ' land') + ' utenfor Norge · ' + state.subsidiaries.length +
+      (state.subsidiaries.length === 1 ? ' selskap' : ' selskaper') + ' · ' + (profit >= 0 ? '+' : '−') + short(Math.abs(profit)) + ' forrige mnd';
+    var fig = $('ov-map-figures');
+    if (fig.textContent !== text) { fig.textContent = text; fig.className = 'ov-map-figures ' + (profit >= 0 ? 'good' : 'bad'); }
   }
 
   // Fase 24: avisen. Hovedsaken stort, resten som en liste. Tegnes bare på nytt når det kommer nyheter.

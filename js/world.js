@@ -236,6 +236,58 @@ var World = (function () {
     tyskland: [14, 26, 'start'], uk: [-14, 10, 'end']
   };
 
+  // ---------- Fase 28: tidsreise og byklynger ----------
+
+  // Antall selskaper per land akkurat nå: { sverige: 2, ... }.
+  function marketCounts(state) {
+    var out = {};
+    state.subsidiaries.forEach(function (s) { out[s.market] = (out[s.market] || 0) + 1; });
+    return out;
+  }
+
+  // Ett punkt per år: [{ year, markets, guessed }]. Året nå er levende. Gamle lagringer uten tall for året
+  // gjettes ut fra når selskapene du har nå ble startet (solgte selskaper er da ikke med: guessed = true).
+  function mapTimeline(state) {
+    var perYear = Config.monthLength * 12, now = Math.max(1, Math.ceil(state.day / perYear)), out = [];
+    for (var y = 1; y <= now; y++) {
+      var snap = (state.yearHistory || []).find(function (h) { return h.year === y && h.markets; });
+      var markets, guessed = false;
+      if (y === now) markets = marketCounts(state);
+      else if (snap) markets = snap.markets;
+      else {
+        guessed = true;
+        markets = {};
+        state.subsidiaries.forEach(function (s) {
+          if ((s.foundedDay || 0) <= y * perYear) markets[s.market] = (markets[s.market] || 0) + 1;
+        });
+      }
+      out.push({ year: y, markets: markets, guessed: guessed });
+    }
+    return out;
+  }
+
+  // Byene utenom hovedbyen der du har selskaper, gruppert per land, med midtpunkt (for klyngene når kartet er zoomet ut).
+  // Gir [{ market, cities: [{ name, lon, lat, count }], lon, lat, count }].
+  function cityGroups(state) {
+    var by = {};
+    state.subsidiaries.forEach(function (s) {
+      var m = market(s.market);
+      if (!s.city || s.city === m.city) return;
+      var c = cities(s.market).find(function (x) { return x.name === s.city; });
+      if (!c) return;
+      var g = by[s.market] || (by[s.market] = { market: s.market, cities: [], count: 0 });
+      var e = g.cities.find(function (x) { return x.name === c.name; });
+      if (e) e.count++; else g.cities.push({ name: c.name, lon: c.lon, lat: c.lat, count: 1 });
+      g.count++;
+    });
+    return Object.keys(by).map(function (id) {
+      var g = by[id];
+      g.lon = g.cities.reduce(function (a, c) { return a + c.lon; }, 0) / g.cities.length;
+      g.lat = g.cities.reduce(function (a, c) { return a + c.lat; }, 0) / g.cities.length;
+      return g;
+    });
+  }
+
   // ---------- Zoom og panorering (ren matematikk, brukes av kartet i ui-group.js) ----------
   var MIN_WIDTH = 90;   // mest innzoomet: 90 av 1000 enheter i bredden
 
@@ -265,6 +317,7 @@ var World = (function () {
   }
 
   return { market: market, fx: fx, tick: tick, risks: risks, name: name, culture: culture, cities: cities, COUNTRIES: COUNTRIES, WORLD: MapData.world, outline: outline, graticule: graticule, anchor: anchor,
+    marketCounts: marketCounts, mapTimeline: mapTimeline, cityGroups: cityGroups,
     recordFx: recordFx, marketStats: marketStats, mapValue: mapValue, MAP_MODES: MAP_MODES, layoutLabels: layoutLabels, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
     clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
 })();

@@ -231,7 +231,8 @@ var Engine = (function () {
       year: year, revenue: Math.round(revenue), profit: Math.round(profit), cash: Math.round(state.money),
       valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), subsidiaries: state.subsidiaries.length,
       personalWealth: Math.round(state.personalWealth), netWorth: Math.round(Personal.netWorth(state)),
-      generation: state.person.generation, leader: state.person.name, partial: !!partial
+      generation: state.person.generation, leader: state.person.name, partial: !!partial,
+      markets: World.marketCounts(state)   // fase 28: tidsreisen på kartet
     };
   }
 
