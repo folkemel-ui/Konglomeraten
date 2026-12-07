@@ -511,6 +511,16 @@ Numrene er fra forslagslisten etter fase 27.
 - [x] 16 Tidsreise på kartet – en glider viser hvordan konsernet spredte seg år for år
   - Årsoppgjøret lagrer `markets` (selskaper per land) i `state.yearHistory`. `World.mapTimeline(state)` gir ett punkt per år; gamle lagringer anslås ut fra `foundedDay`. «Spill av» går gjennom årene.
 
+## Fase 29 – Ryddigere Konsern og børs
+Numrene er fra forslagslisten for Konsern og børs etter fase 28.
+- [ ] 1 Dele fanen i to – underfaner for «Konsern» (kart, selskaper, direktører, verdikjede, forskning) og «Børs og vekst» (børs, oppkjøp, rangering, megaprosjekter, romselskap)
+- [ ] 2 Konsernoversikt øverst – fire nøkkeltall med minigraf: konsernverdi, resultat, antall selskaper og selskaper uten leder
+- [ ] 4 Handling for mange på én gang – «Ansett beste direktør til alle uten leder» og «Utvid alle med overskudd», med samlet pris før du bekrefter
+- [ ] 12 Rivalens profil – trykk på en rival for å se land, bransjer og vekst, og hva som skal til for å gå forbi
+- [ ] 13 Kursgraf – aksjekursen de siste 12 månedene, med merker for kvartalsrapporter, utbytte og emisjoner
+- [ ] 18 Byggeprosjekter med fremdrift – megaprosjektene får byggetid og en fremdriftsstolpe, ikke bare kjøp med en gang
+- [ ] 19 Romselskapet får sin egen scene – et SVG-bilde av raketten som bygges del for del
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
