@@ -61,19 +61,24 @@ var World = (function () {
     { id: 'risk', label: 'Risiko' },
     { id: 'tax', label: 'Skatt' }
   ];
+  // Fase 27: styrken på fargen i fire trinn (0.25, 0.5, 0.75, 1), så nyansene er lette å skille.
+  function step(x) { return Math.max(1, Math.min(4, Math.ceil(x * 4 - 1e-9))) / 4; }
+
   function mapValue(state, id, mode, sectorId) {
     var m = market(id), st;
     if (mode === 'profit') {
       st = marketStats(state, id);
       if (!st.count) return { level: 'none', t: 0, text: 'Ingen selskaper' };
       var max = Math.max.apply(null, Config.markets.map(function (x) { return Math.abs(marketStats(state, x.id).profit); }).concat([1]));
-      return { level: st.profit >= 0 ? 'good' : 'bad', t: Math.min(1, 0.3 + 0.7 * Math.abs(st.profit) / max), text: (st.profit >= 0 ? '+' : '−') + Math.abs(Math.round(st.profit)) + ' kr forrige måned' };
+      var share = Math.abs(st.profit) / max;
+      if (share < 0.04) return { level: 'neutral', t: 0.5, text: 'Rundt null forrige måned' };
+      return { level: st.profit >= 0 ? 'good' : 'bad', t: step(share), text: (st.profit >= 0 ? '+' : '−') + Math.abs(Math.round(st.profit)) + ' kr forrige måned' };
     }
     if (mode === 'count') {
       st = marketStats(state, id);
       if (!st.count) return { level: 'none', t: 0, text: 'Ingen selskaper' };
       var most = Math.max.apply(null, Config.markets.map(function (x) { return marketStats(state, x.id).count; }));
-      return { level: 'good', t: Math.min(1, 0.3 + 0.7 * st.count / Math.max(1, most)), text: st.count + (st.count === 1 ? ' selskap' : ' selskaper') };
+      return { level: 'good', t: step(st.count / Math.max(1, most)), text: st.count + (st.count === 1 ? ' selskap' : ' selskaper') };
     }
     if (mode === 'fit') {
       var c = culture(m, sectorId);
@@ -93,9 +98,10 @@ var World = (function () {
 
   // Fase 26: navn på kartet som ikke kolliderer. items = [{ id, x, y, r, text, size, prio }] i kartkoordinater.
   // Prøver over, til høyre, til venstre og under prikken; navn uten plass skjules (de vises ved peker).
-  // Gir { id: { x, y, anchor } | null }.
-  function layoutLabels(items, bounds) {
-    var placed = [], out = {};
+  // Fase 27: item.inside = navnet får plass inni landet (prøves først). Navn lenger unna får lead (enden av streken).
+  // blocked = andre bokser som er opptatt (f.eks. nyhetsikonene). Gir { id: { x, y, anchor, inside, lead } | null }.
+  function layoutLabels(items, bounds, blocked) {
+    var placed = (blocked || []).slice(), out = {};
     var sorted = items.slice().sort(function (a, b) { return (b.prio || 0) - (a.prio || 0); });
     // Prikkene selv er også opptatt
     items.forEach(function (it) { placed.push({ x: it.x - it.r, y: it.y - it.r, w: it.r * 2, h: it.r * 2 }); });
@@ -111,8 +117,18 @@ var World = (function () {
         { x: it.x - it.r - gap, y: it.y + hgt * 0.35, anchor: 'end', box: { x: it.x - it.r - gap - w, y: it.y - hgt * 0.65, w: w, h: hgt } },
         { x: it.x, y: it.y + it.r + gap + hgt * 0.8, anchor: 'middle', box: { x: it.x - w / 2, y: it.y + it.r + gap, w: w, h: hgt } }
       ];
+      // Fase 27: store land får navnet inni landet, under prikken.
+      if (it.inside) tries.unshift({ x: it.x, y: it.y + it.r + gap + hgt * 0.8, anchor: 'middle', inside: true, box: { x: it.x - w / 2, y: it.y + it.r + gap, w: w, h: hgt } });
+      // ... og får ingen av plassene ved prikken, prøves de samme retningene lenger unna, med en strek til prikken.
+      var far = it.r + hgt * 2.2;
+      tries.push(
+        { x: it.x + far, y: it.y - far * 0.6, anchor: 'start', lead: { x: it.x + far - gap, y: it.y - far * 0.6 - hgt * 0.3 }, box: { x: it.x + far, y: it.y - far * 0.6 - hgt * 0.8, w: w, h: hgt } },
+        { x: it.x - far, y: it.y - far * 0.6, anchor: 'end', lead: { x: it.x - far + gap, y: it.y - far * 0.6 - hgt * 0.3 }, box: { x: it.x - far - w, y: it.y - far * 0.6 - hgt * 0.8, w: w, h: hgt } },
+        { x: it.x + far, y: it.y + far * 0.6 + hgt * 0.6, anchor: 'start', lead: { x: it.x + far - gap, y: it.y + far * 0.6 + hgt * 0.3 }, box: { x: it.x + far, y: it.y + far * 0.6 - hgt * 0.2, w: w, h: hgt } },
+        { x: it.x - far, y: it.y + far * 0.6 + hgt * 0.6, anchor: 'end', lead: { x: it.x - far + gap, y: it.y + far * 0.6 + hgt * 0.3 }, box: { x: it.x - far - w, y: it.y + far * 0.6 - hgt * 0.2, w: w, h: hgt } }
+      );
       var ok = tries.find(function (t) { return !hits(t.box); });
-      out[it.id] = ok ? { x: ok.x, y: ok.y, anchor: ok.anchor } : null;
+      out[it.id] = ok ? { x: ok.x, y: ok.y, anchor: ok.anchor, inside: !!ok.inside, lead: ok.lead || null } : null;
       if (ok) placed.push(ok.box);
     });
     return out;
@@ -156,17 +172,62 @@ var World = (function () {
     return [{ name: m.city, lon: m.lon, lat: m.lat }].concat(Config.cities[id] || []);
   }
 
-  var CONTINENTS = MapData.continents;
   var COUNTRIES = MapData.countries || {};
   var VIEWS = MapData.views;
 
-  var MAP = { width: 1000, height: 420, top: 85, bottom: -60 };
+  // Fase 27: Natural Earth-projeksjonen (Šavrič m.fl.) – runde kanter, lite forvrengt mot polene.
+  function ne(lon, lat) {
+    var l = lon * Math.PI / 180, p = lat * Math.PI / 180, p2 = p * p, p4 = p2 * p2;
+    return {
+      x: l * (0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * p2 * (0.003971 - 0.001529 * p2))),
+      y: p * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4)))
+    };
+  }
+  var TOP = 85, BOTTOM = -60;
+  var SCALE = 1000 / (2 * ne(180, 0).x);
+  var MAP = { width: 1000, height: Math.ceil((ne(0, TOP).y - ne(0, BOTTOM).y) * SCALE), top: TOP, bottom: BOTTOM };
 
-  // ViewBox (SVG-koordinater) for et utsnitt av kartet.
+  function project(lon, lat) {
+    var q = ne(lon, Math.max(BOTTOM, Math.min(TOP, lat)));
+    return { x: 500 + q.x * SCALE, y: (ne(0, TOP).y - q.y) * SCALE };
+  }
+
+  // Omrisset av kloden (havet), og gradnettet: lengdegrader hver 30. og breddegrader hver 20.
+  function outline() {
+    var pts = [], lat;
+    for (lat = TOP; lat >= BOTTOM; lat -= 5) pts.push(project(180, lat));
+    for (lat = BOTTOM; lat <= TOP; lat += 5) pts.push(project(-180, lat));
+    return pts;
+  }
+  function graticule() {
+    var lines = [], lon, lat, line;
+    for (lon = -150; lon <= 150; lon += 30) {
+      line = [];
+      for (lat = BOTTOM; lat <= TOP; lat += 5) line.push(project(lon, lat));
+      lines.push(line);
+    }
+    for (lat = -40; lat <= 80; lat += 20) lines.push([project(-180, lat), project(180, lat)]);
+    return lines;
+  }
+
+  // Der prikken for et land står: midt i landet (Natural Earth), ellers hovedstaden.
+  function anchor(id) {
+    var l = MapData.labels && MapData.labels[id], m = market(id);
+    return l ? project(l[0], l[1]) : project(m.lon, m.lat);
+  }
+
+  // ViewBox (SVG-koordinater) for et utsnitt av kartet, utvidet til kartets forhold mellom bredde og høyde.
   function viewBox(name) {
     var v = VIEWS[name] || VIEWS.verden;
-    var a = project(v.w, v.n), b = project(v.e, v.s);
-    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    if (!VIEWS[name] || name === 'verden') return { x: 0, y: 0, w: MAP.width, h: MAP.height };
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (var i = 0; i <= 8; i++) for (var j = 0; j <= 8; j++) {
+      var q = project(v.w + (v.e - v.w) * i / 8, v.s + (v.n - v.s) * j / 8);
+      x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+    }
+    var ratio = MAP.height / MAP.width, w = x1 - x0, h = y1 - y0;
+    if (h / w < ratio) { var nh = w * ratio; y0 -= (nh - h) / 2; h = nh; } else { var nw = h / ratio; x0 -= (nw - w) / 2; w = nw; }
+    return clampView({ x: x0, y: y0, w: w, h: h });
   }
 
   // Hvor navnet står i forhold til prikken [dx, dy, tekstjustering], så navnene i Europa ikke kolliderer.
@@ -174,13 +235,6 @@ var World = (function () {
     norge: [-14, -10, 'end'], sverige: [14, -10, 'start'], danmark: [14, 8, 'start'],
     tyskland: [14, 26, 'start'], uk: [-14, 10, 'end']
   };
-
-  function project(lon, lat) {
-    return {
-      x: (lon + 180) / 360 * MAP.width,
-      y: (MAP.top - lat) / (MAP.top - MAP.bottom) * MAP.height
-    };
-  }
 
   // ---------- Zoom og panorering (ren matematikk, brukes av kartet i ui-group.js) ----------
   var MIN_WIDTH = 90;   // mest innzoomet: 90 av 1000 enheter i bredden
@@ -210,7 +264,7 @@ var World = (function () {
     return clampView({ x: v.x + dx, y: v.y + dy, w: v.w, h: v.h });
   }
 
-  return { market: market, fx: fx, tick: tick, risks: risks, name: name, culture: culture, cities: cities, CONTINENTS: CONTINENTS, COUNTRIES: COUNTRIES,
+  return { market: market, fx: fx, tick: tick, risks: risks, name: name, culture: culture, cities: cities, COUNTRIES: COUNTRIES, WORLD: MapData.world, outline: outline, graticule: graticule, anchor: anchor,
     recordFx: recordFx, marketStats: marketStats, mapValue: mapValue, MAP_MODES: MAP_MODES, layoutLabels: layoutLabels, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
     clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
 })();

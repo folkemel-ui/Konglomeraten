@@ -15,9 +15,14 @@
   --tint-warn: rgba(224, 194, 92, .08);
   --tint-bad: rgba(224, 108, 108, .1);
   --tint-accent: rgba(224, 164, 88, .07);
-  --map-sea: #0d1219;
-  --map-land: #243042;
-  --map-stroke: #2f3d52;
+  --map-bg: #0a0e14;
+  --map-sea: #10192a;
+  --map-sea-2: #0a111c;
+  --map-grid: rgba(140, 170, 210, .07);
+  --map-land: #3a4b63;
+  --map-other: #2a3547;
+  --map-stroke: #46587a;
+  --map-dot-edge: #e6e9ef;
   --demand: #3fb6b2;
   --radius: 10px;
 }
@@ -31,7 +36,7 @@
     --text: #1f2328; --muted: #5e6672; --accent: #935c22; --on-accent: #ffffff;
     --good: #1b7742; --bad: #c0392b; --warn: #886300;
     --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
-    --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
+    --map-bg: #e9e4db; --map-sea: #d6e6f0; --map-sea-2: #bfd5e3; --map-grid: rgba(40, 80, 120, .1); --map-land: #c4bba9; --map-other: #ddd6c8; --map-stroke: #a89f8c; --map-dot-edge: #ffffff; --demand: #23807c;
   }
 }
 :root[data-theme="light"] {
@@ -40,7 +45,7 @@
   --text: #1f2328; --muted: #5e6672; --accent: #935c22; --on-accent: #ffffff;
   --good: #1b7742; --bad: #c0392b; --warn: #886300;
   --tint-warn: rgba(148, 108, 0, .08); --tint-bad: rgba(192, 57, 43, .08); --tint-accent: rgba(184, 115, 42, .08);
-  --map-sea: #dce8f0; --map-land: #c9c2b4; --map-stroke: #b3ab9b; --demand: #23807c;
+  --map-bg: #e9e4db; --map-sea: #d6e6f0; --map-sea-2: #bfd5e3; --map-grid: rgba(40, 80, 120, .1); --map-land: #c4bba9; --map-other: #ddd6c8; --map-stroke: #a89f8c; --map-dot-edge: #ffffff; --demand: #23807c;
 }
 
 /* Farge per område (fane og seksjoner) */
@@ -1534,3 +1539,44 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .country-subs td { padding: 5px 6px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .country-subs td:last-child { text-align: right; }
 .country-subs .meta.bad { color: var(--bad); font-size: 12px; }
+
+/* ---------- Fase 27: et kart som ser riktig ut ---------- */
+.map { background: var(--map-bg); }
+.map .sea { fill: url(#map-sea-grad); stroke: var(--map-stroke); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .sea-a { stop-color: var(--map-sea); }
+.map .sea-b { stop-color: var(--map-sea-2); }
+.map .graticule path { fill: none; stroke: var(--map-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .land { fill: var(--map-other); stroke: var(--map-stroke); stroke-width: .6; stroke-opacity: .6; }
+.map .country { fill: var(--map-land); stroke: var(--muted); stroke-width: 1.1; stroke-opacity: .8; }
+.map .country.mine { stroke: var(--text); stroke-opacity: .55; }
+.map .country.lv-neutral { fill: var(--muted); }
+.map .country:hover { stroke: var(--text); stroke-opacity: 1; }
+.map .country.selected { stroke: var(--accent); stroke-width: 2.2; stroke-opacity: 1; filter: drop-shadow(0 0 4px var(--accent)); }
+.map #map-land, .map #map-countries .country { transition: opacity .25s; }
+.map.has-sel #map-land { opacity: .65; }
+.map.has-sel #map-countries .country:not(.selected) { opacity: .75; }
+
+/* Ruter: tynne buer som lyser opp når du peker på landet. */
+.map .route { stroke-width: 1; stroke-dasharray: 3 4; opacity: .35; transition: opacity .2s, stroke-width .2s; }
+.map .chain-route { opacity: .4; transition: opacity .2s; }
+.map.has-hot .route:not(.hot), .map.has-hot .chain-route:not(.hot) { opacity: .12; }
+.map .route.hot { opacity: .95; stroke-width: 2; }
+.map .chain-route.hot { opacity: 1; stroke-width: 2; }
+
+/* Prikkene: faste og små, antallet inni. */
+.map .marker .dot { stroke: var(--map-dot-edge); stroke-width: 1.5; }
+.map .marker:not(.owned):not(.home) .dot { fill: var(--map-other); stroke: var(--muted); }
+.map .marker.owned .dot { fill: var(--good); stroke: var(--map-dot-edge); }
+.map .marker.loss .dot { fill: var(--bad); stroke: var(--map-dot-edge); }
+.map .marker.selected .dot { stroke: var(--accent); stroke-width: 2.5; }
+.map .marker .count { fill: var(--on-accent); font-weight: 700; font-family: system-ui, sans-serif; stroke: none; }
+.map .marker .plus { fill: var(--muted); font-weight: 700; font-family: system-ui, sans-serif; stroke: none; opacity: .9; }
+.map .marker text.inside { fill: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.map .marker.owned text.inside, .map .marker.home text.inside { fill: var(--text); }
+.map .marker .lead { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .7; }
+.map .city circle { stroke: var(--map-dot-edge); }
+.lg-swatch.dot-plus { background: var(--map-other); border: 2px solid var(--muted); position: relative; }
+.lg-swatch.dot-plus::after { content: '+'; position: absolute; inset: -4px 0 0; font-size: 10px; font-weight: 700; line-height: 11px; text-align: center; color: var(--muted); }
+.lg-swatch.land-neutral { border-radius: 3px; background: var(--muted); opacity: .6; }
+.lg-swatch.land-none { border-radius: 3px; background: var(--map-land); border: 1px solid var(--muted); }
+.lg-swatch.dot-none { background: var(--map-other); }

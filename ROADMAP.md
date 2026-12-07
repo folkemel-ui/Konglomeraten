@@ -484,19 +484,21 @@ Numrene er fra listen over forbedringer til verdenskart-kortet.
 
 ## Fase 27 – Et kart som ser riktig ut
 Numrene er fra forslagslisten etter fase 26.
-- [ ] 1 Ekte kartdata – forenklede, ekte grenser for alle land (lagret i prosjektet), så landene passer med kystlinjene
-- [ ] 2 Prikkene på riktig sted – regnes fra midten av landet eller hovedstaden med samme projeksjon, og navnet havner ikke oppå prikken
-- [ ] 3 Alle land tegnes – land uten marked i dempet farge, markedslandene med tydelig kant også uten farge
-- [ ] 4 Bedre Europa-utsnitt – fra Storbritannia til Tyrkia, ikke bare Skandinavia
-- [ ] 5 Ryddigere linjer – tynne buer samlet i Norge som lyser opp når du peker på et land
-- [ ] 6 Hav og rutenett – svak gradient i havet og et svakt gradnett
-- [ ] 7 Mykere fargeskala – flere trinn, nøytral grå rundt null og tydelig skille mot land uten selskaper
-- [ ] 9 Navn i to nivåer – store land får navnet på landet, små ved prikken med en tynn strek når det flyttes
-- [ ] 10 Myk zoom – musehjul og dra for zoom og panorering, glidende overgang mellom Verden og Europa
-- [ ] 11 Valgt land lyser opp – lysende kant på landet i skuffen, resten av kartet dempes litt
-- [ ] 13 Nye land på kartet – svakt «+» på land du kan etablere deg i når du har råd
-- [ ] 14 Lyst tema – kartfargene skal fungere i både mørkt og lyst tema
-- [ ] Mindre prikker – prikkene vokser med antall nivåer (opptil 20 px pluss ring) og tar for mye plass; hold dem små og med fast størrelse, og vis antallet som et lite tall i stedet
+- [x] 1 Ekte kartdata – forenklede, ekte grenser for alle land (lagret i prosjektet), så landene passer med kystlinjene
+  - Natural Earth 1:110 mill. (fri til all bruk), forenklet med `tools/mkmap.py` til `js/map-data.js` (`MapData.world`, `codes`, `labels`). Tegnes med Natural Earth-projeksjonen (`World.project`).
+- [x] 2 Prikkene på riktig sted – regnes fra midten av landet eller hovedstaden med samme projeksjon, og navnet havner ikke oppå prikken
+- [x] 3 Alle land tegnes – land uten marked i dempet farge, markedslandene med tydelig kant også uten farge
+- [x] 4 Bedre Europa-utsnitt – fra Storbritannia til Tyrkia, ikke bare Skandinavia
+- [x] 5 Ryddigere linjer – tynne buer samlet i Norge som lyser opp når du peker på et land
+- [x] 6 Hav og rutenett – svak gradient i havet og et svakt gradnett
+- [x] 7 Mykere fargeskala – flere trinn, nøytral grå rundt null og tydelig skille mot land uten selskaper
+- [x] 9 Navn i to nivåer – store land får navnet på landet, små ved prikken med en tynn strek når det flyttes
+- [x] 10 Myk zoom – musehjul og dra for zoom og panorering, glidende overgang mellom Verden og Europa
+  - Musehjul og dra fantes fra før; nå glir knappene (Verden, Europa, + og −) over på 0,4 s (`animateTo`), uten animasjon når den er slått av.
+- [x] 11 Valgt land lyser opp – lysende kant på landet i skuffen, resten av kartet dempes litt
+- [x] 13 Nye land på kartet – svakt «+» på land du kan etablere deg i når du har råd
+- [x] 14 Lyst tema – kartfargene skal fungere i både mørkt og lyst tema
+- [x] Mindre prikker – prikkene vokser med antall nivåer (opptil 20 px pluss ring) og tar for mye plass; hold dem små og med fast størrelse, og vis antallet som et lite tall i stedet
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
