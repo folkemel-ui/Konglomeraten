@@ -537,6 +537,24 @@ Numrene er fra forslagslisten etter fase 29.
 - [x] 16 Årsrapport – en egen skjerm ved nyttår med årets tall, høydepunkter og sammenligning med året før
   - `js/ui-year.js` (UIYear) og `#year-report`. `Advisor.yearReport(state, år)` gir måneder, beste/svakeste måned, høydepunkter fra tidslinjen og en oppsummering. Månedsrapporten har ikke lenger årsdelen («Se desember» åpner den). Tidligere år åpnes fra «Årsrapporter» i Statistikk.
 
+## Fase 31 – Ytelse
+Numrene er fra ytelseslisten etter fase 30. Målt før start: 1,7 ms per spilldag med 100 datterselskaper, 4–9 ms per tegning av en fane (Logg opptil 39 ms), lagring 64–163 kB.
+- [ ] 1 Raskere tallformatering – én felles `Intl.NumberFormat` i stedet for `toLocaleString` (17 ganger raskere)
+- [ ] 2 Kredittvurderingen regnes ut én gang per dag, ikke for hver regning som forfaller
+- [ ] 3 Logg-fanen legger bare til nye linjer i stedet for å bygge alle 300 på nytt
+- [ ] 4 Statistikkgrafen og prestasjonene i Logg tegnes bare når noe er endret
+- [ ] 5 Oppslag for sektorer og markeder i stedet for å lete i listene (`Group.sector`, `World.market`)
+- [ ] 6 Tall som er like hele dagen (`fixedPerDay`, `revenueFactor`, `chainStrength`, `levelSums`) regnes ut én gang per dag
+- [ ] 7 Varsler og råd (`Advisor.alerts`, `Advisor.todo`) regnes ut én gang per spilldag
+- [ ] 8 Toppfeltet og varslene tegner bare det som er endret
+- [ ] 9 Minigrafene i nøkkeltallskortene tegnes bare når historikken endres
+- [ ] 10 Lange lister (Logg, Konsern) viser de første 50 med «Vis flere»
+- [ ] 11 Kort under skjermkanten tegnes først når de rulles fram
+- [ ] 12 Mindre lagring – kortere logg og ingen felter som kan regnes ut igjen
+- [ ] 13 Autolagring i ledig tid (`requestIdleCallback`)
+- [ ] 14 Kartdataene lastes først når Konsern åpnes
+- [ ] 15 Ytelsestest for visningen og fase 30-modulene i perf.js
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
