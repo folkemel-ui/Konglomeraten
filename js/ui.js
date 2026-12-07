@@ -191,7 +191,7 @@ var UI = (function () {
           h('span', { class: 'muted small', text: ' ' + r.business + ' · ' + r.industry + ' · ' + r.years + ' år · ' +
             r.generations + ' gen. · ' + r.ending + (r.dev ? ' · utviklerverktøy' : '') })
         ]),
-        h('span', { class: 'hall-score', text: r.score.toLocaleString('nb-NO') })
+        h('span', { class: 'hall-score', text: Engine.num(r.score) })
       ]));
     });
     box.appendChild(ol);
@@ -202,12 +202,12 @@ var UI = (function () {
     box.innerHTML = '';
     box.appendChild(h('div', { class: 'score-total' }, [
       h('span', { class: 'kpi-label', text: 'Poengsum' }),
-      h('span', { class: 'kpi-big', text: sc.total.toLocaleString('nb-NO') })
+      h('span', { class: 'kpi-big', text: Engine.num(sc.total) })
     ]));
     var dl = h('dl', { class: 'facts score-parts' });
     sc.parts.forEach(function (p) {
       dl.appendChild(h('dt', { text: p.label + ' (' + p.detail + ')' }));
-      dl.appendChild(h('dd', { class: p.points < 0 ? 'bad' : '', text: (p.points >= 0 ? '+' : '−') + Math.abs(p.points).toLocaleString('nb-NO') }));
+      dl.appendChild(h('dd', { class: p.points < 0 ? 'bad' : '', text: (p.points >= 0 ? '+' : '−') + Engine.num(Math.abs(p.points)) }));
     });
     box.appendChild(dl);
     return sc;
@@ -484,6 +484,7 @@ var UI = (function () {
   // Små merker på fanene når noe trenger oppmerksomhet.
   // Fanen som har et tall i merket, åpnes der det første som venter ligger.
   var badgeTargets = {};
+  var badgeKey = null;
   function renderBadges(state) {
     if (activeTab === 'logg' || seenLogTop === null) seenLogTop = state.log[0];
     var unseenLog = 0;
@@ -495,6 +496,9 @@ var UI = (function () {
     }
     var counts = Advisor.tabCounts(state);
     counts.logg = { n: unseenLog, cls: 'info' };
+    var bkey = JSON.stringify(counts) + activeTab + JSON.stringify(state.ui.newTabs);   // fase 31
+    if (bkey === badgeKey) return;
+    badgeKey = bkey;
     badgeTargets = {};
     document.querySelectorAll('[data-tab-button]').forEach(function (btn) {
       var k = btn.dataset.tabButton;
@@ -525,12 +529,18 @@ var UI = (function () {
   // Mens tiden går, tegnes fanene høyst så ofte (ms). Toppfeltet tegnes hver gang.
   // Når du gjør noe selv, eller spillet står på pause, tegnes alt med en gang.
   var PANEL_INTERVAL = 200;
+  var kpiInfoDone = false;
   var lastPanelRender = 0;
 
   function render(state, speed, opts) {
     lastState = state;
     if (speed !== undefined) lastSpeed = speed;
     if (!state) return;
+    Advisor.beginRender(state);   // fase 31: råd og varsler regnes ut én gang per tegning
+    try { renderAll(state, opts); } finally { Advisor.endRender(); }
+  }
+
+  function renderAll(state, opts) {
     checkUnlocks(state);
     renderTopbar(state, lastSpeed);
     checkAchievementToasts(state);
@@ -547,8 +557,8 @@ var UI = (function () {
       if (panel) panel.render(state);
       renderTabHead(state, activeTab);
       markSubnav();
-      K.addInfo($('layout'));
-      K.addInfo($('kpis'));
+      document.querySelectorAll('#layout > [data-tab="' + activeTab + '"]').forEach(function (sec) { K.addInfo(sec); });   // fase 31: bare fanen som vises
+      if (!kpiInfoDone) { K.addInfo($('kpis')); kpiInfoDone = !!$('kpis').querySelector('.info'); }
     }
     renderDecision(state);
     renderHint(state);
@@ -734,7 +744,7 @@ var UI = (function () {
     setList($('game-over-summary'), [
       ['Tid i drift', years + ' år og ' + (state.day % Config.person.daysPerYear) + ' dager'],
       ['Generasjoner', String(state.person.generation)],
-      ['Ansatte i konsernet', Group.employeeCount(state).toLocaleString('nb-NO')],
+      ['Ansatte i konsernet', Engine.num(Group.employeeCount(state))],
       ['Prestasjoner', Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length],
       ['Familiens formue', fmt(Personal.netWorth(state)), 'good total']
     ]);
@@ -781,17 +791,24 @@ var UI = (function () {
     setTimeout(function () { f.remove(); }, 1400);
   }
 
+  // Fase 31: toppfeltet tegnes hvert bilde. Skriv bare tekst og attributter som faktisk er endret.
+  function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+  function setAttr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+  var topDay = -1;
   function renderTopbar(state, speed) {
-    el.day.textContent = Engine.dateText(state.day);
-    el.day.title = 'Dag ' + state.day + ' totalt';
-    el.weekday.textContent = Engine.capitalize(Engine.weekday(state.day)) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
+    if (state.day !== topDay) {
+      topDay = state.day;
+      el.day.textContent = Engine.dateText(state.day);
+      el.day.title = 'Dag ' + state.day + ' totalt';
+      el.weekday.textContent = Engine.capitalize(Engine.weekday(state.day)) + (Engine.isWeekend(state.day) ? ' (helg)' : '');
+    }
     countMoney(state.money);
     el.money.classList.toggle('negative', state.money < 0);
     animateMoney(state);
 
     var play = $('play');
-    play.textContent = speed > 0 ? '⏸' : '▶';
-    play.setAttribute('aria-label', speed > 0 ? 'Pause' : 'Start');
+    setText(play, speed > 0 ? '⏸' : '▶');
+    setAttr(play, 'aria-label', speed > 0 ? 'Pause' : 'Start');
     play.classList.toggle('active', speed > 0);
     if (speed > 0) $('speed-select').value = String(speed);
 
@@ -815,22 +832,22 @@ var UI = (function () {
     var value = hasMonth ? state.lastMonthProfit : state.month.revenue - state.month.cost;
     var tr = hasMonth ? trend(state.lastMonthProfit, state.day > Config.monthLength * 2 ? state.prevMonthProfit : null) : { sign: '', cls: '' };
     var monthName = K.monthShort(hasMonth ? state.day - Config.monthLength : state.day);
-    topKpi.resultLabel.textContent = 'Resultat ' + monthName + (hasMonth ? '' : ' så langt');
-    topKpi.result.title = (hasMonth ? 'Resultat i ' : 'Resultat hittil i ') + Config.monthNames[Engine.calendar(hasMonth ? state.day - Config.monthLength : state.day).month] +
+    setText(topKpi.resultLabel, 'Resultat ' + monthName + (hasMonth ? '' : ' så langt'));
+    var resTitle = (hasMonth ? 'Resultat i ' : 'Resultat hittil i ') + Config.monthNames[Engine.calendar(hasMonth ? state.day - Config.monthLength : state.day).month] +
       ': inntekter ' + Engine.formatMoney(rev) + ' − kostnader ' + Engine.formatMoney(cost) + ' = ' + Engine.formatMoney(value) +
       (tr.sign ? '. Pil: endring fra måneden før.' : '');
-    topKpi.result.setAttribute('aria-label', topKpi.result.title);
-    topKpi.resultValue.className = 'kpi-value ' + (value >= 0 ? 'good' : 'bad');
+    if (topKpi.result.title !== resTitle) { topKpi.result.title = resTitle; topKpi.result.setAttribute('aria-label', resTitle); }
+    setAttr(topKpi.resultValue, 'class', 'kpi-value ' + (value >= 0 ? 'good' : 'bad'));
     K.countTo(topKpi.resultValue, value, function (v) { return (v >= 0 ? '+' : '') + short(v) + (tr.sign ? ' ' + tr.sign : ''); });
     var pr = state.person;
     topKpi.age.title = pr.name + ', ' + Math.floor(Personal.age(state)) + ' år';
-    topKpi.ageValue.textContent = Math.floor(Personal.age(state)) + ' år';
+    setText(topKpi.ageValue, Math.floor(Personal.age(state)) + ' år');
     var stressCls = pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good';
     var stressText = 'Stress ' + Math.round(pr.stress) + ' av 100' + (pr.stress >= 75 ? ' – farlig høyt, ta fri' : pr.stress >= 50 ? ' – høyt' : ' – greit');
-    topKpi.stress.title = stressText;
-    topKpi.stress.setAttribute('aria-label', stressText);
-    topKpi.meter.className = 'stress-meter ' + stressCls;
-    topKpi.meter.firstChild.style.width = Math.round(pr.stress) + '%';
+    if (topKpi.stress.title !== stressText) { topKpi.stress.title = stressText; topKpi.stress.setAttribute('aria-label', stressText); }
+    setAttr(topKpi.meter, 'class', 'stress-meter ' + stressCls);
+    var sw = Math.round(pr.stress) + '%';
+    if (topKpi.meter.firstChild.style.width !== sw) topKpi.meter.firstChild.style.width = sw;
     if (isUnlocked(state, 'privat')) topKpi.stress.setAttribute('data-kpi-tab', 'privat'); else topKpi.stress.removeAttribute('data-kpi-tab');
   }
   var topKpi = null;

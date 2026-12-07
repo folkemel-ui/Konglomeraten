@@ -10,7 +10,7 @@ var UILog = (function () {
 
   function init(hd) {
     handlers = hd;
-    grab(['log', 'achievements', 'achievement-count', 'log-filter', 'log-search', 'log-empty', 'stats-chart', 'stats-table', 'dynasty-list']);
+    grab(['log', 'achievements', 'achievement-count', 'log-filter', 'log-search', 'log-empty', 'log-more', 'stats-chart', 'stats-table', 'dynasty-list']);
     el['log-filter'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-log-filter]');
       if (!b) return;
@@ -51,7 +51,9 @@ var UILog = (function () {
 
   var logFilter = 'all', logArea = 'all', logKey = null, statsMode = 'valuation';
   var timelineMode = 'all', timelineKey = null;
-  var LOG_MAX = 300;   // så mange linjer vises (resten finnes med søk eller filter)
+  var LOG_MAX = 200;   // så mange linjer vises (resten finnes med søk eller filter)
+  var LOG_STEP = 100, LOG_FIRST = 50;   // fase 31: de 50 nyeste først, «Vis flere» gir 100 til
+  var logLimit = LOG_FIRST, logTop = null, logCount = 0, LOG_ICONS = null;
   var statsGeom = null;
 
   function render(state) {
@@ -98,41 +100,102 @@ var UILog = (function () {
   function renderLog(state) {
     var b = Engine.industry(state);
     setList($('log-stats'), [
-      ['Solgt totalt', state.totals.sold.toLocaleString('nb-NO') + ' ' + b.unit],
+      ['Solgt totalt', Engine.num(state.totals.sold) + ' ' + b.unit],
       ['Omsetning totalt', fmt(state.totals.revenue)],
-      ['Dager i drift', state.day.toLocaleString('nb-NO')]
+      ['Dager i drift', Engine.num(state.day)]
     ]);
-    // Bygg listen på nytt bare når loggen, filteret eller søket er endret.
+    // Fase 31: nye linjer legges øverst i stedet for å bygge hele listen på nytt. Hele listen bygges
+    // bare når filteret, søket eller antallet som vises, endres (eller loggen er byttet ut).
     var query = el['log-search'].value.trim().toLowerCase();
-    var key = state.log.length + '|' + (state.log[0] && state.log[0].day + state.log[0].text) + '|' + logFilter + '|' + logArea + '|' + query;
-    if (key === logKey) return;
-    logKey = key;
-    var shown = state.log.filter(function (entry) {
+    var fkey = logFilter + '|' + logArea + '|' + query + '|' + logLimit;
+    var match = function (entry) {
       if (logFilter !== 'all' && entry.type !== logFilter) return false;
       if (logArea !== 'all' && (entry.area || 'drift') !== logArea) return false;
       return !query || entry.text.toLowerCase().indexOf(query) >= 0;
-    });
-    // Fase 20: gruppert per dag med datoen som overskrift, og et ikon for området.
-    var icons = {};
-    Config.logAreas.forEach(function (a) { icons[a.id] = a; });
+    };
+    var at = logTop ? state.log.indexOf(logTop) : -1;
+    if (fkey === logKey && at === 0) return;
+    if (fkey === logKey && at > 0) {
+      var fresh = state.log.slice(0, at).filter(match);
+      logTop = state.log[0];
+      for (var i = fresh.length - 1; i >= 0; i--) prependEntry(fresh[i], query);
+      logCount += fresh.length;
+      trimLog();
+      updateLogFooter(state, match);
+      return;
+    }
+    logKey = fkey;
+    logTop = state.log[0] || null;
+    var shown = state.log.filter(match);
     el.log.innerHTML = '';
     var day = null, list = null;
-    shown.slice(0, LOG_MAX).forEach(function (entry) {
+    logCount = 0;
+    shown.slice(0, logLimit).forEach(function (entry) {
       if (entry.day !== day) {
         day = entry.day;
-        el.log.appendChild(h('h4', { class: 'log-day', text: Engine.dateText(entry.day), title: 'Dag ' + entry.day }));
-        list = h('ul', { class: 'log-list' });
-        el.log.appendChild(list);
+        list = dayGroup(entry.day);
+        el.log.appendChild(list.head);
+        el.log.appendChild(list.ul);
       }
-      var a = icons[entry.area || 'drift'];
-      list.appendChild(h('li', { class: 'log-' + entry.type }, [
-        h('span', { class: 'log-icon', title: a.label, 'aria-label': a.label, text: a.icon }),
-        // Ikke klassen «info» alene: den er «i»-knappen (samme kollisjon som før i varslene).
-        highlight(h('span', { class: 'log-text ' + (entry.type === 'info' ? 'quiet' : entry.type) }), entry.text, query)
-      ]));
+      list.ul.appendChild(entryItem(entry, query));
+      logCount++;
     });
-    if (shown.length > LOG_MAX) el.log.appendChild(h('p', { class: 'muted small', text: 'Viser de ' + LOG_MAX + ' nyeste av ' + shown.length + '. Søk eller filtrer for å finne eldre.' }));
-    el['log-empty'].hidden = shown.length > 0;
+    updateLogFooter(state, match, shown.length);
+  }
+
+  function logIcons() {
+    if (!LOG_ICONS) { LOG_ICONS = {}; Config.logAreas.forEach(function (a) { LOG_ICONS[a.id] = a; }); }
+    return LOG_ICONS;
+  }
+
+  function dayGroup(day) {
+    return { head: h('h4', { class: 'log-day', text: Engine.dateText(day), title: 'Dag ' + day, 'data-day': String(day) }), ul: h('ul', { class: 'log-list' }) };
+  }
+
+  function entryItem(entry, query) {
+    var a = logIcons()[entry.area || 'drift'];
+    return h('li', { class: 'log-' + entry.type }, [
+      h('span', { class: 'log-icon', title: a.label, 'aria-label': a.label, text: a.icon }),
+      // Ikke klassen «info» alene: den er «i»-knappen (samme kollisjon som før i varslene).
+      highlight(h('span', { class: 'log-text ' + (entry.type === 'info' ? 'quiet' : entry.type) }), entry.text, query)
+    ]);
+  }
+
+  // Ny linje øverst: i dagens gruppe hvis den finnes, ellers en ny gruppe.
+  function prependEntry(entry, query) {
+    var first = el.log.firstElementChild;
+    if (first && first.dataset.day === String(entry.day) && first.nextElementSibling) {
+      var ul = first.nextElementSibling;
+      ul.insertBefore(entryItem(entry, query), ul.firstChild);
+      return;
+    }
+    var g = dayGroup(entry.day);
+    g.ul.appendChild(entryItem(entry, query));
+    el.log.insertBefore(g.ul, el.log.firstChild);
+    el.log.insertBefore(g.head, g.ul);
+  }
+
+  // Fjern de eldste linjene nederst til det er logLimit igjen.
+  function trimLog() {
+    while (logCount > logLimit) {
+      var ul = el.log.lastElementChild;
+      if (!ul) break;
+      if (ul.lastElementChild) { ul.removeChild(ul.lastElementChild); logCount--; }
+      if (!ul.firstElementChild) { var head = ul.previousElementSibling; ul.remove(); if (head) head.remove(); }
+    }
+  }
+
+  function updateLogFooter(state, match, total) {
+    if (total === undefined) total = state.log.filter(match).length;
+    var foot = el['log-more'];
+    foot.innerHTML = '';
+    if (total > logLimit) {
+      var more = h('button', { class: 'small secondary', id: 'log-show-more', text: 'Vis flere (' + Math.min(LOG_STEP, total - logLimit) + ' til)' });
+      more.addEventListener('click', function () { logLimit += LOG_STEP; logKey = null; if (lastState) renderLog(lastState); });
+      foot.appendChild(h('p', { class: 'muted small', text: 'Viser de ' + logLimit + ' nyeste av ' + total + '.' + (logLimit + LOG_STEP >= LOG_MAX ? ' Søk eller filtrer for å finne eldre.' : '') }));
+      if (logLimit < LOG_MAX) foot.appendChild(more);
+    }
+    el['log-empty'].hidden = total > 0;
   }
 
   // Skriver teksten inn i elementet, med søkeordet markert.
@@ -174,17 +237,23 @@ var UILog = (function () {
       extra: statsMode === 'revenue' ? [{ data: months.map(function (m) { return m.cost; }), color: 'bad', dash: true }] : [],
       legend: mode.legend,
       label: mode.label.replace(' per år', '') + ' – måned for måned i år 1',
-      fmtY: mode.plain ? function (v) { return Math.round(v).toLocaleString('nb-NO'); } : short, minZero: true
+      fmtY: mode.plain ? function (v) { return Engine.num(Math.round(v)); } : short, minZero: true
     });
     el['stats-chart'].setAttribute('aria-label', mode.label + ' per måned');
     if (statsGeom) statsGeom.tip = function (i) {
       var m = months[i];
       return [monthName(m) + ' år 1', 'Omsetning ' + short(m.revenue), 'Resultat ' + short(m.profit), 'Selskapsverdi ' + short(m.valuation),
-        m.employees.toLocaleString('nb-NO') + ' ansatte', 'Familiens formue ' + short(m.netWorth)];
+        Engine.num(m.employees) + ' ansatte', 'Familiens formue ' + short(m.netWorth)];
     };
   }
 
+  // Fase 31: grafen og tabellen tegnes bare når året, måneden, visningen eller bredden er endret.
+  var statsKey = null, achKey = null;
   function renderStats(state) {
+    var sk = [state.yearHistory.length, state.monthHistory.length, statsMode, Math.floor(state.day / 7),
+      el['stats-chart'].clientWidth, document.documentElement.dataset.theme || ''].join('|');
+    if (sk === statsKey) return;
+    statsKey = sk;
     var years = state.yearHistory.concat([Engine.yearSnapshot(state, true)]);
     var mode = STATS[statsMode];
     var months = state.yearHistory.length ? [] : state.monthHistory.filter(function (m) { return m.valuation !== undefined; });
@@ -194,14 +263,14 @@ var UILog = (function () {
       extra: (mode.extra || []).map(function (e) { return { data: years.map(e.get), color: e.color, dash: e.dash }; }),
       legend: mode.legend,
       label: mode.label + ' – år 1 til ' + years[years.length - 1].year + (years.length === 1 ? ' (første år er ikke ferdig)' : ''),
-      fmtY: mode.plain ? function (v) { return Math.round(v).toLocaleString('nb-NO'); } : short, minZero: true,
+      fmtY: mode.plain ? function (v) { return Engine.num(Math.round(v)); } : short, minZero: true,
       dots: years.length === 1 ? [{ i: 0, cls: 'good' }] : []
     });
     el['stats-chart'].setAttribute('aria-label', mode.label + ' per år');
     if (statsGeom) statsGeom.tip = function (i) {
       var y = years[i];
       return ['År ' + y.year + (y.partial ? ' (så langt)' : ''), 'Omsetning ' + short(y.revenue), 'Resultat ' + short(y.profit),
-        'Selskapsverdi ' + short(y.valuation), y.employees.toLocaleString('nb-NO') + ' ansatte', 'Familiens formue ' + short(y.netWorth)];
+        'Selskapsverdi ' + short(y.valuation), Engine.num(y.employees) + ' ansatte', 'Familiens formue ' + short(y.netWorth)];
     };
     }
 
@@ -216,7 +285,7 @@ var UILog = (function () {
         h('td', { text: short(y.revenue) }),
         h('td', { class: y.profit < 0 ? 'bad' : '', text: short(y.profit) }),
         h('td', { text: short(y.valuation) }),
-        h('td', { text: y.employees.toLocaleString('nb-NO') }),
+        h('td', { text: Engine.num(y.employees) }),
         h('td', { text: y.subsidiaries }),
         h('td', { text: short(y.netWorth) }),
         h('td', { text: y.leader + (y.generation > 1 ? ' (gen. ' + y.generation + ')' : '') })
@@ -241,6 +310,9 @@ var UILog = (function () {
   }
 
   function renderAchievements(state) {
+    var ak = Object.keys(state.achievements).length + '|' + Achievements.LIST.length;
+    if (ak === achKey) return;
+    achKey = ak;
     var done = 0;
     el.achievements.innerHTML = '';
     Achievements.LIST.forEach(function (a) {

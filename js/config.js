@@ -1077,7 +1077,7 @@ var Config = {
   demandNoise: 0.2,
   monthLength: 30,
   historyLength: 120,
-  logLength: 300,
+  logLength: 200,   // fase 31: loggen var halve lagringen med 300 linjer
 
   // Millisekunder per spilldag for hver hastighet.
   // Fase 24: avisen. phase = overskrift når markedssyklusen skifter. filler = småsaker hver måned

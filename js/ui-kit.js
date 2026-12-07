@@ -20,10 +20,10 @@ var UIKit = (function () {
   // Kompakte beløp: 3,6 mill., 12 k
   function short(n) {
     var a = Math.abs(n), s = n < 0 ? '−' : '';
-    if (a >= 1e9) return s + (Math.round(a / 1e8) / 10).toLocaleString('nb-NO') + ' mrd.';
-    if (a >= 1e6) return s + (Math.round(a / 1e5) / 10).toLocaleString('nb-NO') + ' mill.';
-    if (a >= 1e4) return s + Math.round(a / 1e3).toLocaleString('nb-NO') + ' k';
-    return s + Math.round(a).toLocaleString('nb-NO') + ' kr';
+    if (a >= 1e9) return s + Engine.num((Math.round(a / 1e8) / 10)) + ' mrd.';
+    if (a >= 1e6) return s + Engine.num((Math.round(a / 1e5) / 10)) + ' mill.';
+    if (a >= 1e4) return s + Engine.num(Math.round(a / 1e3)) + ' k';
+    return s + Engine.num(Math.round(a)) + ' kr';
   }
 
   // Pil og farge for endring: ▲ opp, ▼ ned, ▬ uendret. Tegnet gjør at det ikke bare er fargen som forteller.
@@ -34,7 +34,7 @@ var UIKit = (function () {
     return { sign: '▬', cls: 'muted' };
   }
 
-  function round1(n) { return (Math.round(n * 10) / 10).toLocaleString('nb-NO'); }
+  function round1(n) { return Engine.num((Math.round(n * 10) / 10)); }
 
   function pct(mult) {
     var p = Math.round((mult - 1) * 100);
@@ -350,7 +350,7 @@ var UIKit = (function () {
   // geomFn() gir { points: [{ x, y, i }], tip(i) → [linjer] } fra siste tegning.
   function chartTip(canvas, tipEl, dotEl, geomFn) {
     function show(e) {
-      var g = geomFn();
+      var g = canvas.__geom || geomFn();   // fase 31: grafen kan ha blitt tegnet senere (utenfor skjermen)
       if (!g || !g.points || !g.points.length) { hide(); return; }
       var rect = canvas.getBoundingClientRect();
       var mx = e.clientX - rect.left;
@@ -534,7 +534,7 @@ var UIKit = (function () {
     var c = counters.get(node);
     var anim = !window.UISettings || UISettings.animations();
     if (!c) { c = { shown: value, to: value, raf: 0 }; counters.set(node, c); node.textContent = format(value); return; }
-    if (value === c.to) { if (!c.raf) node.textContent = format(value); return; }
+    if (value === c.to) { if (!c.raf) { var t = format(value); if (node.textContent !== t) node.textContent = t; } return; }
     var from = c.raf ? c.shown : c.to;
     if (flash !== false && anim && Math.abs(value - from) >= 1) {
       var up = value > from;
@@ -570,14 +570,17 @@ var UIKit = (function () {
       }
       if (box.children[i] !== card) box.insertBefore(card, box.children[i] || null);
       var lab = card.children[0], big = card.children[1], note = card.children[2], extra = card.children[3];
-      lab.textContent = k.label;
-      big.className = 'kpi-big ' + (k.cls || '');
+      // Fase 31: skriv bare det som er endret (kortene oppdateres hver tegning).
+      if (lab.textContent !== k.label) lab.textContent = k.label;
+      var bigCls = 'kpi-big ' + (k.cls || '');
+      if (big.className !== bigCls) big.className = bigCls;
       if (k.raw !== undefined && k.format) countTo(big, k.raw, k.format);
-      else big.textContent = k.value;
-      note.className = 'kpi-trend ' + (k.noteCls || 'muted');
-      note.textContent = k.note || '';
+      else if (big.textContent !== String(k.value)) big.textContent = k.value;
+      var noteCls = 'kpi-trend ' + (k.noteCls || 'muted');
+      if (note.className !== noteCls) note.className = noteCls;
+      if (note.textContent !== (k.note || '')) note.textContent = k.note || '';
       note.hidden = !k.note;
-      if (k.title) card.title = k.title; else card.removeAttribute('title');
+      if (k.title) { if (card.title !== k.title) card.title = k.title; } else card.removeAttribute('title');
       var sparkKey = k.spark ? k.spark.join(',') : '';
       if (card.dataset.spark !== sparkKey) {
         card.dataset.spark = sparkKey;
@@ -586,8 +589,12 @@ var UIKit = (function () {
         card.classList.toggle('has-spark', !!(k.spark && k.spark.length > 1));
         if (k.spark && k.spark.length > 1) card.appendChild(sparkline(k.spark, k.label + ', siste ' + k.spark.length + ' måneder'));
       }
-      extra.innerHTML = '';
-      if (k.extra) extra.appendChild(k.extra);
+      var extraKey = k.extra ? k.extra.outerHTML : '';
+      if (extra.dataset.key !== extraKey) {
+        extra.dataset.key = extraKey;
+        extra.innerHTML = '';
+        if (k.extra) extra.appendChild(k.extra);
+      }
       extra.hidden = !k.extra;
     });
     Array.prototype.slice.call(box.children).forEach(function (c) { if (!c.dataset.kpi || !keep[c.dataset.kpi]) c.remove(); });
@@ -626,6 +633,43 @@ var UIKit = (function () {
     var name = Config.monthNames[Engine.calendar(day).month];
     return name.length > 4 ? name.slice(0, 3) + '.' : name;
   }
+
+  // ---------- Fase 31: grafer utenfor skjermen venter ----------
+  // En graf som ligger under skjermkanten, tegnes først når den rulles fram (IntersectionObserver).
+  // Til da gir den tilbake geometrien fra forrige tegning, og chartTip bruker canvas.__geom.
+  var offscreen = typeof WeakMap !== 'undefined' ? new WeakMap() : null;   // canvas → false når den er utenfor
+  var pending = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  var observer = null;
+  function watch(canvas) {
+    if (!observer && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          offscreen.set(en.target, !en.isIntersecting);
+          var job = en.isIntersecting && pending.get(en.target);
+          if (job) { pending.delete(en.target); job(); }
+        });
+      }, { rootMargin: '200px 0px' });
+    }
+    if (observer && !canvas.__watched) { canvas.__watched = true; observer.observe(canvas); }
+  }
+  function deferred(draw) {
+    return function (canvas) {
+      var args = arguments;
+      if (!canvas || !offscreen) return draw.apply(null, args);
+      watch(canvas);
+      if (offscreen.get(canvas) === true && canvas.__drawn) {
+        pending.set(canvas, function () { canvas.__geom = draw.apply(null, args); });
+        return canvas.__geom;
+      }
+      pending.delete(canvas);
+      canvas.__geom = draw.apply(null, args);
+      canvas.__drawn = true;
+      return canvas.__geom;
+    };
+  }
+  lineChart = deferred(lineChart);
+  monthChart = deferred(monthChart);
+  stackChart = deferred(stackChart);
 
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,

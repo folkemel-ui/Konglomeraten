@@ -251,9 +251,13 @@
 
       // 5d4. Kartet: zoom og tilbake til verden
       w.document.querySelector('[data-tab-button="konsern"]').click();
+      w.UIGroup.showSub('konsern');   // kartet ligger i underfanen Konsern (valget huskes fra forrige gang)
+      await wait(50);
       var mapSvg = w.document.querySelector('#world-map svg');
       var vw0 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
-      // Zoomen animeres i 400 ms når siden er synlig: vent til den er ferdig.
+      // Zoomen animeres i 400 ms, og rammen kan få få bilder i sekundet: slå av animasjonene i denne testen.
+      var animOn = w.UISettings.animations;
+      w.UISettings.animations = function () { return false; };
       w.document.querySelector('[data-map-zoom="in"]').click();
       await wait(500);
       var vw1 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
@@ -263,6 +267,7 @@
       w.document.querySelector('[data-map-view="verden"]').click();
       await wait(500);
       var vw3 = Number(mapSvg.getAttribute('viewBox').split(' ')[2]);
+      w.UISettings.animations = animOn;
       report('Kartet kan zoomes og tilbakestilles', vw1 < vw0 && vw2 < vw1 && vw3 === vw0, [vw0, vw1, vw2, vw3].map(Math.round).join(' → '));
       report('Kartet har markører for landene', w.document.querySelectorAll('#world-map .marker').length === w.Config.markets.length);
 
@@ -426,6 +431,29 @@
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);
+
+      // Fase 31: ytelse i visningen. Hver fane tegnes 20 ganger med en ny spilldag mellom, på en kopi av spillet.
+      var ps = w.Save.load();
+      w.Engine.ensureFields(ps);
+      var slow = [];
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (tab) {
+        if (!w.UI.isUnlocked(ps, tab)) return;
+        w.UI.showTab(tab);
+        var times = [];
+        for (var pi = 0; pi < 20; pi++) {
+          w.Engine.tick(ps, Math.random);
+          ps.decisions = [];
+          var t0 = w.performance.now();
+          w.UI.render(ps, 0);
+          times.push(w.performance.now() - t0);
+        }
+        times.sort(function (a, b) { return a - b; });
+        slow.push(tab + ' ' + times[10].toFixed(1));
+        if (times[10] > 16) slow.push('FOR TREG');
+      });
+      report('Fanene tegnes på under 16 ms (median)', slow.indexOf('FOR TREG') < 0, slow.join(', ') + ' ms');
+      w.UI.render(w.Save.load(), 0);
+      w.UI.showTab('oversikt');
 
       // «Mens du spolte»: oppsummeringen vises og kan lukkes
       var cs = w.Save.load();

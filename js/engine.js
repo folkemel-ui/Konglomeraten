@@ -610,6 +610,8 @@ var Engine = (function () {
       return true;
     });
 
+    Credit.daily(state);   // fase 31: ny karakter etter purringer, én gang per dag
+
     // 9. Regnskap
     state.month.revenue += t.revenue;
     state.totals.revenue += t.revenue;
@@ -859,12 +861,16 @@ var Engine = (function () {
 
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
+  // Fase 31: én gjenbrukt formatering. toLocaleString lager en ny hver gang og er ~17 ganger tregere.
+  var NF = typeof Intl !== 'undefined' ? new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 3 }) : null;
+  function num(n) { return NF ? NF.format(n) : String(n); }
+
   function formatMoney(n) {
-    return Math.round(n).toLocaleString('nb-NO') + ' kr';
+    return num(Math.round(n)) + ' kr';
   }
 
   function formatPercent(n) {
-    return (Math.round(n * 10) / 10).toLocaleString('nb-NO') + ' %';
+    return num((Math.round(n * 10) / 10)) + ' %';
   }
 
   return {
@@ -893,7 +899,7 @@ var Engine = (function () {
     payBill: payBill,
     takeLoan: takeLoan,
     canTakeLoan: canTakeLoan,
-    loanPayment: loanPayment, loanRate: loanRate,
+    loanPayment: loanPayment, loanRate: loanRate, num: num,
     loanType: loanType,
     loanTypeBlocked: loanTypeBlocked,
     monthlyRent: monthlyRent,

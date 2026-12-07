@@ -43,7 +43,7 @@ var UIYear = (function () {
     if (before === undefined || before === null) return { text: '', cls: '' };
     var t = trend(now, before);
     var d = now - before;
-    var txt = money ? (d >= 0 ? '+' : '−') + short(Math.abs(d)) : (d >= 0 ? '+' : '−') + Math.abs(d).toLocaleString('nb-NO');
+    var txt = money ? (d >= 0 ? '+' : '−') + short(Math.abs(d)) : (d >= 0 ? '+' : '−') + Engine.num(Math.abs(d));
     return { text: t.sign + ' ' + txt + ' mot året før', cls: t.cls };
   }
 
@@ -121,7 +121,7 @@ var UIYear = (function () {
     c = vs(n.profit, p && p.profit, true); cards.appendChild(card('Resultat', (n.profit >= 0 ? '+' : '−') + short(Math.abs(n.profit)), n.profit >= 0 ? 'good' : 'bad', c.text, c.cls));
     c = vs(n.valuation, p && p.valuation, true); cards.appendChild(card('Selskapsverdi', short(n.valuation), '', c.text, c.cls));
     c = vs(n.cash, p && p.cash, true); cards.appendChild(card('Kassa', short(n.cash), n.cash < 0 ? 'bad' : '', c.text, c.cls));
-    c = vs(n.employees, p && p.employees, false); cards.appendChild(card('Ansatte', n.employees.toLocaleString('nb-NO'), '', c.text, c.cls));
+    c = vs(n.employees, p && p.employees, false); cards.appendChild(card('Ansatte', Engine.num(n.employees), '', c.text, c.cls));
     c = vs(n.subsidiaries, p && p.subsidiaries, false); cards.appendChild(card('Datterselskaper', String(n.subsidiaries), '', c.text, c.cls));
     c = vs(n.personalWealth, p && p.personalWealth, true); cards.appendChild(card('Privat formue', short(n.personalWealth), '', c.text, c.cls));
     if (n.credit) {

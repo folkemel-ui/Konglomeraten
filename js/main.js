@@ -18,7 +18,17 @@
 
   function persist() {
     if (!state) return;
+    idleSave = 0;
     UI.setSaveStatus(Save.save(state) ? 'Lagret dag ' + state.day : 'Kunne ikke lagre i denne nettleseren');
+  }
+
+  // Fase 31: autolagringen mens tiden går, venter til nettleseren har ledig tid (høyst 2 s),
+  // så den aldri gir hakk midt i et bilde. Handlinger, pause og valg lagrer fortsatt med en gang.
+  var idleSave = 0;
+  function persistSoon() {
+    if (!window.requestIdleCallback) { persist(); return; }
+    if (idleSave) return;
+    idleSave = requestIdleCallback(function () { if (idleSave) persist(); }, { timeout: 2000 });
   }
 
   function setSpeed(s) {
@@ -279,7 +289,8 @@
         accumulator -= msPerDay;
         Engine.tick(state);
         n++;
-        if (state.day % AUTOSAVE_EVERY === 0 || state.gameOver) persist();
+        if (state.gameOver) persist();
+        else if (state.day % AUTOSAVE_EVERY === 0) persistSoon();
         if (state.gameOver) { speed = 0; break; }
         // En hendelse krever et valg: pause til spilleren har svart.
         if (state.decisions.length) {

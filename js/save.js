@@ -26,8 +26,13 @@ var Save = (function () {
 
   function setActive(slot) { set(ACTIVE_KEY, String(slot)); }
 
+  // Fase 31: desimaltall lagres med høyst fire desimaler (omdømme, kurser og kroner hadde 15–17 sifre).
+  function round4(key, v) {
+    return typeof v === 'number' && v % 1 !== 0 && isFinite(v) ? Math.round(v * 1e4) / 1e4 : v;
+  }
+
   function wrap(state) {
-    return JSON.stringify({ version: VERSION, savedAt: Date.now(), state: state });
+    return JSON.stringify({ version: VERSION, savedAt: Date.now(), state: state }, round4);
   }
 
   function parse(raw) {
@@ -104,7 +109,7 @@ var Save = (function () {
 
   // Gir et løfte (Promise) med koden.
   function toCode(state) {
-    var json = JSON.stringify({ version: VERSION, state: compact(state) });
+    var json = JSON.stringify({ version: VERSION, state: compact(state) }, round4);
     var bytes = new TextEncoder().encode(json);
     if (typeof CompressionStream === 'undefined') return Promise.resolve('K0.' + toBase64Url(bytes));
     return streamBytes(bytes, new CompressionStream('gzip')).then(function (z) { return 'K1.' + toBase64Url(z); });
@@ -146,6 +151,6 @@ var Save = (function () {
     hall: hall, addToHall: addToHall, clearHall: clearHall, compact: compact, toCode: toCode, fromCode: fromCode,
     VERSION: VERSION, SLOTS: SLOTS, save: save, load: load, clear: clear,
     activeSlot: activeSlot, setActive: setActive, listSlots: listSlots,
-    exportText: exportText, importText: importText
+    exportText: exportText, importText: importText, wrap: wrap
   };
 })();

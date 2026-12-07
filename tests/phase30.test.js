@@ -21,6 +21,9 @@ test('Kreditt: gjeld og purringer senker karakteren, og renta på nye lån stige
   assert.below(withDebt, before, 'gjeld');
   for (var i = 0; i < 4; i++) w.Credit.noteLate(s);
   assert.equal(w.Credit.lateCount(s), 4);
+  assert.ok(s.credit.dirty, 'regnes ut ved dagens slutt');
+  w.Credit.daily(s);
+  assert.ok(!s.credit.dirty);
   var g = w.Credit.grade(s);
   assert.above(g.rate, 1, 'dårligere karakter: ' + g.id);
   assert.above(w.Engine.loanRate(s, 'bank'), w.Config.loanTypes[0].annualRate);

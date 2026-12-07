@@ -539,21 +539,36 @@ Numrene er fra forslagslisten etter fase 29.
 
 ## Fase 31 – Ytelse
 Numrene er fra ytelseslisten etter fase 30. Målt før start: 1,7 ms per spilldag med 100 datterselskaper, 4–9 ms per tegning av en fane (Logg opptil 39 ms), lagring 64–163 kB.
-- [ ] 1 Raskere tallformatering – én felles `Intl.NumberFormat` i stedet for `toLocaleString` (17 ganger raskere)
-- [ ] 2 Kredittvurderingen regnes ut én gang per dag, ikke for hver regning som forfaller
-- [ ] 3 Logg-fanen legger bare til nye linjer i stedet for å bygge alle 300 på nytt
-- [ ] 4 Statistikkgrafen og prestasjonene i Logg tegnes bare når noe er endret
-- [ ] 5 Oppslag for sektorer og markeder i stedet for å lete i listene (`Group.sector`, `World.market`)
-- [ ] 6 Tall som er like hele dagen (`fixedPerDay`, `revenueFactor`, `chainStrength`, `levelSums`) regnes ut én gang per dag
-- [ ] 7 Varsler og råd (`Advisor.alerts`, `Advisor.todo`) regnes ut én gang per spilldag
-- [ ] 8 Toppfeltet og varslene tegner bare det som er endret
-- [ ] 9 Minigrafene i nøkkeltallskortene tegnes bare når historikken endres
-- [ ] 10 Lange lister (Logg, Konsern) viser de første 50 med «Vis flere»
-- [ ] 11 Kort under skjermkanten tegnes først når de rulles fram
-- [ ] 12 Mindre lagring – kortere logg og ingen felter som kan regnes ut igjen
-- [ ] 13 Autolagring i ledig tid (`requestIdleCallback`)
-- [ ] 14 Kartdataene lastes først når Konsern åpnes
-- [ ] 15 Ytelsestest for visningen og fase 30-modulene i perf.js
+- [x] 1 Raskere tallformatering – én felles `Intl.NumberFormat` i stedet for `toLocaleString` (17 ganger raskere)
+  - `Engine.num(n)`. Alle 26 kall til `toLocaleString('nb-NO')` er byttet ut; teksten er den samme.
+- [x] 2 Kredittvurderingen regnes ut én gang per dag, ikke for hver regning som forfaller
+  - `Credit.noteLate` markerer (`dirty`), `Credit.daily` regner ut etter regningene i `Engine.tick`. Listen over purringer holdes under 40.
+- [x] 3 Logg-fanen legger bare til nye linjer i stedet for å bygge alle 300 på nytt
+  - Nye linjer legges øverst i dagens gruppe, de eldste fjernes nederst. Sjekket at resultatet er likt en full ombygging. Logg: median 8,8 → 2,2 ms, 90 % 32 → 4,6 ms.
+- [x] 4 Statistikkgrafen og prestasjonene i Logg tegnes bare når noe er endret
+  - Grafen ved nytt år/måned, ny visning, ny bredde eller hver 7. dag; prestasjonene når antallet endres.
+- [x] 5 Oppslag for sektorer og markeder i stedet for å lete i listene (`Group.sector`, `World.market`)
+  - `World.market` bruker et oppslag som bygges på nytt hvis `Config.markets` endres. `Group.sector` var allerede et oppslag.
+- [x] 6 Tall som er like hele dagen (`fixedPerDay`, `revenueFactor`, `chainStrength`, `levelSums`) regnes ut én gang per dag
+  - `Group.tick` mellomlagrer verdikjeden, etterspørselen, konjunkturen og prosjektfaktorene mens den går gjennom selskapene (`shared`). Simuleringen gir nøyaktig samme tall som før. Motoren: 1,7 → 1,0 ms per dag med 100 datterselskaper.
+- [x] 7 Varsler og råd (`Advisor.alerts`, `Advisor.todo`) regnes ut én gang per spilldag
+  - Én gang per tegning: `UI.render` kaller `Advisor.beginRender/endRender`, og status, råd, varsler, «Gjør nå» og fanemerker gir samme svar uten å regnes på nytt. Utenfor tegningen (og i Node) er det ingen mellomlagring.
+- [x] 8 Toppfeltet og varslene tegner bare det som er endret
+  - Dato bare ved ny dag, tekst og attributter bare når de endres. Fanemerkene får en nøkkel. «i»-knappene legges bare til i fanen som vises. Varslene hadde nøkkel fra før.
+- [x] 9 Minigrafene i nøkkeltallskortene tegnes bare når historikken endres
+  - Minigrafene hadde nøkkel fra før. Nå skriver `UIKit.kpiCards` og `countTo` heller ikke tekst, klasser eller ekstrainnhold som er uendret.
+- [x] 10 Lange lister (Logg, Konsern) viser de første 50 med «Vis flere»
+  - Logg: 50 linjer, «Vis flere» gir 100 til. Konserntabellen: 50 rader, «Vis alle N selskaper».
+- [x] 11 Kort under skjermkanten tegnes først når de rulles fram
+  - Gjelder grafene (`lineChart`, `monthChart`, `stackChart`): en graf utenfor skjermen venter til den rulles fram (`IntersectionObserver`). `chartTip` bruker `canvas.__geom`.
+- [x] 12 Mindre lagring – kortere logg og ingen felter som kan regnes ut igjen
+  - Loggen er 200 linjer (`Config.logLength`), og desimaltall lagres med fire desimaler (`Save.wrap`). Lagringen med 100 datterselskaper: 163 → 128 kB.
+- [x] 13 Autolagring i ledig tid (`requestIdleCallback`)
+  - Bare autolagringen mens tiden går (høyst 2 s ventetid). Handlinger, pause, valg og slutten lagrer med en gang.
+- [x] 14 Kartdataene lastes først når Konsern åpnes – målt og droppet
+  - `map-data.js` tar ca. 2 ms å lese inn. Det er ikke verdt risikoen: kartet brukes også i Oversikt, i testene og uten nett (tjenestearbeideren lagrer bare filene i index.html).
+- [x] 15 Ytelsestest for visningen og fase 30-modulene i perf.js
+  - perf.js har forsikring og stiftelse med, og viser størrelsen på lagringen. tests/ui.html tegner hver fane 20 ganger og feiler hvis medianen er over 16 ms (nå 1,5–3,9 ms).
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

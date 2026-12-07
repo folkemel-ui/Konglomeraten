@@ -1,7 +1,14 @@
 // Markeder, valuta og kartdata.
 var World = (function () {
+  // Fase 31: oppslag i stedet for å lete i lista (bygges på nytt hvis lista endres).
+  var byId = null, byIdSrc = null, byIdLen = 0;
   function market(id) {
-    return Config.markets.find(function (m) { return m.id === id; });
+    if (byIdSrc !== Config.markets || byIdLen !== Config.markets.length) {
+      byId = {};
+      Config.markets.forEach(function (m) { byId[m.id] = m; });
+      byIdSrc = Config.markets; byIdLen = Config.markets.length;
+    }
+    return byId[id];
   }
 
   function fx(state, id) {

@@ -86,11 +86,11 @@ var Score = (function () {
       title: row.family,
       subtitle: row.business + ' · ' + row.industry + (state.gameOver ? ' · ' + row.ending : ''),
       stats: [
-        { label: 'Poengsum', value: row.score.toLocaleString('nb-NO') },
+        { label: 'Poengsum', value: Engine.num(row.score) },
         { label: 'Familiens formue', value: short(row.netWorth) },
         { label: 'År', value: String(row.years) },
         { label: 'Generasjoner', value: String(row.generations) },
-        { label: 'Ansatte', value: Group.employeeCount(state).toLocaleString('nb-NO') },
+        { label: 'Ansatte', value: Engine.num(Group.employeeCount(state)) },
         { label: 'Land', value: String(Object.keys(markets).length) }
       ],
       generations: gens.slice(-5),
@@ -100,8 +100,8 @@ var Score = (function () {
 
   function short(n) {
     var a = Math.abs(n);
-    if (a >= 1e9) return (Math.round(n / 1e8) / 10).toLocaleString('nb-NO') + ' mrd. kr';
-    if (a >= 1e6) return (Math.round(n / 1e5) / 10).toLocaleString('nb-NO') + ' mill. kr';
+    if (a >= 1e9) return Engine.num((Math.round(n / 1e8) / 10)) + ' mrd. kr';
+    if (a >= 1e6) return Engine.num((Math.round(n / 1e5) / 10)) + ' mill. kr';
     return Engine.formatMoney(n);
   }
 

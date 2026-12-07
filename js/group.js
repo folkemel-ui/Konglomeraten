@@ -39,19 +39,29 @@ var Group = (function () {
     return cfg().unmanagedFactor;
   }
 
+  // Fase 31: tall som er like for alle selskapene, regnes ut én gang mens Group.tick går gjennom dem.
+  // Ingenting i løkken endrer nivåer, prosjekter eller hendelser, så svaret blir det samme.
+  var memo = null;
+  function shared(state, key, fn) {
+    if (!memo || memo.state !== state) return fn();
+    if (!(key in memo.values)) memo.values[key] = fn();
+    return memo.values[key];
+  }
+
   function revenueFactor(state, sub) {
     var m = World.market(sub.market);
     var trait = sector(sub.sector).trait;
     var f = managementFactor(sub, state) * m.size * (1 - m.competition) * World.culture(m, sub.sector);
     f *= World.fx(state, sub.market);
     f *= 0.6 + 0.8 * sub.reputation / 100;
-    f *= trait === 'staple' ? soften(Events.demandMult(state)) : Events.demandMult(state);
+    var demand = shared(state, 'demand', function () { return Events.demandMult(state); });
+    f *= trait === 'staple' ? soften(demand) : demand;
     if (sub.boostDays > 0) f *= 1.25;
     var mm = state.marketModifiers[sub.market];
     if (mm) f *= trait === 'staple' ? soften(mm.mult) : mm.mult;
-    if (trait === 'cyclic') f *= cfg().cyclic[Investments.marketPhase(state).id] || 1;   // fase 24: rederiet følger konjunkturene
+    if (trait === 'cyclic') f *= cfg().cyclic[shared(state, 'phase', function () { return Investments.marketPhase(state).id; })] || 1;   // fase 24: rederiet følger konjunkturene
     f *= chainFactor(state, sub.sector, 'revenue');   // fase 24: verdikjeden
-    f *= Projects.subRevenueFactor(state);
+    f *= shared(state, 'projRev', function () { return Projects.subRevenueFactor(state); });
     f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
     f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
     return f;
@@ -62,7 +72,7 @@ var Group = (function () {
 
   // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
   function varCostRate(state, sub) {
-    return sector(sub.sector).varCost * Projects.subVarCostFactor(state) * chainFactor(state, sub.sector, 'cost');
+    return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost');
   }
 
   function fixedPerDay(state, sub) {
@@ -110,6 +120,9 @@ var Group = (function () {
 
   // Faktor for en sektor (eller hjemmebransjen) og en type effekt. Ingen sektor leverer til seg selv.
   function chainFactor(state, sectorId, kind) {
+    return shared(state, 'chain:' + sectorId + ':' + kind, function () { return chainFactorNow(state, sectorId, kind); });
+  }
+  function chainFactorNow(state, sectorId, kind) {
     var f = 1;
     cfg().chains.forEach(function (c) {
       if (c.kind !== kind || c.from === sectorId) return;
@@ -425,7 +438,14 @@ var Group = (function () {
       if (mm.days <= 0) delete state.marketModifiers[k];
     });
 
-    state.subsidiaries.forEach(function (sub) {
+    memo = { state: state, values: {} };
+    try {
+      state.subsidiaries.forEach(dayFor);
+    } finally { memo = null; }
+
+    if (state.day % Config.monthLength === 0) monthEnd(state, rand);
+
+    function dayFor(sub) {
       var s = sector(sub.sector);
       var vol = s.volatility * (sub.director ? Config.personalities[sub.director.personality].volatility : 1);
       var e = expected(state, sub);
@@ -449,9 +469,7 @@ var Group = (function () {
       if (sub.boostDays > 0) sub.boostDays -= 1;
       var repTarget = sub.management === 'none' ? 40 : 55 + (sub.director && sub.director.personality === 'lojal' ? 5 : 0);
       sub.reputation += (repTarget - sub.reputation) * 0.01;
-    });
-
-    if (state.day % Config.monthLength === 0) monthEnd(state, rand);
+    }
   }
 
   function monthEnd(state, rand) {

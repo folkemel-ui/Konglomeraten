@@ -178,7 +178,7 @@ var Stock = (function () {
     state.ownership = state.ownership / (1 + cfg().issueShare);
     st.price *= 0.97;
     mark(state, 'issue', 'Emisjon: ' + fmt(raised));
-    Engine.log(state, 'info', 'Emisjon: ' + newShares.toLocaleString('nb-NO') + ' nye aksjer ga ' + fmt(raised) + '. Du eier nå ' + Engine.formatPercent(state.ownership) + '.');
+    Engine.log(state, 'info', 'Emisjon: ' + Engine.num(newShares) + ' nye aksjer ga ' + fmt(raised) + '. Du eier nå ' + Engine.formatPercent(state.ownership) + '.');
     return true;
   }
 

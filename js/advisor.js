@@ -658,7 +658,29 @@ var Advisor = (function () {
     state.ui.intros[id] = state.day;
   }
 
+  // ---------- Fase 31: samme svar i hele tegningen ----------
+  // UI.render kaller beginRender/endRender. I mellom gir status, råd, varsler og «Gjør nå» samme svar
+  // uten å regne alt på nytt (de ble kalt opptil fire ganger per tegning). Utenfor tegningen: ingen mellomlagring.
+  var renderMemo = null;
+  function beginRender(state) { renderMemo = { state: state, values: {} }; }
+  function endRender() { renderMemo = null; }
+  function cached(name, fn) {
+    return function (state, arg) {
+      if (!renderMemo || renderMemo.state !== state) return fn(state, arg);
+      var key = name + ':' + arg;
+      if (!(key in renderMemo.values)) renderMemo.values[key] = fn(state, arg);
+      return renderMemo.values[key];
+    };
+  }
+  status = cached('status', status);
+  tabStatus = cached('tabStatus', tabStatus);
+  alerts = cached('alerts', alerts);
+  headStatus = cached('headStatus', headStatus);
+  alertLine = cached('alertLine', alertLine);
+  todo = cached('todo', todo);
+  tabCounts = cached('tabCounts', tabCounts);
+
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

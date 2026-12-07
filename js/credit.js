@@ -79,6 +79,7 @@ var Credit = (function () {
   function update(state) {
     var c = ensure(state);
     var before = c.grade;
+    c.dirty = false;
     c.score = calc(state).score;
     c.grade = gradeFor(c.score).id;
     if (before && before !== c.grade) {
@@ -99,14 +100,19 @@ var Credit = (function () {
     if (c.history.length > 36) c.history.shift();
   }
 
-  // En regning ble ikke betalt i tide.
+  // En regning ble ikke betalt i tide. Fase 31: karakteren regnes ut én gang per dag (daily), ikke per regning.
   function noteLate(state) {
     var c = ensure(state);
     c.late.push(state.day);
-    c.late = c.late.filter(function (d) { return state.day - d < cfg().lateMemoryDays; });
-    update(state);
+    if (c.late.length > 40) c.late = c.late.filter(function (d) { return state.day - d < cfg().lateMemoryDays; }).slice(-40);
+    c.dirty = true;
+  }
+
+  // Kalles fra Engine.tick etter regningene.
+  function daily(state) {
+    if (state.credit && state.credit.dirty) update(state);
   }
 
   return { ensure: ensure, calc: calc, grade: grade, gradeFor: gradeFor, rateFactor: rateFactor, update: update,
-    monthly: monthly, noteLate: noteLate, lateCount: lateCount };
+    monthly: monthly, noteLate: noteLate, daily: daily, lateCount: lateCount };
 })();

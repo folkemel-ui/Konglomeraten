@@ -22,6 +22,10 @@ function bigEmpire(w, subs) {
   for (var e = 0; e < 12; e++) { if (s.candidates.length) w.Staff.hire(s, s.candidates[0].id); else w.Staff.refreshCandidates(s, rand); }
   s.lastMonthProfit = 2e6;
   w.Stock.ipo(s, 0.3);
+  // Fase 30: forsikring, stiftelse og kredittvurdering er med i målingen.
+  w.Config.insurance.types.forEach(function (t) { w.Insurance.setActive(s, t.id, true); });
+  s.personalWealth = 5e7;
+  w.Charity.fund(s, 2e7, 'helse');
   return s;
 }
 
@@ -34,8 +38,12 @@ function measure(label, subs, days) {
   T.run(w, s, days);
   var ms = Number(process.hrtime.bigint() - t0) / 1e6;
   var per = ms / days;
+  var t1 = process.hrtime.bigint();
+  var json = w.Save.wrap ? w.Save.wrap(s) : JSON.stringify(s);
+  var saveMs = Number(process.hrtime.bigint() - t1) / 1e6;
   console.log('  ' + label + ': ' + subs + ' datterselskaper, ' + days + ' dager på ' + ms.toFixed(0) + ' ms = ' +
-    per.toFixed(3) + ' ms per dag' + (s.gameOver ? ' (spillet sluttet: ' + s.gameOverKind + ')' : ''));
+    per.toFixed(3) + ' ms per dag, lagring ' + Math.round(json.length / 1024) + ' kB på ' + saveMs.toFixed(1) + ' ms' +
+    (s.gameOver ? ' (spillet sluttet: ' + s.gameOverKind + ')' : ''));
   return per;
 }
 
