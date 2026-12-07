@@ -251,17 +251,23 @@
     <section data-tab="konsern" class="card wide group-panel">
       <div class="card-head">
         <h2>Verdenskart</h2>
+        <div class="map-tools">
+        <label class="map-mode-label"><span class="sr-only">Farge på landene</span>
+          <select id="map-mode" aria-label="Farge på landene" title="Farge på landene"></select></label>
+        <label class="check small map-chain-toggle" title="Vis alle rutene i verdikjeden, ikke bare for landet du har valgt"><input type="checkbox" id="map-chains"> Verdikjeden</label>
         <div class="segmented" role="group" aria-label="Utsnitt av kartet" id="map-views">
           <button data-map-view="verden" aria-pressed="true">Verden</button>
           <button data-map-view="europa" aria-pressed="false">Europa</button>
           <button data-map-zoom="in" aria-label="Zoom inn" title="Zoom inn">+</button>
           <button data-map-zoom="out" aria-label="Zoom ut" title="Zoom ut">−</button>
         </div>
+        </div>
       </div>
       <div class="world">
         <div class="map-wrap" id="world-map"></div>
+        <div class="map-legend" id="map-legend"></div>
         <p class="map-hint">Bruk to fingre for å flytte og zoome kartet, eller knappene + og −.</p>
-        <div id="market-detail"></div>
+        <div id="market-detail" class="market-drawer"></div>
       </div>
     </section>
 

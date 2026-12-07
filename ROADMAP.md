@@ -462,16 +462,25 @@ Numrene er fra listen over forbedringer i design og UI etter fase 24.
 
 ## Fase 26 – Bedre verdenskart
 Numrene er fra listen over forbedringer til verdenskart-kortet.
-- [ ] 1 Større kart – over hele bredden, med landpanelet som en skuff under eller over kartet
-- [ ] 2 Tegnforklaring – hva grønn, rød, oransje og de stiplede linjene betyr
-- [ ] 3 Hjemlandet synes alltid – eget symbol for hovedkontoret, med ring for overskudd eller underskudd
-- [ ] 4 Navn som ikke kolliderer – skjules når det er trangt, vises ved peker, eller samles i klynger
-- [ ] 5 Færre linjer – verdikjeden av og på med en bryter, eller bare for valgt land
-- [ ] 7 Kartmodus med farger på landene – resultat, antall selskaper, hvor godt bransjen passer, risiko eller skatt
-- [ ] 8 Landgrenser og bedre konturer – trykk på selve landet, ikke bare prikken
-- [ ] 12 Selskapene i landet som en liste – resultat, nivå og knapper, som en mini-konserntabell
-- [ ] 13 Kortere landdetaljer – faktaradene som brikker, så «Start ny virksomhet» kommer høyere opp
-- [ ] 15 Graf per land – resultatet de siste 12 månedene og kurven for valutaen
+- [x] 1 Større kart – over hele bredden, med landpanelet som en skuff under eller over kartet
+  - Kartet går over hele kortet. Landet du har valgt, vises i en skuff under kartet som kan skjules.
+- [x] 2 Tegnforklaring – hva grønn, rød, oransje og de stiplede linjene betyr
+  - Under kartet, med en egen linje for fargene i kartmodusen som er valgt.
+- [x] 3 Hjemlandet synes alltid – eget symbol for hovedkontoret, med ring for overskudd eller underskudd
+  - Et hus på prikken i Norge, med grønn eller rød ring etter resultatet i hjemmebedriften.
+- [x] 4 Navn som ikke kolliderer – skjules når det er trangt, vises ved peker, eller samles i klynger
+  - `World.layoutLabels` prøver over, til høyre, til venstre og under prikken. Valgt land, hjemlandet og land med selskaper får plass først, og navn uten plass vises ved peker.
+- [x] 5 Færre linjer – verdikjeden av og på med en bryter, eller bare for valgt land
+  - Med bryteren av (standard) vises bare rutene til og fra landet du har valgt.
+- [x] 7 Kartmodus med farger på landene – resultat, antall selskaper, hvor godt bransjen passer, risiko eller skatt
+  - `World.mapValue(state, land, modus, bransje)` og `World.MAP_MODES`. «Passer for bransjen» bruker bransjen som er valgt i «Start ny virksomhet».
+- [x] 8 Landgrenser og bedre konturer – trykk på selve landet, ikke bare prikken
+  - Grove konturer for de 13 landene i `MapData.countries` (`World.COUNTRIES`), tegnet oppå kontinentene.
+- [x] 12 Selskapene i landet som en liste – resultat, nivå og knapper, som en mini-konserntabell
+  - Navn, nivå, resultat forrige måned og «Utvid», med merke for selskaper uten leder.
+- [x] 13 Kortere landdetaljer – faktaradene som brikker, så «Start ny virksomhet» kommer høyere opp
+- [x] 15 Graf per land – resultatet de siste 12 månedene og kurven for valutaen
+  - `World.marketStats` summerer `profitHistory` for selskapene i landet. Valutakursen lagres ved hver månedsslutt i `state.fxHistory` (høyst 12).
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

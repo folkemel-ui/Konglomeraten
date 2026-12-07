@@ -1471,3 +1471,66 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .biz-scene .sc-icon { font-size: 14px; }
 .biz-scene .sc-icon.small { font-size: 10px; }
 .biz-scene .sc-more { font-size: 12px; font-weight: 700; fill: var(--muted); }
+
+/* ---------- Fase 26: bedre verdenskart ---------- */
+
+/* 1 Kartet over hele bredden, landet som en skuff under */
+.world { grid-template-columns: 1fr; gap: 10px; }
+.map-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.map-tools select { font: inherit; font-size: 13px; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
+.map-chain-toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.market-drawer { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 12px; background: var(--panel-2); }
+.market-drawer.closed { padding-bottom: 10px; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.drawer-head h3 { margin: 0; }
+.drawer-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 4px; }
+@media (max-width: 720px) { .drawer-cols { grid-template-columns: 1fr; } }
+
+/* 2 Tegnforklaring */
+.map-legend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.lg-row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.lg-item { display: inline-flex; align-items: center; gap: 5px; }
+.lg-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.lg-swatch.hq { background: var(--accent); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--good); }
+.lg-swatch.dot-owned { background: var(--good); }
+.lg-swatch.dot-loss { background: var(--bad); }
+.lg-swatch.dot-none { background: var(--panel-2); border: 2px solid var(--muted); }
+.lg-swatch.aura { border: 2px dashed var(--bad); }
+.lg-swatch.route { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed var(--accent); }
+.lg-swatch.chain { width: 18px; height: 0; border-radius: 0; border-top: 2px dotted var(--demand); }
+.lg-swatch.land-good { border-radius: 3px; background: var(--good); opacity: .7; }
+.lg-swatch.land-warn { border-radius: 3px; background: var(--warn); opacity: .7; }
+.lg-swatch.land-bad { border-radius: 3px; background: var(--bad); opacity: .7; }
+
+/* 3 Hovedkontoret */
+.map .marker.home .dot { fill: var(--accent); stroke: var(--panel); }
+.map .hq { fill: var(--on-accent); pointer-events: none; }
+.map .hq-ring { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.map .hq-ring.good { stroke: var(--good); }
+.map .hq-ring.bad { stroke: var(--bad); }
+
+/* 7 og 8 Landene som egne flater med farge etter kartmodus */
+.map .country { fill: var(--map-land); stroke: var(--map-stroke); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill .2s; }
+.map .country:hover { stroke: var(--text); }
+.map .country.lv-good { fill: var(--good); }
+.map .country.lv-warn { fill: var(--warn); }
+.map .country.lv-bad { fill: var(--bad); }
+.map .country.selected { stroke: var(--text); stroke-width: 2; }
+.map .marker.no-label:hover .dot, .map .marker.no-label:focus .dot { stroke: var(--text); }
+
+/* 12 og 13 Fakta som brikker, selskapene i landet og grafer */
+.fact-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.fact-chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); font-size: 13px; }
+.fact-chip .muted { font-size: 12px; }
+.fact-chip.tone-good strong { color: var(--good); }
+.fact-chip.tone-bad strong { color: var(--bad); }
+.fact-chip.tone-warn { border-color: var(--warn); }
+.country-graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.country-graphs .cg { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); }
+.country-graphs .sparkline { width: 100%; height: 36px; }
+.country-subs-wrap { margin-top: 10px; }
+.country-subs { width: 100%; border-collapse: collapse; font-size: 13px; }
+.country-subs th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+.country-subs td { padding: 5px 6px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.country-subs td:last-child { text-align: right; }
+.country-subs .meta.bad { color: var(--bad); font-size: 12px; }

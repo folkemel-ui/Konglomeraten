@@ -12,6 +12,12 @@ var UIGroup = (function () {
   var filterSector = null;   // fase 20: ... eller i denne bransjen
   var sortKey = 'problems';   // selskapene som trenger deg, øverst
   var establishSector = 'kaffebar'; // valgt bransje for ny virksomhet (huskes når panelet tegnes på nytt)
+  // Fase 26: kartmodus, bryter for verdikjeden og om landskuffen er åpen.
+  var mapMode = 'profit', showChains = false, drawerOpen = true;
+  try {
+    mapMode = localStorage.getItem('konglomerat-map-mode') || 'profit';
+    showChains = localStorage.getItem('konglomerat-map-chains') === '1';
+  } catch (e) { /* ignorer */ }
   var groupBy = null;        // null = automatisk (land når det er mange), ellers 'none' | 'market' | 'sector'
   var SVG = 'http://www.w3.org/2000/svg';
 
@@ -36,6 +42,7 @@ var UIGroup = (function () {
         var b = e.target.closest('[data-action]');
         if (!b || b.disabled) return;
         var a = b.dataset.action;
+        if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'build-project') {
@@ -89,19 +96,28 @@ var UIGroup = (function () {
   function buildMap() {
     var M = World.MAP;
     var root = svg('svg', { viewBox: '0 0 ' + M.width + ' ' + M.height, class: 'map', role: 'group', 'aria-label': 'Verdenskart over konsernet' });
-    World.CONTINENTS.forEach(function (poly) {
-      var d = poly.map(function (p, i) {
+    function pathOf(poly) {
+      return poly.map(function (p, i) {
         var q = World.project(p[0], p[1]);
         return (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
       }).join(' ') + ' Z';
-      root.appendChild(svg('path', { d: d, class: 'land' }));
+    }
+    World.CONTINENTS.forEach(function (poly) { root.appendChild(svg('path', { d: pathOf(poly), class: 'land' })); });
+    // Fase 26: landene du kan etablere deg i, som egne flater du kan trykke på.
+    var countries = svg('g', { id: 'map-countries' });
+    Config.markets.forEach(function (m) {
+      var polys = World.COUNTRIES[m.id];
+      if (!polys) return;
+      countries.appendChild(svg('path', { d: polys.map(pathOf).join(' '), class: 'country', 'data-market': m.id }));
     });
+    root.appendChild(countries);
     root.appendChild(svg('g', { id: 'map-lines' }));
     root.appendChild(svg('g', { id: 'map-cities' }));   // fase 24: byene der du har selskaper
     root.appendChild(svg('g', { id: 'map-markers' }));
     root.appendChild(svg('g', { id: 'map-events' }));   // fase 24: nyheter og hendelser i landene
     el['world-map'].appendChild(root);
     el.svg = root;
+    el.countries = countries;
     el.lines = root.querySelector('#map-lines');
     el.markers = root.querySelector('#map-markers');
     el.cities = root.querySelector('#map-cities');
@@ -112,9 +128,10 @@ var UIGroup = (function () {
     function pickMarket(id) {
       selectedMarket = id;
       filterMarket = id;
+      drawerOpen = true;
       if (lastState) render(lastState);
     }
-    el.markers.addEventListener('click', function (e) {
+    root.addEventListener('click', function (e) {
       if (dragged) { dragged = false; return; }
       var g = e.target.closest('[data-market]');
       if (g) pickMarket(g.dataset.market);
@@ -124,15 +141,15 @@ var UIGroup = (function () {
       var g = e.target.closest('[data-market]');
       if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickMarket(g.dataset.market); }
     });
-    // Informasjon når du holder musa over (eller tabber til) et land.
+    // Informasjon når du holder musa over (eller tabber til) et land eller prikken.
     ['mouseover', 'focusin'].forEach(function (ev) {
-      el.markers.addEventListener(ev, function (e) {
+      root.addEventListener(ev, function (e) {
         var g = e.target.closest('[data-market]');
-        if (g) showTip(g);
+        if (g) showTip(g.dataset.market); else el.tip.hidden = true;
       });
     });
     ['mouseleave', 'focusout'].forEach(function (ev) {
-      el.markers.addEventListener(ev, function () { el.tip.hidden = true; });
+      root.addEventListener(ev, function () { el.tip.hidden = true; });
     });
     $('map-views').addEventListener('click', function (e) {
       var z = e.target.closest('[data-map-zoom]');
@@ -141,6 +158,22 @@ var UIGroup = (function () {
       if (!b) return;
       mapView = b.dataset.mapView;
       view = null;
+      if (lastState) renderMap(lastState);
+    });
+    // Fase 26: kartmodus og bryter for verdikjeden (huskes i nettleseren, ikke i spillet).
+    var modeSel = $('map-mode');
+    World.MAP_MODES.forEach(function (m) { modeSel.appendChild(H.h('option', { value: m.id, text: m.label })); });
+    modeSel.value = mapMode;
+    modeSel.addEventListener('change', function () {
+      mapMode = modeSel.value;
+      try { localStorage.setItem('konglomerat-map-mode', mapMode); } catch (err) { /* ignorer */ }
+      if (lastState) renderMap(lastState);
+    });
+    var chainBox = $('map-chains');
+    chainBox.checked = showChains;
+    chainBox.addEventListener('change', function () {
+      showChains = chainBox.checked;
+      try { localStorage.setItem('konglomerat-map-chains', showChains ? '1' : '0'); } catch (err) { /* ignorer */ }
       if (lastState) renderMap(lastState);
     });
   }
@@ -212,31 +245,36 @@ var UIGroup = (function () {
     });
   }
 
-  function showTip(g) {
+  function showTip(id) {
     if (!lastState) return;
     var state = lastState, h = H.h;
-    var m = World.market(g.dataset.market);
-    var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
-    var profit = subs.reduce(function (s, x) { return s + x.lastMonthProfit; }, 0);
+    var m = World.market(id);
+    var st = World.marketStats(state, m.id);
     var fxv = World.fx(state, m.id);
     el.tip.innerHTML = '';
     el.tip.appendChild(h('strong', { text: m.name + ' · ' + m.city }));
-    el.tip.appendChild(h('div', { text: subs.length
-      ? subs.length + (subs.length === 1 ? ' selskap' : ' selskaper') + ' · ' + H.short(profit) + ' forrige mnd'
+    el.tip.appendChild(h('div', { text: st.count
+      ? st.count + (st.count === 1 ? ' selskap' : ' selskaper') + ' · ' + H.short(st.profit) + ' forrige mnd'
       : (m.id === 'norge' ? 'Hjemmemarkedet ditt' : 'Ingen selskaper her ennå') }));
+    if (m.id === 'norge') el.tip.appendChild(h('div', { text: '🏛️ Hovedkontoret: ' + H.short(state.lastMonthProfit) + ' forrige mnd' }));
+    if (mapMode === 'fit' || mapMode === 'risk' || mapMode === 'tax') {
+      var v = World.mapValue(state, m.id, mapMode, establishSector);
+      el.tip.appendChild(h('div', { class: v.level === 'good' ? 'good' : v.level === 'bad' ? 'bad' : 'muted', text: v.text }));
+    }
     if (m.fxVolatility) el.tip.appendChild(h('div', { class: 'muted', text: m.currency + ' ' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen' }));
-    el.tip.appendChild(h('div', { class: 'muted', text: 'Marked ' + H.round1(m.size) + ' x Norge · konkurranse ' +
-      Math.round(m.competition * 100) + ' % · skatt ' + Math.round(m.tax * 100) + ' %' }));
     var mod = state.marketModifiers[m.id];
     if (mod) el.tip.appendChild(h('div', { class: mod.mult > 1 ? 'good' : 'bad', text: mod.label + ' (' + mod.days + ' d)' }));
     el.tip.appendChild(h('div', { class: 'muted', text: 'Klikk for detaljer' }));
     el.tip.hidden = false;
     var wrap = el['world-map'].getBoundingClientRect();
-    var dot = g.querySelector('.dot').getBoundingClientRect();
+    var dotEl = el.markers.querySelector('[data-market="' + id + '"] .dot');
+    if (!dotEl) return;
+    var dot = dotEl.getBoundingClientRect();
     var x = dot.left + dot.width / 2 - wrap.left;
     var y = dot.top - wrap.top;
     el.tip.style.left = Math.max(8, Math.min(wrap.width - el.tip.offsetWidth - 8, x - el.tip.offsetWidth / 2)) + 'px';
-    el.tip.style.top = Math.max(4, y - el.tip.offsetHeight - 8) + 'px';
+    var top = y - el.tip.offsetHeight - 8;
+    el.tip.style.top = (top < 4 ? dot.bottom - wrap.top + 8 : top) + 'px';
   }
 
   function renderMap(state) {
@@ -263,12 +301,13 @@ var UIGroup = (function () {
     Object.keys(newMarkets).forEach(function (id) { if (now - newMarkets[id] > 3000) delete newMarkets[id]; });
 
     // Tegn bare på nytt når noe er endret (ellers starter animasjonene om igjen).
-    var key = [vb.x.toFixed(1), vb.y.toFixed(1), vb.w.toFixed(1), selectedMarket, Object.keys(newMarkets).join('+')].join('|') + '|' +
+    var stats = {};
+    Config.markets.forEach(function (m) { stats[m.id] = World.marketStats(state, m.id); });
+    var key = [vb.x.toFixed(1), vb.y.toFixed(1), vb.w.toFixed(1), selectedMarket, Object.keys(newMarkets).join('+'), mapMode, showChains, establishSector,
+      state.lastMonthProfit >= 0].join('|') + '|' +
       Config.markets.map(function (m) {
-        var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
-        var profit = subs.reduce(function (s2, x) { return s2 + x.lastMonthProfit; }, 0);
-        var mod = state.marketModifiers[m.id];
-        return subs.length + ':' + subs.reduce(function (s2, x) { return s2 + x.level; }, 0) + ':' + (profit < 0 ? '-' : '+') + ':' + (mod ? mod.label : '');
+        var st = stats[m.id], mod = state.marketModifiers[m.id];
+        return st.count + ':' + st.levels + ':' + Math.round(st.profit / 1000) + ':' + (mod ? mod.label : '');
       }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
       Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
       Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',');
@@ -276,45 +315,96 @@ var UIGroup = (function () {
     mapKey = key;
 
     var k = vb.w / World.MAP.width;   // mindre prikker og tekst når kartet er zoomet inn
-    var home = World.project(10.7, 59.9);
+    var homeM = World.market('norge'), home = World.project(homeM.lon, homeM.lat);
+    // Fase 26: landene får farge etter kartmodus.
+    Array.prototype.forEach.call(el.countries.children, function (path) {
+      var id = path.dataset.market;
+      var v = mapMode === 'none' ? { level: 'none', t: 0 } : World.mapValue(state, id, mapMode, establishSector);
+      path.setAttribute('class', 'country lv-' + v.level + (id === selectedMarket ? ' selected' : '') + (stats[id].count || id === 'norge' ? ' mine' : ''));
+      path.style.fillOpacity = v.level === 'none' ? '' : String(0.25 + 0.6 * v.t);
+    });
     el.lines.innerHTML = '';
     el.markers.innerHTML = '';
     el.cities.innerHTML = '';
     el.events.innerHTML = '';
     renderMapLife(state, k);
+    var labelItems = [], groups = {};
     Config.markets.forEach(function (m) {
       var p = World.project(m.lon, m.lat);
-      var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
-      var levels = subs.reduce(function (s, x) { return s + x.level; }, 0);
-      var profit = subs.reduce(function (s2, x) { return s2 + x.lastMonthProfit; }, 0);
+      var st = stats[m.id];
       var isHome = m.id === 'norge';
       var isNew = !!newMarkets[m.id];
       var mod = state.marketModifiers[m.id];
-      if (subs.length && !isHome) {
+      if (st.count && !isHome) {
         var mx = (home.x + p.x) / 2, my = Math.min(home.y, p.y) - Math.abs(home.x - p.x) * 0.15;
         el.lines.appendChild(svg('path', { d: 'M' + home.x + ' ' + home.y + ' Q' + mx + ' ' + my + ' ' + p.x + ' ' + p.y,
           class: 'route' + (isNew ? ' new' : ''), pathLength: '100' }));
       }
-      var cls = 'marker' + (isHome ? ' home' : subs.length ? ' owned' : '') + (subs.length && profit < 0 ? ' loss' : '') +
+      var cls = 'marker' + (isHome ? ' home' : st.count ? ' owned' : '') + (st.count && st.profit < 0 ? ' loss' : '') +
         (m.id === selectedMarket ? ' selected' : '') + (isNew ? ' new' : '') + (mod ? (mod.mult > 1 ? ' boom' : ' unrest') : '');
       var g = svg('g', { 'data-market': m.id, class: cls,
-        tabindex: '0', role: 'button', 'aria-label': m.name + (subs.length ? ', ' + subs.length + ' selskaper' : '') +
-          (subs.length && profit < 0 ? ', går med underskudd' : '') + (mod ? ', ' + mod.label.toLowerCase() : '') });
-      if (mod) g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: (6 + Math.min(14, Math.sqrt(levels) * 2.5)) * k + 7 * k, class: 'aura' }));
-      var r = (6 + Math.min(14, Math.sqrt(levels) * 2.5) + (isHome ? 2 : 0)) * k;
+        tabindex: '0', role: 'button', 'aria-label': m.name + (isHome ? ', hovedkontoret' : '') + (st.count ? ', ' + st.count + ' selskaper' : '') +
+          (st.count && st.profit < 0 ? ', går med underskudd' : '') + (mod ? ', ' + mod.label.toLowerCase() : '') });
+      var r = (6 + Math.min(14, Math.sqrt(st.levels) * 2.5)) * k;
+      if (mod) g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r + 7 * k, class: 'aura' }));
       g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r + 8 * k, class: 'hit' }));
-      g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r, class: 'dot' }));
-      // I Europa-utsnittet er det plass til navnene rett over prikkene.
-      var off = k > 0.3 && World.LABELS[m.id];   // navnene i Europa flyttes til siden når kartet er lite zoomet
-      var label = off
-        ? svg('text', { x: p.x + off[0] * k, y: p.y + off[1] * k, 'text-anchor': off[2] })
-        : svg('text', { x: p.x, y: p.y - r - 6 * k, 'text-anchor': 'middle' });
-      label.style.fontSize = (17 * k) + 'px';
-      label.style.strokeWidth = (3 * k) + 'px';
-      label.textContent = m.name + (subs.length ? ' (' + subs.length + ')' : '');
-      g.appendChild(label);
+      if (isHome) {
+        // Fase 26: hovedkontoret har eget symbol, med ring for overskudd eller underskudd i hjemmebedriften.
+        var hr = Math.max(r, 9 * k);
+        g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: hr + 3.5 * k, class: 'hq-ring ' + (state.lastMonthProfit >= 0 ? 'good' : 'bad') }));
+        g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: hr, class: 'dot' }));
+        var s = hr * 0.55;
+        g.appendChild(svg('path', { class: 'hq', d: 'M' + (p.x - s) + ' ' + (p.y + s * 0.8) + ' V' + (p.y - s * 0.1) + ' L' + p.x + ' ' + (p.y - s) +
+          ' L' + (p.x + s) + ' ' + (p.y - s * 0.1) + ' V' + (p.y + s * 0.8) + ' Z' }));
+        r = hr + 3.5 * k;
+      } else {
+        g.appendChild(svg('circle', { cx: p.x, cy: p.y, r: r, class: 'dot' }));
+      }
+      groups[m.id] = g;
       el.markers.appendChild(g);
+      labelItems.push({ id: m.id, x: p.x, y: p.y, r: r, size: 15 * k, text: m.name + (st.count ? ' (' + st.count + ')' : ''),
+        prio: (m.id === selectedMarket ? 100 : 0) + (isHome ? 50 : 0) + (st.count ? 20 + st.levels : 0) + m.size });
     });
+    // Fase 26: navnene plasseres så de ikke kolliderer; de som ikke får plass, vises ved peker.
+    var spots = World.layoutLabels(labelItems, vb);
+    labelItems.forEach(function (it) {
+      var pos = spots[it.id];
+      if (!pos) { groups[it.id].classList.add('no-label'); return; }
+      var label = svg('text', { x: pos.x, y: pos.y, 'text-anchor': pos.anchor });
+      label.style.fontSize = it.size + 'px';
+      label.style.strokeWidth = (3 * k) + 'px';
+      label.textContent = it.text;
+      groups[it.id].appendChild(label);
+    });
+    renderLegend(state);
+  }
+
+  // Fase 26: tegnforklaring under kartet – endres med kartmodusen.
+  var legendKey = null;
+  function renderLegend(state) {
+    var box = $('map-legend');
+    if (!box) return;
+    var key = mapMode + '|' + showChains + '|' + establishSector;
+    if (key === legendKey) return;
+    legendKey = key;
+    var h = H.h;
+    box.innerHTML = '';
+    function item(sw, text) { return h('span', { class: 'lg-item' }, [h('span', { class: 'lg-swatch ' + sw, 'aria-hidden': 'true' }), h('span', { text: text })]); }
+    var items = [item('hq', 'Hovedkontoret'), item('dot-owned', 'Selskaper med overskudd'), item('dot-loss', 'Underskudd'), item('dot-none', 'Ikke etablert'),
+      item('aura', 'Uro eller oppsving'), item('route', 'Konsernet'), item('chain', 'Verdikjeden')];
+    var modeText = {
+      profit: [['good', 'Overskudd'], ['bad', 'Underskudd']],
+      count: [['good', 'Flest selskaper (sterkest farge)']],
+      fit: [['good', 'Passer godt'], ['warn', 'Middels'], ['bad', 'Passer dårlig']],
+      risk: [['good', 'Lav'], ['warn', 'Noe'], ['bad', 'Høy risiko']],
+      tax: [['good', 'Lav skatt'], ['warn', 'Middels'], ['bad', 'Høy skatt']]
+    }[mapMode];
+    box.appendChild(h('div', { class: 'lg-row' }, items));
+    if (modeText) {
+      var label = World.MAP_MODES.find(function (m) { return m.id === mapMode; }).label;
+      if (mapMode === 'fit') label += ' (' + Config.sectors[establishSector].label.toLowerCase() + ')';
+      box.appendChild(h('div', { class: 'lg-row' }, [h('strong', { text: label + ':' })].concat(modeText.map(function (t) { return item('land-' + t[0], t[1]); }))));
+    }
   }
 
   // Fase 24: byer, ruter i verdikjeden og hendelser på kartet.
@@ -341,6 +431,7 @@ var UIGroup = (function () {
       el.cities.appendChild(g);
     });
     // Verdikjeden: ruter fra land med leverandøren til land med kundene (høyst 12, ingen dobbelt).
+    // Fase 26: med bryteren av vises bare rutene til og fra landet du har valgt.
     var pairs = {}, n = 0;
     Group.chains(state).forEach(function (r) {
       if (!r.strength) return;
@@ -354,6 +445,7 @@ var UIGroup = (function () {
         Object.keys(toM).forEach(function (b) {
           var id = [a, b].sort().join('-');
           if (a === b || pairs[id] || n >= 12) return;
+          if (!showChains && a !== selectedMarket && b !== selectedMarket) return;
           pairs[id] = true; n++;
           var pa = World.project(World.market(a).lon, World.market(a).lat), pb = World.project(World.market(b).lon, World.market(b).lat);
           var mx = (pa.x + pb.x) / 2, my = Math.max(pa.y, pb.y) + Math.abs(pa.x - pb.x) * 0.12;   // buer nedover, ikke oppå konsernrutene
@@ -377,43 +469,62 @@ var UIGroup = (function () {
     });
   }
 
+  // Fase 26: landskuffen under kartet – brikker med fakta, graf, ny virksomhet og selskapene som en liten tabell.
+  var detailKey = null;
   function renderMarketDetail(state) {
     if (document.activeElement && document.activeElement.id === 'establish-sector') return; // ikke lukk listen mens du velger
-    var h = H.h, fmt = H.fmt;
+    var h = H.h, fmt = H.fmt, short = H.short;
     var m = World.market(selectedMarket);
     var fxv = World.fx(state, m.id);
-    var subs = state.subsidiaries.filter(function (s) { return s.market === m.id; });
+    var st = World.marketStats(state, m.id);
+    var mod = state.marketModifiers[m.id];
+    var news = News.latestFor(state, m.id, 60);   // fase 24: siste nytt fra landet
+    var prev = Config.sectors[establishSector] ? establishSector : 'kaffebar';
+    var cost = Group.setupCost(prev, m.id);
+    var key = [m.id, drawerOpen, prev, Math.round(fxv * 100), state.money >= cost, mod ? mod.label + mod.days : '', news ? news.day : '',
+      Math.floor((state.day - 1) / Config.monthLength), st.subs.map(function (s) {
+        return s.id + ':' + s.level + ':' + s.management + ':' + Math.round(s.lastMonthProfit / 1000) + ':' + (state.money >= Group.upgradeCost(s));
+      }).join(',')].join('|');
+    if (key === detailKey) return;
+    detailKey = key;
+    var box = el['market-detail'];
+    box.innerHTML = '';
+    box.classList.toggle('closed', !drawerOpen);
     var best = Object.keys(Config.sectors).sort(function (a, b) { return World.culture(m, b) - World.culture(m, a); }).slice(0, 2)
       .map(function (k) { return Config.sectors[k].label.toLowerCase(); });
-    var mod = state.marketModifiers[m.id];
 
-    el['market-detail'].innerHTML = '';
-    var box = el['market-detail'];
-    box.appendChild(h('h3', { class: 'with-icon' }, [UIKit.countryBadge(m.id), h('span', { text: (m.fullName || m.name) + ' · ' + m.city + (m.region ? ' (' + m.region + ')' : '') })]));
-    var facts = h('dl', { class: 'facts' });
-    H.setList(facts, [
-      ['Valuta', m.currency + (m.fxVolatility ? ' (' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % mot kronen)' : ''), fxv > 1.02 ? 'good' : fxv < 0.98 ? 'bad' : ''],
-      ['Markedsstørrelse', H.round1(m.size) + ' x Norge'],
-      ['Kostnadsnivå', Math.round(m.costLevel * 100) + ' %'],
-      ['Skatt på overskudd', Math.round(m.tax * 100) + ' %'],
-      ['Lokal konkurranse', Math.round(m.competition * 100) + ' %'],
-      ['Passer best for', best.join(' og ')]
-    ].concat(m.risk ? [['Risiko', [m.risk.crisis >= 0.02 ? 'høy fare for valutakrise' : m.risk.crisis > 0 ? 'fare for valutakrise' : '',
-        m.risk.unrest >= 0.03 ? 'høy fare for politisk uro' : 'fare for politisk uro'].filter(Boolean).join(', '), 'warn']] : [])
-      .concat(mod ? [[mod.label, mod.days + ' d igjen', mod.mult > 1 ? 'good' : 'bad']] : []));
-    box.appendChild(facts);
+    box.appendChild(h('div', { class: 'drawer-head' }, [
+      h('h3', { class: 'with-icon' }, [UIKit.countryBadge(m.id), h('span', { text: (m.fullName || m.name) + ' · ' + m.city + (m.region ? ' (' + m.region + ')' : '') })]),
+      h('button', { class: 'small secondary', 'data-action': 'drawer-toggle', 'aria-expanded': String(drawerOpen),
+        text: drawerOpen ? 'Skjul ▴' : 'Vis landet ▾' })
+    ]));
+    if (!drawerOpen) return;
 
-    if (subs.length) {
-      box.appendChild(h('p', { class: 'small', text: 'Dine selskaper her: ' + subs.map(function (s) { return s.name + ' (nivå ' + s.level + ')'; }).join(', ') }));
+    // Fakta som brikker (fase 26), så «Start ny virksomhet» kommer høyere opp.
+    function chip(label, value, tone, title) {
+      return h('span', { class: 'fact-chip' + (tone ? ' tone-' + tone : ''), title: title || '' }, [h('span', { class: 'muted', text: label }), h('strong', { text: value })]);
     }
-    var news = News.latestFor(state, m.id, 60);   // fase 24: siste nytt fra landet
+    var chips = [
+      chip('Valuta', m.currency + (m.fxVolatility ? ' ' + (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' %' : ''),
+        fxv > 1.02 ? 'good' : fxv < 0.98 ? 'bad' : '', 'Kursen mot kronen siden start'),
+      chip('Marked', H.round1(m.size) + ' x', '', 'Markedsstørrelse i forhold til Norge'),
+      chip('Kostnader', Math.round(m.costLevel * 100) + ' %', '', 'Kostnadsnivå i forhold til Norge'),
+      chip('Skatt', Math.round(m.tax * 100) + ' %', m.tax <= 0.2 ? 'good' : m.tax > 0.28 ? 'bad' : '', 'Skatt på overskudd'),
+      chip('Konkurranse', Math.round(m.competition * 100) + ' %', '', 'Lokal konkurranse'),
+      chip('Passer for', best.join(' og '))
+    ];
+    if (m.risk) chips.push(chip('Risiko', m.risk.crisis >= 0.02 || m.risk.unrest >= 0.03 ? 'høy' : 'noe', 'warn',
+      [m.risk.crisis > 0 ? 'fare for valutakrise' : '', 'fare for politisk uro'].filter(Boolean).join(', ')));
+    if (mod) chips.push(chip(mod.label, mod.days + ' d igjen', mod.mult > 1 ? 'good' : 'bad'));
+    box.appendChild(h('div', { class: 'fact-chips' }, chips));
     if (news) box.appendChild(h('p', { class: 'small' }, [
       h('span', { class: 'paper-tag', text: Config.news.name }), document.createTextNode(news.icon + ' ' + news.head)
     ]));
 
+    var cols = h('div', { class: 'drawer-cols' });
+    box.appendChild(cols);
     // Etabler ny virksomhet
     // Valget huskes i establishSector: panelet er alt tømt her, så lista kan ikke leses.
-    var prev = Config.sectors[establishSector] ? establishSector : 'kaffebar';
     var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
     Object.keys(Config.sectors).forEach(function (k) {
       var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round(World.culture(m, k) * 100) + ' %)' });
@@ -421,17 +532,50 @@ var UIGroup = (function () {
       select.appendChild(o);
     });
     var sectorId = select.value || prev;
-    var cost = Group.setupCost(sectorId, m.id);
     var preview = { sector: sectorId, market: m.id, level: 1, management: 'manual', reputation: 50, boostDays: 0 };
     var profit = Group.expectedMonthlyProfit(state, preview);
     var btn = h('button', { class: 'primary small', 'data-action': 'establish', text: 'Start for ' + fmt(cost) });
     if (state.money < cost) btn.disabled = true;
-    box.appendChild(h('div', { class: 'establish' }, [
+    cols.appendChild(h('div', { class: 'establish' }, [
       h('label', { for: 'establish-sector', text: 'Start ny virksomhet i ' + m.name }),
       h('div', { class: 'buttons' }, [select, btn]),
       h('div', { class: 'hint', text: 'Ca. ' + fmt(profit) + ' i måneden før skatt hvis du leder det selv (nivå 1). Starter i ' +
         Group.nextCity(state, m.id) + '.' + (Config.sectors[sectorId].note ? ' ' + Config.sectors[sectorId].note : '') })
     ]));
+
+    // Graf per land: resultatet de siste 12 månedene og valutaen mot kronen.
+    var graphs = h('div', { class: 'country-graphs' });
+    if (st.history.length > 1) graphs.appendChild(h('div', { class: 'cg' }, [
+      h('span', { class: 'kpi-label', text: 'Resultat i landet' }),
+      UIKit.sparkline(st.history, 'Resultat i ' + m.name + ' de siste ' + st.history.length + ' månedene'),
+      h('span', { class: 'small ' + (st.history[st.history.length - 1] >= 0 ? 'good' : 'bad'), text: short(st.history[st.history.length - 1]) + ' siste mnd' })
+    ]));
+    if (st.fx.length > 1) graphs.appendChild(h('div', { class: 'cg' }, [
+      h('span', { class: 'kpi-label', text: m.currency + ' mot kronen' }),
+      UIKit.sparkline(st.fx, m.currency + ' mot kronen de siste ' + st.fx.length + ' månedene'),
+      h('span', { class: 'small muted', text: (fxv >= 1 ? '+' : '−') + Math.abs(Math.round((fxv - 1) * 100)) + ' % siden start' })
+    ]));
+    if (graphs.children.length) cols.appendChild(graphs);
+
+    // Selskapene i landet som en liten tabell.
+    if (st.count) {
+      var table = h('table', { class: 'country-subs' });
+      table.appendChild(h('thead', null, [h('tr', null, ['Selskap', 'Nivå', 'Forrige mnd', ''].map(function (t) { return h('th', { text: t }); }))]));
+      var body = h('tbody');
+      st.subs.slice().sort(function (a, b) { return b.lastMonthProfit - a.lastMonthProfit; }).forEach(function (sub) {
+        var upCost = Group.upgradeCost(sub);
+        var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: 'Utvid (' + short(upCost) + ')', title: 'Til nivå ' + (sub.level + 1) });
+        if (state.money < upCost || sub.level >= Config.group.maxLevel) up.disabled = true;
+        body.appendChild(h('tr', null, [
+          h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), sub.management === 'none' ? h('span', { class: 'meta bad', text: ' · ingen leder' }) : null]),
+          h('td', { 'data-label': 'Nivå', text: String(sub.level) }),
+          h('td', { 'data-label': 'Forrige mnd', class: sub.lastMonthProfit >= 0 ? 'good' : 'bad', text: short(sub.lastMonthProfit) }),
+          h('td', null, [up])
+        ]));
+      });
+      table.appendChild(body);
+      box.appendChild(h('div', { class: 'country-subs-wrap' }, [h('h4', { class: 'section-title', text: 'Dine selskaper i ' + m.name + ' (' + st.count + ')' }), table]));
+    }
   }
 
   // ---------- Konsern ----------

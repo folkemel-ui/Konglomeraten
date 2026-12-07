@@ -58,7 +58,7 @@ var Engine = (function () {
       competitorEntries: {},
       // Fase 4
       subsidiaries: [], directorCandidates: [], directorsNextDay: 0, forSale: [], forSaleNextDay: 0,
-      fx: {}, marketModifiers: {}, personalWealth: 0,
+      fx: {}, fxHistory: {}, marketModifiers: {}, personalWealth: 0,
       stock: { listed: false, price: 0, shares: 0, history: [], pressure: 0 },
       // Fase 5 (gamle lagringer: du er 25 år fra i dag)
       person: Personal.newPerson(null, state.day || 1),
