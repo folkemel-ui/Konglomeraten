@@ -513,13 +513,18 @@ Numrene er fra forslagslisten etter fase 27.
 
 ## Fase 29 – Ryddigere Konsern og børs
 Numrene er fra forslagslisten for Konsern og børs etter fase 28.
-- [ ] 1 Dele fanen i to – underfaner for «Konsern» (kart, selskaper, direktører, verdikjede, forskning) og «Børs og vekst» (børs, oppkjøp, rangering, megaprosjekter, romselskap)
-- [ ] 2 Konsernoversikt øverst – fire nøkkeltall med minigraf: konsernverdi, resultat, antall selskaper og selskaper uten leder
-- [ ] 4 Handling for mange på én gang – «Ansett beste direktør til alle uten leder» og «Utvid alle med overskudd», med samlet pris før du bekrefter
-- [ ] 12 Rivalens profil – trykk på en rival for å se land, bransjer og vekst, og hva som skal til for å gå forbi
-- [ ] 13 Kursgraf – aksjekursen de siste 12 månedene, med merker for kvartalsrapporter, utbytte og emisjoner
-- [ ] 18 Byggeprosjekter med fremdrift – megaprosjektene får byggetid og en fremdriftsstolpe, ikke bare kjøp med en gang
-- [ ] 19 Romselskapet får sin egen scene – et SVG-bilde av raketten som bygges del for del
+- [x] 1 Dele fanen i to – underfaner for «Konsern» (kart, selskaper, direktører, verdikjede, forskning) og «Børs og vekst» (børs, oppkjøp, rangering, megaprosjekter, romselskap)
+  - Kortene har `data-sub`, og valget huskes i `konglomerat-konsern-sub`. `UI.goTo` bytter til riktig underfane.
+- [x] 2 Konsernoversikt øverst – fire nøkkeltall med minigraf: konsernverdi, resultat, antall selskaper og selskaper uten leder
+- [x] 4 Handling for mange på én gang – «Ansett beste direktør til alle uten leder» og «Utvid alle med overskudd», med samlet pris før du bekrefter
+  - `Group.bulkPlan(state, 'directors'|'expand')` viser planen, `Group.bulk` gjør den.
+- [x] 12 Rivalens profil – trykk på en rival for å se land, bransjer og vekst, og hva som skal til for å gå forbi
+  - `Rivals.profile`, `Rivals.yourGrowth` (holdes mellom −90 % og +300 %), verdien per måned i `state.ranking.valueHistory`. Land og bransjer står i `Config.rivals.list`.
+- [x] 13 Kursgraf – aksjekursen de siste 12 månedene, med merker for kvartalsrapporter, utbytte og emisjoner
+  - `state.stock.chart` (hver 3. dag, høyst 120) og `state.stock.events` (`Stock.mark`). Gamle lagringer får grafen fra den daglige historikken.
+- [x] 18 Byggeprosjekter med fremdrift – megaprosjektene får byggetid og en fremdriftsstolpe, ikke bare kjøp med en gang
+  - `days` per prosjekt i `Config.megaprojects` (30–150 dager), `state.megaBuilding`, `Projects.tick`/`finish`/`progress`. Betales ved start. Balansen er sjekket.
+- [x] 19 Romselskapet får sin egen scene – et SVG-bilde av raketten som bygges del for del
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

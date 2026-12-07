@@ -310,6 +310,41 @@ var Group = (function () {
   }
 
   // Beste direktørkandidat akkurat nå: høyest ferdighet, så lavest lønn.
+  // Fase 29: handlinger for mange selskaper på én gang. kind = 'directors' | 'expand'.
+  // Gir { kind, items: [{ sub, candidate?, cost }], cost, salary, left } – planen vises før du bekrefter.
+  function bulkPlan(state, kind) {
+    var items = [], cost = 0, salary = 0, left = 0;
+    if (kind === 'directors') {
+      var pool = state.directorCandidates.slice().sort(function (a, b) { return (b.skill - a.skill) || (a.salary - b.salary); });
+      problemOrder(state.subsidiaries.filter(function (s) { return s.management === 'none'; })).forEach(function (sub) {
+        var c = pool.shift();
+        if (!c) { left++; return; }
+        items.push({ sub: sub, candidate: c, cost: 0 });
+        salary += c.salary || 0;
+      });
+    } else if (kind === 'expand') {
+      var money = state.money;
+      state.subsidiaries.filter(function (s) { return s.lastMonthProfit > 0 && s.level < cfg().maxLevel; })
+        .sort(function (a, b) { return b.lastMonthProfit - a.lastMonthProfit; })
+        .forEach(function (sub) {
+          var c = upgradeCost(sub);
+          if (c > money) { left++; return; }
+          money -= c;
+          cost += c;
+          items.push({ sub: sub, cost: c });
+        });
+    }
+    return { kind: kind, items: items, cost: cost, salary: salary, left: left };
+  }
+
+  function bulk(state, kind) {
+    var plan = bulkPlan(state, kind), n = 0;
+    plan.items.forEach(function (it) {
+      if (kind === 'directors' ? hireDirector(state, it.candidate.id, it.sub.id) : upgrade(state, it.sub.id)) n++;
+    });
+    return n;
+  }
+
   function bestDirector(state) {
     return state.directorCandidates.slice().sort(function (a, b) { return (b.skill - a.skill) || (a.salary - b.salary); })[0] || null;
   }
@@ -482,7 +517,7 @@ var Group = (function () {
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
-    setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, buy: buy, competitorPrice: competitorPrice,
+    setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, bulkPlan: bulkPlan, bulk: bulk, buy: buy, competitorPrice: competitorPrice,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy,
     varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
     loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY

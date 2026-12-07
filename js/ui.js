@@ -607,11 +607,14 @@ var UI = (function () {
         var hd = card.querySelector('h2').cloneNode(true);
         hd.querySelectorAll('.tag, .badge').forEach(function (t) { t.remove(); });   // bare selve tittelen
         var title = hd.textContent.trim();
-        nav.appendChild(h('button', { class: 'chip', 'data-subnav': card.id, text: title }));
+        var chip = h('button', { class: 'chip', 'data-subnav': card.id, text: title });
+        if (card.dataset.sub) chip.dataset.sub = card.dataset.sub;   // fase 29: underfanene i Konsern
+        nav.appendChild(chip);
       });
       // Etter innføring og statusfelt, før første kort
       var first = Array.prototype.find.call(layout.children, function (c) {
-        return c.dataset.tab === tab && !c.classList.contains('tab-intro') && !c.classList.contains('status-strip');
+        return c.dataset.tab === tab && !c.classList.contains('tab-intro') && !c.classList.contains('status-strip') &&
+          !c.classList.contains('subtabs') && !c.classList.contains('konsern-kpis');
       });
       layout.insertBefore(nav, first || null);
     });
@@ -681,6 +684,7 @@ var UI = (function () {
     var target = $(focusId);
     if (!target) return;
     var card = target.closest('.card') || target;
+    if (card.dataset.sub && window.UIGroup) UIGroup.showSub(card.dataset.sub);   // fase 29: riktig underfane
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     card.classList.add('flash-target');
     setTimeout(function () { card.classList.remove('flash-target'); }, 1600);

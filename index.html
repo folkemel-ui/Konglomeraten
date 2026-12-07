@@ -253,7 +253,15 @@
       <ul class="achievements" id="achievements"></ul>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <!-- Fase 29: Konsern er delt i to underfaner, og nøkkeltallene står øverst -->
+    <div class="subtabs wide" data-tab="konsern" id="konsern-subtabs" role="tablist" aria-label="Deler av Konsern">
+      <button type="button" role="tab" data-sub-btn="konsern">🌍 Konsern</button>
+      <button type="button" role="tab" data-sub-btn="vekst">📈 Børs og vekst</button>
+    </div>
+    <section data-tab="konsern" class="wide konsern-kpis" aria-label="Konsernet i tall">
+      <div class="kpi-cards ov-kpis" id="konsern-kpis"></div>
+    </section>
+    <section data-tab="konsern" data-sub="konsern" class="card wide group-panel">
       <div class="card-head">
         <h2>Verdenskart</h2>
         <div class="map-tools">
@@ -277,37 +285,39 @@
       </div>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <section data-tab="konsern" data-sub="konsern" class="card wide group-panel">
       <h2>Konsern</h2>
       <p class="small" id="group-summary"></p>
+      <div class="buttons bulk-actions" id="bulk-actions"></div>
       <div id="subsidiaries"></div>
       <h3 class="section-title">Direktører som søker jobb</h3>
       <div id="directors"></div>
     </section>
 
-    <section data-tab="konsern" class="card wide pair group-panel">
+    <section data-tab="konsern" data-sub="konsern" class="card wide pair group-panel">
       <h2>Verdikjeden</h2>
       <p class="card-summary" id="chain-summary"></p>
       <div class="channels" id="chains"></div>
       <p class="hint">Datterselskapene leverer til hverandre: et bakeri gir kaffebarene billigere bakst, et rederi frakter varene, og en egen bank gir billigere lån. Effekten er full når leverandørsektoren har 10 nivåer til sammen i konsernet. Lenkene vises også som ruter på kartet.</p>
     </section>
 
-    <section data-tab="konsern" class="card wide pair group-panel">
+    <section data-tab="konsern" data-sub="konsern" class="card wide pair group-panel">
       <h2>Felles forskning</h2>
       <p class="card-summary" id="grouprd-summary"></p>
       <div class="channels" id="grouprd"></div>
       <p class="hint">Konsernet forsker for alle datterselskapene i samme bransje på en gang: hvert nivå gir dem mer omsetning. Datterselskaper i samme bransje som hjemmebedriften får også nytte av produktene du har utviklet hjemme. Ett prosjekt om gangen.</p>
     </section>
 
-    <section data-tab="konsern" class="card group-panel">
+    <section data-tab="konsern" data-sub="vekst" class="card group-panel">
       <h2>Rangering</h2>
       <p class="card-summary" id="ranking-summary"></p>
       <ol class="rank-list" id="ranking"></ol>
+      <div class="rival-profile" id="rival-profile" hidden></div>
       <details class="more"><summary>Vis hele listen</summary><ol class="rank-list" id="ranking-all"></ol></details>
-      <p class="hint">De største konsernene, målt i selskapsverdi. Rivalene vokser også, så du må holde farten oppe.</p>
+      <p class="hint">De største konsernene, målt i selskapsverdi. Rivalene vokser også, så du må holde farten oppe. Trykk på en rival for å se profilen.</p>
     </section>
 
-    <section data-tab="konsern" class="card group-panel">
+    <section data-tab="konsern" data-sub="vekst" class="card group-panel">
       <h2>Oppkjøp</h2>
       <p class="card-summary" id="acq-summary"></p>
       <h3 class="section-title">Selskaper til salgs</h3>
@@ -316,21 +326,22 @@
       <div class="channels" id="buy-competitors"></div>
     </section>
 
-    <section data-tab="konsern" class="card group-panel">
+    <section data-tab="konsern" data-sub="vekst" class="card group-panel">
       <h2>Børs</h2>
       <div id="stock-panel"></div>
     </section>
 
-    <section data-tab="konsern" class="card wide pair group-panel">
+    <section data-tab="konsern" data-sub="vekst" class="card wide pair group-panel">
       <h2>Megaprosjekter</h2>
       <p class="card-summary" id="projects-summary"></p>
       <div class="channels" id="megaprojects"></div>
-      <p class="hint">Store engangskjøp som gir hele konsernet en varig fordel.</p>
+      <p class="hint">Store prosjekter som gir hele konsernet en varig fordel. Du betaler når byggingen starter, og effekten kommer når bygget står ferdig.</p>
     </section>
 
-    <section data-tab="konsern" class="card wide group-panel">
+    <section data-tab="konsern" data-sub="vekst" class="card wide group-panel">
       <h2>Romselskap</h2>
       <p class="card-summary" id="space-summary"></p>
+      <div class="space-scene" id="space-scene" hidden></div>
       <div id="space"></div>
       <p class="hint">Utvikle deler til et romskip, bygg raketten og skyt den opp – fra testrakett til måneferd.</p>
     </section>

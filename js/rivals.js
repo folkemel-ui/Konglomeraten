@@ -8,7 +8,7 @@ var Rivals = (function () {
   function newState() {
     var values = {};
     cfg().list.forEach(function (r) { values[r.id] = r.value; });
-    var s = { values: values, rank: 0, best: 0, history: [] };
+    var s = { values: values, rank: 0, best: 0, history: [], valueHistory: {} };
     return s;
   }
 
@@ -18,6 +18,7 @@ var Rivals = (function () {
     cfg().list.forEach(function (r) { if (v[r.id] === undefined) v[r.id] = r.value; });
     if (!state.ranking.rank) state.ranking.rank = place(state);
     if (!state.ranking.best) state.ranking.best = state.ranking.rank;
+    if (!state.ranking.valueHistory) state.ranking.valueHistory = {};   // fase 29: verdien per måned (høyst 24)
   }
 
   function yourValue(state) { return Math.max(0, Engine.valuation(state)); }
@@ -48,6 +49,43 @@ var Rivals = (function () {
 
   function total() { return cfg().list.length + 1; }
 
+  // Fase 29: veksten din per år, målt på selskapsverdien de siste 12 månedene (eller så langt det finnes).
+  // Måneder da verdien var under en tidel av den nå, telles ikke (starten gir ellers urimelig høy vekst),
+  // og svaret holdes mellom −90 % og +300 % i året.
+  var GROWTH_CAP = 3;
+  function yourGrowth(state) {
+    var all = state.monthHistory.map(function (m) { return m.valuation; }).slice(-13);
+    var last = all[all.length - 1];
+    if (!(last > 0)) return null;
+    var h = all.slice(all.findIndex(function (v) { return v >= last * 0.1; }));
+    if (h.length < 4) return null;
+    var g = Math.pow(h[h.length - 1] / h[0], 12 / (h.length - 1)) - 1;
+    return Math.max(-0.9, Math.min(GROWTH_CAP, g));
+  }
+
+  // Profilen til en rival: land, bransjer, vekst, historikk og hva som skal til for å gå forbi.
+  function profile(state, id) {
+    ensure(state);
+    var r = cfg().list.find(function (x) { return x.id === id; });
+    if (!r) return null;
+    var value = state.ranking.values[id], you = yourValue(state), g = yourGrowth(state);
+    var out = {
+      id: r.id, name: r.name, owner: r.owner, icon: r.icon, value: value, growth: r.growth,
+      home: r.home || 'norge', sectors: r.sectors || [], markets: r.markets || [],
+      history: (state.ranking.valueHistory[id] || []).slice(), youHistory: (state.ranking.valueHistory.you || []).slice(),
+      you: you, gap: value - you, yourGrowth: g, ahead: you >= value, monthsToPass: null, needed3y: null
+    };
+    if (out.ahead) return out;
+    // Med farten du har nå: når går du forbi? (null = aldri, hvis rivalen vokser like fort)
+    if (g !== null && you > 0) {
+      var gm = Math.pow(1 + g, 1 / 12), rm = Math.pow(1 + r.growth, 1 / 12);
+      if (gm > rm) out.monthsToPass = Math.ceil(Math.log(value / you) / Math.log(gm / rm));
+    }
+    // Veksten du trenger per år for å gå forbi innen 3 år.
+    if (you > 0) out.needed3y = Math.pow(value * Math.pow(1 + r.growth, 3) / you, 1 / 3) - 1;
+    return out;
+  }
+
   // Hver måned: rivalene vokser, og plassen din oppdateres.
   function monthly(state) {
     ensure(state);
@@ -57,6 +95,9 @@ var Rivals = (function () {
       var change = r.growth / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12);
       state.ranking.values[r.id] = Math.max(r.value * 0.3, state.ranking.values[r.id] * (1 + change));
     });
+    var vh = state.ranking.valueHistory || (state.ranking.valueHistory = {});
+    c.list.forEach(function (r) { vh[r.id] = (vh[r.id] || []).concat([Math.round(state.ranking.values[r.id])]).slice(-24); });
+    vh.you = (vh.you || []).concat([Math.round(yourValue(state))]).slice(-24);
     var before = state.ranking.rank, now = place(state);
     state.ranking.rank = now;
     state.ranking.history = state.ranking.history.concat([now]).slice(-36);
@@ -77,5 +118,6 @@ var Rivals = (function () {
     if (state.day % Config.monthLength === 0) monthly(state);
   }
 
-  return { newState: newState, ensure: ensure, yourValue: yourValue, table: table, place: place, next: next, total: total, monthly: monthly, tick: tick };
+  return { newState: newState, ensure: ensure, yourValue: yourValue, table: table, place: place, next: next, total: total, monthly: monthly, tick: tick,
+    yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP };
 })();

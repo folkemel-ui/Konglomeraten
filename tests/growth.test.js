@@ -127,6 +127,8 @@ test('Megaprosjekter koster penger og gir varige fordeler', function () {
     assert.ok(w.Projects.build(s, id), id);
   });
   assert.ok(!w.Projects.build(s, 'hovedkontor'), 'bare én gang');
+  assert.equal(w.Engine.valuation(s) > val, false, 'ingen effekt før bygget står ferdig');
+  ['hovedkontor', 'logistikk', 'mediehus', 'forskning', 'stiftelse'].forEach(function (id) { w.Projects.finish(s, id); });
   assert.above(w.Engine.valuation(s), val);
   assert.below(w.Supply.unitCost(s), unit);
   assert.below(w.Marketing.cost(s, w.Config.marketing.channels[0].id), camp);

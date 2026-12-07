@@ -86,6 +86,8 @@ var Engine = (function () {
     if (state.programs === undefined) state.programs = {};   // fase 22: faste markedsføringsprogrammer
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
+    if (state.megaBuilding === undefined) state.megaBuilding = {};   // fase 29: prosjekter under bygging
+    if (state.stock && state.stock.listed) Stock.ensure(state);
     if (state.space === undefined) state.space = Space.newState();
     if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
     if (state.month.subNet === undefined) state.month.subNet = 0;
@@ -509,6 +511,7 @@ var Engine = (function () {
       Group.tick(state, rand);
       GroupRD.tick(state);
       Space.tick(state, rand);
+      Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
     });
 
     // 7. Nye regninger: husleie, lønn og lån

@@ -36,7 +36,7 @@ var Config = {
       startRawStock: 200,
       defaultSupplier: 'grossist',
       suppliers: [
-        { id: 'brenner', name: 'Lokalt kaffebrenneri', quality: 1.1, price: 18, leadDays: 1, reliability: 0.97, minOrder: 50, creditDays: 0 },
+        { id: 'brenner', name: 'Lokalt kaffebrenneri', quality: 1.1, price: 18, leadDays: 1, reliability: 0.97, minOrder: 50, creditDays: 0, home: 'sverige', sectors: ['bakeri', 'kaffebar', 'hotell'], markets: ['sverige', 'norge', 'danmark'] },
         { id: 'grossist', name: 'Storkjøkken-grossisten', quality: 1, price: 15, leadDays: 3, reliability: 0.9, minOrder: 100, creditDays: 0 },
         { id: 'import', name: 'Direkteimport fra Brasil', quality: 0.92, price: 10, leadDays: 12, reliability: 0.7, minOrder: 400, creditDays: 0 }
       ],
@@ -668,20 +668,20 @@ var Config = {
   rivals: {
     volatility: 0.12,
     list: [
-      { id: 'tinde', name: 'Tindegruppen', owner: 'Ruth Tinde', icon: '⛰️', value: 5e6, growth: 0.12 },
-      { id: 'kyst', name: 'Kystlinjen AS', owner: 'Even Strøm', icon: '🌊', value: 15e6, growth: 0.11 },
+      { id: 'tinde', name: 'Tindegruppen', owner: 'Ruth Tinde', icon: '⛰️', value: 5e6, growth: 0.12, home: 'norge', sectors: ['kaffebar', 'matbil'], markets: ['norge', 'sverige'] },
+      { id: 'kyst', name: 'Kystlinjen AS', owner: 'Even Strøm', icon: '🌊', value: 15e6, growth: 0.11, home: 'norge', sectors: ['rederi', 'dagligvare'], markets: ['norge', 'danmark'] },
       { id: 'brenner', name: 'Brenner & Co', owner: 'Ada Brenner', icon: '🔥', value: 40e6, growth: 0.1 },
-      { id: 'granitt', name: 'Granitt Kapital', owner: 'Johan Berg', icon: '🪨', value: 9e7, growth: 0.09 },
-      { id: 'havorn', name: 'Havørn Holding', owner: 'Liv Havørn', icon: '🦅', value: 2e8, growth: 0.09 },
-      { id: 'vestkyst', name: 'Vestkyst Konsern', owner: 'Mats Vik', icon: '⚓', value: 4.5e8, growth: 0.08 },
-      { id: 'solberg', name: 'Solberg-familien', owner: 'Agnes Solberg', icon: '☀️', value: 1e9, growth: 0.08 },
-      { id: 'aurora', name: 'Aurora Industrier', owner: 'Nils Aurdal', icon: '🌌', value: 2.5e9, growth: 0.07 },
-      { id: 'isbre', name: 'Isbre Industri', owner: 'Tove Isaksen', icon: '🧊', value: 6e9, growth: 0.07 },
-      { id: 'midnatt', name: 'Midnattsol Group', owner: 'Kai Lunde', icon: '🌅', value: 1.5e10, growth: 0.06 },
-      { id: 'polar', name: 'Polarstjerne Invest', owner: 'Sara Nordli', icon: '⭐', value: 3.5e10, growth: 0.06 },
-      { id: 'nordhav', name: 'Nordhav Holding', owner: 'Erik Havdal', icon: '🚢', value: 8e10, growth: 0.05 },
-      { id: 'fjellvik', name: 'Fjellvik-gruppen', owner: 'Ingrid Fjellvik', icon: '🏔️', value: 1.8e11, growth: 0.05 },
-      { id: 'nordlys', name: 'Nordlys Global', owner: 'Henrik Lys', icon: '🌠', value: 4e11, growth: 0.04 }
+      { id: 'granitt', name: 'Granitt Kapital', owner: 'Johan Berg', icon: '🪨', value: 9e7, growth: 0.09, home: 'norge', sectors: ['bank', 'eiendom'], markets: ['norge', 'sverige', 'uk'] },
+      { id: 'havorn', name: 'Havørn Holding', owner: 'Liv Havørn', icon: '🦅', value: 2e8, growth: 0.09, home: 'danmark', sectors: ['rederi', 'dagligvare', 'bakeri'], markets: ['danmark', 'tyskland', 'uk'] },
+      { id: 'vestkyst', name: 'Vestkyst Konsern', owner: 'Mats Vik', icon: '⚓', value: 4.5e8, growth: 0.08, home: 'norge', sectors: ['rederi', 'energi'], markets: ['norge', 'uk', 'usa', 'nigeria'] },
+      { id: 'solberg', name: 'Solberg-familien', owner: 'Agnes Solberg', icon: '☀️', value: 1e9, growth: 0.08, home: 'norge', sectors: ['eiendom', 'hotell', 'dagligvare'], markets: ['norge', 'sverige', 'danmark', 'tyskland'] },
+      { id: 'aurora', name: 'Aurora Industrier', owner: 'Nils Aurdal', icon: '🌌', value: 2.5e9, growth: 0.07, home: 'sverige', sectors: ['energi', 'app', 'media'], markets: ['sverige', 'tyskland', 'usa', 'japan'] },
+      { id: 'isbre', name: 'Isbre Industri', owner: 'Tove Isaksen', icon: '🧊', value: 6e9, growth: 0.07, home: 'norge', sectors: ['energi', 'rederi', 'bank'], markets: ['norge', 'uk', 'usa', 'brasil', 'australia'] },
+      { id: 'midnatt', name: 'Midnattsol Group', owner: 'Kai Lunde', icon: '🌅', value: 1.5e10, growth: 0.06, home: 'uk', sectors: ['media', 'app', 'hotell'], markets: ['uk', 'usa', 'emiratene', 'australia'] },
+      { id: 'polar', name: 'Polarstjerne Invest', owner: 'Sara Nordli', icon: '⭐', value: 3.5e10, growth: 0.06, home: 'usa', sectors: ['bank', 'eiendom', 'app'], markets: ['usa', 'uk', 'japan', 'emiratene', 'brasil'] },
+      { id: 'nordhav', name: 'Nordhav Holding', owner: 'Erik Havdal', icon: '🚢', value: 8e10, growth: 0.05, home: 'norge', sectors: ['rederi', 'energi', 'dagligvare'], markets: ['norge', 'usa', 'brasil', 'nigeria', 'sorafrika', 'japan'] },
+      { id: 'fjellvik', name: 'Fjellvik-gruppen', owner: 'Ingrid Fjellvik', icon: '🏔️', value: 1.8e11, growth: 0.05, home: 'tyskland', sectors: ['energi', 'bank', 'media', 'eiendom'], markets: ['tyskland', 'usa', 'japan', 'argentina', 'australia', 'emiratene'] },
+      { id: 'nordlys', name: 'Nordlys Global', owner: 'Henrik Lys', icon: '🌠', value: 4e11, growth: 0.04, home: 'usa', sectors: ['app', 'media', 'bank', 'energi'], markets: ['usa', 'japan', 'uk', 'tyskland', 'brasil', 'australia', 'emiratene'] }
     ]
   },
 
@@ -828,24 +828,24 @@ var Config = {
 
   // Megaprosjekter: store engangskjøp med varig effekt, for når konsernet har mye penger.
   megaprojects: [
-    { id: 'hovedkontor', icon: '🏛️', label: 'Nytt hovedkontor', cost: 25000000,
+    { id: 'hovedkontor', icon: '🏛️', label: 'Nytt hovedkontor', cost: 25000000, days: 60,
       text: 'Selskapet blir verdt 10 % mer. Bedre omdømme for selskapet og for deg som leder.' },
-    { id: 'logistikk', icon: '🏭', label: 'Eget logistikksenter', cost: 40000000,
+    { id: 'logistikk', icon: '🏭', label: 'Eget logistikksenter', cost: 40000000, days: 75,
       text: 'Råvarene hjemme blir 20 % billigere, og varekostnaden i datterselskapene 5 % lavere.' },
-    { id: 'mediehus', icon: '📺', label: 'Eget mediehus', cost: 60000000,
+    { id: 'mediehus', icon: '📺', label: 'Eget mediehus', cost: 60000000, days: 75,
       text: 'Kampanjer koster halvparten, og merkevaren holder seg dobbelt så lenge.' },
-    { id: 'forskning', icon: '🔬', label: 'Forskningssenter', cost: 75000000,
+    { id: 'forskning', icon: '🔬', label: 'Forskningssenter', cost: 75000000, days: 90,
       text: 'Alle datterselskapene får 10 % mer omsetning.' },
-    { id: 'stiftelse', icon: '🤝', label: 'Familiestiftelse', cost: 100000000,
+    { id: 'stiftelse', icon: '🤝', label: 'Familiestiftelse', cost: 100000000, days: 30,
       text: 'Når du gir stafettpinnen videre, får arvingen hele formuen i stedet for å dele med søsknene.' },
     // Fase 22: flere megaprosjekter
-    { id: 'akademi', icon: '🎓', label: 'Bedriftsakademi', cost: 30000000,
+    { id: 'akademi', icon: '🎓', label: 'Bedriftsakademi', cost: 30000000, days: 45,
       text: 'Direktørene dine får kurs og nettverk: alle datterselskaper med direktør gir 6 % mer.' },
-    { id: 'datasenter', icon: '🖥️', label: 'Eget datasenter', cost: 50000000,
+    { id: 'datasenter', icon: '🖥️', label: 'Eget datasenter', cost: 50000000, days: 75,
       text: 'Fakturaer, lønn og regnskap går av seg selv: 40 % mindre papirarbeid i hovedkontoret.' },
-    { id: 'havn', icon: '🚢', label: 'Egen containerhavn', cost: 120000000,
+    { id: 'havn', icon: '🚢', label: 'Egen containerhavn', cost: 120000000, days: 120,
       text: 'Varene går rett ut i verden: datterselskapene utenfor Norge får 8 % mer omsetning.' },
-    { id: 'skyskraper', icon: '🏙️', label: 'Landemerke i sentrum', cost: 250000000,
+    { id: 'skyskraper', icon: '🏙️', label: 'Landemerke i sentrum', cost: 250000000, days: 150,
       text: 'Et tårn med navnet ditt på toppen. Selskapet blir verdt 15 % mer, og leietakerne betaler deg 1,5 mill. i måneden.' }
   ],
 

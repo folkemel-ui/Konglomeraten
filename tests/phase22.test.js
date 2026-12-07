@@ -144,7 +144,7 @@ test('Megaprosjekter: akademi, datasenter, havn og landemerke gir hver sin varig
   no.management = 'director';
   var mf = w.Group.managementFactor(no, s), admin = w.Engine.adminNeeded(s), val = w.Engine.valuation(s);
   var rNo = w.Group.expected(s, no).revenue, rSe = w.Group.expected(s, se).revenue;
-  ['akademi', 'datasenter', 'havn', 'skyskraper'].forEach(function (id) { assert.ok(w.Projects.build(s, id), id); });
+  ['akademi', 'datasenter', 'havn', 'skyskraper'].forEach(function (id) { assert.ok(w.Projects.build(s, id), id); w.Projects.finish(s, id); });
   assert.near(w.Group.managementFactor(no, s) - mf, 0.06, 1e-9, 'akademiet');
   assert.near(w.Engine.adminNeeded(s), admin * 0.6, 1e-9, 'datasenteret');
   assert.near(w.Group.expected(s, se).revenue / rSe, 1.08, 1e-9, 'havna gjelder utlandet');

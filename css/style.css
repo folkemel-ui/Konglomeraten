@@ -1614,3 +1614,97 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .mini-dot.home.good { stroke: var(--good); }
 .mini-dot.home.bad { stroke: var(--bad); }
 .ov-map-figures { margin: 8px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Fase 29: ryddigere Konsern og børs ---------- */
+/* Underfaner */
+.subtabs { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.subtabs button { flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 600; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+.subtabs button:hover { color: var(--text); background: var(--panel-2); }
+.subtabs button.active { background: color-mix(in srgb, var(--area, var(--accent)) 22%, var(--panel-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--area, var(--accent)); }
+body[data-konsern-sub="konsern"] [data-tab="konsern"][data-sub="vekst"],
+body[data-konsern-sub="vekst"] [data-tab="konsern"][data-sub="konsern"],
+body[data-konsern-sub="konsern"] .subnav [data-sub="vekst"],
+body[data-konsern-sub="vekst"] .subnav [data-sub="konsern"] { display: none !important; }
+.konsern-kpis .kpi-cards { margin: 0; }
+.layout > .subtabs, .layout > .konsern-kpis { grid-column: 1 / -1; }
+.subtabs button { min-height: 0; }
+
+/* Mange på én gang */
+.bulk-actions { margin: 6px 0 10px; }
+.bulk-actions[hidden] { display: none; }
+#confirm-text { white-space: pre-line; }
+
+/* Rangering: rivalene kan trykkes på */
+.rank-list li.rival { cursor: pointer; }
+.rank-list li.rival:hover, .rank-list li.rival:focus-visible { background: var(--panel-2); outline: none; }
+.rank-list li.rival.open { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--area, var(--accent)); }
+.rival-profile { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); display: flex; flex-direction: column; gap: 8px; }
+.rival-profile[hidden] { display: none; }
+.rival-profile p { margin: 0; }
+.rival-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rival-head button { margin-left: auto; }
+.rival-profile .fact-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rival-lands { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.rival-land { display: inline-flex; align-items: center; gap: 2px; }
+.rival-land.mine { font-weight: 600; color: var(--good); }
+.rival-chart { display: grid; gap: 4px; }
+.rival-chart .sparkline { width: 100%; height: 34px; }
+.rival-chart .sparkline.you { opacity: .85; filter: hue-rotate(160deg); }
+
+/* Kursgraf */
+.stock-chart { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+.stock-chart .grid { stroke: var(--border); stroke-width: 1; }
+.stock-chart .axis { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+.stock-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.stock-chart .line.good { stroke: var(--good); }
+.stock-chart .line.bad { stroke: var(--bad); }
+.stock-chart .area { stroke: none; opacity: .12; }
+.stock-chart .area.good { fill: var(--good); }
+.stock-chart .area.bad { fill: var(--bad); }
+.stock-chart .ipo-line { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
+.stock-chart .ev circle { stroke: var(--panel); stroke-width: 2; cursor: help; }
+.stock-chart .ev-stem { stroke-width: 1; stroke-dasharray: 2 3; opacity: .6; }
+.stock-chart .ev.good circle, .ev-dot.good { fill: var(--good); background: var(--good); }
+.stock-chart .ev.bad circle, .ev-dot.bad { fill: var(--bad); background: var(--bad); }
+.stock-chart .ev.warn circle, .ev-dot.warn { fill: var(--warn); background: var(--warn); }
+.stock-chart .ev.info circle, .ev-dot.info { fill: var(--accent); background: var(--accent); }
+.stock-chart .ev.good .ev-stem { stroke: var(--good); }
+.stock-chart .ev.bad .ev-stem { stroke: var(--bad); }
+.stock-chart .ev.warn .ev-stem { stroke: var(--warn); }
+.stock-chart .ev.info .ev-stem { stroke: var(--accent); }
+.stock-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+.ev-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+
+/* Romselskapet som bilde */
+.space-scene { margin: 6px 0 12px; }
+.space-scene[hidden] { display: none; }
+.space-svg { width: 100%; max-width: 460px; height: auto; display: block; margin: 0 auto; border-radius: 10px; }
+.space-svg .sky { fill: url(#sky-grad); }
+.space-svg .sky-a { stop-color: var(--map-bg); }
+.space-svg .sky-b { stop-color: var(--map-sea); }
+.space-svg .star { fill: var(--text); opacity: .55; }
+.space-svg .ground { fill: var(--map-land); }
+.space-svg .pad { fill: var(--muted); opacity: .6; }
+.space-svg .rk-outline { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.space-svg .rk-seg.none .rk-outline { fill: transparent; stroke-dasharray: 4 3; opacity: .7; }
+.space-svg .rk-fill { fill: var(--text); opacity: .9; }
+.space-svg .rk-seg.working .rk-fill, .space-svg .rk-seg.retest .rk-fill { fill: var(--warn); opacity: .85; }
+.space-svg .rk-nose { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.space-svg .rk-nose.done { fill: var(--bad); stroke: none; }
+.space-svg .rk-fin { fill: var(--bad); opacity: .85; }
+.space-svg .rk-label { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+.space-svg .rk-label.done { fill: var(--good); }
+.space-svg .rk-label.working, .space-svg .rk-label.retest { fill: var(--warn); }
+.space-svg .rk-title { fill: var(--text); font-size: 14px; font-weight: 700; font-family: system-ui, sans-serif; }
+.space-svg .rk-status { fill: var(--muted); font-size: 11.5px; font-family: system-ui, sans-serif; }
+.space-svg .rk-status.good { fill: var(--good); }
+.space-svg .rk-status.warn { fill: var(--warn); }
+.space-svg .rk-status.bad { fill: var(--bad); }
+.space-svg .tower { fill: none; stroke: var(--warn); stroke-width: 1.5; }
+.space-svg .tower-x { stroke: var(--warn); stroke-width: 1; opacity: .7; }
+.space-svg .flame { fill: var(--accent); opacity: .9; }
+.space-svg .moon { fill: var(--muted); opacity: .8; }
+.space-svg .rk-done { fill: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-out infinite; }
+}

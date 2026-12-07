@@ -170,6 +170,7 @@
         case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
         case 'issue': Stock.issueShares(state); break;
         case 'research': GroupRD.start(state, a); break;
+        case 'bulk': Group.bulk(state, a); break;   // fase 29
       }
       Achievements.check(state);
     }, 'konsern'),

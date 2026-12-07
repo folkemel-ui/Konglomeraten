@@ -37,6 +37,19 @@ var UIGroup = (function () {
     ['world-map', 'market-detail', 'subsidiaries', 'chains', 'chain-summary', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
      'group-summary', 'megaprojects', 'space', 'grouprd', 'grouprd-summary', 'ranking', 'ranking-all', 'ranking-summary'].forEach(function (id) { el[id] = $(id); });
     buildMap();
+    // Fase 29: underfanene «Konsern» og «Børs og vekst» (huskes i nettleseren).
+    var sub = 'konsern';
+    try { sub = localStorage.getItem('konglomerat-konsern-sub') || 'konsern'; } catch (e) { /* ignorer */ }
+    showSub(sub);
+    $('konsern-subtabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sub-btn]');
+      if (!b) return;
+      showSub(b.dataset.subBtn);
+      try { localStorage.setItem('konglomerat-konsern-sub', b.dataset.subBtn); } catch (err) { /* ignorer */ }
+      var top = $('konsern-subtabs').getBoundingClientRect().top;
+      if (top < 0) $('konsern-subtabs').scrollIntoView({ block: 'start' });
+      if (lastState) render(lastState);
+    });
 
     // Alle knapper i fase 4-panelene bruker data-action.
     document.querySelectorAll('.group-panel').forEach(function (panel) {
@@ -45,6 +58,8 @@ var UIGroup = (function () {
         if (!b || b.disabled) return;
         var a = b.dataset.action;
         if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
+        if (a === 'rival') { rivalOpen = rivalOpen === b.dataset.arg ? null : b.dataset.arg; rankKey = null; if (lastState) render(lastState); return; }
+        if (a === 'bulk' && lastState) { askBulk(b.dataset.arg); return; }
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'build-project') {
@@ -81,6 +96,10 @@ var UIGroup = (function () {
           return;
         }
         handlers.group(a, b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, b.dataset.arg2);
+      });
+      // Fase 29: rader som er knapper (rivalene) kan også velges med Enter og mellomrom.
+      panel.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[role="button"][data-action]')) { e.preventDefault(); e.target.click(); }
       });
       panel.addEventListener('change', function (e) {
         if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
@@ -1112,17 +1131,9 @@ var UIGroup = (function () {
       ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
     ]);
     box.appendChild(facts);
-    // Samme lerret hver gang – å lage et nytt for hver tegning er tregt.
-    if (!stockCanvas) stockCanvas = h('canvas', { class: 'spark', 'aria-label': 'Aksjekursen de siste dagene' });
-    var canvas = stockCanvas;
-    box.appendChild(canvas);
-    var up = st.history.length > 1 && st.history[st.history.length - 1] >= st.history[0];
-    var col = UIKit.colors();
-    H.lineChart(canvas, st.history, {
-      height: 170, fmtY: function (v) { return H.round1(v) + ' kr'; },
-      color: up ? col.good : col.bad,
-      slots: Config.historyLength, label: 'Aksjekurs siste ' + st.history.length + ' dager'
-    });
+    // Fase 29: kursen det siste året, med merker for rapporter, utbytte og emisjoner.
+    box.appendChild(stockChart(state));
+    box.appendChild(stockLegend());
     var div = Stock.dividendSize(state);
     var divBtn = h('button', { 'data-action': 'dividend', text: 'Betal utbytte (' + fmt(div) + ')' });
     if (state.money < div) divBtn.disabled = true;
@@ -1132,10 +1143,273 @@ var UIGroup = (function () {
     ]));
   }
 
-  var stockCanvas = null;
   var lastState = null;
+  // ---------- Fase 29: underfaner, nøkkeltall og handlinger for mange ----------
+
+  var currentSub = 'konsern';
+  function showSub(name) {
+    currentSub = name === 'vekst' ? 'vekst' : 'konsern';
+    document.body.dataset.konsernSub = currentSub;
+    document.querySelectorAll('[data-sub-btn]').forEach(function (b) {
+      var on = b.dataset.subBtn === currentSub;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.classList.toggle('active', on);
+    });
+  }
+
+  function renderKpis(state) {
+    var box = $('konsern-kpis');
+    if (!box) return;
+    var hist = UIKit.history, short = UIKit.short;
+    var subs = state.subsidiaries, none = subs.filter(function (s) { return s.management === 'none'; }).length;
+    var subProfit = subs.reduce(function (a, s) { return a + (s.lastMonthProfit || 0); }, 0);
+    var lands = Object.keys(World.marketCounts(state)).length;
+    UIKit.kpiCards(box, [
+      { key: 'value', label: 'Konsernverdi', raw: Engine.valuation(state), format: short, spark: hist(state, 'valuation'),
+        note: 'Nummer ' + Rivals.place(state) + ' av ' + Rivals.total(), title: 'Selskapsverdien til hele konsernet' },
+      { key: 'subprofit', label: 'Datterselskapene', raw: subProfit, format: function (v) { return (v >= 0 ? '+' : '−') + short(Math.abs(v)); },
+        note: 'resultat forrige måned', noteCls: subProfit >= 0 ? 'good' : 'bad', title: 'Samlet resultat for datterselskapene forrige måned' },
+      { key: 'subs', label: 'Selskaper', raw: subs.length, format: function (v) { return String(Math.round(v)); },
+        note: lands + (lands === 1 ? ' land' : ' land') + ' · ' + Group.employeeCount(state) + ' ansatte' },
+      { key: 'noleader', label: 'Uten leder', raw: none, format: function (v) { return String(Math.round(v)); },
+        note: none ? 'trenger en direktør' : 'alle har leder', noteCls: none ? 'bad' : 'good' }
+    ]);
+  }
+
+  var bulkKey = null;
+  function renderBulk(state) {
+    var box = $('bulk-actions');
+    if (!box) return;
+    var d = Group.bulkPlan(state, 'directors'), x = Group.bulkPlan(state, 'expand');
+    var key = d.items.length + ':' + d.left + '|' + x.items.length + ':' + x.cost;
+    if (key === bulkKey) return;
+    bulkKey = key;
+    var h = UIKit.h, fmt = UIKit.fmt;
+    box.innerHTML = '';
+    var none = d.items.length + d.left;
+    if (none) {
+      var b1 = h('button', { class: 'small', 'data-action': 'bulk', 'data-arg': 'directors',
+        text: '👔 Ansett direktør til ' + (d.items.length || none) + ' uten leder' });
+      if (!d.items.length) { b1.disabled = true; b1.title = 'Ingen direktører søker jobb akkurat nå.'; }
+      box.appendChild(b1);
+    }
+    if (x.items.length) {
+      box.appendChild(h('button', { class: 'small secondary', 'data-action': 'bulk', 'data-arg': 'expand',
+        text: '⬆️ Utvid ' + x.items.length + ' med overskudd (' + fmt(x.cost) + ')' }));
+    }
+    box.hidden = !box.children.length;
+  }
+
+  function askBulk(kind) {
+    var plan = Group.bulkPlan(lastState, kind), fmt = UIKit.fmt;
+    if (!plan.items.length) return;
+    var lines = plan.items.slice(0, 8).map(function (it) {
+      return kind === 'directors' ? '• ' + it.candidate.name + ' → ' + it.sub.name + ' (' + fmt(it.candidate.salary) + '/mnd)'
+        : '• ' + it.sub.name + ': nivå ' + it.sub.level + ' → ' + (it.sub.level + 1) + ' (' + fmt(it.cost) + ')';
+    });
+    if (plan.items.length > 8) lines.push('… og ' + (plan.items.length - 8) + ' til');
+    var text = kind === 'directors'
+      ? 'Ansette ' + plan.items.length + (plan.items.length === 1 ? ' direktør' : ' direktører') + '? Lønn til sammen ' + fmt(plan.salary) + ' i måneden.' +
+        (plan.left ? ' ' + plan.left + ' selskaper får ingen, fordi det ikke er flere som søker.' : '')
+      : 'Utvide ' + plan.items.length + ' selskaper for ' + fmt(plan.cost) + ' til sammen?' +
+        (plan.left ? ' ' + plan.left + ' til har overskudd, men pengene rekker ikke.' : '');
+    UIKit.ask(text + '\n\n' + lines.join('\n'), { title: kind === 'directors' ? 'Ansett direktører' : 'Utvid selskapene', ok: kind === 'directors' ? 'Ansett' : 'Utvid' },
+      function () { handlers.group('bulk', kind); });
+  }
+
+  // ---------- Fase 29: kursgraf med hendelser ----------
+  var EVENT_KIND = { ipo: ['🔔', 'info'], report: ['📄', 'info'], beat: ['▲', 'good'], miss: ['▼', 'bad'], dividend: ['💰', 'good'], issue: ['🧾', 'warn'] };
+  function stockChart(state) {
+    var st = state.stock, pts = (st.chart || []).slice();
+    if (!pts.length || pts[pts.length - 1].d !== state.day) pts.push({ d: state.day, p: Math.round(st.price * 100) / 100 });
+    var W = 600, Hh = 190, L = 46, R = 10, T = 12, Bt = 26;
+    var from = Math.max(pts[0].d, state.day - 360), to = Math.max(from + 1, state.day);
+    pts = pts.filter(function (p) { return p.d >= from; });
+    var lo = Math.min.apply(null, pts.map(function (p) { return p.p; })), hi = Math.max.apply(null, pts.map(function (p) { return p.p; }));
+    // Noteringskursen tas med i skalaen bare når den er i nærheten, ellers blir kurven flat.
+    if (st.ipoPrice && st.ipoPrice <= hi * 1.5 && st.ipoPrice >= lo / 1.5) { lo = Math.min(lo, st.ipoPrice); hi = Math.max(hi, st.ipoPrice); }
+    if (hi - lo < 0.01) { hi += 1; lo = Math.max(0, lo - 1); }
+    var pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+    var X = function (d) { return L + (d - from) / (to - from) * (W - L - R); };
+    var Y = function (p) { return T + (1 - (p - lo) / (hi - lo)) * (Hh - T - Bt); };
+    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'stock-chart', role: 'img',
+      'aria-label': 'Aksjekursen ' + (to - from > 300 ? 'det siste året' : 'siden notering') + ': fra ' + H.round1(pts[0].p) + ' til ' + H.round1(st.price) + ' kr' });
+    [0, 0.5, 1].forEach(function (f) {
+      var v = lo + (hi - lo) * f, y = Y(v);
+      root.appendChild(svg('line', { x1: L, x2: W - R, y1: y, y2: y, class: 'grid' }));
+      var t = root.appendChild(svg('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', class: 'axis' }));
+      t.textContent = (v >= 100 ? Math.round(v) : H.round1(v)) + ' kr';
+    });
+    if (st.ipoPrice && st.ipoPrice >= lo && st.ipoPrice <= hi) {
+      root.appendChild(svg('line', { x1: L, x2: W - R, y1: Y(st.ipoPrice), y2: Y(st.ipoPrice), class: 'ipo-line' }));
+      var it = root.appendChild(svg('text', { x: W - R, y: Y(st.ipoPrice) - 4, 'text-anchor': 'end', class: 'axis' }));
+      it.textContent = 'Noteringskurs';
+    }
+    var up = st.price >= pts[0].p;
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Y(p.p).toFixed(1); }).join('');
+    root.appendChild(svg('path', { d: d + 'L' + X(pts[pts.length - 1].d).toFixed(1) + ' ' + (Hh - Bt) + 'L' + X(pts[0].d).toFixed(1) + ' ' + (Hh - Bt) + 'Z', class: 'area ' + (up ? 'good' : 'bad') }));
+    root.appendChild(svg('path', { d: d, class: 'line ' + (up ? 'good' : 'bad') }));
+    // Månedsnavn langs bunnen
+    for (var m = Math.ceil(from / Config.monthLength) * Config.monthLength; m <= to; m += Config.monthLength * 2) {
+      var lab = root.appendChild(svg('text', { x: X(m), y: Hh - 8, 'text-anchor': 'middle', class: 'axis' }));
+      lab.textContent = UIKit.monthShort(Math.max(1, m));
+    }
+    // Hendelsene som merker på linjen
+    (st.events || []).filter(function (e) { return e.d >= from; }).forEach(function (e) {
+      var k = EVENT_KIND[e.kind] || ['•', 'info'];
+      var near = pts.reduce(function (a, p) { return Math.abs(p.d - e.d) < Math.abs(a.d - e.d) ? p : a; }, pts[0]);
+      var g = root.appendChild(svg('g', { class: 'ev ' + k[1] }));
+      g.appendChild(svg('line', { x1: X(e.d), x2: X(e.d), y1: Y(near.p), y2: Hh - Bt, class: 'ev-stem' }));
+      g.appendChild(svg('circle', { cx: X(e.d), cy: Y(near.p), r: 5 }));
+      g.appendChild(svg('title', {})).textContent = Engine.dateText(e.d) + ': ' + e.text;
+    });
+    return root;
+  }
+
+  function stockLegend() {
+    var h = UIKit.h;
+    return h('div', { class: 'stock-legend small muted' }, [['good', 'Over forventning / utbytte'], ['bad', 'Under forventning'], ['warn', 'Emisjon'], ['info', 'Notering og rapport']]
+      .map(function (x) { return h('span', { class: 'lg-item' }, [h('span', { class: 'ev-dot ' + x[0], 'aria-hidden': 'true' }), h('span', { text: x[1] })]); }));
+  }
+
+  // ---------- Fase 29: rivalens profil ----------
+  var rivalOpen = null;
+  function renderRival(state) {
+    var box = $('rival-profile');
+    if (!box) return;
+    var p = rivalOpen ? Rivals.profile(state, rivalOpen) : null;
+    box.hidden = !p;
+    box.innerHTML = '';
+    if (!p) return;
+    var h = UIKit.h, short = UIKit.short, pct = function (g) { return (g >= 0 ? '+' : '−') + Math.abs(Math.round(g * 100)) + ' %'; };
+    box.appendChild(h('div', { class: 'rival-head' }, [
+      UIKit.titled(p.name, p.icon),
+      h('span', { class: 'muted small', text: p.owner + ' · ' + World.market(p.home).name }),
+      h('button', { class: 'small secondary', 'data-action': 'rival', 'data-arg': p.id, text: 'Lukk', 'aria-label': 'Lukk profilen' })
+    ]));
+    box.appendChild(h('div', { class: 'fact-chips' }, [
+      h('span', { class: 'fact-chip' }, [h('span', { class: 'muted', text: 'Verdi ' }), h('strong', { text: short(p.value) })]),
+      h('span', { class: 'fact-chip' }, [h('span', { class: 'muted', text: 'Vekst ' }), h('strong', { text: pct(p.growth) + '/år' })]),
+      h('span', { class: 'fact-chip' }, [h('span', { class: 'muted', text: 'Din vekst ' }),
+        h('strong', { class: p.yourGrowth === null ? '' : p.yourGrowth > p.growth ? 'good' : 'bad',
+          text: p.yourGrowth === null ? 'for tidlig å si' : (p.yourGrowth >= Rivals.GROWTH_CAP ? 'over ' : '') + pct(p.yourGrowth) + '/år' })])
+    ]));
+    box.appendChild(h('p', { class: 'small' }, [h('span', { class: 'muted', text: 'Bransjer: ' }),
+      document.createTextNode(p.sectors.map(function (s) { return (Config.sectors[s] ? Config.sectors[s].icon + ' ' + Config.sectors[s].label : s); }).join(' · '))]));
+    box.appendChild(h('p', { class: 'small rival-lands' }, [h('span', { class: 'muted', text: 'Land: ' })].concat(p.markets.map(function (id) {
+      return h('span', { class: 'rival-land' + (World.marketCounts(state)[id] ? ' mine' : ''), title: World.market(id).name + (World.marketCounts(state)[id] ? ' – du er også her' : '') },
+        [UIKit.countryBadge(id), document.createTextNode(' ' + World.market(id).name)]);
+    }))));
+    if (p.history.length > 1) {
+      var n = Math.min(p.history.length, p.youHistory.length);
+      var wrap = h('div', { class: 'rival-chart' });
+      wrap.appendChild(UIKit.sparkline(p.history.slice(-n), p.name + ' siste ' + n + ' måneder'));
+      if (n > 1) {
+        var you = UIKit.sparkline(p.youHistory.slice(-n).map(function (v, i) { return v; }), 'Deg siste ' + n + ' måneder');
+        you.classList.add('you');
+        wrap.appendChild(you);
+      }
+      box.appendChild(h('div', { class: 'small muted', text: 'Verdien de siste ' + n + ' månedene (deg nederst)' }));
+      box.appendChild(wrap);
+    }
+    var verdict;
+    if (p.ahead) verdict = h('p', { class: 'good', text: '✓ Du er større enn ' + p.name + ' (' + short(p.you - p.value) + ' foran). Hold farten, de vokser ' + pct(p.growth) + ' i året.' });
+    else if (p.monthsToPass !== null) {
+      var y = Math.floor(p.monthsToPass / 12), mo = p.monthsToPass % 12;
+      verdict = h('p', { class: p.monthsToPass <= 24 ? 'good' : 'warn', text: 'Med farten du har nå går du forbi om ca. ' +
+        (y ? y + ' år' + (mo ? ' og ' + mo + ' mnd' : '') : mo + ' mnd') + ' (avstand nå: ' + short(p.gap) + ')' });
+    } else verdict = h('p', { class: 'warn', text: 'Du vokser ikke raskere enn ' + p.name + ' nå. For å gå forbi innen 3 år trenger du ca. ' +
+      (p.needed3y === null ? '–' : pct(p.needed3y)) + ' vekst i året (avstand nå: ' + short(p.gap) + ')' });
+    box.appendChild(verdict);
+  }
+
+  // ---------- Fase 29: romselskapet som et bilde ----------
+  function spaceScene(state) {
+    var s = state.space, v = Space.current(state), W = 340, Hh = 230;
+    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'space-svg', role: 'img' });
+    var defs = root.appendChild(svg('defs', {}));
+    var gr = defs.appendChild(svg('linearGradient', { id: 'sky-grad', x1: '0', y1: '0', x2: '0', y2: '1' }));
+    gr.appendChild(svg('stop', { offset: '0%', class: 'sky-a' }));
+    gr.appendChild(svg('stop', { offset: '100%', class: 'sky-b' }));
+    root.appendChild(svg('rect', { x: 0, y: 0, width: W, height: Hh, class: 'sky', rx: 8 }));
+    for (var i = 0; i < 28; i++) {
+      root.appendChild(svg('circle', { cx: (i * 73 + 17) % W, cy: (i * 41 + 9) % (Hh - 60), r: i % 5 === 0 ? 1.4 : 0.8, class: 'star' }));
+    }
+    var last = s.launches[s.launches.length - 1];
+    if (!v) {
+      // Alle versjonene er ferdige: månen og raketten i bane.
+      root.appendChild(svg('circle', { cx: 270, cy: 60, r: 32, class: 'moon' }));
+      root.appendChild(svg('path', { d: 'M90 140 l10 -30 l10 30 z', class: 'rk-done', transform: 'rotate(35 100 125)' }));
+      root.setAttribute('aria-label', 'Alle rakettene er skutt opp');
+      return root;
+    }
+    root.appendChild(svg('rect', { x: 0, y: Hh - 26, width: W, height: 26, class: 'ground' }));
+    root.appendChild(svg('rect', { x: 120, y: Hh - 32, width: 100, height: 8, class: 'pad' }));
+    // Delene stablet: motoren nederst, så de andre, og en nesekjegle på toppen.
+    var parts = v.parts.slice().sort(function (a, b) { return (a.id === 'motor' ? -1 : 0) - (b.id === 'motor' ? -1 : 0); });
+    var cx = 170, w = 44, segH = Math.min(36, 130 / parts.length), base = Hh - 34, labels = [];
+    parts.forEach(function (part, i) {
+      var y = base - (i + 1) * segH, st = Space.partStatus(state, part.id), p = s.parts[part.id];
+      var g = root.appendChild(svg('g', { class: 'rk-seg ' + st }));
+      var isMotor = part.id === 'motor';
+      var shape = isMotor ? 'M' + (cx - w / 2 + 4) + ' ' + y + 'h' + (w - 8) + 'l6 ' + segH + 'h' + -(w + 4) + 'z'
+        : 'M' + (cx - w / 2) + ' ' + y + 'h' + w + 'v' + segH + 'h' + -w + 'z';
+      g.appendChild(svg('path', { d: shape, class: 'rk-outline' }));
+      var fill = st === 'done' ? 1 : (st === 'working' || st === 'retest') ? 1 - p.daysLeft / (st === 'retest' ? Math.ceil(part.days * Config.space.retestDaysShare) : part.days) : 0;
+      if (fill > 0) {
+        var clipId = 'rk-clip-' + part.id;
+        var cp = defs.appendChild(svg('clipPath', { id: clipId }));
+        cp.appendChild(svg('rect', { x: cx - w, y: y + segH * (1 - fill), width: w * 2, height: segH * fill }));
+        var f = g.appendChild(svg('path', { d: shape, class: 'rk-fill', 'clip-path': 'url(#' + clipId + ')' }));
+        if (st === 'done' && p.q !== undefined) f.style.opacity = String(0.45 + 0.55 * p.q);
+      }
+      g.appendChild(svg('title', {})).textContent = part.label + ': ' + (st === 'done' ? 'ferdig, kvalitet ' + Math.round(p.q * 100) + ' %' :
+        st === 'none' ? 'ikke startet' : 'i arbeid, ' + Math.round(fill * 100) + ' %');
+      labels.push({ y: y + segH / 2, text: part.icon + ' ' + part.label + (st === 'done' ? ' ✓' : st === 'none' ? '' : ' ' + Math.round(fill * 100) + ' %'), st: st });
+    });
+    var top = base - parts.length * segH;
+    root.appendChild(svg('path', { d: 'M' + (cx - w / 2) + ' ' + top + 'Q' + cx + ' ' + (top - 46) + ' ' + (cx + w / 2) + ' ' + top + 'z',
+      class: 'rk-nose ' + (Space.allPartsDone && Space.allPartsDone(state) ? 'done' : '') }));
+    // Finner på motoren
+    root.appendChild(svg('path', { d: 'M' + (cx - w / 2 + 2) + ' ' + (base - 4) + 'l-12 6v-' + (segH * 0.9) + 'z', class: 'rk-fin' }));
+    root.appendChild(svg('path', { d: 'M' + (cx + w / 2 - 2) + ' ' + (base - 4) + 'l12 6v-' + (segH * 0.9) + 'z', class: 'rk-fin' }));
+    // Delenavn til venstre
+    labels.forEach(function (l) {
+      var t = root.appendChild(svg('text', { x: cx - w / 2 - 18, y: l.y + 4, 'text-anchor': 'end', class: 'rk-label ' + l.st }));
+      t.textContent = l.text;
+    });
+    // Byggestillas og status til høyre
+    var status = '', tone = '';
+    if (s.rocket && s.rocket.daysLeft > 0) {
+      var frac = 1 - s.rocket.daysLeft / v.build.days;
+      root.appendChild(svg('rect', { x: cx + w / 2 + 16, y: top - 20, width: 18, height: base - top + 20, class: 'tower' }));
+      for (var yy = top - 10; yy < base; yy += 16) root.appendChild(svg('path', { d: 'M' + (cx + w / 2 + 16) + ' ' + yy + 'l18 14', class: 'tower-x' }));
+      status = 'Bygges: ' + Math.round(frac * 100) + ' %'; tone = 'warn';
+    } else if (s.rocket && s.rocket.ready) {
+      status = 'Klar til oppskyting · ' + Math.round(Space.chance(state) * 100) + ' % sjanse'; tone = 'good';
+      root.appendChild(svg('path', { d: 'M' + (cx - 8) + ' ' + (base + 2) + 'q8 18 16 0z', class: 'flame idle' }));
+    } else if (Space.allPartsDone(state)) { status = 'Alle delene er ferdige – bygg raketten'; tone = 'good'; }
+    else {
+      var done = v.parts.filter(function (pp) { return Space.partStatus(state, pp.id) === 'done'; }).length;
+      status = done + ' av ' + v.parts.length + ' deler ferdige'; tone = '';
+    }
+    var head = root.appendChild(svg('text', { x: W - 12, y: 24, 'text-anchor': 'end', class: 'rk-title' }));
+    head.textContent = v.icon + ' ' + v.label;
+    var stt = root.appendChild(svg('text', { x: W - 12, y: 42, 'text-anchor': 'end', class: 'rk-status ' + tone }));
+    stt.textContent = status;
+    if (last) {
+      var lt = root.appendChild(svg('text', { x: W - 12, y: 60, 'text-anchor': 'end', class: 'rk-status ' + (last.success ? 'good' : 'bad') }));
+      lt.textContent = 'Sist: ' + (last.success ? 'vellykket' : 'mislykket') + ' (' + Engine.dateText(last.day) + ')';
+    }
+    root.setAttribute('aria-label', v.label + ': ' + status);
+    return root;
+  }
+
   function render(state) {
     lastState = state;
+    renderKpis(state);
+    renderBulk(state);
+    renderRival(state);
     renderMap(state);
     renderMarketDetail(state);
     renderSubsidiaries(state);
@@ -1231,15 +1505,24 @@ var UIGroup = (function () {
   var rankKey = null;
   function rankRow(r) {
     var h = UIKit.h;
-    return h('li', { class: r.you ? 'you' : '' }, [
+    var row = h('li', { class: (r.you ? 'you' : 'rival') + (rivalOpen === r.id ? ' open' : '') }, [
       h('span', { class: 'rank-no', text: r.rank + '.' }),
       h('span', { class: 'rank-name' }, [UIKit.titled(r.name, r.icon), h('small', { text: r.you ? 'Deg' : r.owner })]),
       h('span', { class: 'amount', text: UIKit.short(r.value) })
     ]);
+    if (!r.you) {   // fase 29: trykk for å se profilen
+      row.setAttribute('data-action', 'rival');
+      row.setAttribute('data-arg', r.id);
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('aria-expanded', rivalOpen === r.id ? 'true' : 'false');
+      row.title = 'Vis profilen til ' + r.name;
+    }
+    return row;
   }
   function renderRanking(state) {
     var t = Rivals.table(state), you = t.find(function (r) { return r.you; }), nx = Rivals.next(state);
-    var key = t.map(function (r) { return r.id + Math.round(r.value / 1e4); }).join();
+    var key = t.map(function (r) { return r.id + Math.round(r.value / 1e4); }).join() + '|' + rivalOpen;
     if (key === rankKey) return;
     rankKey = key;
     el['ranking-summary'].textContent = 'Nummer ' + you.rank + ' av ' + t.length +
@@ -1261,25 +1544,29 @@ var UIGroup = (function () {
   var projectsKey = null;
   function renderProjects(state) {
     var built = Projects.list().filter(function (p) { return Projects.has(state, p.id); }).length;
+    var busy = Projects.list().filter(function (p) { return Projects.building(state, p.id); }).length;
     var vf = Projects.valuationFactor(state);
     document.getElementById('projects-summary').textContent = 'Bygget ' + built + ' av ' + Projects.list().length +
-      (vf > 1.001 ? ' · selskapet er verdt ' + Math.round((vf - 1) * 100) + ' % mer' : '');
+      (busy ? ' · ' + busy + ' under bygging' : '') + (vf > 1.001 ? ' · selskapet er verdt ' + Math.round((vf - 1) * 100) + ' % mer' : '');
     var key = Projects.list().map(function (p) {
-      return p.id + (Projects.has(state, p.id) ? 'x' : Projects.canBuild(state, p.id) ? 'y' : 'n');
+      return p.id + (Projects.has(state, p.id) ? 'x' : Projects.building(state, p.id) ? 'b' + Math.round(Projects.progress(state, p.id) * 50) : Projects.canBuild(state, p.id) ? 'y' : 'n');
     }).join();
     if (key === projectsKey) return;
     projectsKey = key;
     var h = UIKit.h, fmt = UIKit.fmt;
     el.megaprojects.innerHTML = '';
     Projects.list().forEach(function (p) {
-      var done = Projects.has(state, p.id);
-      var btn = done
-        ? UIKit.pill('Bygget')
+      var done = Projects.has(state, p.id), b = Projects.building(state, p.id);
+      var btn = done ? UIKit.pill('Bygget')
+        : b ? UIKit.pill(Projects.daysLeft(state, p.id) + ' d igjen', 'warn')
         : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
-            'data-value': fmt(p.cost), text: fmt(p.cost) });
-      if (!done && !Projects.canBuild(state, p.id)) btn.disabled = true;
-      el.megaprojects.appendChild(h('div', { class: 'channel' + (done ? ' running' : '') }, [
-        UIKit.titled(p.label, p.icon), btn, h('span', { class: 'meta', text: p.text })
+            'data-value': fmt(p.cost) + ' (' + (p.days || 60) + ' dagers bygging)', text: fmt(p.cost) });
+      if (!done && !b && !Projects.canBuild(state, p.id)) btn.disabled = true;
+      var pct = Math.round(Projects.progress(state, p.id) * 100);
+      el.megaprojects.appendChild(h('div', { class: 'channel' + (done || b ? ' running' : '') }, [
+        UIKit.titled(p.label, p.icon), btn,
+        h('span', { class: 'meta', text: p.text + (done ? '' : b ? ' Bygges nå: ' + pct + ' %.' : ' Byggetid ' + (p.days || 60) + ' dager.') }),
+        b ? UIKit.bar(pct, 'warn', 'Bygget er ' + pct + ' % ferdig') : null
       ]));
     });
   }
@@ -1340,6 +1627,12 @@ var UIGroup = (function () {
     var key = JSON.stringify(s) + afford + state.business.name;
     if (key === spaceKey) return;
     spaceKey = key;
+    var scene = $('space-scene');
+    if (scene) {   // fase 29: raketten som et bilde
+      scene.hidden = !Space.founded(state);
+      scene.innerHTML = '';
+      if (Space.founded(state)) scene.appendChild(spaceScene(state));
+    }
     var h = UIKit.h, fmt = UIKit.fmt;
     var box = el.space;
     box.innerHTML = '';
@@ -1438,5 +1731,5 @@ var UIGroup = (function () {
     box.appendChild(list);
   }
 
-  return { init: init, render: render, miniMap: miniMap };
+  return { init: init, render: render, miniMap: miniMap, showSub: showSub };
 })();
