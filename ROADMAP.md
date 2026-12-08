@@ -628,7 +628,8 @@ Numrene er fra idélisten for fotballklubben etter fase 32. Punkt 24 kom fra bru
 Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
 - [x] 1 Slå sammen toppen – innføring, statuslinje og varsellinje blir én linje; innføringen («Nytt: …») vises bare til fanen er åpnet første gang
   - Statuslinjen i hver fane (også Finans og Logg) viser rådet, det viktigste varselet (med Vis og ×) og innføringen første gang (`statusStrip(boks, råd, state, { alert, intro })`, `renderTabHead`). Innføringen regnes som sett når du går ut av fanen. Toppfeltet har bare bjella, ved innstillingene, så det er én rad lavere. Drift bruker `Advisor.headStatus`, som de andre fanene.
-- [ ] 2 Undermenyen fester seg øverst når du ruller
+- [x] 2 Undermenyen fester seg øverst når du ruller
+  - Fantes fra fase 13 (`position: sticky` under toppfeltet). Nytt: Finans har også undermeny, og på smal skjerm ruller menyen så valget du er på, synes (`markSubnav`).
 - [ ] 3 Fast plass for knappene – hovedhandlingen nederst til høyre, farlige handlinger (selg, avslutt, si opp) bak «Mer ▾»
 - [ ] 4 Én stil for forklaringstekst – én kort hint-linje per kort, resten i «Vis mer» eller «i»-knappen
 - [ ] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort

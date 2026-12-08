@@ -318,6 +318,7 @@
       var chips = w.document.querySelectorAll('.subnav[data-tab="marked"] [data-subnav]');
       report('Marked har undermeny', chips.length >= 3 && visible(w, chips[0].dataset.subnav));
       report('Undermenyen peker til kort som finnes', Array.prototype.every.call(chips, function (c) { return !!w.document.getElementById(c.dataset.subnav); }));
+      report('Finans har undermeny (fase 34)', w.document.querySelectorAll('.subnav[data-tab="finans"] [data-subnav]').length >= 3);
       var bell = w.document.getElementById('alert-bell');
       if (bell) {
         bell.click();

@@ -610,7 +610,7 @@ var UI = (function () {
   // ---------- Undermeny i lange faner ----------
   // Bygges fra kortene (h2) i hver fane, så nye kort kommer med av seg selv. Vises når fanen har minst tre kort.
 
-  var SUBNAV_TABS = ['drift', 'marked', 'konsern', 'privat', 'logg'];
+  var SUBNAV_TABS = ['drift', 'marked', 'konsern', 'finans', 'privat', 'logg'];
 
   function initSubnav() {
     var layout = $('layout');
@@ -669,11 +669,17 @@ var UI = (function () {
       if (card && card.offsetParent && card.getBoundingClientRect().top <= limit) current = b;
     });
     if (!current) current = nav.querySelector('[data-subnav]');
+    var was = nav.querySelector('.active');
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var on = b === current;
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
+    // Fase 34: på smal skjerm ruller menyen så valget du er på, synes.
+    if (current && current !== was && nav.scrollWidth > nav.clientWidth) {
+      var nr = nav.getBoundingClientRect(), cr = current.getBoundingClientRect();
+      if (cr.left < nr.left || cr.right > nr.right) nav.scrollLeft += cr.left - nr.left - 16;
+    }
   }
 
   // ---------- Statusfelt og innføring øverst i fanene ----------
