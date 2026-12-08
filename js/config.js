@@ -564,23 +564,24 @@ var Config = {
   football: {
     // Tre klubber i 4. divisjon. sponsor: byens lag – billigere for den som har vært hovedsponsor.
     clubs: [
-      { id: 'sentrum', name: 'Sentrum IL', price: 2500000, fans: 1500, stadium: 2, strength: 27, account: 150000, sponsor: true,
+      { id: 'sentrum', rival: 'Elvebakken SK', name: 'Sentrum IL', price: 2500000, fans: 1500, stadium: 2, strength: 27, account: 150000, sponsor: true,
         text: 'Byens lag. Trofaste supportere og en gammel tribune.' },
-      { id: 'fjellstad', name: 'Fjellstad FK', price: 1500000, fans: 800, stadium: 0, strength: 22, account: 50000,
+      { id: 'fjellstad', rival: 'Sentrum IL', name: 'Fjellstad FK', price: 1500000, fans: 800, stadium: 0, strength: 22, account: 50000,
         text: 'Lite bygdelag med grusbane og stort hjerte. Billig, men svakt.' },
-      { id: 'elvebakken', name: 'Elvebakken SK', price: 4000000, fans: 2500, stadium: 4, strength: 33, account: 300000,
+      { id: 'elvebakken', rival: 'Sentrum IL', name: 'Elvebakken SK', price: 4000000, fans: 2500, stadium: 4, strength: 33, account: 300000,
         text: 'Ambisiøst lag som nettopp rykket ned. Sterkest og dyrest.' }
     ],
     sponsorDiscount: 0.3,     // opptil 30 % rabatt på byens lag etter et år som hovedsponsor
     sponsorDays: 360,
     sponsorFans: 0.3,         // og opptil 30 % flere supportere som tar godt imot deg
     // Divisjonene fra 4. divisjon (0) til Eliteserien (4). opp = styrken til motstanderne.
+    // fanCap (fase 35): over dette taket krymper supporterbasen mot taket hver måned.
     divisions: [
-      { label: '4. divisjon', opp: [14, 34], ticket: 60, tv: 0, travel: 3000, shirtFee: 5000, prize: 100000, value: 2000000 },
-      { label: '3. divisjon', opp: [24, 44], ticket: 90, tv: 25000, travel: 8000, shirtFee: 15000, prize: 300000, value: 6000000 },
-      { label: '2. divisjon', opp: [34, 54], ticket: 130, tv: 120000, travel: 20000, shirtFee: 50000, prize: 1000000, value: 20000000 },
-      { label: '1. divisjon', opp: [44, 64], ticket: 180, tv: 600000, travel: 50000, shirtFee: 200000, prize: 4000000, value: 80000000 },
-      { label: 'Eliteserien', opp: [54, 80], ticket: 250, tv: 3000000, travel: 100000, shirtFee: 800000, prize: 15000000, value: 300000000 }
+      { label: '4. divisjon', opp: [14, 34], ticket: 60, tv: 0, fanCap: 8000, travel: 3000, shirtFee: 5000, prize: 100000, value: 2000000 },
+      { label: '3. divisjon', opp: [24, 44], ticket: 90, tv: 25000, fanCap: 20000, travel: 8000, shirtFee: 15000, prize: 300000, value: 6000000 },
+      { label: '2. divisjon', opp: [34, 54], ticket: 130, tv: 120000, fanCap: 45000, travel: 20000, shirtFee: 50000, prize: 1000000, value: 20000000 },
+      { label: '1. divisjon', opp: [44, 64], ticket: 180, tv: 600000, fanCap: 100000, travel: 50000, shirtFee: 200000, prize: 4000000, value: 80000000 },
+      { label: 'Eliteserien', opp: [54, 80], ticket: 250, tv: 3000000, fanCap: 220000, travel: 100000, shirtFee: 800000, prize: 15000000, value: 300000000 }
     ],
     teams: 14, up: 2, down: 2,          // 14 lag, 26 serierunder, to opp og to ned
     seasonStart: 91,                    // første seriekamp: første søndag fra 1. april (dag i året)
@@ -610,6 +611,25 @@ var Config = {
     europe: { qualify: 3, start: 250, every: 14, matches: 6, opp: [64, 88], perMatch: 2000000, perWin: 1000000, groupWin: 10000000 },
     chairTraits: ['sosial', 'ambisios'], chairBonus: 2,
     prestigeMax: 5,
+    // Fase 35: alder, skader, anlegg, derby, sesongkort, supporterklubb, navnerett og verdikjeden.
+    // Stjernene blir eldre hvert år: unge vokser (+1 med sjanse grow), fra decline faller de (−1), og de legger opp mellom retire[0] og retire[1].
+    ages: { buy: [21, 31], youth: [17, 19], young: 24, grow: 0.5, decline: 30, retire: [33, 36] },
+    // Skader per kamp (chance), røde kort (red, én ukes karantene), dager borte. Spillere i troppen uten navn: −squad lagstyrke hver, høyst squadMax.
+    injuries: { chance: 0.07, red: 0.025, days: [7, 49], ban: 7, squad: 1.5, squadMax: 4 },
+    facilities: {
+      training: { label: 'Treningsanlegg', icon: '🏋️', cost: [300000, 800000, 2000000, 5000000, 12000000], monthly: 10000, days: 30, daysPer: 12,
+        strength: 1.2, adjust: 0.15, grow: 0.08, text: 'Bedre form og raskere utvikling: laget når målet fortere, og unge stjerner vokser oftere.' },
+      medical: { label: 'Medisinsk senter', icon: '🩺', cost: [250000, 1000000, 4000000], monthly: 8000, days: 25, daysPer: 12,
+        chance: 0.22, heal: 0.18, text: 'Færre skader, og de som skader seg, kommer raskere tilbake.' }
+    },
+    derby: { ticket: 1.5, rep: 1, fans: 0.03 },
+    // Sesongkort: selges ved sesongstart for alle hjemmekampene i serien, med rabatt. Andel av supporterne (base + andel medlemmer × members).
+    seasonTickets: { discount: 0.8, base: 0.1, members: 0.5, maxShare: 0.7 },
+    // Supporterklubb: medlemmer betaler kontingent, kjøper flere drakter og sesongkort, og gjør flere til supportere.
+    supporters: { start: 60000, monthly: 12000, fee: 25, share: 0.3, join: 0.01, leave: 0.03, merch: 1, fans: 0.02 },
+    naming: { feeMult: 1.5, exposure: 0.6 },
+    // Verdikjeden: medieselskap i konsernet gir bedre TV-avtale, klesmerke selger flere drakter (full effekt ved chainFull nivåer).
+    group: { tv: 0.3, merch: 0.5, homeIndustry: 0.5 },
     towns: ['Nordvik', 'Sørbøen', 'Østmark', 'Vestby', 'Furulund', 'Haugli', 'Bakkeby', 'Strandheim', 'Lia', 'Myra', 'Engen', 'Fossen', 'Bjerke', 'Kleiva',
       'Ødegård', 'Tangen', 'Solberg', 'Nesset', 'Brattvoll', 'Granli', 'Viken', 'Dalen', 'Holmen', 'Sandnes', 'Ås', 'Lund', 'Røa', 'Skog'],
     suffixes: ['IL', 'FK', 'SK', 'BK', 'IF'],

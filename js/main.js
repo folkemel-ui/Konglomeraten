@@ -155,6 +155,9 @@
         case 'sellStar': Football.sellStar(state, a); break;
         case 'shirt': Football.setShirt(state, a || null); break;
         case 'chair': Football.setChair(state, a || null); break;
+        case 'facility': Football.buildFacility(state, a); break;            // fase 35
+        case 'supporters': Football.setSupporters(state, a === 'on'); break;
+        case 'naming': Football.setNaming(state, a || null); break;
       }
       Achievements.check(state);
     }, 'privat'),
