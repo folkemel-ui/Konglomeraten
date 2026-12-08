@@ -620,6 +620,7 @@ var UI = (function () {
         var title = hd.textContent.trim();
         var chip = h('button', { class: 'chip', 'data-subnav': card.id, text: title });
         if (card.dataset.sub) chip.dataset.sub = card.dataset.sub;   // fase 29: underfanene i Konsern
+        if (card.hidden) chip.hidden = true;   // fase 32: skjult til kortet låses opp (også før første tegning)
         nav.appendChild(chip);
       });
       // Etter innføring og statusfelt, før første kort
