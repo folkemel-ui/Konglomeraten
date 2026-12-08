@@ -706,6 +706,17 @@ canvas { width: 100%; display: block; }
 .order-qty input { width: 110px; }
 /* Fase 20: leverandørene som valgkort */
 .supplier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+/* Fase 34: leverandørene som tabell */
+#suppliers { display: block; }
+.supplier-table .sup-name { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.supplier-table .sup-cell { min-width: 84px; }
+.supplier-table .sup-cell .bar { height: 4px; margin-top: 4px; background: var(--panel-2); }
+.supplier-table .sup-v { display: block; white-space: nowrap; }
+.supplier-table .sup-v.good { color: var(--good); font-weight: 600; }
+.supplier-table tr.chosen td:first-child { box-shadow: inset 3px 0 0 var(--good); padding-left: 10px; }
+.supplier-table tr.unavailable td { opacity: .55; }
+.supplier-table .actions { flex-wrap: nowrap; align-items: center; }
+@media (max-width: 720px) { .supplier-table .actions { flex-wrap: wrap; } }
 .supplier-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); }
 .supplier-card.chosen { border-color: var(--good); box-shadow: inset 3px 0 0 var(--good); }
 .supplier-card.unavailable { opacity: .55; }
@@ -1039,7 +1050,7 @@ body.no-anim .money-float { display: none; }
 }
 
 /* Fase 13: varselsenter – én linje i toppfeltet, alt annet bak bjellen */
-.alerts { position: relative; margin-left: 4px; }   /* fase 34: bare bjella, ved innstillingene */
+.alerts { position: relative; margin: 0 0 0 4px; flex-basis: auto; }   /* fase 34: bare bjella, ved innstillingene */
 .alerts:empty { display: none; }
 .alert-bar { display: flex; gap: 8px; align-items: stretch; justify-content: flex-end; }
 .alert-bar .alert { flex: 1; min-width: 0; margin-top: 0; }
@@ -1436,6 +1447,8 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 
 /* 7 Felles rutenett: to kolonner på PC, like kort side om side */
 .layout { grid-auto-flow: dense; }
+/* Fase 34: kort side om side får sin egen høyde (ikke strukket til naboen) */
+.layout { align-items: start; }
 @media (min-width: 1200px) {
   .layout { max-width: 1280px; }
   .card.wide.pair { grid-column: auto; }

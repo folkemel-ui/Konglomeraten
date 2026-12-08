@@ -644,9 +644,12 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - Raden hadde allerede én «Betal»-knapp, og betalte regninger forsvinner fra listen. Nytt: seks rader og «Vis alle N» i stedet for rullefelt, og «Betal alle N forfalte» når to eller flere er forfalt (`Engine.payOverdue`, eldste først, så langt kassa rekker).
 - [x] 9 Drift: «Din tid» og «Vekst» blir ett kort med to faner
   - Kortet «Tid og vekst» har to faner (Din tid | Vekst). Faner i kort er en felles løsning: `.pane-tabs`, `data-pane-btn`, `.pane` og `UIKit.showPane`. Valget huskes i `konglomerat-pane-<kort-id>`, og `UI.goTo` åpner riktig fane når et råd peker inn i kortet.
-- [ ] 10 Marked: Forsyningskjede som tabell, én rad per leverandør, handlingene i en meny per rad
-- [ ] 11 Marked: kort side om side får egen høyde (`align-items: start`)
-- [ ] 12 Ansatte: del kortet i «Folk» (listen) og «Ansettelse» (valgkortene)
+- [x] 10 Marked: Forsyningskjede som tabell, én rad per leverandør, handlingene i en meny per rad
+  - Leverandørene er en tabell (`.subs.supplier-table`): navn med merkene og vilkårene, pris, kvalitet, levering og pålitelighet med korte stolper, og Bestill, Velg og «⋯» (kjøp eller selg leverandøren) i raden. På mobil blir radene kort med etiketter. Kortet gikk fra 771 til 668 px.
+- [x] 11 Marked: kort side om side får egen høyde (`align-items: start`)
+  - `.layout { align-items: start }`: Produktutvikling og Markedsføring er nå 544 og 786 px i stedet for 806 begge. Gjelder alle kort side om side.
+- [x] 12 Ansatte: del kortet i «Folk» (listen) og «Ansettelse» (valgkortene)
+  - To kort: «Ansatte» (listen) og «Ansettelse» (søkere og stillingsannonse).
 - [ ] 14 Konsern: Megaprosjekter som små ruter (ikon, navn, pris, status), detaljer bak et klikk
 - [ ] 15 Finans: slå sammen «Finansiering» og «Gjeld og kassa»
 - [ ] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)

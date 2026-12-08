@@ -145,6 +145,12 @@ var UIMarket = (function () {
       if (r.buyProblem) b.disabled = true;
       return b;
     }
+    // Fase 34: én rad per leverandør (tabell, kort på mobil). Kjøp/salg av leverandøren ligger bak «⋯».
+    var tbody = h('tbody');
+    var table = h('table', { class: 'subs supplier-table' }, [
+      h('thead', null, [h('tr', null, ['Leverandør', 'Pris', 'Kvalitet', 'Levering', 'Pålitelig', ''].map(function (t) { return h('th', { text: t }); }))]),
+      tbody
+    ]);
     rows.forEach(function (r) {
       var s = r.s, chosen = s.id === sp.supplierId;
       var rel = r.owned ? Math.max(s.reliability, Config.supply.buyout.reliability) : s.reliability;
@@ -159,31 +165,28 @@ var UIMarket = (function () {
         text: 'Bestill ' + r.qty + ' (' + short(r.qty * r.price) + ')', title: r.problem || fmt(r.qty * r.price) });
       if (r.problem || r.qty <= 0) orderBtn.disabled = true;
       var useBtn = chosen ? K.pill('✓ Valgt', 'good') : h('button', { class: 'small secondary', 'data-supplier': s.id, text: 'Velg' });
-      function stat(label, value, pctFull, cls, title) {
-        return h('div', { class: 'sup-stat', title: title || '' }, [
-          h('span', { class: 'muted', text: label }), bar(pctFull, cls || 'good', label + ': ' + value), h('span', { class: 'sup-v', text: value })
-        ]);
+      // Verdien med en kort stolpe under (lengre = bedre), farget grønt for den beste.
+      function stat(value, pctFull, cls, title) {
+        return h('td', { class: 'sup-cell', title: title || '' }, [h('span', { class: 'sup-v ' + (cls === 'good' ? 'good' : ''), text: value }), bar(pctFull, cls || 'good', title || value)]);
       }
-      el.suppliers.appendChild(h('div', { class: 'supplier-card' + (chosen ? ' chosen' : '') + (r.available ? '' : ' unavailable') }, [
-        h('div', { class: 'sup-head' }, [
-          h('strong', { text: s.name }),
-          useBtn
+      var tags = r.available ? best : [K.pill('Stengt ' + (sp.unavailable[s.id] - state.day) + ' d', 'bad')];
+      tbody.appendChild(h('tr', { class: 'supplier-row' + (chosen ? ' chosen' : '') + (r.available ? '' : ' unavailable') }, [
+        h('td', null, [
+          h('div', { class: 'sup-name' }, [h('strong', { text: s.name })].concat(tags)),
+          h('div', { class: 'meta', text: 'Minst ' + s.minOrder + ' per bestilling · ' + (s.creditDays ? s.creditDays + ' dager kreditt' : 'betales på forskudd') +
+            (r.owned ? ' · du eier den: ' + Math.round(Config.supply.buyout.discount * 100) + ' % billigere, leverer alltid, tjener ' +
+              fmt(Math.round(sp.owned[s.id].paid * Config.supply.buyout.profitPerMonth)) + '/mnd' : '') })
         ]),
-        r.available ? (best.length ? h('div', { class: 'vc-tags' }, best) : null)
-          : h('div', { class: 'vc-tags' }, [K.pill('Stengt ' + (sp.unavailable[s.id] - state.day) + ' d', 'bad')]),
-        h('div', { class: 'sup-stats' }, [
-          stat('Pris', fmt(r.price), minPrice / r.price * 100, r.price === minPrice ? 'good' : 'warn', 'Kortere stolpe = dyrere'),
-          stat('Kvalitet', qualityText(r.q), Math.max(5, Math.min(100, (r.q - 0.8) / 0.35 * 100)), r.q > 1 ? 'good' : r.q < 1 ? 'warn' : '',
-            'Kvalitet påvirker hvor mange kunder du får'),
-          stat('Levering', s.leadDays + ' d', minLead / s.leadDays * 100, s.leadDays === minLead ? 'good' : 'warn', 'Kortere stolpe = tregere'),
-          stat('Pålitelig', Math.round(rel * 100) + ' %', rel * 100, rel >= 0.9 ? 'good' : 'warn')
-        ]),
-        h('p', { class: 'muted small', text: 'Minst ' + s.minOrder + ' per bestilling · ' + (s.creditDays ? s.creditDays + ' dager kreditt' : 'betales på forskudd') }),
-        r.owned ? h('p', { class: 'muted small', text: 'Du eier leverandøren: ' + Math.round(Config.supply.buyout.discount * 100) +
-          ' % billigere, leverer alltid og tjener ' + fmt(Math.round(sp.owned[s.id].paid * Config.supply.buyout.profitPerMonth)) + ' i måneden på andre kunder.' }) : null,
-        h('div', { class: 'actions' }, [orderBtn, ownBtn(r)])
+        stat(fmt(r.price), minPrice / r.price * 100, r.price === minPrice ? 'good' : 'warn', 'Pris per enhet (kortere stolpe = dyrere)'),
+        stat(qualityText(r.q), Math.max(5, Math.min(100, (r.q - 0.8) / 0.35 * 100)), r.q === maxQ ? 'good' : r.q < 1 ? 'warn' : '',
+          'Kvalitet påvirker hvor mange kunder du får'),
+        stat(s.leadDays + ' d', minLead / s.leadDays * 100, s.leadDays === minLead ? 'good' : 'warn', 'Leveringstid (kortere stolpe = tregere)'),
+        stat(Math.round(rel * 100) + ' %', rel * 100, rel >= 0.9 ? 'good' : 'warn', 'Hvor ofte leveransen kommer fram'),
+        h('td', null, [h('div', { class: 'actions' }, [orderBtn, useBtn, K.moreMenu('supplier-' + s.id, [ownBtn(r)], 'Kjøp eller selg leverandøren')])])
       ]));
     });
+    el.suppliers.appendChild(table);
+    K.labelCells(table);
   }
 
   function qualityText(q) {

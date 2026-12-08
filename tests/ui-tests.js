@@ -343,8 +343,9 @@
       if (info) info.click();
       report('Forklaring («i») vises', !!info && !!w.document.querySelector('.info-box'));
       w.document.body.click();
-      report('Leverandørene vises som kort med stolper', w.document.querySelectorAll('#suppliers .supplier-card').length >= 3 &&
-        w.document.querySelectorAll('#suppliers .sup-stat .bar').length >= 12 && !!w.document.querySelector('#suppliers .supplier-card.chosen'));
+      report('Leverandørene vises som tabell med stolper (fase 34)', w.document.querySelectorAll('#suppliers tr.supplier-row').length >= 3 &&
+        w.document.querySelectorAll('#suppliers .sup-cell .bar').length >= 12 && !!w.document.querySelector('#suppliers tr.supplier-row.chosen') &&
+        !!w.document.querySelector('#suppliers [data-order]'));
       var sp = function (t) { return t.replace(/\s/g, ' '); };   // tall bruker hardt mellomrom
       report('Store beløp vises kort', sp(w.UIKit.fmt(2500000)) === '2,5 mill. kr' && sp(w.UIKit.fmt(350000)) === '350 000 kr');
 
