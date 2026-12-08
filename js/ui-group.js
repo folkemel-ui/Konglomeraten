@@ -75,6 +75,29 @@ var UIGroup = (function () {
           handlers.space(sa, b.dataset.arg);
           return;
         }
+        // Fase 36: børsnotering, tilbakekjøp og fusjon spør først.
+        if ((a === 'spinoff' || a === 'buybackSub' || a === 'merge') && lastState) {
+          var st36 = lastState, s36 = Group.find(st36, Number(b.dataset.id)), fmt36 = H.fmt;
+          if (!s36) return;
+          var q36, t36, ok36;
+          if (a === 'spinoff') {
+            var pl = Group.spinOffPlan(st36, s36);
+            q36 = 'Selge ' + Math.round(pl.share * 100) + ' % av ' + s36.name + ' på børsen for ' + fmt36(pl.net) + ' etter gebyr? Etterpå får du bare ' +
+              Math.round((1 - pl.share) * 100) + ' % av overskuddet og verdien.';
+            t36 = 'Børsnotering'; ok36 = 'Børsnoter';
+          } else if (a === 'buybackSub') {
+            q36 = 'Kjøpe tilbake aksjene i ' + s36.name + ' for ' + fmt36(Group.buyBackPrice(st36, s36)) + '?';
+            t36 = 'Kjøp tilbake'; ok36 = 'Kjøp';
+          } else {
+            var o36 = Group.find(st36, Number(b.dataset.arg2)), mp = o36 && Group.mergePlan(st36, s36, o36);
+            if (!o36) return;
+            q36 = 'Slå sammen ' + s36.name + ' og ' + o36.name + ' til ett selskap på nivå ' + mp.level + '? Det koster ' + fmt36(mp.fee) +
+              ' og sparer ca. ' + fmt36(Math.max(0, mp.savings)) + ' i måneden i faste kostnader. Den beste lederen blir.';
+            t36 = 'Fusjon'; ok36 = 'Slå sammen';
+          }
+          UIKit.ask(q36, { title: t36, ok: ok36 }, function () { handlers.group(a, Number(b.dataset.id), b.dataset.arg2 ? Number(b.dataset.arg2) : undefined); });
+          return;
+        }
         if (a === 'sell') {
           var sellId = b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, sellArg2 = b.dataset.arg2;
           UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Selge selskapet', ok: 'Selg', danger: true }, function () {
@@ -798,7 +821,7 @@ var UIGroup = (function () {
     var order = subsOrder(state);
     var grouping = currentGrouping(state);
     var key = sortKey + '|' + grouping + '|' + (filterMarket || '') + '|' + (filterSector || '') + '|' + subsLimit + '|' + Math.floor((state.day - 1) / Config.monthLength) + '|' + order.map(function (s) {
-      return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name;
+      return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name + (s.listed ? ':L' : '');
     }).join(',');
     if (key === subsKey && el.subsidiaries.querySelector('table')) {
       order.forEach(function (sub) { updateSubRow(state, sub); });
@@ -906,15 +929,28 @@ var UIGroup = (function () {
     var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id });
     var hire = sub.management === 'none' ? h('button', { class: 'small', 'data-action': 'hire-best', 'data-id': sub.id }) : null;
     var sell = h('button', { class: 'small secondary danger', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg selskapet' });
+    // Fase 36: børsnotering (spin-off), tilbakekjøp og fusjon i «⋯»-menyen.
+    var extra = [];
+    if (sub.listed) extra.push(h('button', { class: 'small secondary', 'data-action': 'buybackSub', 'data-id': sub.id, text: 'Kjøp tilbake aksjene' }));
+    else {
+      var soProb = Group.spinOffProblem(state, sub);
+      var so = h('button', { class: 'small secondary', 'data-action': 'spinoff', 'data-id': sub.id, text: 'Børsnoter ' + Math.round(Config.group.spinOff.share * 100) + ' %',
+        title: soProb || 'Selg en del av selskapet på børsen' });
+      so.disabled = !!soProb;
+      extra.push(so);
+      var partner = Group.mergePartners(state, sub)[0];
+      if (partner) extra.push(h('button', { class: 'small secondary', 'data-action': 'merge', 'data-id': sub.id, 'data-arg2': partner.id, text: 'Slå sammen med ' + partner.name }));
+    }
     var profitTd = h('td'), expTd = h('td');
     var tr = h('tr', null, [
-      h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
+      h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' +
+        (sub.listed ? ' · 📈 ' + Math.round(sub.listed.share * 100) + ' % på børs' : '') + (sub.merged ? ' · fusjonert' : '') })]),
       h('td', { text: String(sub.level) }),
       h('td', null, [manage]),
       profitTd,
       h('td', { class: 'spark-cell' }, [UIKit.sparkline(sub.profitHistory || [], 'Resultat ' + sub.name + ' siste ' + (sub.profitHistory || []).length + ' måneder')]),
       expTd,
-      h('td', null, [h('div', { class: 'actions' }, [hire, up, UIKit.moreMenu('sub-' + sub.id, [sell])])])
+      h('td', null, [h('div', { class: 'actions' }, [hire, up, UIKit.moreMenu('sub-' + sub.id, extra.concat([sell]))])])
     ]);
     subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell, hire: hire };
     updateSubRow(state, sub);
@@ -1440,6 +1476,53 @@ var UIGroup = (function () {
     renderResearch(state);
     renderRanking(state);
     renderChains(state);
+    renderPatents(state);
+  }
+
+  // ---------- Fase 36: patenter ----------
+  var patentsKey = null;
+  function renderPatents(state) {
+    var box = document.getElementById('patents');
+    if (!box) return;
+    var h = UIKit.h, fmt = H.fmt;
+    var own = Patents.list(state), cands = Patents.candidates(state);
+    var key = JSON.stringify(own.map(function (p) { return [p.key, p.mode, Math.round(p.earned / 1000)]; })) + '|' +
+      cands.map(function (c) { return c.key + (state.money >= c.fee ? 1 : 0); }).join(',') + '|' + Math.floor(state.day / Config.monthLength);
+    if (key === patentsKey) return;
+    patentsKey = key;
+    var inc = Patents.monthlyIncome(state);
+    document.getElementById('patents-summary').textContent = own.length ?
+      own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') :
+      cands.length ? 'Ingen patenter ennå. ' + cands.length + (cands.length === 1 ? ' oppfinnelse' : ' oppfinnelser') + ' kan patenteres.' :
+      'Fullfør produktutvikling eller felles forskning for å få noe å patentere.';
+    box.innerHTML = '';
+    var pctX = Math.round(Config.patents.exclusive * 100);
+    own.forEach(function (p) {
+      var years = Math.max(1, Math.ceil((p.until - state.day) / 360));
+      var seg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Bruk av patentet på ' + p.label }, [['lisens', 'Lisens'], ['eksklusiv', 'Eksklusivt']].map(function (o) {
+        return h('button', { 'data-action': 'patent-mode', 'data-arg': p.key, 'data-arg2': o[0], 'aria-pressed': String(p.mode === o[0]), text: o[1] });
+      }));
+      var what = p.mode === 'lisens' ? 'Lisens: ' + fmt(p.income) + '/mnd' : 'Eksklusivt: +' + pctX + ' % kunder ' + (p.kind === 'product' ? 'hjemme' : 'i bransjen');
+      box.appendChild(h('div', { class: 'insure-row opt-row on' }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: p.icon || '📜' }),
+        h('span', { class: 'insure-main' }, [h('strong', { text: p.label }),
+          h('span', { class: 'muted small', text: what + ' · ' + years + ' år igjen' + (p.earned ? ' · har gitt ' + fmt(p.earned) : '') })]),
+        seg
+      ]));
+    });
+    if (cands.length) {
+      if (own.length) box.appendChild(h('h3', { class: 'section-title', text: 'Kan patenteres' }));
+      cands.slice(0, 6).forEach(function (c) {
+        var btn = h('button', { class: 'small', 'data-action': 'patent-file', 'data-arg': c.key, text: 'Søk patent (' + fmt(c.fee) + ')' });
+        btn.disabled = state.money < c.fee;
+        box.appendChild(h('div', { class: 'insure-row opt-row' }, [
+          h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: c.icon || '💡' }),
+          h('span', { class: 'insure-main' }, [h('strong', { text: c.label }), h('span', { class: 'muted small', text: 'Lisens ca. ' + fmt(c.income) + '/mnd i ti år' })]),
+          btn
+        ]));
+      });
+      if (cands.length > 6) box.appendChild(h('p', { class: 'muted small', text: '… og ' + (cands.length - 6) + ' til.' }));
+    }
   }
 
   // ---------- Fase 24: verdikjeden ----------

@@ -27,6 +27,11 @@ var UIFinance = (function () {
       var cb = e.target.closest('[data-insure]');
       if (cb) handlers.insure(cb.dataset.insure, cb.checked);
     });
+    // Fase 36: valutasikring
+    $('hedges').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hedge]');
+      if (b && !b.disabled) handlers.hedge(b.dataset.hedge, b.dataset.on === '1');
+    });
     el.investor.addEventListener('click', function (e) {
       var b = e.target.closest('[data-investor]');
       if (b) handlers.investor(b.dataset.investor === 'yes');
@@ -39,6 +44,51 @@ var UIFinance = (function () {
     renderChart(state);
     renderCredit(state);
     renderInsurance(state);
+    renderHedges(state);
+  }
+
+  // Fase 36: valutasikring for land med egen valuta der du har selskaper.
+  var hedgeKey = null;
+  function rate2(r) { return r.toFixed(2).replace('.', ','); }
+  function renderHedges(state) {
+    var card = $('hedge-card');
+    var list = Config.markets.filter(function (m) {
+      return m.fxVolatility && state.subsidiaries.some(function (s) { return s.market === m.id; });
+    });
+    card.hidden = !list.length;
+    if (!list.length) { hedgeKey = null; return; }
+    var hd = state.hedges || {};
+    var key = JSON.stringify(hd) + '|' + Math.floor(state.day / Config.monthLength) + '|' + list.map(function (m) {
+      return m.id + ':' + rate2(World.spot(state, m.id)) + ':' + (World.hedgeProblem(state, m.id) || '') + ':' + short(World.hedgeFee(state, m.id));
+    }).join(',');
+    if (key === hedgeKey) return;
+    hedgeKey = key;
+    var on = list.filter(function (m) { return hd[m.id] && state.day < hd[m.id].until; });
+    $('hedge-summary').textContent = on.length ? on.length + ' av ' + list.length + ' land er sikret' :
+      'Ingen land er sikret. Faller kursen, blir overskuddet mindre verdt i kroner.';
+    var box = $('hedges');
+    box.innerHTML = '';
+    list.forEach(function (m) {
+      var x = hd[m.id], active = x && state.day < x.until, spot = World.spot(state, m.id);
+      var text = active ? 'Låst til ' + rate2(x.rate) + ' (nå ' + rate2(spot) + ') · ' + Math.max(1, Math.ceil((x.until - state.day) / Config.monthLength)) +
+        ' mnd igjen · ' + (x.auto ? 'fornyes' : 'fornyes ikke') : 'Kurs nå ' + rate2(spot) + ' · ett år koster ' + short(World.hedgeFee(state, m.id));
+      var diff = active ? (x.rate - spot) / spot : 0;
+      var btn;
+      if (active && x.auto) btn = h('button', { class: 'small secondary', 'data-hedge': m.id, 'data-on': '0', text: 'Stopp fornyelse' });
+      else if (active) btn = h('span', { class: 'muted small', text: 'Går ut' });
+      else {
+        var prob = World.hedgeProblem(state, m.id);
+        btn = h('button', { class: 'small', 'data-hedge': m.id, 'data-on': '1', text: 'Sikre', title: prob || 'Lås kursen i ett år' });
+        btn.disabled = !!prob;
+      }
+      box.appendChild(h('div', { class: 'insure-row opt-row' + (active ? ' on' : '') }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '💱' }),
+        h('span', { class: 'insure-main' }, [h('strong', { text: m.name + ' (' + m.currency + ')' }), h('span', { class: 'muted small', text: text })]),
+        h('span', { class: 'insure-price ' + (diff > 0.005 ? 'good' : diff < -0.005 ? 'bad' : 'muted'), title: 'Hva sikringen gir nå',
+          text: !active ? '' : Math.abs(diff) < 0.0005 ? '0 %' : (diff > 0 ? '+' : '−') + String(Math.round(Math.abs(diff) * 1000) / 10).replace('.', ',') + ' %' }),
+        btn
+      ]));
+    });
   }
 
   function rateText(r) { return String(Math.round(r * 1000) / 10).replace('.', ',') + ' %'; }

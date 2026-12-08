@@ -262,6 +262,14 @@
       <p class="hint">Kampanjene gir en kort topp. De faste programmene koster hver måned og tar tid å bygge opp, men effekten varer – og den forsvinner sakte når du stopper.</p>
     </section>
 
+    <!-- Fase 36: kundetilfredshet og anmeldelser -->
+    <section data-tab="marked" class="card wide">
+      <h2>Kundetilfredshet</h2>
+      <p class="card-summary" id="satisfaction-summary"></p>
+      <div class="satisfaction" id="satisfaction"></div>
+      <p class="hint">Kundene vurderer prisen, om hyllene er fulle, kvaliteten, nye produkter og om papirarbeidet er i orden. Tilfredsheten går sakte mot målet, og påvirker omdømmet og hvor mange som kommer tilbake. En anmeldelse kommer hver uke.</p>
+    </section>
+
     <!-- Fase 29: Konsern er delt i to underfaner, og nøkkeltallene står øverst -->
     <div class="subtabs wide" data-tab="konsern" id="konsern-subtabs" role="tablist" aria-label="Deler av Konsern">
       <button type="button" role="tab" data-sub-btn="konsern">🌍 Konsern</button>
@@ -341,6 +349,13 @@
     </section>
 
     <section data-tab="konsern" data-sub="vekst" class="card wide pair group-panel">
+      <h2>Patenter</h2>
+      <p class="card-summary" id="patents-summary"></p>
+      <div class="insure-list" id="patents"></div>
+      <p class="hint">Ferdige produkter og nivåer i felles forskning kan patenteres. Et patent varer i ti år. Med lisens betaler andre deg hver måned. Holder du det eksklusivt, får du flere kunder selv.</p>
+    </section>
+
+    <section data-tab="konsern" data-sub="vekst" class="card wide pair group-panel">
       <h2>Megaprosjekter</h2>
       <p class="card-summary" id="projects-summary"></p>
       <div class="channels" id="megaprojects"></div>
@@ -400,6 +415,13 @@
       <p class="hint">Premien betales ved månedsslutt og følger omsetningen i hjemmebedriften. Ved en skade betaler du egenandelen og en liten del selv – forsikringen tar resten.</p>
     </section>
 
+    <section data-tab="finans" class="card wide" id="hedge-card" hidden>
+      <h2>Valutasikring</h2>
+      <p class="card-summary" id="hedge-summary"></p>
+      <div class="insure-list" id="hedges"></div>
+      <p class="hint">Sikringen låser valutakursen i ett år mot en premie av omsetningen i landet. Faller kursen, beholder du den gamle – stiger den, går du glipp av gevinsten. Avtalen fornyes av seg selv til dagens kurs til du stopper den.</p>
+    </section>
+
     <section data-tab="drift" class="card wide">
       <div class="card-head">
         <h2 id="chart-title">Kassa siste dager</h2>
@@ -434,6 +456,13 @@
     <section data-tab="privat" data-sub="liv" class="card personal-panel">
       <h2>Familie og arv</h2>
       <div id="family"></div>
+    </section>
+
+    <section data-tab="privat" data-sub="liv" class="card wide personal-panel">
+      <h2>Samfunnsrolle</h2>
+      <p class="card-summary" id="society-summary"></p>
+      <div class="insure-list" id="society"></div>
+      <p class="hint">Verv og politikk gir innflytelse, prestisje og fordeler for selskapet, men tar timer hver dag og gir litt stress. Innflytelsen vokser hver måned og åpner de neste rollene. Bystyret og Stortinget krever valgkamp – og du kan tape.</p>
     </section>
 
     <section data-tab="privat" data-sub="liv" class="card wide personal-panel">
@@ -528,6 +557,19 @@
       <p class="small card-summary" id="timeline-summary"></p>
       <div class="timeline" id="timeline"></div>
       <p class="hint">Første overskudd, børsnotering, oppskytinger, bryllup, barn og generasjonsskifter havner her av seg selv.</p>
+    </section>
+
+    <section data-tab="logg" class="card wide pair">
+      <h2>Rekordtavle</h2>
+      <div id="records"></div>
+      <p class="hint">Rekordene følger hele dynastiet. Raskeste vekst er det beste året målt i selskapsverdi.</p>
+    </section>
+
+    <section data-tab="logg" class="card wide pair">
+      <h2>Memoarer</h2>
+      <p class="card-summary" id="memoir-summary"></p>
+      <details class="more"><summary>Les memoarene</summary><div id="memoir"></div></details>
+      <div class="buttons"><button class="secondary" id="memoir-copy">Kopier som tekst</button></div>
     </section>
 
     <section data-tab="logg" class="card wide">
@@ -770,6 +812,7 @@
       <p id="game-over-text"></p>
       <dl class="facts summary" id="game-over-summary"></dl>
       <div class="score-box" id="game-over-score"></div>
+      <details class="more end-memoir"><summary>Les memoarene</summary><div id="game-over-memoir"></div></details>
       <div class="buttons end-buttons">
         <button id="share-end">Del dynastiet</button>
         <button id="restart" class="primary">Start på nytt</button>

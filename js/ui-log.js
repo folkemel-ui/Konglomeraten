@@ -11,6 +11,14 @@ var UILog = (function () {
   function init(hd) {
     handlers = hd;
     grab(['log', 'achievements', 'achievement-count', 'log-filter', 'log-search', 'log-empty', 'log-more', 'stats-chart', 'stats-table', 'dynasty-list']);
+    // Fase 36: memoarene kan kopieres som tekst.
+    $('memoir-copy').addEventListener('click', function () {
+      if (!lastState) return;
+      var text = Timeline.memoirText(lastState);
+      var done = function () { UI.toast('Memoarene er kopiert.', 'good'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { UI.toast('Kunne ikke kopiere.', 'bad'); });
+      else UI.toast('Kopiering virker ikke i denne nettleseren.', 'bad');
+    });
     el['log-filter'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-log-filter]');
       if (!b) return;
@@ -69,8 +77,65 @@ var UILog = (function () {
     renderLog(state);
     renderStats(state);
     renderTimeline(state);
+    renderRecords(state);
+    renderMemoir(state);
     renderAchievements(state);
     $('open-year-report').hidden = !state.yearHistory.length;
+  }
+
+  // ---------- Fase 36: rekordtavla og memoarene ----------
+  var recordsKey = null, memoirKey = null;
+  function recordValue(r) {
+    if (!r.value) return '–';
+    if (r.kind === 'money') return fmt(r.value);
+    if (r.kind === 'pct') return '+' + Engine.num(Math.round(r.value * 100)) + ' %';
+    return Engine.num(r.value);
+  }
+  function renderRecords(state) {
+    var rows = Records.list(state);
+    var key = JSON.stringify(rows.map(function (r) { return [Math.round(r.value * 100), r.day, r.year]; }));
+    if (key === recordsKey) return;
+    recordsKey = key;
+    var box = $('records');
+    box.innerHTML = '';
+    box.appendChild(h('ul', { class: 'record-list' }, rows.map(function (r) {
+      var when = r.kind === 'pct' ? (r.year ? 'år ' + r.year : 'ingen ennå') : r.day ? Engine.dateText(r.day) : r.value ? 'før rekordtavla' : 'ingen ennå';
+      return h('li', { class: 'record' + (r.value ? '' : ' empty') }, [
+        h('span', { class: 'record-icon', 'aria-hidden': 'true', text: r.icon }),
+        h('span', { class: 'record-main' }, [h('span', { class: 'muted small', text: r.label }), h('strong', { text: recordValue(r) })]),
+        h('span', { class: 'muted small record-when', text: (r.text ? r.text + ' · ' : '') + when })
+      ]);
+    })));
+  }
+  // Memoarene som visning (brukes også på sluttskjermen).
+  function memoirView(state) {
+    var m = Timeline.memoir(state);
+    var wrap = h('div', { class: 'memoir' });
+    wrap.appendChild(h('p', { class: 'memoir-intro', text: m.title + '. ' + m.intro }));
+    m.chapters.forEach(function (ch, i) {
+      var sec = h('section', { class: 'memoir-chapter' });
+      sec.appendChild(h('h3', { text: 'Kapittel ' + (i + 1) + ': ' + ch.name }));
+      sec.appendChild(h('p', { class: 'muted small', text: 'Generasjon ' + ch.gen + ' · år ' + ch.fromYear + '–' + ch.toYear }));
+      sec.appendChild(h('ol', { class: 'memoir-lines' }, ch.lines.map(function (l) {
+        return h('li', { class: l.big ? 'big' : '' }, [h('span', { class: 'memoir-year', text: 'År ' + l.year }), h('span', { text: l.icon + ' ' + l.text })]);
+      })));
+      if (ch.more) sec.appendChild(h('p', { class: 'muted small', text: '… og ' + ch.more + ' andre øyeblikk i tidslinjen.' }));
+      if (ch.how) sec.appendChild(h('p', { class: 'memoir-how', text: ch.how }));
+      wrap.appendChild(sec);
+    });
+    wrap.appendChild(h('div', { class: 'memoir-epilogue' }, m.epilogue.map(function (t) { return h('p', { text: t }); })));
+    return wrap;
+  }
+  function renderMemoir(state) {
+    var list = state.timeline ? state.timeline.list : [];
+    var key = list.length + ':' + state.person.generation + ':' + Math.floor(state.day / 360);
+    if (key === memoirKey) return;
+    memoirKey = key;
+    var m = Timeline.memoir(state);
+    $('memoir-summary').textContent = m.title + ' – ' + m.chapters.length + (m.chapters.length === 1 ? ' kapittel' : ' kapitler') + '.';
+    var box = $('memoir');
+    box.innerHTML = '';
+    box.appendChild(memoirView(state));
   }
 
   // Fase 23: dynastiets tidslinje, nyeste år øverst. Bygges bare på nytt når noe nytt har skjedd.
@@ -351,5 +416,5 @@ var UILog = (function () {
       (state.achievements[open.id] ? ' Låst opp ' + Engine.dateText(state.achievements[open.id], true) + '.' : '') : '';
   }
 
-  return { init: init, render: render };
+  return { init: init, render: render, memoirView: memoirView };
 })();

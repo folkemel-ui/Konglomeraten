@@ -61,6 +61,50 @@ var UIMarket = (function () {
     renderProducts(state);
     renderCompetitors(state);
     renderMarketing(state);
+    renderSatisfaction(state);
+  }
+
+  // Fase 36: kundetilfredshet og ukentlige anmeldelser.
+  var satKey = null;
+  var SAT_PARTS = [['price', 'Pris'], ['shelves', 'Fulle hyller'], ['quality', 'Kvalitet'], ['products', 'Nye produkter'], ['admin', 'Papirarbeid']];
+  function starRow(n) { n = Math.round(n); return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function renderSatisfaction(state) {
+    var s = state.satisfaction;
+    if (!s) return;
+    var p = s.parts || {};
+    var key = [Math.round(s.value), Math.round(s.target || 0), s.reviews.length ? s.reviews[0].day : '',
+      SAT_PARTS.map(function (x) { return Math.round(p[x[0]] || 0); }).join(',')].join('|');
+    if (key === satKey) return;
+    satKey = key;
+    var v = Math.round(s.value), tgt = Math.round(s.target === undefined ? s.value : s.target), avg = Satisfaction.average(state);
+    $('satisfaction-summary').textContent = v + ' av 100' + (avg ? ' · ' + String(Math.round(avg * 10) / 10).replace('.', ',') + ' stjerner i snitt' : '') +
+      (Math.abs(tgt - v) >= 2 ? ' · på vei ' + (tgt > v ? 'opp' : 'ned') + ' mot ' + tgt : '');
+    var box = $('satisfaction');
+    box.innerHTML = '';
+    var tone = v >= 70 ? 'good' : v >= 50 ? 'warn' : 'bad';
+    var meter = h('div', { class: 'sat-meter ' + tone, role: 'img', 'aria-label': 'Tilfredshet ' + v + ' av 100' }, [h('span')]);
+    meter.firstChild.style.width = v + '%';
+    var df = Satisfaction.demandFactor(state) - 1;
+    box.appendChild(h('div', { class: 'sat-top' }, [
+      h('strong', { class: 'sat-value ' + tone, text: String(v) }), meter,
+      h('span', { class: 'muted small', text: 'Kunder: ' + (Math.abs(df) < 0.0005 ? '±0' : (df > 0 ? '+' : '−') + String(Math.round(Math.abs(df) * 1000) / 10).replace('.', ',')) + ' %' })
+    ]));
+    var parts = h('ul', { class: 'sat-parts' });
+    SAT_PARTS.forEach(function (x) {
+      var n = Math.round(p[x[0]] || 0);
+      parts.appendChild(h('li', { class: n > 0 ? 'good' : n < 0 ? 'bad' : 'muted' }, [h('span', { text: x[1] }), h('strong', { text: n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0' })]));
+    });
+    box.appendChild(parts);
+    if (s.reviews.length) {
+      box.appendChild(h('h3', { class: 'section-title', text: 'Siste anmeldelser' }));
+      box.appendChild(h('ul', { class: 'sat-reviews' }, s.reviews.slice(0, 4).map(function (r) {
+        return h('li', null, [
+          h('span', { class: 'sat-stars s' + r.stars, 'aria-label': r.stars + ' av 5 stjerner', text: starRow(r.stars) }),
+          h('span', { class: 'sat-text', text: '«' + r.text + '»' }),
+          h('span', { class: 'muted small', text: r.who + ' · ' + Engine.dateText(r.day) })
+        ]);
+      })));
+    }
   }
 
   function renderSupply(state) {

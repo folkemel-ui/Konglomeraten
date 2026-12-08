@@ -101,6 +101,7 @@ var UI = (function () {
     initTabs();
     initTabHeads();
     initSubnav();
+    initMergeDividers();   // fase 36
     $('open-shortcuts').addEventListener('click', toggleShortcuts);
     K.initInfo();
     K.foldHints($('layout'));   // fase 34
@@ -248,7 +249,23 @@ var UI = (function () {
     applyTab();
   }
 
+  // Fase 36: når en daglig leder styrer hjemmebedriften (og Konsern er åpnet), står Drift, Marked og Ansatte
+  // samlet under «Hjemmebedriften». Fanene finnes fortsatt; knappene for Marked og Ansatte skjules.
+  var MERGED_TABS = { marked: '🛒 Marked og forsyning', ansatte: '👥 Ansatte' };
+  function merged(state) { return !!(state && state.business && state.business.manager && isUnlocked(state, 'konsern')); }
+  function homeTab(name) { return merged(lastState) && MERGED_TABS[name] ? 'drift' : name; }
+  // Overskrifter mellom delene i den samlede fanen (vises bare da).
+  function initMergeDividers() {
+    var layout = $('layout');
+    Object.keys(MERGED_TABS).forEach(function (tab) {
+      var first = layout.querySelector('.card[data-tab="' + tab + '"]');
+      if (!first) return;
+      layout.insertBefore(h('h2', { class: 'merge-divider wide', 'data-tab': tab, 'data-merge-only': '', text: MERGED_TABS[tab] }), first);
+    });
+  }
+
   function showTab(name) {
+    name = homeTab(name);
     if (lastState && !isUnlocked(lastState, name)) return;
     if (name !== activeTab) {
       // Fase 34: innføringen vises til du går ut av fanen første gang.
@@ -270,16 +287,31 @@ var UI = (function () {
   function applyTab() {
     var state = lastState;
     if (state && !isUnlocked(state, activeTab)) activeTab = 'drift';
+    var mg = merged(state);
+    if (mg && MERGED_TABS[activeTab]) activeTab = 'drift';
+    document.body.toggleAttribute('data-merged', mg);
     document.querySelectorAll('[data-tab-button]').forEach(function (btn) {
-      var on = btn.dataset.tabButton === activeTab;
-      btn.hidden = !!state && !isUnlocked(state, btn.dataset.tabButton);
+      var tab = btn.dataset.tabButton, on = tab === activeTab;
+      btn.hidden = !!state && (!isUnlocked(state, tab) || (mg && !!MERGED_TABS[tab]));
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
       btn.tabIndex = on ? 0 : -1;
+      if (tab === 'drift') {
+        var long = btn.querySelector('.label-long'), short = btn.querySelector('.label-short');
+        if (long.dataset.orig === undefined) { long.dataset.orig = long.textContent; short.dataset.orig = short.textContent; }
+        long.textContent = mg ? 'Hjemmebedriften' : long.dataset.orig;
+        short.textContent = mg ? 'Bedriften' : short.dataset.orig;
+      }
     });
+    var both = mg && activeTab === 'drift';
+    document.body.toggleAttribute('data-merged-view', both);   // den samlede fanen vises nå
     document.querySelectorAll('#layout > [data-tab]').forEach(function (sec) {
-      sec.hidden = sec.dataset.tab !== activeTab;
+      var tab = sec.dataset.tab;
+      if (sec.hasAttribute('data-merge-only')) { sec.hidden = !both; return; }
+      // I den samlede fanen vises kortene fra Marked og Ansatte, men ikke statuslinjen, innføringen eller undermenyen deres.
+      var extra = both && MERGED_TABS[tab] && sec.classList.contains('card');
+      sec.hidden = tab !== activeTab && !extra;
     });
-    var fitKey = activeTab + ':' + visibleTabButtons().length;
+    var fitKey = activeTab + ':' + visibleTabButtons().length + ':' + mg;
     if (fitKey !== lastFitKey) { lastFitKey = fitKey; fitTabs(); }
   }
   var lastFitKey = '';
@@ -505,6 +537,15 @@ var UI = (function () {
     }
     var counts = Advisor.tabCounts(state);
     counts.logg = { n: unseenLog, cls: 'info' };
+    if (merged(state)) {   // fase 36: den samlede fanen får merkene fra Marked og Ansatte
+      var d = counts.drift || { n: 0, cls: '' };
+      Object.keys(MERGED_TABS).forEach(function (t) {
+        var c = counts[t];
+        if (!c || !c.n) return;
+        d = { n: d.n + c.n, cls: d.cls === 'bad' || c.cls === 'bad' ? 'bad' : d.cls || c.cls, focus: d.focus || c.focus };
+      });
+      counts.drift = d;
+    }
     var bkey = JSON.stringify(counts) + activeTab + JSON.stringify(state.ui.newTabs);   // fase 31
     if (bkey === badgeKey) return;
     badgeKey = bkey;
@@ -564,6 +605,13 @@ var UI = (function () {
       // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
       var panel = panels()[activeTab];
       if (panel) panel.render(state);
+      if (activeTab === 'drift' && merged(state)) {   // fase 36: den samlede fanen
+        Object.keys(MERGED_TABS).forEach(function (t) {
+          var p2 = panels()[t];
+          if (p2) p2.render(state);
+          document.querySelectorAll('#layout > .card[data-tab="' + t + '"]').forEach(function (sec) { K.addInfo(sec); });
+        });
+      }
       renderTabHead(state, activeTab);
       markSubnav();
       document.querySelectorAll('#layout > [data-tab="' + activeTab + '"]').forEach(function (sec) { K.addInfo(sec); });   // fase 31: bare fanen som vises
@@ -805,6 +853,13 @@ var UI = (function () {
     var hallBox = h('div', { class: 'hall' });
     box.appendChild(hallBox);
     renderHall(hallBox, rank);
+    // Fase 36: memoarene på sluttskjermen.
+    var mem = $('game-over-memoir');
+    if (mem && mem.dataset.day !== String(state.day)) {
+      mem.dataset.day = String(state.day);
+      mem.innerHTML = '';
+      mem.appendChild(UILog.memoirView(state));
+    }
   }
 
   // ---------- Toppfeltet ----------

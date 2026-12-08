@@ -118,6 +118,9 @@
       Achievements.check(state);
     }),
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
+    // Fase 36: valutasikring og samfunnsrolle
+    hedge: act(function (id, on) { if (on) World.hedge(state, id); else World.unhedge(state, id); }, 'konsern'),
+    role: act(function (action, id) { if (action === 'quit') Society.quit(state, id); else Society.take(state, id); Achievements.check(state); }, 'privat'),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
     hire: undoable(function (id) { Staff.hire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er ansatt'; }),
     fire: undoable(function (id) { Staff.fire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sagt opp'; }),
@@ -211,6 +214,11 @@
         case 'buyback': Stock.buyback(state); break;   // fase 32
         case 'research': GroupRD.start(state, a); break;
         case 'bulk': Group.bulk(state, a); break;   // fase 29
+        case 'spinoff': Group.spinOff(state, a); break;   // fase 36
+        case 'buybackSub': Group.buyBack(state, a); break;
+        case 'merge': Group.merge(state, a, b); break;
+        case 'patent-file': Patents.file(state, a); break;
+        case 'patent-mode': Patents.setMode(state, a, b); break;
       }
       Achievements.check(state);
     }, 'konsern'),

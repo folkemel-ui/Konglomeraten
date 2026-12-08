@@ -590,6 +590,62 @@
         hintBtn.click();
       }
 
+      // Fase 36: tilfredshet, patenter, spin-off/fusjon, valutasikring, samfunnsrolle, rekorder, memoarer og den samlede fanen
+      var g36 = w.Engine.newGame('kaffebar', 'Fase36 AS', 'Siri Test');
+      w.Engine.ensureFields(g36);
+      g36.money = 5e8; g36.personalWealth = 5e7;
+      Object.keys(g36.ui.unlocked).forEach(function (k) { g36.ui.unlocked[k] = 1; });
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g36.ui.unlocked[k] = 1; });
+      w.Group.establish(g36, 'kaffebar', 'sverige');
+      w.Group.establish(g36, 'kaffebar', 'sverige');
+      g36.subsidiaries.forEach(function (x) { x.level = 6; x.lastMonthProfit = 100000; });
+      g36.subsidiaries[1].level = 3;
+      g36.research.done[w.Config.products.kaffebar[0].id] = 1;
+      for (var d36 = 0; d36 < 10; d36++) { w.Engine.tick(g36); g36.decisions = []; g36.money = 5e8; }
+      w.UI.showTab('marked');
+      w.UI.render(g36, 0);
+      report('Fase 36: kundetilfredshet med måler og deler', !!w.document.querySelector('#satisfaction .sat-meter') &&
+        w.document.querySelectorAll('#satisfaction .sat-parts li').length === 5 && /av 100/.test(text(w, 'satisfaction-summary')), text(w, 'satisfaction-summary'));
+      w.UI.showTab('konsern'); w.UIGroup.showSub('konsern');
+      w.UI.render(g36, 0);
+      report('Fase 36: børsnotering og fusjon i «⋯»-menyen', !!w.document.querySelector('#subsidiaries [data-action="spinoff"]') &&
+        !!w.document.querySelector('#subsidiaries [data-action="merge"]'));
+      // Knappene virker på spillet i main.js, så handlingene gjøres rett på kopien her.
+      w.Group.spinOff(g36, g36.subsidiaries[0].id);
+      w.UI.render(g36, 0);
+      report('Fase 36: børsnotert selskap merkes i tabellen', g36.subsidiaries.some(function (x) { return x.listed; }) && /på børs/.test(text(w, 'subsidiaries')));
+      w.UIGroup.showSub('vekst');
+      w.UI.render(g36, 0);
+      report('Fase 36: patentkortet viser det som kan patenteres', !!w.document.querySelector('#patents [data-action="patent-file"]'), text(w, 'patents-summary'));
+      w.UI.showTab('finans');
+      w.UI.render(g36, 0);
+      report('Fase 36: valutasikring for Sverige', !w.document.getElementById('hedge-card').hidden && !!w.document.querySelector('#hedges [data-hedge="sverige"]'));
+      w.World.hedge(g36, 'sverige');
+      w.UI.render(g36, 0);
+      report('Fase 36: sikringen vises som aktiv', /Låst til/.test(text(w, 'hedges')) && !!w.document.querySelector('#hedges [data-on="0"]'), text(w, 'hedges').slice(0, 80));
+      w.UI.showTab('privat'); w.UIPersonal.showSub('liv');
+      w.UI.render(g36, 0);
+      report('Fase 36: samfunnsrolle med fire roller', w.document.querySelectorAll('#society .insure-row').length === 4, text(w, 'society-summary'));
+      w.UI.showTab('logg');
+      w.UI.render(g36, 0);
+      report('Fase 36: rekordtavla og memoarene', w.document.querySelectorAll('#records .record').length === 9 &&
+        !!w.document.querySelector('#memoir .memoir-chapter'), text(w, 'memoir-summary'));
+      // Den samlede fanen: daglig leder + Konsern åpnet
+      w.Manager.hire(g36, Math.random);
+      w.UI.showTab('drift');
+      w.UI.render(g36, 0);
+      var tabBtn = function (t) { return w.document.querySelector('[data-tab-button="' + t + '"]'); };
+      report('Fase 36: «Hjemmebedriften» samler Drift, Marked og Ansatte', !!g36.business.manager && tabBtn('marked').hidden && tabBtn('ansatte').hidden &&
+        /Hjemmebedriften/.test(tabBtn('drift').textContent) && shown('satisfaction') && w.document.querySelectorAll('.merge-divider:not([hidden])').length === 2,
+        tabBtn('drift').textContent);
+      w.UI.showTab('marked');
+      report('Fase 36: Marked sendes til den samlede fanen', tabBtn('drift').getAttribute('aria-selected') === 'true');
+      g36.business.manager = null;
+      w.UI.render(g36, 0);
+      report('Fase 36: uten daglig leder er fanene tilbake', !tabBtn('marked').hidden && !/Hjemmebedriften/.test(tabBtn('drift').textContent) &&
+        !w.document.querySelector('.merge-divider:not([hidden])'));
+      w.UI.showTab('drift');
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

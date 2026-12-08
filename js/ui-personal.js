@@ -10,6 +10,18 @@ var UIPersonal = (function () {
     ['person', 'family', 'possessions'].forEach(function (id) { el[id] = $(id); });
     UIInvest.init(hd);   // investeringene har egen fil (ui-invest.js)
     UIFootball.init(hd);   // fase 33: fotballklubben (ui-football.js)
+    // Fase 36: samfunnsrolle
+    $('society').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-role]');
+      if (!b || b.disabled) return;
+      var r = Society.role(b.dataset.role);
+      if (b.dataset.do === 'quit') {
+        UIKit.ask('Gå av som ' + r.short + '? Innflytelsen du har bygd opp, beholder du.', { title: 'Gå av', ok: 'Gå av' }, function () { handlers.role('quit', r.id); });
+      } else if (r.campaign) {
+        UIKit.ask('Stille til valg? Valgkampen koster ' + H.fmt(r.campaign.cost) + ' av din private formue og tar ' + r.campaign.days + ' dager. Du kan tape.',
+          { title: r.label, ok: 'Still til valg' }, function () { handlers.role('take', r.id); });
+      } else handlers.role('take', r.id);
+    });
     // Fase 34: underfaner (huskes i nettleseren, som i Konsern).
     var sub = 'liv';
     try { sub = localStorage.getItem('konglomerat-privat-sub') || 'liv'; } catch (e) { /* ignorer */ }
@@ -295,6 +307,46 @@ var UIPersonal = (function () {
     UIInvest.render(state);
     UIFootball.render(state);
     renderCharity(state);
+    renderSociety(state);
+  }
+
+  // Fase 36: samfunnsrolle – verv og politikk.
+  var societyKey = null;
+  function renderSociety(state) {
+    var box = $('society');
+    if (!box) return;
+    Society.ensure(state);
+    var h = UIKit.h, fmt = H.fmt, p = state.person;
+    var key = [JSON.stringify(p.roles), Math.floor(p.influence), JSON.stringify(p.campaign), Math.round(p.leaderRep), p.campaign ? state.day : '',
+      Config.society.roles.map(function (r) { return Society.problem(state, r.id) || ''; }).join(',')].join('|');
+    if (key === societyKey) return;
+    societyKey = key;
+    var roles = Society.active(state), hours = Society.hours(state);
+    $('society-summary').textContent = (roles.length ? roles.length + (roles.length === 1 ? ' rolle' : ' roller') + ' · ' + String(hours).replace('.', ',') + ' t/dag' :
+      'Ingen roller ennå') + ' · innflytelse ' + Math.floor(p.influence) + (p.campaign ? ' · valgkamp pågår' : '');
+    box.innerHTML = '';
+    Config.society.roles.forEach(function (r) {
+      var holds = Society.holds(state, r.id), running = p.campaign && p.campaign.id === r.id;
+      var facts = [String(r.hours).replace('.', ',') + ' t/dag', '+' + r.influence_gain + ' innflytelse/mnd'];
+      if (r.fee) facts.push(fmt(r.fee) + '/mnd i honorar');
+      if (r.perk && r.perk.acquisitions) facts.push(Math.round(r.perk.acquisitions * 100) + ' % billigere oppkjøp');
+      if (r.perk && r.perk.reputation) facts.push('+' + r.perk.reputation + ' omdømme');
+      var action;
+      if (holds) action = h('button', { class: 'small secondary', 'data-role': r.id, 'data-do': 'quit', text: 'Gå av' });
+      else if (running) action = h('span', { class: 'muted small', text: 'Valg om ' + Math.max(0, p.campaign.until - state.day) + ' dager · ' + Math.round(Society.electionChance(state, r.id) * 100) + ' % sjanse' });
+      else {
+        var prob = Society.problem(state, r.id);
+        action = h('button', { class: 'small', 'data-role': r.id, 'data-do': 'take', text: r.campaign ? 'Still til valg (' + H.short(r.campaign.cost) + ')' : 'Ta vervet', title: prob || '' });
+        action.disabled = !!prob;
+        if (prob) facts.push(prob);
+      }
+      box.appendChild(h('div', { class: 'insure-row opt-row' + (holds ? ' on' : '') }, [
+        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: r.icon }),
+        h('span', { class: 'insure-main' }, [h('strong', { text: r.label + (holds ? ' ✓' : '') }), h('span', { class: 'muted small', text: r.text }),
+          h('span', { class: 'muted small', text: facts.join(' · ') })]),
+        action
+      ]));
+    });
   }
 
   // Fase 34: underfanene i Privat.
