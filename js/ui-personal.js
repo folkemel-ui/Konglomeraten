@@ -10,6 +10,19 @@ var UIPersonal = (function () {
     ['person', 'family', 'possessions'].forEach(function (id) { el[id] = $(id); });
     UIInvest.init(hd);   // investeringene har egen fil (ui-invest.js)
     UIFootball.init(hd);   // fase 33: fotballklubben (ui-football.js)
+    // Fase 34: underfaner (huskes i nettleseren, som i Konsern).
+    var sub = 'liv';
+    try { sub = localStorage.getItem('konglomerat-privat-sub') || 'liv'; } catch (e) { /* ignorer */ }
+    showSub(sub);
+    $('privat-subtabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-psub-btn]');
+      if (!b) return;
+      showSub(b.dataset.psubBtn);
+      try { localStorage.setItem('konglomerat-privat-sub', b.dataset.psubBtn); } catch (err) { /* ignorer */ }
+      var top = $('privat-subtabs').getBoundingClientRect().top;
+      if (top < 0) $('privat-subtabs').scrollIntoView({ block: 'start' });
+      if (lastState) render(lastState);
+    });
     document.querySelectorAll('.personal-panel').forEach(function (panel) {
       // Fase 25: glider for lønn – endringen gjelder når du slipper.
       panel.addEventListener('change', function (e) {
@@ -284,5 +297,17 @@ var UIPersonal = (function () {
     renderCharity(state);
   }
 
-  return { init: init, render: render };
+  // Fase 34: underfanene i Privat.
+  var SUBS = ['liv', 'penger', 'engasjement'];
+  function showSub(name) {
+    var cur = SUBS.indexOf(name) >= 0 ? name : 'liv';
+    document.body.dataset.privatSub = cur;
+    document.querySelectorAll('[data-psub-btn]').forEach(function (b) {
+      var on = b.dataset.psubBtn === cur;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.classList.toggle('active', on);
+    });
+  }
+
+  return { init: init, render: render, showSub: showSub };
 })();

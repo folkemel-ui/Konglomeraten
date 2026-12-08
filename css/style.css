@@ -1693,6 +1693,13 @@ body[data-konsern-sub="konsern"] [data-tab="konsern"][data-sub="vekst"],
 body[data-konsern-sub="vekst"] [data-tab="konsern"][data-sub="konsern"],
 body[data-konsern-sub="konsern"] .subnav [data-sub="vekst"],
 body[data-konsern-sub="vekst"] .subnav [data-sub="konsern"] { display: none !important; }
+/* Fase 34: underfaner i Privat */
+body[data-privat-sub="liv"] [data-tab="privat"][data-sub]:not([data-sub="liv"]),
+body[data-privat-sub="penger"] [data-tab="privat"][data-sub]:not([data-sub="penger"]),
+body[data-privat-sub="engasjement"] [data-tab="privat"][data-sub]:not([data-sub="engasjement"]),
+body[data-privat-sub="liv"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="liv"]),
+body[data-privat-sub="penger"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="penger"]),
+body[data-privat-sub="engasjement"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="engasjement"]) { display: none !important; }
 .konsern-kpis .kpi-cards { margin: 0; }
 .layout > .subtabs, .layout > .konsern-kpis { grid-column: 1 / -1; }
 .subtabs button { min-height: 0; }
@@ -1850,6 +1857,14 @@ body[data-konsern-sub="vekst"] .subnav [data-sub="konsern"] { display: none !imp
 
 /* Fase 33: fotballklubben */
 .league-table td, .league-table th { padding: 4px 6px; }
+/* Fase 34: formen som prikker */
+.form-dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.form-dot {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--muted);
+}
+.form-dot.form-v { background: var(--good); color: var(--on-accent); }
+.form-dot.form-t { background: var(--bad); }
 .league-table td:nth-child(n+3), .league-table th:nth-child(n+3) { text-align: right; }
 .league-table tr.me td { background: var(--tint-accent); font-weight: 600; }
 .league-table tr.up td:first-child { box-shadow: inset 3px 0 0 var(--good); }

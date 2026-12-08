@@ -423,22 +423,29 @@
       <p class="hint" id="chart-note"></p>
     </section>
 
-    <section data-tab="privat" class="card personal-panel">
+    <!-- Fase 34: underfaner i Privat -->
+    <div class="subtabs wide" data-tab="privat" id="privat-subtabs" role="tablist" aria-label="Deler av Privat">
+      <button type="button" role="tab" data-psub-btn="liv">🏡 Liv og familie</button>
+      <button type="button" role="tab" data-psub-btn="penger">💰 Penger</button>
+      <button type="button" role="tab" data-psub-btn="engasjement">⚽ Klubb og gaver</button>
+    </div>
+
+    <section data-tab="privat" data-sub="liv" class="card personal-panel">
       <h2>Deg</h2>
       <div id="person"></div>
     </section>
 
-    <section data-tab="privat" class="card personal-panel">
+    <section data-tab="privat" data-sub="liv" class="card personal-panel">
       <h2>Familie og arv</h2>
       <div id="family"></div>
     </section>
 
-    <section data-tab="privat" class="card wide personal-panel">
+    <section data-tab="privat" data-sub="liv" class="card wide personal-panel">
       <h2>Eiendeler</h2>
       <div class="channels possessions" id="possessions"></div>
     </section>
 
-    <section data-tab="privat" class="card wide personal-panel">
+    <section data-tab="privat" data-sub="penger" class="card wide personal-panel">
       <h2>Portefølje</h2>
       <div class="market-strip" id="portfolio-market"></div>
       <div class="kpi-cards portfolio-kpis" id="portfolio-kpis"></div>
@@ -453,26 +460,26 @@
       <p class="hint">Avkastning = hva investeringene er verdt nå, minus det du har satt inn. Leie og salg regnes som penger tatt ut. Boliglån trekkes fra verdien.</p>
     </section>
 
-    <section data-tab="privat" class="card wide personal-panel">
+    <section data-tab="privat" data-sub="penger" class="card wide personal-panel">
       <h2>Investeringer</h2>
       <p class="card-summary" id="investments-summary"></p>
       <div id="investments"></div>
       <p class="hint">Investeringer teller med i formuen din og arves. Ved arv deles de likt mellom barna, med mindre familien har en stiftelse.</p>
     </section>
 
-    <section data-tab="privat" class="card wide football-panel" id="football-card">
+    <section data-tab="privat" data-sub="engasjement" class="card wide football-panel" id="football-card">
       <h2>Fotballklubb</h2>
       <p class="card-summary" id="football-summary"></p>
       <div id="football-main"></div>
       <p class="hint" id="football-hint"></p>
     </section>
 
-    <section data-tab="privat" class="card wide football-panel" id="football-team-card" hidden>
+    <section data-tab="privat" data-sub="engasjement" class="card wide football-panel" id="football-team-card" hidden>
       <h2>Laget og klubben</h2>
       <div id="football-team"></div>
     </section>
 
-    <section data-tab="privat" class="card wide personal-panel">
+    <section data-tab="privat" data-sub="engasjement" class="card wide personal-panel">
       <h2>Veldedighet</h2>
       <p class="card-summary" id="charity-summary"></p>
       <div class="vgrid" id="charity-causes"></div>

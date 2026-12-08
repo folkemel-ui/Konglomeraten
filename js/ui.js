@@ -744,7 +744,8 @@ var UI = (function () {
     var target = $(focusId);
     if (!target) return;
     var card = target.closest('.card') || target;
-    if (card.dataset.sub && window.UIGroup) UIGroup.showSub(card.dataset.sub);   // fase 29: riktig underfane
+    if (card.dataset.sub && card.dataset.tab === 'privat' && window.UIPersonal) UIPersonal.showSub(card.dataset.sub);   // fase 34
+    else if (card.dataset.sub && window.UIGroup) UIGroup.showSub(card.dataset.sub);   // fase 29: riktig underfane
     K.revealPane(target);   // fase 34: riktig fane inne i kortet
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     card.classList.add('flash-target');

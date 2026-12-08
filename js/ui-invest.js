@@ -278,15 +278,16 @@ var UIInvest = (function () {
           btn('amount-cancel', f.id, 'Avbryt', false, 'secondary')
         ];
       } else {
+        // Fase 34: de to vanlige innskuddene fremme, resten bak «⋯».
         actions = [
           btn('deposit', 100000, '+100 k', w < 100000, '', { 'data-arg2': f.id }),
           btn('deposit', 1000000, '+1 mill.', w < 1000000, '', { 'data-arg2': f.id }),
-          btn('amount-open', f.id, 'Beløp …', w < 1000, 'secondary', { title: 'Skriv inn et eget beløp' })
+          K.moreMenu('fund-' + f.id, [
+            btn('amount-open', f.id, 'Eget beløp …', w < 1000, 'secondary', { title: 'Skriv inn et eget beløp' }),
+            owned ? btn('withdraw', Math.floor(x.value / 2), 'Ta ut halvparten (' + short(Math.floor(x.value / 2)) + ')', false, 'secondary', { 'data-arg2': f.id }) : null,
+            owned ? btn('withdraw', 'all', 'Ta ut alt (' + short(x.value) + ')', false, 'secondary danger', { 'data-arg2': f.id }) : null
+          ], 'Flere valg for ' + f.label.toLowerCase())
         ];
-        if (owned) {
-          actions.push(btn('withdraw', Math.floor(x.value / 2), 'Ta ut ½', false, 'secondary', { 'data-arg2': f.id }));
-          actions.push(btn('withdraw', 'all', 'Ta ut alt', false, 'secondary', { 'data-arg2': f.id }));
-        }
       }
       var div = null;
       if (f.dividend) {
@@ -341,12 +342,15 @@ var UIInvest = (function () {
         h('span', { class: 'muted', text: 'leie/mnd' })
       ]),
       extra: extra,
+      // Fase 34: oppussing fremme; lån og salg bak «⋯».
       actions: [
         btn('renovate', p.id, 'Pusse opp (' + short(cost) + ')', !!why, 'secondary', { title: why || 'Verdien stiger ca. ' + Math.round(c.renovation.valueGain * 100) + ' %, og leia øker' }),
-        p.loan > 0
-          ? btn('repay', p.id, 'Betal ned lån', w < 1, 'secondary')
-          : btn('borrow', p.id, 'Lån ' + short(maxLoan), maxLoan <= 0, 'secondary', { title: 'Boliglån til ' + pctText(Investments.mortgageRate(state)) + ' rente i året nå (følger renta)' }),
-        btn('sellProperty', p.id, 'Selg', false, 'secondary', { 'data-name': name + ' for ca. ' + fmt(p.value * c.property.sellShare - p.loan) })
+        K.moreMenu('property-' + p.id, [
+          p.loan > 0
+            ? btn('repay', p.id, 'Betal ned lån', w < 1, 'secondary')
+            : btn('borrow', p.id, 'Ta opp lån (' + short(maxLoan) + ')', maxLoan <= 0, 'secondary', { title: 'Boliglån til ' + pctText(Investments.mortgageRate(state)) + ' rente i året nå (følger renta)' }),
+          btn('sellProperty', p.id, 'Selg (ca. ' + short(p.value * c.property.sellShare - p.loan) + ')', false, 'secondary danger', { 'data-name': name + ' for ca. ' + fmt(p.value * c.property.sellShare - p.loan) })
+        ], 'Lån og salg')
       ]
     });
   }

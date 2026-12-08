@@ -533,6 +533,18 @@
         w.document.querySelector('.brand').click();
         report('«⋯»-menyen lukkes ved klikk utenfor', !w.document.querySelector('details.more-menu[open]'));
       }
+      // Fase 34: formen som prikker
+      var dots = w.document.querySelectorAll('#football-main .form-dot');
+      report('Fotball: formen vises som prikker', dots.length >= 1 && dots.length <= 5 &&
+        Array.prototype.every.call(dots, function (d) { return /form-[vut]/.test(d.className); }), dots.length + ' prikker');
+      // Fase 34: underfaner i Privat (skjules med CSS, så sjekk at elementet faktisk tegnes)
+      var shown = function (id) { var n = w.document.getElementById(id); return !!n && !!n.offsetParent; };
+      w.document.querySelector('[data-psub-btn="penger"]').click();
+      report('Privat: «Penger» viser investeringene og skjuler Deg', shown('investments') && !shown('person'));
+      w.document.querySelector('[data-psub-btn="engasjement"]').click();
+      report('Privat: «Klubb og gaver» viser fotballklubben', shown('football-main') && !shown('investments'));
+      w.document.querySelector('[data-psub-btn="liv"]').click();
+      report('Privat: «Liv og familie» viser Deg', shown('person'));
       // Fase 34: lange forklaringer viser første setning, resten bak «Mer»
       var hintBtn = w.document.querySelector('#layout .hint .hint-toggle');
       report('Lange forklaringer er brettet sammen', !!hintBtn && hintBtn.parentElement.querySelector('.hint-rest').hidden);

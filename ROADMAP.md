@@ -654,9 +654,12 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - Ni ruter (ikon, navn, pris eller «✓ Bygget» / «N d igjen» med fremdrift). Ruten du trykker på, vises under med teksten og «Bygg». Uten valg vises det som bygges, eller det første du har råd til. Kortet gikk fra 825 til 381 px.
 - [x] 15 Finans: slå sammen «Finansiering» og «Gjeld og kassa»
   - Grafen og sammendraget for gjeld og kassa står nederst i Finansiering-kortet. Finans har nå tre kort.
-- [ ] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)
-- [ ] 17 Privat: Investeringer viser én type om gangen (Fond | Bolig | Tomter | Oppstart | Samling), handlingene bak «Handle ▾»
-- [ ] 18 Privat: fotballkortet viser formen som fargede prikker (S/U/T) og tabellen åpen når klubben ligger i toppen eller bunnen
+- [x] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)
+  - Underfanene «🏡 Liv og familie», «💰 Penger» og «⚽ Klubb og gaver» (`data-sub` på kortene, `UIPersonal.showSub`, huskes i `konglomerat-privat-sub`). `UI.goTo` åpner riktig underfane. Med testlagringen gikk den lengste delen fra 5580 til ca. 2700 px.
+- [x] 17 Privat: Investeringer viser én type om gangen (Fond | Bolig | Tomter | Oppstart | Samling), handlingene bak «Handle ▾»
+  - Fantes allerede (Fond | Boliger | Samling | Oppstart). Nytt: fondene viser +100 k og +1 mill., mens «Eget beløp», «Ta ut halvparten» og «Ta ut alt» ligger bak «⋯». Boligene viser «Pusse opp», med lån og salg bak «⋯». Fondsfanen gikk fra 34 til 12 synlige knapper i fondene.
+- [x] 18 Privat: fotballkortet viser formen som fargede prikker (S/U/T) og tabellen åpen når klubben ligger i toppen eller bunnen
+  - Formen er fargede prikker (V grønn, U grå, T rød, med tekst for skjermlesere). Tabellen er åpen av seg selv når klubben ligger på de tre øverste eller i nedrykkssonen, til du åpner eller lukker den selv.
 - [ ] 19 Logg: rekkefølgen på kortene stemmer med undermenyen, og prestasjonene blir et rutenett med ikoner og navn i verktøytips
 - [ ] 20 Logg: datoen som egen kolonne, linjene gruppert per dag, filterknappene som chips i én rad
 

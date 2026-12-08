@@ -1,7 +1,7 @@
 // Fase 33: fotballklubben i Privat – kjøp, tabell, konto (Fotballklubb) og laget (Laget og klubben).
 var UIFootball = (function () {
   var K = UIKit, h = K.h, fmt = K.fmt;
-  var handlers = {}, lastState = null, mainKey = null, teamKey = null, tableOpen = true;
+  var handlers = {}, lastState = null, mainKey = null, teamKey = null, tableOpen = null;   // null: åpen når det står noe på spill (fase 34)
   function $(id) { return document.getElementById(id); }
   // Budsjett-glideren går i trinn som vokser, så både 20 000 og 3 mill. er lette å treffe.
   var BUDGETS = [10000, 20000, 30000, 40000, 60000, 80000, 100000, 150000, 200000, 300000, 400000, 600000, 800000,
@@ -88,8 +88,14 @@ var UIFootball = (function () {
     if (s.europe) rows.push(['Europa', s.europe.played + ' av ' + Config.football.europe.matches + ' kamper · ' + s.europe.pts + ' poeng']);
     if (c.trophies.length) rows.push(['Trofeer', c.trophies.map(function (t) { return t.name + ' (år ' + t.year + ')'; }).join(', ')]);
     K.setList(facts, rows);
+    // Fase 34: formen som fargede prikker (V grønn, U grå, T rød), siste kamp til høyre.
+    if (c.form.length) {
+      var formDd = facts.querySelectorAll('dd')[1];
+      formDd.textContent = '';
+      formDd.appendChild(formDots(c.form.slice(-5)));
+    }
     box.appendChild(facts);
-    box.appendChild(leagueTable(c));
+    box.appendChild(leagueTable(c, pos));
     // Klubbkontoen (punkt 24)
     var acc = h('div', { class: 'channel' + (c.account < plan.cost.spillere ? '' : ' running') }, [
       K.titled('Klubbkonto: ' + fmt(c.account), '🏦'),
@@ -121,7 +127,13 @@ var UIFootball = (function () {
     return b;
   }
 
-  function leagueTable(c) {
+  var FORM_WORDS = { V: 'seier', U: 'uavgjort', T: 'tap' };
+  function formDots(list) {
+    return h('span', { class: 'form-dots', role: 'img', 'aria-label': 'Form, siste kamp sist: ' + list.map(function (r) { return FORM_WORDS[r] || r; }).join(', ') },
+      list.map(function (r) { return h('span', { class: 'form-dot form-' + r.toLowerCase(), title: FORM_WORDS[r] || r, text: r }); }));
+  }
+
+  function leagueTable(c, pos) {
     var k = Config.football, list = Football.sorted(c);
     var t = h('table', { class: 'subs league-table' });
     t.appendChild(h('thead', {}, [h('tr', {}, ['#', 'Lag', 'K', 'V', 'U', 'T', 'Mål', 'P'].map(function (x) { return h('th', { text: x }); }))]));
@@ -136,8 +148,10 @@ var UIFootball = (function () {
     });
     t.appendChild(body);
     var det = h('details', { class: 'more league' }, [h('summary', { text: 'Tabellen i ' + k.divisions[c.season.div].label + (c.season.done ? ' (ferdig)' : '') }), t]);
-    det.open = tableOpen;
-    det.addEventListener('toggle', function () { tableOpen = det.open; });
+    // Åpen av seg selv når klubben ligger an til opprykk eller nedrykk (eller nær), til du velger selv.
+    var k2 = Config.football, hot = pos && c.season.round > 0 && (pos <= k2.up + 1 || pos >= k2.teams - k2.down);
+    det.open = tableOpen === null ? !!hot : tableOpen;
+    det.addEventListener('toggle', function () { if (det.isConnected) tableOpen = det.open; });
     return det;
   }
 
