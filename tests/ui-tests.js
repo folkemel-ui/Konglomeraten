@@ -144,6 +144,17 @@
         report('Ruten du velger, vises under', !!picked && picked.dataset.arg === tiles[2].dataset.arg &&
           !!w.document.querySelector('#megaprojects .mega-detail [data-action="build-project"][data-arg="' + tiles[2].dataset.arg + '"]'));
       }
+      // Fase 34: Logg – kortene i samme rekkefølge som undermenyen, prestasjonene som rutenett, filtrene i én rad
+      w.document.querySelector('[data-tab-button="logg"]').click();
+      var lchips = Array.prototype.map.call(w.document.querySelectorAll('.subnav[data-tab="logg"] [data-subnav]'), function (c) { return c.dataset.subnav; });
+      var lcards = Array.prototype.filter.call(w.document.querySelectorAll('#layout > .card[data-tab="logg"]'), function (c) { return c.offsetParent; })
+        .sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; }).map(function (c) { return c.id; });
+      report('Logg: undermenyen har samme rekkefølge som kortene', lchips.join() === lcards.join(), lchips.join() + ' / ' + lcards.join());
+      var ach = w.document.querySelector('#achievements [data-ach]');
+      if (ach) ach.click();
+      report('Prestasjonene er ruter, og forklaringen vises ved trykk', !!ach && !w.document.getElementById('achievement-detail').hidden);
+      var lt = w.document.querySelector('.log-tools');
+      report('Loggfiltrene står i én rad', !!lt && lt.offsetHeight < 60, lt ? lt.offsetHeight + ' px' : '');
       // Fase 34: gjeld og kassa står i Finansiering-kortet
       w.document.querySelector('[data-tab-button="finans"]').click();
       report('Grafen for gjeld og kassa er i Finansiering-kortet', w.document.getElementById('debt-chart').closest('.card') === w.document.getElementById('loans').closest('.card'));

@@ -497,8 +497,6 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 }
 .badge.info { background: var(--accent); color: var(--on-accent); }
 .layout > [hidden] { display: none; }
-/* I loggfanen kommer loggen først. */
-.layout > section[data-tab="logg"]:has(#achievements) { order: 2; }
 
 /* Varsler */
 .alerts { flex-basis: 100%; margin: 14px 0 0; }
@@ -818,10 +816,19 @@ canvas { width: 100%; display: block; }
 .summary { text-align: left; margin: 12px 0 16px; }
 
 /* Prestasjoner */
-.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 320px; overflow-y: auto; }
-.achievements li { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; opacity: .45; }
-.achievements li.done { opacity: 1; border-color: var(--accent); }
-.achievements strong { display: block; }
+/* Fase 34: prestasjonene som et rutenett – navnet synlig, forklaringen i verktøytipset og ved trykk */
+.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.achievements li { min-width: 0; }
+.achievements .ach {
+  display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; text-align: left; font: inherit; font-size: 12px; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; min-height: 0;
+}
+.achievements .ach .ach-icon { flex: none; filter: grayscale(1); opacity: .5; }
+.achievements .ach .ach-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.achievements li.done .ach { color: var(--text); border-color: var(--accent); background: var(--tint-accent); }
+.achievements li.done .ach .ach-icon { filter: none; opacity: 1; }
+.achievements .ach[aria-expanded="true"] { border-color: var(--text); }
+.ach-detail { margin: 8px 0 0; font-size: 13px; }
 
 /* Beslutning */
 .dialog.decision { max-width: 460px; border-color: var(--accent); text-align: left; }
@@ -896,7 +903,7 @@ canvas { width: 100%; display: block; }
 
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; padding: 16px; }
-  .finance, .industries, .achievements, .supply, .competitors { grid-template-columns: 1fr; }
+  .finance, .industries, .supply, .competitors { grid-template-columns: 1fr; }
   .world, .possessions, .drift-grid { grid-template-columns: 1fr; }
   .status-strip .strip-main { flex-wrap: wrap; }
   .subs thead { display: none; }
@@ -947,6 +954,21 @@ canvas { width: 100%; display: block; }
 /* Fase 10: loggverktøy og statistikk (innføringen står i statuslinjen fra fase 34) */
 .log-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .log-tools input[type="search"] { flex: 1; min-width: 160px; }
+/* Fase 34: filtrene som chips i én rad */
+.log-tools { flex-wrap: nowrap; }
+.log-chips { display: flex; gap: 10px; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; }
+.log-chips::-webkit-scrollbar { display: none; }
+.log-chips .segmented { display: flex; flex: none; gap: 4px; padding: 0; border: 0; background: none; overflow: visible; border-radius: 0; }
+.log-chips .segmented + .segmented { padding-left: 10px; border-left: 1px solid var(--border); }
+.log-chips .segmented button {
+  flex: none; padding: 3px 10px; min-height: 0; font-size: 12px; white-space: nowrap; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+}
+.log-chips .segmented button[aria-pressed="true"] { color: var(--text); border-color: var(--area, var(--accent)); background: var(--panel-2); box-shadow: none; }
+@media (max-width: 720px) {
+  .log-tools { flex-wrap: wrap; }
+  .log-chips { flex-basis: 100%; }
+}
 .log mark { background: var(--tint-accent); color: inherit; border-radius: 3px; }
 .table-wrap { overflow-x: auto; margin-top: 12px; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

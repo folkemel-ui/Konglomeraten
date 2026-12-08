@@ -262,11 +262,6 @@
       <p class="hint">Kampanjene gir en kort topp. De faste programmene koster hver måned og tar tid å bygge opp, men effekten varer – og den forsvinner sakte når du stopper.</p>
     </section>
 
-    <section data-tab="logg" class="card wide">
-      <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
-      <ul class="achievements" id="achievements"></ul>
-    </section>
-
     <!-- Fase 29: Konsern er delt i to underfaner, og nøkkeltallene står øverst -->
     <div class="subtabs wide" data-tab="konsern" id="konsern-subtabs" role="tablist" aria-label="Deler av Konsern">
       <button type="button" role="tab" data-sub-btn="konsern">🌍 Konsern</button>
@@ -527,6 +522,8 @@
       <h2>Logg</h2>
       <dl class="facts log-stats" id="log-stats"></dl>
       <div class="log-tools">
+        <!-- Fase 34: filtrene som chips i én rad (ruller sidelengs på smal skjerm) -->
+        <div class="log-chips">
         <div class="segmented" role="group" aria-label="Filtrer loggen" id="log-filter">
           <button data-log-filter="all" aria-pressed="true">Alt</button>
           <button data-log-filter="good" aria-pressed="false">Bra</button>
@@ -541,11 +538,18 @@
           <button data-log-area="konsern" aria-pressed="false">🌍 Konsern</button>
           <button data-log-area="privat" aria-pressed="false">🏠 Privat</button>
         </div>
+        </div>
         <input type="search" id="log-search" placeholder="Søk i loggen" aria-label="Søk i loggen">
       </div>
       <div class="log" id="log"></div>
       <div class="log-more" id="log-more"></div>
       <p class="muted small" id="log-empty" hidden>Ingen hendelser passer.</p>
+    </section>
+
+    <!-- Fase 34: står sist i HTML-en også, så undermenyen har samme rekkefølge som det du ser -->
+    <section data-tab="logg" class="card wide">
+      <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
+      <ul class="achievements" id="achievements"></ul>
     </section>
   </main>
 

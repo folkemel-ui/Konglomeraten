@@ -40,6 +40,14 @@ var UILog = (function () {
       if (lastState) renderTimeline(lastState);
     });
     K.chartTip(el['stats-chart'], $('stats-tip'), $('stats-dot'), function () { return statsGeom; });
+    el.achievements.addEventListener('click', function (e) {   // fase 34: vis forklaringen under rutenettet
+      var b = e.target.closest('[data-ach]');
+      if (!b) return;
+      achOpen = achOpen === b.dataset.ach ? null : b.dataset.ach;
+      if (lastState) renderAchievements(lastState);
+      var nb = el.achievements.querySelector('[data-ach="' + b.dataset.ach + '"]');
+      if (nb) nb.focus({ preventScroll: true });
+    });
     $('stats-modes').addEventListener('click', function (e) {
       var b = e.target.closest('[data-stats]');
       if (!b) return;
@@ -309,21 +317,38 @@ var UILog = (function () {
     });
   }
 
+  // Fase 34: et rutenett med navnet; forklaringen i verktøytipset, og under rutenettet når du trykker (også på mobil).
+  // De du har låst opp, står først.
+  var achOpen = null;
   function renderAchievements(state) {
-    var ak = Object.keys(state.achievements).length + '|' + Achievements.LIST.length;
+    var ak = Object.keys(state.achievements).length + '|' + Achievements.LIST.length + '|' + achOpen;
     if (ak === achKey) return;
     achKey = ak;
     var done = 0;
     el.achievements.innerHTML = '';
-    Achievements.LIST.forEach(function (a) {
+    var list = Achievements.LIST.slice().sort(function (a, b) { return (state.achievements[b.id] ? 1 : 0) - (state.achievements[a.id] ? 1 : 0); });
+    list.forEach(function (a) {
       var day = state.achievements[a.id];
       if (day) done++;
-      el.achievements.appendChild(h('li', { class: day ? 'done' : '', title: day ? 'Låst opp dag ' + day : 'Ikke låst opp ennå' }, [
-        h('strong', { text: (day ? '🏆 ' : '') + a.title }),
-        h('span', { class: 'muted', text: a.text })
+      var tip = a.title + ': ' + a.text + (day ? ' Låst opp ' + Engine.dateText(day, true) + '.' : ' Ikke låst opp ennå.');
+      el.achievements.appendChild(h('li', { class: day ? 'done' : '' }, [
+        h('button', { type: 'button', class: 'ach', 'data-ach': a.id, title: tip, 'aria-expanded': String(achOpen === a.id),
+          'aria-label': tip }, [
+          h('span', { class: 'ach-icon', 'aria-hidden': 'true', text: day ? '🏆' : '🔒' }),
+          h('span', { class: 'ach-name', text: a.title })
+        ])
       ]));
     });
     el['achievement-count'].textContent = done + ' / ' + Achievements.LIST.length;
+    var detail = $('achievement-detail');
+    if (!detail) {
+      detail = h('p', { class: 'ach-detail muted', id: 'achievement-detail', 'aria-live': 'polite' });
+      el.achievements.parentNode.appendChild(detail);
+    }
+    var open = Achievements.LIST.find(function (a) { return a.id === achOpen; });
+    detail.hidden = !open;
+    detail.textContent = open ? (state.achievements[open.id] ? '🏆 ' : '🔒 ') + open.title + ' – ' + open.text +
+      (state.achievements[open.id] ? ' Låst opp ' + Engine.dateText(state.achievements[open.id], true) + '.' : '') : '';
   }
 
   return { init: init, render: render };

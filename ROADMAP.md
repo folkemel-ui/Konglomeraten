@@ -657,11 +657,13 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
 - [x] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)
   - Underfanene «🏡 Liv og familie», «💰 Penger» og «⚽ Klubb og gaver» (`data-sub` på kortene, `UIPersonal.showSub`, huskes i `konglomerat-privat-sub`). `UI.goTo` åpner riktig underfane. Med testlagringen gikk den lengste delen fra 5580 til ca. 2700 px.
 - [x] 17 Privat: Investeringer viser én type om gangen (Fond | Bolig | Tomter | Oppstart | Samling), handlingene bak «Handle ▾»
-  - Fantes allerede (Fond | Boliger | Samling | Oppstart). Nytt: fondene viser +100 k og +1 mill., mens «Eget beløp», «Ta ut halvparten» og «Ta ut alt» ligger bak «⋯». Boligene viser «Pusse opp», med lån og salg bak «⋯». Fondsfanen gikk fra 34 til 12 synlige knapper i fondene.
+  - Fantes allerede (Fond | Boliger | Samling | Oppstart). Nytt: fondene viser +100 k og +1 mill., mens «Eget beløp», «Ta ut halvparten» og «Ta ut alt» ligger bak «⋯». Boligene viser «Pusse opp», med lån og salg bak «⋯». Hvert fond viser to knapper og «⋯» i stedet for opptil fem.
 - [x] 18 Privat: fotballkortet viser formen som fargede prikker (S/U/T) og tabellen åpen når klubben ligger i toppen eller bunnen
   - Formen er fargede prikker (V grønn, U grå, T rød, med tekst for skjermlesere). Tabellen er åpen av seg selv når klubben ligger på de tre øverste eller i nedrykkssonen, til du åpner eller lukker den selv.
-- [ ] 19 Logg: rekkefølgen på kortene stemmer med undermenyen, og prestasjonene blir et rutenett med ikoner og navn i verktøytips
-- [ ] 20 Logg: datoen som egen kolonne, linjene gruppert per dag, filterknappene som chips i én rad
+- [x] 19 Logg: rekkefølgen på kortene stemmer med undermenyen, og prestasjonene blir et rutenett med ikoner og navn i verktøytips
+  - Prestasjoner flyttet sist i HTML-en, og CSS-regelen som flyttet kortet (`order: 2`) er fjernet. Prestasjonene er ruter med 🏆/🔒 og navnet, de du har først. Forklaringen står i verktøytipset og under rutenettet når du trykker (virker også på mobil).
+- [x] 20 Logg: datoen som egen kolonne, linjene gruppert per dag, filterknappene som chips i én rad
+  - Loggen var allerede gruppert per dag med datoen som overskrift, så en egen datokolonne trengtes ikke. Filtrene (type og område) er chips i én rad som ruller sidelengs på smal skjerm, med søket ved siden av (35 px høy).
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
