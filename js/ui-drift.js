@@ -63,6 +63,8 @@ var UIDrift = (function () {
     el.cashflow.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pay]');
       if (b) handlers.payBill(Number(b.dataset.pay));
+      if (e.target.closest('[data-pay-overdue]')) handlers.payOverdue();
+      if (e.target.closest('[data-flow-all]')) { flowAll = !flowAll; renderCashflow(lastState); }
     });
   }
 
@@ -500,15 +502,26 @@ var UIDrift = (function () {
       (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '');
   }
 
+  // Fase 34: de seks første radene, resten bak «Vis alle». Flere forfalte regninger kan betales med én knapp.
+  var FLOW_ROWS = 6, flowAll = false;
   function renderCashflow(state) {
     var items = Engine.upcoming(state, 30);
     el.cashflow.innerHTML = '';
+    var overdue = state.bills.filter(function (b) { return b.overdue; });
+    if (overdue.length >= 2) {
+      var dueSum = overdue.reduce(function (a, b) { return a + b.amount; }, 0);
+      var all = h('button', { class: 'small', 'data-pay-overdue': '1', text: 'Betal alle ' + overdue.length + ' forfalte (' + fmt(dueSum) + ')' });
+      if (state.money < Math.min.apply(null, overdue.map(function (b) { return b.amount; }))) all.disabled = true;
+      el.cashflow.appendChild(h('li', { class: 'flow-action' }, [all,
+        state.money < dueSum ? h('span', { class: 'muted small', text: 'Kassa holder til en del – de eldste betales først.' }) : null]));
+    }
     if (!items.length) {
       el.cashflow.appendChild(h('li', null, [h('span', { class: 'empty', text: 'Ingen kjente inn- eller utbetalinger.' })]));
     }
     var sumIn = 0, sumOut = 0;
-    items.forEach(function (it) {
+    items.forEach(function (it, i) {
       if (it.amount >= 0) sumIn += it.amount; else sumOut -= it.amount;
+      if (i >= FLOW_ROWS && !flowAll) return;
       var when = it.overdue ? 'Forfalt' : it.day === state.day ? 'I dag' : 'Om ' + (it.day - state.day) + ' d';
       var btn = null;
       if (it.billId) {
@@ -522,6 +535,10 @@ var UIDrift = (function () {
         btn || h('span')
       ]));
     });
+    if (items.length > FLOW_ROWS) {
+      el.cashflow.appendChild(h('li', { class: 'flow-action' }, [h('button', { class: 'small secondary', 'data-flow-all': '1', 'aria-expanded': String(flowAll),
+        text: flowAll ? 'Vis færre' : 'Vis alle ' + items.length }) ]));
+    }
     var after = state.money + sumIn - sumOut;
     setList(el['cash-summary'], [
       ['Kommer inn', '+' + fmt(sumIn), 'good'],

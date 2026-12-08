@@ -709,6 +709,39 @@ var UIKit = (function () {
   }
   if (typeof document !== 'undefined') initMoreMenus();
 
+  // ---------- Fase 34: faner inne i et kort (.pane-tabs med data-pane-btn, .pane) ----------
+  // Valget huskes i localStorage per kort (visningsvalg, ikke i state).
+  function showPane(paneId) {
+    var pane = document.getElementById(paneId);
+    if (!pane) return;
+    var card = pane.closest('.card');
+    card.querySelectorAll('.pane').forEach(function (p) { p.hidden = p !== pane; });
+    card.querySelectorAll('[data-pane-btn]').forEach(function (b) {
+      var on = b.dataset.paneBtn === paneId;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    try { localStorage.setItem('konglomerat-pane-' + card.id, paneId); } catch (e) { /* ignorer */ }
+  }
+  function initPanes() {
+    document.querySelectorAll('.pane-tabs').forEach(function (tabs) {
+      var card = tabs.closest('.card');
+      var saved = null;
+      try { saved = localStorage.getItem('konglomerat-pane-' + card.id); } catch (e) { /* ignorer */ }
+      var first = tabs.querySelector('[data-pane-btn]').dataset.paneBtn;
+      showPane(saved && document.getElementById(saved) ? saved : first);
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pane-btn]');
+        if (b) showPane(b.dataset.paneBtn);
+      });
+    });
+  }
+  // Viser fanen et element ligger i (brukes når et råd eller varsel peker inn i kortet).
+  function revealPane(node) {
+    var pane = node && node.closest && node.closest('.pane');
+    if (pane && pane.hidden) showPane(pane.id);
+  }
+
   // ---------- Fase 34: lange forklaringer viser første setning, resten bak «Mer» ----------
   var HINT_FOLD = 120;
   function setHint(p, text) {
@@ -745,6 +778,6 @@ var UIKit = (function () {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, setHint: setHint, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

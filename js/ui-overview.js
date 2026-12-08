@@ -121,6 +121,8 @@ var UIOverview = (function () {
     var card = $('ov-map-card');
     var show = state.subsidiaries.length > 0 && UI.isUnlocked(state, 'konsern');
     card.hidden = !show;
+    // Fase 34: kartet og avisen står side om side, så kartet ikke står alene i venstre halvdel.
+    $('ov-news-card').classList.toggle('wide', !show);
     if (!show) return;
     UIGroup.miniMap($('ov-map'), state);
     var counts = World.marketCounts(state), lands = Object.keys(counts).filter(function (id) { return id !== 'norge'; }).length;
@@ -138,7 +140,8 @@ var UIOverview = (function () {
     var key = list.length + ':' + (list[0] ? list[0].day + list[0].head : '');
     if (key === newsKey) return;
     newsKey = key;
-    var box = $('ov-news'), f = News.front(state, 7);
+    var box = $('ov-news'), f = News.front(state, 15);
+    var wasOpen = !!box.querySelector('details.more[open]');
     box.innerHTML = '';
     var date = function (d) { var c = Engine.calendar(d); return c.dayOfMonth + '. ' + Config.monthNames[c.month] + ' år ' + c.year; };
     box.appendChild(h('div', { class: 'paper-head' }, [
@@ -151,13 +154,23 @@ var UIOverview = (function () {
       h('span', { class: 'muted small', text: date(f.lead.day) })
     ]));
     if (!f.rest.length) return;
-    box.appendChild(h('ul', { class: 'paper-list' }, f.rest.map(function (n) {
+    var item = function (n) {
       return h('li', { class: 'tone-' + n.tone }, [
         h('span', { class: 'paper-icon', 'aria-hidden': 'true', text: n.icon }),
         h('span', null, [h('span', { class: 'paper-tag', text: n.tag }), document.createTextNode(n.head)]),
         h('span', { class: 'when', text: date(n.day) })
       ]);
-    })));
+    };
+    // Fase 34: hovedsaken og de tre siste; resten bak «Hele avisen».
+    box.appendChild(h('ul', { class: 'paper-list' }, f.rest.slice(0, 3).map(item)));
+    if (f.rest.length > 3) {
+      var more = h('details', { class: 'more paper-more' }, [
+        h('summary', { text: 'Hele avisen (' + (f.rest.length - 3) + ' saker til)' }),
+        h('ul', { class: 'paper-list' }, f.rest.slice(3).map(item))
+      ]);
+      if (wasOpen) more.open = true;
+      box.appendChild(more);
+    }
   }
 
   return { init: init, render: render };

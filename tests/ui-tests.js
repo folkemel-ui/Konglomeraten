@@ -122,6 +122,18 @@
       if (ovBtn) ovBtn.click();
       report('Oversikten tar deg til fanen', !!ovBtn && w.document.querySelector('[data-tab-button="konsern"]').getAttribute('aria-selected') === 'true');
       report('Oversikten har ikoner for fanene', w.document.querySelectorAll('#ov-tabs svg use').length >= 7);
+      // Fase 34: kartet og avisen side om side, og avisen viser tre saker før «Hele avisen»
+      w.document.querySelector('[data-tab-button="oversikt"]').click();
+      report('Kartet og avisen står side om side', !w.document.getElementById('ov-map-card').hidden &&
+        !w.document.getElementById('ov-news-card').classList.contains('wide'));
+      report('Avisen viser høyst tre saker under hovedsaken', w.document.querySelectorAll('#ov-news > .paper-list li').length <= 3);
+      // Fase 34: Din tid og Vekst er faner i samme kort
+      w.document.querySelector('[data-tab-button="drift"]').click();
+      var growthBtn = w.document.querySelector('[data-pane-btn="growth-pane"]');
+      growthBtn.click();
+      report('Vekst-fanen i kortet viser vekst og skjuler timene', !w.document.getElementById('growth-pane').hidden && w.document.getElementById('hours-pane').hidden);
+      w.document.querySelector('[data-pane-btn="hours-pane"]').click();
+      report('Din tid-fanen i kortet viser timene', !w.document.getElementById('hours-pane').hidden);
 
       // Fanemerket: en fane med merke (rødt tall eller prikk, fase 25) åpnes der det første som venter ligger
       w.document.querySelector('[data-tab-button="oversikt"]').click();   // Konsern var åpen fra testen over

@@ -636,10 +636,14 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - De fleste kortene hadde allerede én forklaringslinje; problemet var lengden. Faste forklaringer over 120 tegn viser nå første setning og resten bak «Mer» (`UIKit.foldHints` ved oppstart, `UIKit.setHint` for tekst som skrives i koden, brukt for grafforklaringen i Drift). Det gjelder 11 kort. Grafforklaringen for kassa er skrevet om, så første setning sier det viktigste.
 - [x] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort
   - Ny klasse `.card.strip` (mindre luft, uten sammendrag og forklaring). Romselskap er en stripe til det er startet (199 → 131 px). «Gjeld og kassa» tas i punkt 15.
-- [ ] 6 Oversikt: «Konsernet i verden» står ikke alene i venstre halvdel (ved siden av Status, eller kartet i full bredde)
-- [ ] 7 Oversikt: Kapitalposten viser de tre siste overskriftene, resten bak «Hele avisen»
-- [ ] 8 Drift: Kontantstrøm som liten tabell med én «Betal»-knapp per rad, betalte skjules
-- [ ] 9 Drift: «Din tid» og «Vekst» blir ett kort med to faner
+- [x] 6 Oversikt: «Konsernet i verden» står ikke alene i venstre halvdel (ved siden av Status, eller kartet i full bredde)
+  - Når kartet vises, er avisen et halvt kort ved siden av det (`#ov-news-card` mister `wide`). Uten datterselskaper tar avisen hele bredden.
+- [x] 7 Oversikt: Kapitalposten viser de tre siste overskriftene, resten bak «Hele avisen»
+  - Hovedsaken og tre saker vises; opptil 12 til ligger i «Hele avisen (N saker til)», som holder seg åpen når nye saker kommer.
+- [x] 8 Drift: Kontantstrøm som liten tabell med én «Betal»-knapp per rad, betalte skjules
+  - Raden hadde allerede én «Betal»-knapp, og betalte regninger forsvinner fra listen. Nytt: seks rader og «Vis alle N» i stedet for rullefelt, og «Betal alle N forfalte» når to eller flere er forfalt (`Engine.payOverdue`, eldste først, så langt kassa rekker).
+- [x] 9 Drift: «Din tid» og «Vekst» blir ett kort med to faner
+  - Kortet «Tid og vekst» har to faner (Din tid | Vekst). Faner i kort er en felles løsning: `.pane-tabs`, `data-pane-btn`, `.pane` og `UIKit.showPane`. Valget huskes i `konglomerat-pane-<kort-id>`, og `UI.goTo` åpner riktig fane når et råd peker inn i kortet.
 - [ ] 10 Marked: Forsyningskjede som tabell, én rad per leverandør, handlingene i en meny per rad
 - [ ] 11 Marked: kort side om side får egen høyde (`align-items: start`)
 - [ ] 12 Ansatte: del kortet i «Folk» (listen) og «Ansettelse» (valgkortene)

@@ -87,7 +87,7 @@
       <button type="button" class="ov-map" id="ov-map" aria-label="Til verdenskartet i Konsern"></button>
       <p class="ov-map-figures" id="ov-map-figures"></p>
     </section>
-    <section data-tab="oversikt" class="card wide">
+    <section data-tab="oversikt" class="card wide" id="ov-news-card">
       <h2>Kapitalposten</h2>
       <div class="paper" id="ov-news"></div>
       <p class="hint">Avisen skriver om deg, konkurrentene, rivalene og verden. Nyheter fra et land vises også på kartet i Konsern.</p>
@@ -152,17 +152,22 @@
           </details>
         </section>
 
-        <section data-tab="drift" class="card">
-          <h2>Din tid <span class="tag" id="garage-tag">Garasjefasen</span></h2>
-          <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
-          <div class="hours" id="hours"></div>
-          <div class="hint" id="hours-total"></div>
-        </section>
-
-        <section data-tab="drift" class="card">
-          <h2>Vekst</h2>
-          <p class="muted small" id="growth-intro"></p>
-          <div class="channels" id="growth"></div>
+        <!-- Fase 34: Din tid og Vekst i samme kort, med to faner -->
+        <section data-tab="drift" class="card" id="time-growth-card">
+          <h2>Tid og vekst <span class="tag" id="garage-tag">Garasjefasen</span></h2>
+          <div class="pane-tabs" role="tablist" aria-label="Tid og vekst">
+            <button type="button" role="tab" data-pane-btn="hours-pane">Din tid</button>
+            <button type="button" role="tab" data-pane-btn="growth-pane">Vekst</button>
+          </div>
+          <div class="pane" id="hours-pane" role="tabpanel">
+            <p class="muted small" id="hours-intro">Du gjør alt selv. Fordel timene dine hver dag.</p>
+            <div class="hours" id="hours"></div>
+            <div class="hint" id="hours-total"></div>
+          </div>
+          <div class="pane" id="growth-pane" role="tabpanel">
+            <p class="muted small" id="growth-intro"></p>
+            <div class="channels" id="growth"></div>
+          </div>
         </section>
 
         <section data-tab="drift" class="card" id="franchise-card" hidden>

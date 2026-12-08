@@ -99,6 +99,7 @@
     }),
     stepHours: act(function (key, delta) { Engine.setHours(state, key, state.hours[key] + delta); }),
     payBill: act(function (id) { Engine.payBill(state, id); }),
+    payOverdue: act(function () { Engine.payOverdue(state); }),
     takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),

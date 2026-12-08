@@ -764,6 +764,14 @@ var Engine = (function () {
     return true;
   }
 
+  // Fase 34: betal alle forfalte regninger du har råd til, eldste først. Gir antallet som ble betalt.
+  function payOverdue(state) {
+    var due = state.bills.filter(function (b) { return b.overdue; }).sort(function (a, b) { return a.dueDay - b.dueDay; });
+    var n = 0;
+    due.forEach(function (b) { if (payBill(state, b.id)) n++; });
+    return n;
+  }
+
   function loanType(id) {
     return Config.loanTypes.find(function (t) { return t.id === (id || 'bank'); }) || Config.loanTypes[0];
   }
@@ -914,7 +922,7 @@ var Engine = (function () {
     setAutoProduction: setAutoProduction,
     autoProductionTarget: autoProductionTarget,
     setHours: setHours,
-    payBill: payBill,
+    payBill: payBill, payOverdue: payOverdue,
     takeLoan: takeLoan,
     canTakeLoan: canTakeLoan,
     loanPayment: loanPayment, loanRate: loanRate, num: num,
