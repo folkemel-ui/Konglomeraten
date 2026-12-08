@@ -579,6 +579,30 @@ Numrene er fra forslagslisten etter fase 31.
 - [x] 10 Tilbakekjøp av aksjer – kjøp egne aksjer for å øke eierandelen og løfte kursen
   - `Stock.buybackPlan`/`buyback`: selskapet kjøper 5 % av aksjene 3 % over kursen. Antall aksjer synker, eierandelen din stiger, og kursen løftes 2 % med en gang (og verdien per aksje trekker den videre). Minst 10 % av aksjene må være på børsen. Knapp ved utbytte og emisjon, og merket 🔁 på kursgrafen.
 
+## Fase 33 – Fotballklubb
+Numrene er fra idélisten for fotballklubben etter fase 32. Punkt 24 kom fra brukeren.
+- [ ] 1 Klubber til salgs – tre oppdiktede lag i 4. divisjon, med pris etter gjeld og supporterbase
+- [ ] 3 Kobling til sponsoravtalen – har du vært hovedsponsor for byens lag, får du kjøpe det billigere og blir godt mottatt
+- [ ] 4 Lagstyrke som ett tall (1–100) med enkle delverdier (angrep, forsvar, form) – ingen enkeltspillere å styre
+- [ ] 5 Spillerbudsjett – glider for lønn og kjøp; høyere budsjett gir sterkere lag, men koster hver måned
+- [ ] 6 Trener – ansett en trener med egen stil og pris; kan få sparken eller bli kjøpt av andre klubber
+- [ ] 7 Ungdomsakademi – langsiktig investering som gir billige talenter og av og til en stjerne du kan selge dyrt
+- [ ] 8 Kamper i bakgrunnen – én kamp i uka, resultatet regnes ut fra lagstyrke og flaks, tabellen oppdateres løpende
+- [ ] 9 Sesong med opprykk og nedrykk – følger spillåret, med sesongoppgjør i årsrapporten
+- [ ] 10 Cup – utslagsrunder med overraskelser og store premier
+- [ ] 11 Europa-spill for toppklubbene, med store inntekter og mye prestisje
+- [ ] 12 Økonomi – billetter, TV-avtale etter divisjon, drakter og premier; kostnader til lønn, stadion og reiser
+- [ ] 13 Stadion – bygg ut kapasiteten i 25 trinn; fulle tribuner gir mer inntekt
+- [ ] 14 Overgangsvindu to ganger i året – kjøp en stjerne eller selg en spiller
+- [ ] 15 Pengesluk-advarsel – de fleste klubber taper penger; klubben som eget punkt i månedsrapporten
+- [ ] 16 Omdømme og prestisje – seire, opprykk og trofeer løfter omdømmet til deg og selskapet; nedrykk og skandaler trekker ned
+- [ ] 18 Reklame på drakta – hjemmebedriften eller et datterselskap som draktsponsor gir flere kunder
+- [ ] 20 Arv – klubben går i arv, og et barn med riktig egenskap kan bli styreleder
+- [ ] 21 Salg – selg klubben igjen; verdien følger divisjon, stadion og resultater
+- [ ] 22 Eget kort eller egen underfane med tabell, neste kamp, form (siste fem) og budsjett
+- [ ] 23 Prestasjoner – Eier, Opprykk, Cupmester, Seriemester, Europa
+- [ ] 24 Klubbkonto – klubben har sin egen konto; du kan fylle på eller ta ut penger
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -631,3 +655,7 @@ Ikke valgt fra forslagslisten etter fase 31:
 - Intervjuer i avisen som påvirker omdømme og kurs
 - Velg mentor ved start (forsiktig, aggressiv, langsiktig)
 - Ukens utfordring med felles startfrø og egen poengtavle
+Ikke valgt fra idélisten for fotballklubben (fase 33):
+- Overtakelse av gjeld – billige klubber har gjeld du må ta over
+- Supporterne som eget humørtall – glade kjøper mer, sure protesterer i avisen
+- Nyheter og tidslinje for klubben – kampreferater, store øyeblikk og feiringsskjerm for trofeer
