@@ -777,7 +777,10 @@ var Config = {
     adminPerSubsidiary: 0.5,  // ekstra papirarbeid i hovedkontoret per datterselskap
     unmanagedFactor: 0.6,     // resultat uten leder
     manualFactor: 1.0,        // resultat når du leder selv
-    saleFactor: 0.85,         // du får 85 % av verdien når du selger et datterselskap
+    saleFactor: 0.85,
+    // Fase 36: spin-off (børsnotering av et datterselskap) og fusjon av to i samme land og sektor.
+    spinOff: { minLevel: 5, share: 0.3, premium: 1.25, fee: 0.04, buyBack: 1.15 },
+    merger: { fee: 0.05, reputation: 'avg' },         // du får 85 % av verdien når du selger et datterselskap
     forSaleCount: 4,
     forSaleRefreshDays: 45,
     directorCount: 3,
@@ -1229,6 +1232,31 @@ var Config = {
 
   // Kalender: et spillår har 12 måneder à 30 dager (samme som monthLength og person.daysPerYear).
   // Fase 19: kostnadene i månedsrapporten (Engine.addCost). Rekkefølgen er rekkefølgen i stolpen.
+  // Fase 36: patenter. Gebyr og lisens per måned som andel av produktets kostnad (eller bransjens oppstartskostnad × nivå).
+  patents: { years: 10, minFee: 50000, productFee: 0.5, productIncome: 0.04, rdFee: 0.3, rdIncome: 0.015, exclusive: 0.03 },
+  // Fase 36: kundetilfredshet. start = nøytralt nivå (ingen effekt). Delene i poeng; speed = hvor fort tallet følger målet.
+  // Prisen måles mot en rimelig pris (referansepris × produkter × omdømme); opptil priceFree over den er greit.
+  // Etterspørselen straffer allerede høye priser, så tilfredsheten tar bare toppen.
+  satisfaction: { start: 70, speed: 0.03, priceFree: 0.5, priceHigh: 30, priceMax: 25, priceLow: 30, priceBonus: 8, shelves: 60, shelvesMax: 40,
+    qualityLevel: 3, product: 2, productsMax: 10, admin: 10, reputation: 0.0015, demand: 0.001, keep: 8, starRep: 0.3 },
+  // Fase 36: samfunnsrolle. hours = timer per dag, influence = innflytelse som kreves, influence_gain per måned, fee = honorar per måned (privat).
+  society: {
+    roles: [
+      { id: 'naering', icon: '🤝', label: 'Leder i næringsforeningen', short: 'leder i næringsforeningen', hours: 0.5, stress: 0.03, influence: 0, influence_gain: 1,
+        prestige: 0.3, perk: { reputation: 2 }, text: 'Møter og middager med næringslivet i byen. Gir selskapet bedre omdømme.' },
+      { id: 'styreverv', icon: '💼', label: 'Styreverv i et børsselskap', short: 'styremedlem i et børsselskap', hours: 0.5, stress: 0.04, rep: 55, influence: 3,
+        influence_gain: 1, fee: 25000, prestige: 0.5, perk: { acquisitions: 0.05 }, text: 'Styrehonorar og et nettverk som gir 5 % billigere oppkjøp.' },
+      { id: 'bystyre', icon: '🏛️', label: 'Bystyret', short: 'medlem av bystyret', hours: 1, stress: 0.06, rep: 50, influence: 6, influence_gain: 2,
+        prestige: 1, repGain: 0.3, perk: { reputation: 2 }, campaign: { cost: 200000, days: 60, base: 0.55 },
+        text: 'Lokalpolitikk. Gir innflytelse og omdømme, men tar tid. Krever valgkamp.' },
+      { id: 'storting', icon: '🇳🇴', label: 'Stortinget', short: 'stortingsrepresentant', hours: 3, stress: 0.12, rep: 60, needs: 'bystyre', influence: 24,
+        influence_gain: 3, fee: 80000, prestige: 2.5, repGain: 0.5, perk: { reputation: 3 }, campaign: { cost: 2000000, days: 90, base: 0.4 },
+        text: 'Nasjonal politikk. Stor prestisje, men mange timer borte fra bedriften.' }
+    ],
+    scandal: 0.008, scandalRep: 5, scandalInfluence: 2
+  },
+  // Fase 36: valutasikring – låser kursen i ett år mot en premie av forventet omsetning i landet.
+  hedge: { premium: 0.012, days: 360 },
   costCategories: [
     { id: 'lonn', label: 'Lønn', color: 'accent' },
     { id: 'varer', label: 'Varer', color: 'good' },

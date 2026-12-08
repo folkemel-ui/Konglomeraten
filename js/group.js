@@ -65,6 +65,7 @@ var Group = (function () {
     f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
     f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
     f *= Football.subFactor(state, sub);   // fase 33: reklame på drakta
+    f *= Patents.subFactor(state, sub);   // fase 36: eksklusive patenter fra felles forskning
     return f;
   }
 
@@ -189,7 +190,80 @@ var Group = (function () {
   }
 
   function totalAssetValue(state) {
-    return state.subsidiaries.reduce(function (s, sub) { return s + assetValue(sub); }, 0);
+    return state.subsidiaries.reduce(function (s, sub) { return s + assetValue(sub) * (1 - listedShare(sub)); }, 0);
+  }
+
+  // ---------- Fase 36: spin-off og fusjon ----------
+
+  // Andelen av et datterselskap som er solgt på børsen (0 når det ikke er notert).
+  function listedShare(sub) { return sub.listed ? sub.listed.share : 0; }
+  // Markedsverdien av hele selskapet på børsen (litt over salgsverdien).
+  function marketValue(state, sub) { return Math.round(saleValue(state, sub) / cfg().saleFactor * cfg().spinOff.premium / 1000) * 1000; }
+  function spinOffPlan(state, sub) {
+    var k = cfg().spinOff, mv = marketValue(state, sub), gross = Math.round(mv * k.share / 1000) * 1000;
+    return { value: mv, share: k.share, gross: gross, fee: Math.round(gross * k.fee / 1000) * 1000, net: Math.round(gross * (1 - k.fee) / 1000) * 1000 };
+  }
+  function spinOffProblem(state, sub) {
+    if (!sub) return 'Ukjent selskap';
+    if (sub.listed) return 'Allerede notert på børsen';
+    if (sub.level < cfg().spinOff.minLevel) return 'Krever nivå ' + cfg().spinOff.minLevel;
+    if (!(sub.lastMonthProfit > 0)) return 'Må gå med overskudd';
+    return null;
+  }
+  function spinOff(state, id) {
+    var sub = find(state, id);
+    if (spinOffProblem(state, sub)) return false;
+    var p = spinOffPlan(state, sub);
+    state.money += p.net;
+    Records.sale(state, p.net, sub.name + ' (børsnotering)');   // fase 36
+    sub.listed = { share: p.share, day: state.day, value: p.value, history: [p.value] };
+    Engine.log(state, 'good', '📈 ' + sub.name + ' er notert på børsen. Du solgte ' + Math.round(p.share * 100) + ' % for ' + fmt(p.net) + ' (etter ' + fmt(p.fee) + ' i gebyrer).');
+    Timeline.add(state, '📈', sub.name + ' ble børsnotert (spin-off).', { key: 'spinoff-' + sub.id });
+    return true;
+  }
+  function buyBackPrice(state, sub) { return sub && sub.listed ? Math.round(marketValue(state, sub) * sub.listed.share * cfg().spinOff.buyBack / 1000) * 1000 : null; }
+  function buyBack(state, id) {
+    var sub = find(state, id), price = buyBackPrice(state, sub);
+    if (!price || state.money < price) return false;
+    state.money -= price;
+    sub.listed = null;
+    Engine.log(state, 'info', 'Du kjøpte tilbake aksjene i ' + sub.name + ' for ' + fmt(price) + '. Selskapet er helt ditt igjen.');
+    return true;
+  }
+  // To selskaper i samme land og sektor kan slås sammen: nivåene legges sammen, og de faste kostnadene blir lavere.
+  function mergePartners(state, sub) {
+    if (!sub || sub.listed) return [];
+    return state.subsidiaries.filter(function (x) {
+      return x !== sub && !x.listed && x.market === sub.market && x.sector === sub.sector && x.level + sub.level <= cfg().maxLevel;
+    });
+  }
+  function mergePlan(state, a, b) {
+    var fee = Math.round((saleValue(state, a) + saleValue(state, b)) / cfg().saleFactor * cfg().merger.fee / 1000) * 1000;
+    var level = a.level + b.level;
+    var before = (expectedMonthlyProfit(state, a) + expectedMonthlyProfit(state, b));
+    var savings = Math.round((fixedPerDay(state, a) + fixedPerDay(state, b) - fixedPerDay(state, { sector: a.sector, market: a.market, level: level,
+      management: 'none' }) - (a.director && b.director ? Math.min(a.director.salary, b.director.salary) / Config.monthLength : 0)) * Config.monthLength);
+    return { level: level, fee: fee, savings: savings, before: Math.round(before) };
+  }
+  function merge(state, idA, idB) {
+    var a = find(state, idA), b = find(state, idB);
+    if (!a || !b || mergePartners(state, a).indexOf(b) < 0) return false;
+    var p = mergePlan(state, a, b);
+    if (state.money < p.fee) return false;
+    state.money -= p.fee;
+    Engine.addCost(state, p.fee, 'konsern');
+    // Den beste direktøren blir sjef; den andre går.
+    var keep = a, gone = b;
+    var skill = function (s) { return s.director ? s.director.skill : s.management === 'manual' ? 2.5 : 0; };
+    if (skill(b) > skill(a)) { keep = b; gone = a; }
+    keep.level = p.level;
+    keep.reputation = (a.reputation * a.level + b.reputation * b.level) / p.level;
+    keep.monthProfit += gone.monthProfit;
+    keep.profitHistory = (keep.profitHistory || []).map(function (v, i) { return v + ((gone.profitHistory || [])[i] || 0); });
+    keep.merged = (keep.merged || 0) + 1;
+    state.subsidiaries = state.subsidiaries.filter(function (s) { return s !== gone; });
+    Engine.log(state, 'good', '🤝 ' + gone.name + ' er slått sammen med ' + keep.name + ' (nivå ' + keep.level + '). Lavere faste kostnader: ca. ' + fmt(p.savings) + '/mnd.');
+    return true;
   }
 
   function employees(sub) {
@@ -263,9 +337,10 @@ var Group = (function () {
   function sell(state, id) {
     var sub = find(state, id);
     if (!sub) return false;
-    var value = saleValue(state, sub);
+    var value = Math.round(saleValue(state, sub) * (1 - listedShare(sub)) / 1000) * 1000;   // fase 36: bare din andel
     state.money += value;
     state.subsidiaries = state.subsidiaries.filter(function (s) { return s.id !== id; });
+    Records.sale(state, value, sub.name);   // fase 36
     Engine.log(state, 'info', 'Du solgte ' + sub.name + ' for ' + fmt(value) + '.');
     return true;
   }
@@ -388,6 +463,7 @@ var Group = (function () {
     state.forSale = state.forSale.filter(function (x) { return x.id !== id; });
     addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, city: c.city, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
     state.stats.acquisitions += 1;
+    Records.deal(state, c.price, c.name);   // fase 36
     Engine.log(state, 'good', 'Oppkjøp! ' + c.name + ' er nå en del av konsernet (' + fmt(c.price) + ').');
     return true;
   }
@@ -408,6 +484,7 @@ var Group = (function () {
     state.competitors = state.competitors.filter(function (c) { return c.id !== compId; });
     state.competitorNext[comp.strategy] = state.day + Config.competitors.reentryDays * 2;
     state.stats.acquisitions += 1;
+    Records.deal(state, price, comp.name);   // fase 36
     if (merge) {
       state.upgrades.marketBoost = (state.upgrades.marketBoost || 0) + 0.12 * comp.size;
       Marketing.changeReputation(state, (comp.reputation - state.reputation) * 0.3);
@@ -459,6 +536,12 @@ var Group = (function () {
         profit -= skim;
         cost += skim;
       }
+      // Fase 36: de andre aksjonærene i et børsnotert datterselskap får sin del av resultatet.
+      if (sub.listed) {
+        var minority = profit * sub.listed.share;
+        profit -= minority;
+        cost += minority;
+      }
       state.money += profit;
       state.month.revenue += revenue;
       state.totals.revenue += revenue;
@@ -486,6 +569,10 @@ var Group = (function () {
       // Fase 20: resultatet de siste 12 månedene, til minigrafen i konserntabellen
       sub.profitHistory = (sub.profitHistory || []).concat([Math.round(sub.monthProfit)]).slice(-12);
       sub.monthProfit = 0;
+      if (sub.listed) {
+        sub.listed.value = marketValue(state, sub);
+        sub.listed.history = (sub.listed.history || []).concat([sub.listed.value]).slice(-24);
+      }
       if (sector(sub.sector).trait === 'property') sub.appreciation = Math.min(cfg().propertyMax, (sub.appreciation || 0) + cfg().propertyGrowth);
 
       if (!sub.director) return;
@@ -538,6 +625,8 @@ var Group = (function () {
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, bulkPlan: bulkPlan, bulk: bulk, buy: buy, competitorPrice: competitorPrice,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy,
+    listedShare: listedShare, marketValue: marketValue, spinOffPlan: spinOffPlan, spinOffProblem: spinOffProblem, spinOff: spinOff,
+    buyBackPrice: buyBackPrice, buyBack: buyBack, mergePartners: mergePartners, mergePlan: mergePlan, merge: merge,   // fase 36
     varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
     loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY
   };

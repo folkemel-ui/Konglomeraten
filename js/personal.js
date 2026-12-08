@@ -62,7 +62,7 @@ var Personal = (function () {
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state);
+    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state);
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.
@@ -71,6 +71,7 @@ var Personal = (function () {
     if (pr.vacationDays > 0) return -cfg().vacationRelief;
     var d = (workload(state) - cfg().stressFrom) * cfg().workStress;
     d += crises(state) * cfg().crisisStress;
+    d += Society.stress(state);   // fase 36
     d -= relief(state);
     d -= cfg().naturalRecovery;
     if (pr.partner && Engine.freeHours(state) >= 2) d -= 0.2;
@@ -92,7 +93,7 @@ var Personal = (function () {
   // Fase 22: varige fordeler fra eiendelene (Config.possessions[].perk). Summen av det du eier.
   function perk(state, key) {
     if (!state.person) return 0;
-    return possessionList(state).reduce(function (s, x) { return s + (x.perk && x.perk[key] || 0); }, 0);
+    return possessionList(state).reduce(function (s, x) { return s + (x.perk && x.perk[key] || 0); }, 0) + Society.perk(state, key);   // fase 36: samfunnsroller
   }
   function valuationFactor(state) { return 1 + (p(state).leaderRep - 50) / 250; }
 

@@ -138,5 +138,52 @@ var Timeline = (function () {
     return years.reverse();
   }
 
-  return { add: add, check: check, ensure: ensure, byYear: byYear, whoAt: whoAt, END_ICONS: END_ICONS };
+  // Fase 36: memoarene – livshistorien fra tidslinjen, ett kapittel per generasjon.
+  // Gir { title, intro, chapters: [{ gen, name, fromYear, toYear, how, lines: [{ year, icon, text, big }], more }], epilogue }.
+  var MEMOIR_LINES = 9;
+  function memoir(state) {
+    var list = tl(state) ? tl(state).list : [];
+    var gens = state.dynasty.map(function (g) {
+      return { gen: g.generation, name: g.name, from: g.fromDay, to: g.toDay, how: g.how, age: g.age };
+    });
+    gens.push({ gen: state.person.generation, name: state.person.name, from: state.person.startDay || 1, to: state.day, current: true });
+    var chapters = gens.map(function (g) {
+      var items = list.filter(function (e) { return (e.gen || 1) === g.gen; });
+      // De store øyeblikkene først; er det for mange, velges de store og de tidligste av resten.
+      var chosen = items.filter(function (e) { return e.big; });
+      items.forEach(function (e) { if (!e.big && chosen.length < MEMOIR_LINES) chosen.push(e); });
+      chosen = chosen.slice(0, Math.max(MEMOIR_LINES, items.filter(function (e) { return e.big; }).length))
+        .sort(function (a, b) { return a.day - b.day; });
+      var ch = {
+        gen: g.gen, name: g.name, fromYear: Engine.calendar(g.from || 1).year, toYear: Engine.calendar(g.to || 1).year,
+        lines: chosen.map(function (e) { return { year: Engine.calendar(e.day).year, icon: e.icon, text: e.text, big: !!e.big }; }),
+        more: Math.max(0, items.length - chosen.length)
+      };
+      if (!g.current) ch.how = g.name + ' ' + g.how + ', ' + g.age + ' år gammel.';
+      return ch;
+    }).filter(function (ch) { return ch.lines.length > 0 || ch.how; });
+    var years = Engine.calendar(state.day).year;
+    var title = 'Historien om ' + biz(state);
+    var intro = 'Et dynasti over ' + gens.length + (gens.length === 1 ? ' generasjon' : ' generasjoner') + ' og ' + years + ' år.';
+    var epilogue = [];
+    if (state.gameOver && state.gameOverReason) epilogue.push(state.gameOverReason);
+    epilogue.push('Selskapsverdi til slutt: ' + Engine.formatMoney(Engine.valuation(state)) + '. Familiens formue: ' + Engine.formatMoney(Personal.netWorth(state)) + '.');
+    if (state.subsidiaries.length) epilogue.push(state.subsidiaries.length + ' datterselskaper og ' + Engine.num(Group.employeeCount(state)) + ' ansatte.');
+    return { title: title, intro: intro, chapters: chapters, epilogue: epilogue };
+  }
+
+  // Som ren tekst (til kopiering).
+  function memoirText(state) {
+    var m = memoir(state), out = [m.title.toUpperCase(), m.intro, ''];
+    m.chapters.forEach(function (ch, i) {
+      out.push('Kapittel ' + (i + 1) + ': ' + ch.name + ' (år ' + ch.fromYear + '–' + ch.toYear + ')');
+      ch.lines.forEach(function (l) { out.push('  År ' + l.year + ': ' + l.text); });
+      if (ch.more) out.push('  … og ' + ch.more + ' andre øyeblikk.');
+      if (ch.how) out.push('  ' + ch.how);
+      out.push('');
+    });
+    return out.concat(m.epilogue).join(String.fromCharCode(10));
+  }
+
+  return { add: add, check: check, ensure: ensure, byYear: byYear, whoAt: whoAt, memoir: memoir, memoirText: memoirText, END_ICONS: END_ICONS };
 })();

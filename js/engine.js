@@ -102,6 +102,7 @@ var Engine = (function () {
         bestRevenue: mh.reduce(function (s, m) { return Math.max(s, m.revenue); }, 0)
       };
     }
+    Records.ensure(state);   // fase 36: rekordtavla (state.recordBoard)
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
     if (state.supply.owned === undefined) state.supply.owned = {};   // fase 23: leverandører du eier
@@ -119,6 +120,10 @@ var Engine = (function () {
     }
     // Fase 21: felles forskning i konsernet og rangering mot rivalene
     if (state.groupRD === undefined) state.groupRD = { levels: {}, current: null };
+    if (state.patents === undefined) state.patents = [];   // fase 36
+    if (state.hedges === undefined) state.hedges = {};
+    Satisfaction.ensure(state);
+    Society.ensure(state);
     Rivals.ensure(state);
     // Fase 30: forsikring, veldedighet og kredittvurdering
     Insurance.ensure(state);
@@ -156,7 +161,7 @@ var Engine = (function () {
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
   function freeHours(state) {
-    return Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - hoursUsed(state);
+    return Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - hoursUsed(state) - Society.hours(state);   // fase 36: samfunnsroller
   }
 
   function maxDebt(state) {
@@ -370,6 +375,7 @@ var Engine = (function () {
     d *= 1 + state.upgrades.marketBoost;
     d *= Franchise.homeFactor(state);   // fase 32: franchisene tar noen av kundene
     d *= Football.homeFactor(state);   // fase 33: reklame på drakta
+    d *= Satisfaction.demandFactor(state) * Patents.homeFactor(state);   // fase 36: kundetilfredshet og eksklusive patenter
     if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
   }
@@ -530,6 +536,7 @@ var Engine = (function () {
       World.tick(state, rand);
       Group.tick(state, rand);
       GroupRD.tick(state);
+      Patents.tick(state);   // fase 36: lisensinntekter
       Space.tick(state, rand);
       Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
     });
@@ -678,6 +685,7 @@ var Engine = (function () {
         subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
         records: monthRecords(state, profit, state.month.revenue)
       });
+      Records.monthly(state, profit, state.month.revenue);   // fase 36: rekordtavla
       if (state.monthHistory.length > 36) state.monthHistory.shift();
       Credit.monthly(state);   // fase 30
       inArea('privat', function () { Charity.monthly(state); });
@@ -693,16 +701,18 @@ var Engine = (function () {
     if (!state.gameOver) {
       inArea('ansatte', function () { Staff.tick(state, rand); });
       Marketing.tick(state, t);
+      Satisfaction.tick(state, t);   // fase 36
       Events.tick(state, rand);
       Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
       Competitors.tick(state, rand);
       inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
-      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); });
+      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); Society.tick(state); });
       Achievements.check(state);
     }
 
     t.ordered = state.supply.orderedTotal - orderedBefore;
     t.cashChange = state.money - startMoney;
+    if (!state.gameOver) Records.daily(state, t);   // fase 36
     state.prevToday = state.today;
     state.today = t;
     if (state.day % 7 === 0) {
@@ -751,7 +761,7 @@ var Engine = (function () {
   // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
   function setHours(state, key, value) {
     var others = hoursUsed(state) - state.hours[key];
-    var available = Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state);
+    var available = Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - Society.hours(state);
     state.hours[key] = clamp(Math.round(value), 0, Math.max(0, available - others));
   }
 

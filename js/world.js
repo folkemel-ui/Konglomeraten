@@ -11,15 +11,60 @@ var World = (function () {
     return byId[id];
   }
 
+  function fmt(n) { return Engine.formatMoney(n); }
+  // Fase 36: valutasikring. Et sikret land bruker den låste kursen til avtalen går ut.
+  function spot(state, id) { return state.fx[id] || 1; }
   function fx(state, id) {
+    var hd = state.hedges && state.hedges[id];
+    if (hd && state.day < hd.until) return hd.rate;
     return state.fx[id] || 1;
+  }
+  function hedgeFee(state, id) {
+    var k = Config.hedge, revenue = state.subsidiaries.filter(function (s) { return s.market === id; })
+      .reduce(function (sum, s) { return sum + Group.expected(state, s).revenue * Config.monthLength; }, 0);
+    return Math.round(revenue * 12 * k.premium / 1000) * 1000;
+  }
+  function hedgeProblem(state, id) {
+    var m = market(id);
+    if (!m || !m.fxVolatility) return 'Bruker kroner – ingen valuta å sikre';
+    if (!state.subsidiaries.some(function (s) { return s.market === id; })) return 'Ingen selskaper i landet';
+    if (state.hedges && state.hedges[id] && state.day < state.hedges[id].until) return 'Allerede sikret';
+    if (state.money < hedgeFee(state, id)) return 'For lite penger i kassa';
+    return null;
+  }
+  function hedge(state, id, auto) {
+    if (hedgeProblem(state, id)) return false;
+    var fee = hedgeFee(state, id);
+    state.money -= fee;
+    Engine.addCost(state, fee, 'renter');
+    if (!state.hedges) state.hedges = {};
+    state.hedges[id] = { rate: spot(state, id), from: state.day, until: state.day + Config.hedge.days, fee: fee, auto: auto !== false };
+    Engine.log(state, 'info', '🛡️ Valutaen i ' + market(id).name + ' er sikret i ett år til kurs ' + spot(state, id).toFixed(2).replace('.', ',') + ' (' + fmt(fee) + ').');
+    return true;
+  }
+  function unhedge(state, id) {
+    if (!state.hedges || !state.hedges[id]) return false;
+    state.hedges[id].auto = false;
+    return true;
+  }
+  // Avtaler som går ut, fornyes til dagens kurs hvis du har valgt det (og har råd).
+  function hedgeTick(state) {
+    if (!state.hedges) return;
+    Object.keys(state.hedges).forEach(function (id) {
+      var hd = state.hedges[id];
+      if (state.day < hd.until) return;
+      var gain = hd.rate - spot(state, id);
+      delete state.hedges[id];
+      if (gain > 0.03) Engine.log(state, 'good', '🛡️ Valutasikringen i ' + market(id).name + ' beskyttet deg mot et kursfall på ' + Math.round(gain / hd.rate * 100) + ' %.');
+      if (hd.auto && !hedge(state, id, true)) Engine.log(state, 'warn', 'Valutasikringen i ' + market(id).name + ' gikk ut og ble ikke fornyet.');
+    });
   }
 
   // Valutakursene svinger litt hver dag (tilfeldig vandring rundt 1,0).
   function tick(state, rand) {
     Config.markets.forEach(function (m, i) {
       if (!m.fxVolatility) return;
-      var v = fx(state, m.id);
+      var v = spot(state, m.id);
       // Fase 22: de nye landene (med risk) bruker egen tilfeldighet, så hovedstrømmen rand() er den samme som før.
       var r = m.risk ? Investments.dayNoise(state.day, 1600 + i)() : rand();
       var shock = (r * 2 - 1) * m.fxVolatility * 1.7;
@@ -27,6 +72,7 @@ var World = (function () {
       state.fx[m.id] = Math.max(m.fxFloor || 0.6, Math.min(1.4, v));
     });
     if (state.day % Config.monthLength === 0) { risks(state); recordFx(state); }
+    hedgeTick(state);   // fase 36
   }
 
   // Fase 26: valutakursen ved hver månedsslutt (de siste 12), til grafen per land.
@@ -34,7 +80,7 @@ var World = (function () {
     if (!state.fxHistory) state.fxHistory = {};
     Config.markets.forEach(function (m) {
       if (!m.fxVolatility) return;
-      state.fxHistory[m.id] = (state.fxHistory[m.id] || []).concat([Math.round(fx(state, m.id) * 1000) / 1000]).slice(-12);
+      state.fxHistory[m.id] = (state.fxHistory[m.id] || []).concat([Math.round(spot(state, m.id) * 1000) / 1000]).slice(-12);
     });
   }
 
@@ -150,7 +196,7 @@ var World = (function () {
       var mine = state.subsidiaries.filter(function (s) { return s.market === m.id; }).length;
       if (n() < m.risk.crisis) {
         var drop = c.crisisDrop[0] + n() * (c.crisisDrop[1] - c.crisisDrop[0]);
-        state.fx[m.id] = Math.max(m.fxFloor || 0.6, fx(state, m.id) * (1 - drop));
+        state.fx[m.id] = Math.max(m.fxFloor || 0.6, spot(state, m.id) * (1 - drop));
         News.add(state, 'Valutakrise i ' + name(m) + ': ' + m.currency + ' faller ' + Math.round(drop * 100) + ' %', { icon: '💱', tag: 'Verden', tone: 'bad', market: m.id });
         if (mine) Engine.log(state, 'bad', '💱 Valutakrise i ' + name(m) + '! ' + m.currency + ' falt ' + Math.round(drop * 100) +
           ' % mot kronen, og alt du tjener der er verdt mindre.');
@@ -326,5 +372,6 @@ var World = (function () {
   return { market: market, fx: fx, tick: tick, risks: risks, name: name, culture: culture, cities: cities, COUNTRIES: COUNTRIES, WORLD: MapData.world, outline: outline, graticule: graticule, anchor: anchor,
     marketCounts: marketCounts, mapTimeline: mapTimeline, cityGroups: cityGroups,
     recordFx: recordFx, marketStats: marketStats, mapValue: mapValue, MAP_MODES: MAP_MODES, layoutLabels: layoutLabels, MAP: MAP, LABELS: LABELS, project: project, viewBox: viewBox,
-    clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH };
+    clampView: clampView, zoomView: zoomView, panView: panView, MIN_WIDTH: MIN_WIDTH,
+    spot: spot, hedgeFee: hedgeFee, hedgeProblem: hedgeProblem, hedge: hedge, unhedge: unhedge };
 })();
