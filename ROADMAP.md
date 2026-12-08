@@ -712,15 +712,24 @@ Visningen – numrene (med V foran) er fra listen med forslag til visningen for 
 
 ## Fase 36 – Konsern, omdømme og et samlet liv
 Numrene er fra den samlede listen over Senere etter fase 35.
-- [ ] 7 Børsnotering av ett datterselskap (spin-off)
-- [ ] 9 Fusjon av egne datterselskaper i samme land og sektor
-- [ ] 10 Patenter og lisenser fra produktutvikling og felles forskning
-- [ ] 13 Valutasikring mot valutakriser
-- [ ] 18 Kundetilfredshet som eget tall, med anmeldelser som påvirker omdømmet
-- [ ] 32 Samfunnsrolle – styreverv eller politikk som gir innflytelse men tar tid
-- [ ] 33 Memoarer – livshistorie fra tidslinjen ved slutten
-- [ ] 39 Rekordtavle – beste måneder, største oppkjøp og raskeste vekst
-- [ ] 59 Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
+- [x] 7 Børsnotering av ett datterselskap (spin-off)
+  - Fra nivå 5 og med overskudd: 30 % selges med 25 % påslag (minus 4 % gebyr). Minoriteten tar sin del av overskuddet, verdien og salgssummen. Kan kjøpes tilbake for 15 % over markedsverdi. I «⋯»-menyen på raden.
+- [x] 9 Fusjon av egne datterselskaper i samme land og sektor
+  - Nivåene legges sammen (høyst 20) mot 5 % gebyr. Lavere faste kostnader, den beste lederen blir. I «⋯»-menyen.
+- [x] 10 Patenter og lisenser fra produktutvikling og felles forskning
+  - Ferdige produkter og forskningsnivåer kan patenteres i ti år. Lisens gir inntekt hver måned; eksklusivt gir +3 % kunder hjemme eller i bransjen. Eget kort i Børs og vekst.
+- [x] 13 Valutasikring mot valutakriser
+  - Låser kursen i ett år mot 1,2 % av omsetningen i landet, med fornyelse av seg selv. Kort i Finans (vises når du har selskaper med egen valuta).
+- [x] 18 Kundetilfredshet som eget tall, med anmeldelser som påvirker omdømmet
+  - 0–100 fra pris, fulle hyller, kvalitet, produkter og papirarbeid. Gir litt flere eller færre kunder og omdømme, og en anmeldelse hver uke. Prisen måles mot en rimelig pris, så den ikke straffes dobbelt. Kort i Marked.
+- [x] 32 Samfunnsrolle – styreverv eller politikk som gir innflytelse men tar tid
+  - Næringsforeningen, styreverv, bystyret og Stortinget: timer, stress, innflytelse, prestisje, honorar og fordeler. Valgkamp med sjanse for å tape, og en og annen habilitetssak. Kort i Privat (Liv og familie).
+- [x] 33 Memoarer – livshistorie fra tidslinjen ved slutten
+  - Ett kapittel per generasjon med de store øyeblikkene, og en etterskrift. I Logg (kan kopieres som tekst) og på sluttskjermen.
+- [x] 39 Rekordtavle – beste måneder, største oppkjøp og raskeste vekst
+  - Beste dag og måned, høyeste omsetning og verdi, største oppkjøp og salg, flest selskaper og ansatte, og beste år i vekst. Kort i Logg.
+- [x] 59 Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
+  - Når Konsern er åpnet og en daglig leder styrer bedriften, blir fanene til «Hjemmebedriften» med overskrifter for hver del. Merkene samles på fanen. Uten leder er fanene tilbake.
 
 ## Fase 37 – Romfarten tegnet på nytt
 Numrene er fra listen med forslag til illustrasjonene for romselskapet etter fase 36.
