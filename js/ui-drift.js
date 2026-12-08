@@ -15,7 +15,7 @@ var UIDrift = (function () {
     handlers = hd;
     grab(['biz-name', 'biz-industry', 'price', 'price-label', 'price-hint', 'production', 'production-label',
       'facts', 'today', 'hours', 'hours-total', 'cashflow', 'cash-summary', 'chart', 'garage-tag', 'hours-intro',
-      'growth', 'growth-intro']);
+      'growth', 'growth-intro', 'franchise', 'franchise-card', 'franchise-summary']);
     el.growth.addEventListener('click', function (e) {
       var b = e.target.closest('[data-growth]');
       if (!b) return;
@@ -24,6 +24,15 @@ var UIDrift = (function () {
       if (b.dataset.growth === 'premises') handlers.upgradePremises();
       if (b.dataset.growth === 'manager-hire') handlers.hireManager();
       if (b.dataset.growth === 'manager-fire') handlers.fireManager();   // kan angres (fase 25)
+    });
+    el.franchise.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-franchise]');
+      if (!b) return;
+      if (b.dataset.franchise === 'sell') handlers.sellFranchise();
+      if (b.dataset.franchise === 'end') {
+        UIKit.ask('Si opp franchiseavtalen i ' + b.dataset.name + '? Det koster ' + b.dataset.value + ' å komme ut av den.',
+          { title: 'Si opp franchise', ok: 'Si opp', danger: true }, function () { handlers.endFranchise(Number(b.dataset.id)); });
+      }
     });
     el.chart.addEventListener('mousemove', chartHover);
     el.chart.addEventListener('pointerdown', chartHover);   // trykk på mobil viser verdien
@@ -67,6 +76,7 @@ var UIDrift = (function () {
     renderHours(state, b);
     renderCashflow(state);
     renderGrowth(state, b, biz);
+    renderFranchise(state, b);
     drawChart(state);
   }
 
@@ -134,6 +144,42 @@ var UIDrift = (function () {
           ' timer om dagen der det trengs. Dine egne timer blir frigjort til konsernet og familien.' })
       ]));
     }
+  }
+
+  // Fase 32: franchise – salg av nye avtaler og listen over franchisetakerne.
+  var franchiseKey = null;
+  function qualityText(q) { return q >= 1.1 ? ['Svært flink', 'good'] : q >= 0.9 ? ['Flink', 'good'] : q >= 0.8 ? ['Middels', 'warn'] : ['Svak', 'bad']; }
+  function renderFranchise(state, b) {
+    var show = Franchise.unlocked(state);
+    el['franchise-card'].hidden = !show;
+    if (!show) return;
+    var list = Franchise.list(state), fr = state.franchise, problem = Franchise.problem(state);
+    var key = [list.length, list.map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0); }).join(','), problem,
+      Franchise.fee(state), Franchise.limit(state), fr.lastRoyalty, state.money >= Franchise.buyoutCost(state)].join('|');
+    if (key === franchiseKey) return;
+    franchiseKey = key;
+    el['franchise-summary'].textContent = list.length
+      ? list.length + ' av ' + Franchise.limit(state) + ' franchiser · ' + fmt(fr.lastRoyalty || 0) + ' i royalty forrige måned (ca. ' +
+        fmt(Franchise.expectedMonthly(state)) + ' nå) · ' + fmt(fr.royalties) + ' i alt'
+      : 'Ingen franchiser ennå. Du kan ha ' + Config.franchise.perOutlet + ' per eget utsalgssted.';
+    el.franchise.innerHTML = '';
+    var sb = h('button', { class: 'small primary', 'data-franchise': 'sell', 'aria-label': 'Selg en franchise for ' + fmt(Franchise.fee(state)), text: '+' + fmt(Franchise.fee(state)) });
+    if (problem) sb.disabled = true;
+    el.franchise.appendChild(h('div', { class: 'channel' }, [
+      UIKit.titled('Selg en franchise', '🤝'), sb,
+      h('span', { class: 'meta', text: problem ? problem + '.' : 'Engangssum nå, ' + Math.round(Config.franchise.royalty * 100) + ' % av omsetningen deres hver måned. Hver franchise tar ca. ' +
+        String(Math.round(Config.franchise.homeLoss * 1000) / 10).replace('.', ',') + ' % av kundene dine og gir litt mer papirarbeid.' })
+    ]));
+    list.forEach(function (f) {
+      var qt = qualityText(f.quality), cost = Franchise.buyoutCost(state);
+      var eb = h('button', { class: 'small secondary', 'data-franchise': 'end', 'data-id': String(f.id), 'data-name': f.town, 'data-value': fmt(cost), text: 'Si opp' });
+      if (state.money < cost) eb.disabled = true;
+      el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running') }, [
+        h('strong', { text: f.town }), eb,
+        h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true)) +
+          (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : ''))])
+      ]));
+    });
   }
 
   // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.

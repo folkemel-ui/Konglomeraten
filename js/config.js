@@ -559,6 +559,25 @@ var Config = {
     ]
   },
 
+  // Fase 32: franchise – andre driver konseptet ditt mot en engangssum og en andel av omsetningen.
+  franchise: {
+    minOutlets: 3, minReputation: 55, minBrand: 15,
+    perOutlet: 2, max: 24,      // høyst 2 franchiser per eget utsalgssted, og 24 i alt
+    feeShare: 0.5,              // engangssum = halvparten av det et nytt utsalgssted koster
+    royalty: 0.06,              // 6 % av franchisetakernes omsetning hver måned
+    demand: 1.6,                // én franchise selger som 1,6 ganger grunnetterspørselen ved referansepris
+    homeLoss: 0.015,            // hver franchise tar 1,5 % av kundene dine (høyst 25 %)
+    admin: 0.2,                 // papirarbeid per franchise (timer/dag)
+    brand: 0.4,                 // merkevare per måned per franchise (ganget med kvaliteten)
+    badBelow: 0.8,              // franchisetakere under denne kvaliteten kan skade omdømmet
+    badChance: 1.2,             // sjanse per måned = (badBelow − kvalitet) × badChance
+    badReputation: 3,
+    buyoutShare: 0.5,           // si opp avtalen: betal halve engangssummen tilbake
+    towns: ['Bergen', 'Trondheim', 'Stavanger', 'Kristiansand', 'Tromsø', 'Drammen', 'Fredrikstad', 'Ålesund', 'Bodø', 'Tønsberg',
+      'Hamar', 'Lillehammer', 'Molde', 'Haugesund', 'Arendal', 'Gjøvik', 'Larvik', 'Sandefjord', 'Harstad', 'Kongsberg',
+      'Halden', 'Moss', 'Skien', 'Steinkjer', 'Narvik', 'Alta', 'Førde', 'Mo i Rana']
+  },
+
   // Investor
   investor: {
     firstOfferDay: 20,

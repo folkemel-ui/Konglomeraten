@@ -428,6 +428,23 @@
         w.document.querySelectorAll('#charity-causes [data-paction="give"]:not([disabled])').length > 0);
       report('Stiftelse kan opprettes', !!w.document.querySelector('#charity-foundation [data-paction="fund"]:not([disabled])'));
 
+      // Fase 32: franchise i Drift
+      var frs = w.Save.load();
+      w.Engine.ensureFields(frs);
+      frs.business.outlets = 1;
+      frs.franchise = { list: [], sold: 0, royalties: 0, lastRoyalty: 0 };
+      w.UI.showTab('drift');
+      w.UIDrift.render(frs);
+      w.UI.render(frs);
+      var frChip = w.document.querySelector('[data-subnav="franchise-card"]');
+      report('Franchise er skjult før tre utsalgssteder', w.document.getElementById('franchise-card').hidden && (!frChip || frChip.hidden));
+      frs.business.outlets = 3; frs.reputation = 70; frs.brand = 30;
+      w.Franchise.sell(frs);
+      w.UI.render(frs);
+      report('Franchise: kort med salgsknapp og én franchisetaker', !w.document.getElementById('franchise-card').hidden &&
+        !!w.document.querySelector('#franchise [data-franchise="sell"]:not([disabled])') &&
+        w.document.querySelectorAll('#franchise [data-franchise="end"]').length === 1 && (!frChip || !frChip.hidden));
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

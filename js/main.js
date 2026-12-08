@@ -102,6 +102,8 @@
     takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
+    sellFranchise: undoable(function () { Franchise.sell(state); }, 'drift', 'Franchise solgt'),
+    endFranchise: act(function (id) { Franchise.terminate(state, id); }, 'drift'),
     hireManager: undoable(function () { Manager.hire(state); }, 'drift', 'Daglig leder ansatt'),
     fireManager: undoable(function () { Manager.fire(state); }, 'drift', 'Daglig leder sagt opp'),
     buildProject: act(function (id) { Projects.build(state, id); }),

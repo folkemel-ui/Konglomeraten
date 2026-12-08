@@ -124,6 +124,7 @@ var Engine = (function () {
     Insurance.ensure(state);
     Charity.ensure(state);
     Credit.ensure(state);
+    Franchise.ensure(state);   // fase 32
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -342,7 +343,8 @@ var Engine = (function () {
   function adminNeeded(state) {
     return (industry(state).adminNeeded + Staff.adminLoad(state) +
       Config.growth.outletAdmin * (state.business.outlets - 1) +
-      Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0)) * Projects.adminFactor(state);
+      Config.group.adminPerSubsidiary * state.subsidiaries.length + (state.stock.listed ? Config.stock.adminHours : 0) +
+      Franchise.adminHours(state)) * Projects.adminFactor(state);
   }
 
   // Forventet antall kunder i dag (uten tilfeldig støy).
@@ -359,6 +361,7 @@ var Engine = (function () {
     d *= Events.demandMult(state);
     d *= Competitors.demandMult(state);
     d *= 1 + state.upgrades.marketBoost;
+    d *= Franchise.homeFactor(state);   // fase 32: franchisene tar noen av kundene
     if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
   }
@@ -489,6 +492,7 @@ var Engine = (function () {
 
     // 5. Bestill nye råvarer ved behov, og ukentlig fakturering til butikker
     Products.tick(state);
+    Franchise.tick(state);   // fase 32
     Supply.contractTick(state, rand);
     Supply.autoOrder(state, rand);
     if (state.day % Config.invoiceEveryDays === 0) {
@@ -543,6 +547,12 @@ var Engine = (function () {
         state.money += supplierIncome;
         state.month.revenue += supplierIncome;
         state.totals.revenue += supplierIncome;
+      }
+      var royalty = Franchise.monthly(state);   // fase 32: andelen av franchisenes omsetning
+      if (royalty > 0) {
+        state.money += royalty;
+        state.month.revenue += royalty;
+        state.totals.revenue += royalty;
       }
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {

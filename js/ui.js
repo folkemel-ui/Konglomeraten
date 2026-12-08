@@ -656,6 +656,8 @@ var UI = (function () {
     var current = null;
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var card = $(b.dataset.subnav);
+      var gone = !!(card && card.hidden);   // fase 32: kort som ikke er låst opp ennå (Franchise)
+      if (b.hidden !== gone) b.hidden = gone;
       if (card && card.offsetParent && card.getBoundingClientRect().top <= limit) current = b;
     });
     if (!current) current = nav.querySelector('[data-subnav]');

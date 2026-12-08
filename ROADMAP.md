@@ -572,7 +572,8 @@ Numrene er fra ytelseslisten etter fase 30. Målt før start: 1,7 ms per spillda
 
 ## Fase 32 – Franchise, kundeklubb og tilbakekjøp
 Numrene er fra forslagslisten etter fase 31.
-- [ ] 1 Franchise – selg retten til å drive konseptet videre mot en fast andel av omsetningen; dårlige franchisetakere skader omdømmet
+- [x] 1 Franchise – selg retten til å drive konseptet videre mot en fast andel av omsetningen; dårlige franchisetakere skader omdømmet
+  - `js/franchise.js` (Franchise, `state.franchise`, `Config.franchise`): krever 3 utsalgssteder, omdømme 55 og merkevare 15. Engangssum = halve prisen på et utsalgssted, 6 % royalty ved månedsslutt, høyst 2 per eget utsalgssted (24 i alt). Kvaliteten (0,55–1,25) trekkes med egen tilfeldighet; svake franchisetakere kan gi omdømme −3, og avtalen kan sies opp. Hver franchise tar 1,5 % av kundene hjemme, gir litt papirarbeid og bygger merkevaren. Kort i Drift (skjult til det er låst opp, også i undermenyen).
 - [ ] 2 Kundeklubb og stamkunder – medlemsprogram som gir faste kunder og jevnere salg mot litt lavere pris; medlemmene faller fra ved tomme hyller
 - [ ] 10 Tilbakekjøp av aksjer – kjøp egne aksjer for å øke eierandelen og løfte kursen
 
