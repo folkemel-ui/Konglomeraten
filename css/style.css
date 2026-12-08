@@ -1091,6 +1091,11 @@ body.no-anim .money-float { display: none; }
 /* Fase 13: varselsenter – én linje i toppfeltet, alt annet bak bjellen */
 .alerts { position: relative; margin: 0 0 0 4px; flex-basis: auto; }   /* fase 34: bare bjella, ved innstillingene */
 .alerts:empty { display: none; }
+/* Fase 34: bjella står i samme gruppe som tidsknappene. Ingen av dem skal vokse eller krympe
+   (de eldre reglene for .topbar .alerts lot den ta 160 px, og Firefox klemte knappene). */
+.topbar .speed > * { flex: none; }
+.topbar .speed .alerts { order: 0; flex: none; margin: 0 0 0 4px; min-width: auto; }
+.topbar .speed .alerts:empty { display: none; }
 .alert-bar { display: flex; gap: 8px; align-items: stretch; justify-content: flex-end; }
 .alert-bar .alert { flex: 1; min-width: 0; margin-top: 0; }
 .alert.compact .alert-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
