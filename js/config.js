@@ -1051,7 +1051,12 @@ var Config = {
     pressureLimit: 3,         // så mange bomskudd på rad før styret reagerer
     adminHours: 2,            // ekstra papirarbeid som børsnotert
     dailyVolatility: 0.012,
-    issueShare: 0.1           // emisjon: nye aksjer tilsvarende 10 %
+    issueShare: 0.1,          // emisjon: nye aksjer tilsvarende 10 %
+    // Fase 32: tilbakekjøp av egne aksjer
+    buybackShare: 0.05,       // kjøper 5 % av alle aksjene om gangen
+    buybackPremium: 0.03,     // betaler 3 % over kursen
+    buybackBump: 0.02,        // kursen stiger 2 % med en gang
+    freeFloat: 10             // minst 10 % av aksjene må være på børsen
   },
 
   // ---------- Fase 5: personlig liv og arv ----------

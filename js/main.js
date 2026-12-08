@@ -185,6 +185,7 @@
         case 'ipo': Stock.ipo(state, Number(a)); break;
         case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
         case 'issue': Stock.issueShares(state); break;
+        case 'buyback': Stock.buyback(state); break;   // fase 32
         case 'research': GroupRD.start(state, a); break;
         case 'bulk': Group.bulk(state, a); break;   // fase 29
       }

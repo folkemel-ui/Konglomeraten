@@ -454,6 +454,15 @@
       report('Kundeklubb: medlemmene vises', /240 medlemmer/.test(w.document.getElementById('programs').textContent) &&
         /Kundeklubb/.test(w.document.getElementById('programs').textContent), w.document.getElementById('programs').textContent.slice(0, 200));
 
+      // Fase 32: tilbakekjøp på børsen
+      frs.stock = { listed: true, shares: 100000, price: 200, ipoPrice: 100, history: [200], pressure: 0, nextQuarterDay: frs.day + 30, quarterProfit: 0, lastQuarterProfit: null };
+      frs.ownership = 60; frs.money = 5e7;
+      w.Stock.ensure(frs);
+      w.UI.showTab('konsern');
+      w.UI.render(frs);
+      var bbb = w.document.querySelector('[data-action="buyback"]');
+      report('Tilbakekjøp: knapp ved børsen', !!bbb && !bbb.disabled && /Kjøp tilbake 5 %/.test(bbb.textContent), bbb ? bbb.textContent : 'mangler');
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

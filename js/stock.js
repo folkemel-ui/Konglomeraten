@@ -182,7 +182,39 @@ var Stock = (function () {
     return true;
   }
 
+  // Fase 32: tilbakekjøp. Selskapet kjøper aksjer fra de andre aksjonærene. Du eier ikke flere aksjer,
+  // men det er færre av dem, så eierandelen din og verdien per aksje stiger.
+  function buybackPlan(state) {
+    var st = state.stock, c = cfg();
+    if (!st.listed) return null;
+    var others = st.shares * (1 - state.ownership / 100);
+    var keep = st.shares * c.freeFloat / 100;
+    var n = Math.min(Math.round(st.shares * c.buybackShare), Math.floor(others - keep));
+    if (n <= 0) return { shares: 0, cost: 0, ownership: state.ownership, problem: 'Minst ' + c.freeFloat + ' % av aksjene må være på børsen' };
+    var cost = Math.round(n * st.price * (1 + c.buybackPremium));
+    var mine = st.shares * state.ownership / 100;
+    var plan = { shares: n, cost: cost, ownership: mine / (st.shares - n) * 100, problem: null };
+    if (state.money < cost) plan.problem = 'Ikke nok penger';
+    return plan;
+  }
+
+  function buyback(state) {
+    var plan = buybackPlan(state);
+    if (!plan || plan.problem) return false;
+    var st = state.stock;
+    state.money -= plan.cost;
+    st.shares -= plan.shares;
+    state.ownership = plan.ownership;
+    st.price *= 1 + cfg().buybackBump;
+    st.buybacks = (st.buybacks || 0) + plan.cost;
+    mark(state, 'buyback', 'Tilbakekjøp: ' + fmt(plan.cost));
+    Engine.log(state, 'good', 'Tilbakekjøp: selskapet kjøpte ' + Engine.num(plan.shares) + ' aksjer for ' + fmt(plan.cost) + '. Du eier nå ' +
+      Engine.formatPercent(state.ownership) + ', og aksjen steg ' + Math.round(cfg().buybackBump * 100) + ' %.');
+    return true;
+  }
+
   return {
+    buybackPlan: buybackPlan, buyback: buyback,
     requirements: requirements, canIpo: canIpo, marketCap: marketCap, ipo: ipo, tick: tick, ensure: ensure, mark: mark,
     quarterTarget: quarterTarget, dividendSize: dividendSize, payDividend: payDividend, issueShares: issueShares,
     resolveShareholders: resolveShareholders

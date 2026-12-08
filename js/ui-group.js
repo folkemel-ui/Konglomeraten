@@ -1147,10 +1147,18 @@ var UIGroup = (function () {
     var div = Stock.dividendSize(state);
     var divBtn = h('button', { 'data-action': 'dividend', text: 'Betal utbytte (' + fmt(div) + ')' });
     if (state.money < div) divBtn.disabled = true;
+    // Fase 32: tilbakekjøp av egne aksjer
+    var bb = Stock.buybackPlan(state);
+    var bbBtn = h('button', { 'data-action': 'buyback', title: bb.problem || ('Du eier ' + Engine.formatPercent(bb.ownership) + ' etterpå'),
+      text: 'Kjøp tilbake ' + Math.round(Config.stock.buybackShare * 100) + ' % (' + fmt(bb.cost) + ')' });
+    if (bb.problem) bbBtn.disabled = true;
     box.appendChild(h('div', { class: 'buttons' }, [
-      divBtn,
+      divBtn, bbBtn,
       h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (+' + Math.round(Config.stock.issueShare * 100) + ' %)' })
     ]));
+    box.appendChild(h('p', { class: 'hint', text: bb.problem && bb.shares === 0 ? 'Tilbakekjøp: ' + bb.problem.toLowerCase() + '.'
+      : 'Tilbakekjøp: selskapet kjøper aksjer fra de andre aksjonærene litt over kursen. Eierandelen din stiger til ' + Engine.formatPercent(bb.ownership) +
+        ', og kursen løftes – men pengene forsvinner fra kassa.' }));
   }
 
   var lastState = null;
@@ -1228,7 +1236,7 @@ var UIGroup = (function () {
   }
 
   // ---------- Fase 29: kursgraf med hendelser ----------
-  var EVENT_KIND = { ipo: ['🔔', 'info'], report: ['📄', 'info'], beat: ['▲', 'good'], miss: ['▼', 'bad'], dividend: ['💰', 'good'], issue: ['🧾', 'warn'] };
+  var EVENT_KIND = { ipo: ['🔔', 'info'], report: ['📄', 'info'], beat: ['▲', 'good'], miss: ['▼', 'bad'], dividend: ['💰', 'good'], issue: ['🧾', 'warn'], buyback: ['🔁', 'good'] };
   function stockChart(state) {
     var st = state.stock, pts = (st.chart || []).slice();
     if (!pts.length || pts[pts.length - 1].d !== state.day) pts.push({ d: state.day, p: Math.round(st.price * 100) / 100 });
@@ -1278,7 +1286,7 @@ var UIGroup = (function () {
 
   function stockLegend() {
     var h = UIKit.h;
-    return h('div', { class: 'stock-legend small muted' }, [['good', 'Over forventning / utbytte'], ['bad', 'Under forventning'], ['warn', 'Emisjon'], ['info', 'Notering og rapport']]
+    return h('div', { class: 'stock-legend small muted' }, [['good', 'Over forventning / utbytte / tilbakekjøp'], ['bad', 'Under forventning'], ['warn', 'Emisjon'], ['info', 'Notering og rapport']]
       .map(function (x) { return h('span', { class: 'lg-item' }, [h('span', { class: 'ev-dot ' + x[0], 'aria-hidden': 'true' }), h('span', { text: x[1] })]); }));
   }
 

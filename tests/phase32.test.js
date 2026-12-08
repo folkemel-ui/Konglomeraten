@@ -142,3 +142,48 @@ test('Kundeklubb: et år med klubben gir medlemmer og tusen-milepæl i tidslinje
   w.Club.tick(s, { sold: 100, demand: 100, lostCustomers: 0 });
   assert.ok(s.timeline.seen['club-1000']);
 });
+
+// ---------- Tilbakekjøp av aksjer ----------
+
+function listed(w) {
+  var s = game(w);
+  s.money = 5e7;
+  s.stock.listed = true;
+  s.stock.shares = 100000;
+  s.stock.price = 200;
+  s.stock.ipoPrice = 100;
+  s.ownership = 60;
+  w.Stock.ensure(s);
+  return s;
+}
+
+test('Tilbakekjøp: færre aksjer, høyere eierandel og kurs, pengene går ut', function () {
+  var w = T.world();
+  var s = listed(w);
+  var plan = w.Stock.buybackPlan(s);
+  assert.equal(plan.problem, null);
+  assert.equal(plan.shares, 5000);
+  assert.equal(plan.cost, Math.round(5000 * 200 * 1.03));
+  var money = s.money;
+  assert.ok(w.Stock.buyback(s));
+  assert.equal(s.stock.shares, 95000);
+  assert.near(s.ownership, 60000 / 95000 * 100, 1e-9);
+  assert.near(s.stock.price, 204, 1e-9);
+  assert.equal(money - s.money, plan.cost);
+  assert.equal(s.stock.events[s.stock.events.length - 1].kind, 'buyback');
+});
+
+test('Tilbakekjøp: krever penger, børsnotering og at minst 10 % er igjen på børsen', function () {
+  var w = T.world();
+  var s = game(w);
+  assert.equal(w.Stock.buybackPlan(s), null, 'ikke børsnotert');
+  assert.ok(!w.Stock.buyback(s));
+  s = listed(w);
+  s.money = 1000;
+  assert.equal(w.Stock.buybackPlan(s).problem, 'Ikke nok penger');
+  assert.ok(!w.Stock.buyback(s));
+  s.money = 1e9;
+  for (var i = 0; i < 40 && w.Stock.buyback(s); i++);
+  assert.near(100 - s.ownership, 10, 0.5, 'stopper ved 10 % på børsen');
+  assert.ok(w.Stock.buybackPlan(s).problem);
+});
