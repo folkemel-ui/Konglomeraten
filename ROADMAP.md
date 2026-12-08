@@ -665,61 +665,168 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
 - [x] 20 Logg: datoen som egen kolonne, linjene gruppert per dag, filterknappene som chips i én rad
   - Loggen var allerede gruppert per dag med datoen som overskrift, så en egen datokolonne trengtes ikke. Filtrene (type og område) er chips i én rad som ruller sidelengs på smal skjerm, med søket ved siden av (35 px høy).
 
+## Fase 35 – Fotballklubben lever
+Numrene er fra listen med forbedringer til fotballklubben etter fase 34.
+- [ ] 3 Kampdag – søndagens kamp minutt for minutt på kortet, med mål og sluttresultat
+- [ ] 4 Derby – et fast rivallag; fullt stadion og ekstra prestisje, et tap svir mer
+- [ ] 7 Stjerner med alder – form, skader og pensjon etter noen sesonger
+- [ ] 8 Skader og karantener svekker laget en periode; medisinsk senter demper det
+- [ ] 12 Treningsanlegg – egen bygning som gir bedre form og raskere utvikling
+- [ ] 14 Sesongkort og supporterklubb, som kundeklubben
+- [ ] 18 Navnerett til stadion – hjemmebedriften eller et datterselskap kjøper navnet
+- [ ] 19 Verdikjede – medieselskap i konsernet gir bedre TV-avtale, sportsbutikk selger flere drakter
+- [ ] 22 Balansetest med boten – at klubben kan lønne seg over tid
+
+Visningen – numrene (med V foran) er fra listen med forslag til visningen for fase 35:
+- [ ] V1 Egen underfane «Klubben» i Privat (ved siden av Liv, Penger, Engasjement)
+- [ ] V2 «Laget og klubben» delt i faner i kortet: Laget, Anlegg, Sponsorer, Økonomi
+- [ ] V3 Nøkkeltallskort øverst: plassering, lagstyrke, supportere og klubbkonto med minigraf
+- [ ] V4 Resultattavle øverst – minutt, stilling og mål på kampdag, ellers neste kamp
+- [ ] V5 Kampprogram for de neste fem kampene, med ikon for serie, cup og Europa, og 🔥 for derbyet
+- [ ] V7 Stjernene som tabell eller kort med alder, form, skade (🩹 dager igjen) og hvor lenge til de legger opp
+- [ ] V9 Anleggene som ruter (stadion, treningsanlegg, medisinsk senter, akademi) med nivå og byggefremdrift
+- [ ] V10 Tegning av stadion – tribuner som fylles, navnet på fasaden, vokser for hvert trinn
+- [ ] V11 Tribunestolpe: sesongkort, løssalg og tomme plasser
+- [ ] V12 Inntekter og kostnader, med det konsernet bidrar med i egen farge
+- [ ] V13 Koblingen klubb ↔ medieselskap/sportsbutikk vises i verdikjeden i Konsern
+
+## Fase 36 – Konsern, omdømme og et samlet liv
+Numrene er fra den samlede listen over Senere etter fase 35.
+- [ ] 7 Børsnotering av ett datterselskap (spin-off)
+- [ ] 9 Fusjon av egne datterselskaper i samme land og sektor
+- [ ] 10 Patenter og lisenser fra produktutvikling og felles forskning
+- [ ] 13 Valutasikring mot valutakriser
+- [ ] 18 Kundetilfredshet som eget tall, med anmeldelser som påvirker omdømmet
+- [ ] 32 Samfunnsrolle – styreverv eller politikk som gir innflytelse men tar tid
+- [ ] 33 Memoarer – livshistorie fra tidslinjen ved slutten
+- [ ] 39 Rekordtavle – beste måneder, største oppkjøp og raskeste vekst
+- [ ] 59 Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
+
+## Fase 37 – Romfarten tegnet på nytt
+Numrene er fra listen med forslag til illustrasjonene for romselskapet etter fase 36.
+- [ ] 1 Egen form for hver versjon – testrakett, bærerakett med nyttelast, gjenbrukbar med landingsben, romstasjon i moduler, måneferd med lander
+- [ ] 2 Delene får eget utseende – motor med dyse, tank med striper, styring med antenner, mørkt varmeskjold
+- [ ] 3 Kvaliteten synes – høy kvalitet er blank og hel, lav kvalitet har lapper og rust, med ⚠ for ny test
+- [ ] 4 Byggeplassen lever – tårn og kran som løfter neste del, blinkende lys om natta, folk på stillaset
+- [ ] 5 Animasjon av oppskytingen – nedtelling, flamme og røyk, raketten stiger mot bane; mislykket gir røyk, smell og risting (av med animasjoner av)
+- [ ] 6 Feiringsskjerm med eget bilde når en ny versjon lykkes
+- [ ] 8 Jorda i bane – satellittene som prikker rundt jorda, flere jo flere du har, med nettverket som tynne linjer
+- [ ] 9 Romstasjonen i bane med solcellepaneler; romhotellet vokser modul for modul
+- [ ] 10 Månebasen på månen – landingsplass, kupler og gruve trinn for trinn, med lys i vinduene
+- [ ] 11 Ett stort bilde for hele romprogrammet – jorda nederst, banen i midten, månen øverst, fylt inn etter hvert
+- [ ] 12 Himmel som skifter med døgn og årstid, med nordlys om vinteren og stjerner som tindrer
+- [ ] 13 Bakgrunnen følger høyden – blå himmel på bakken, jordkrumning ved bæreraketten, svart rom ved måneferden
+- [ ] 14 Romsenter på bakken – kontrolltårn, hangar og skilt med navnet, større for hver versjon
+- [ ] 15 Klikkbare deler i bildet – åpner delen i listen med «Utvikle» eller «Test på nytt»
+- [ ] 16 Større bilde på PC; delenavnene ut på siden eller som verktøytips på mobil
+- [ ] 17 Lite bilde av raketten i Oversikt når oppskytingen nærmer seg eller raketten er klar
+
+## Fase 38 – Romselskapet utvides
+Numrene er fra listen med utvidelser til romselskapet etter fase 37.
+- [ ] 1 Mars – ny versjon med lang reise og oppskytingsvindu hvert annet år; robot, så mannskap, så koloni
+- [ ] 2 Gruvedrift på asteroider – sonder leter, gruveskip henter metaller; store, usikre inntekter, og prisen faller når du selger mye
+- [ ] 3 Solkraft fra rommet – kraftverk i bane, koblet til energisektoren i konsernet (billigere drift der)
+- [ ] 5 Månebasen vokser – forskningslab, helium-3-gruve og turistsenter, til en egen by med navn
+- [ ] 8 Satellitter med oppgaver – kommunikasjon, jordobservasjon og navigasjon hjelper hver sin sektor (telekom, landbruk, transport)
+- [ ] 15 Forskning tilbake til konsernet – romteknologi gir patenter og felles forskning til materialer, energi og medisin
+
 ## Senere
-Numrene under er fra forslagslisten etter fase 13 (fase 14).
-- 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
-- 3 Konjunkturer som rammer hele konsernet (lavkonjunktur hvert 8.–12. år som straffer gjeld og svake selskaper)
-- 7 Hjemmebedriften som merkevare for konsernet (gir datterselskaper i samme bransje flere kunder)
-- 9 Flere hendelser for konsernet (Konkurransetilsynet, mediestorm, varslere, tilbud fra andre konsern)
-- 10 Direktører med historie (kan gå til rivaler, bli konsernsjef eller arving utenfor familien)
-- 11 Mer liv i familien (barn med egne karrierer, strid om arven, søsken)
-- 12 Rivaler på konsernnivå som konkurrerer om oppkjøp og land
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 38. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+
+### Pakke 1 – Trygg spillflyt
+- Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
+- Viktige hendelser setter farten ned til 1x i stedet for å stoppe
+- Lagre før store valg (øyeblikksbilde du kan gå tilbake til)
 - Mål underveis med tidsfrist og belønning
-- Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
-- Tilgjengelighet: full gjennomgang med tastatur og skjermleser
-- Kort som kan foldes sammen, og som husker valget (Forsyningskjede, Direktører, Oppkjøp)
-- Innføringen i fanene blir en liten «?» ved tittelen når den er sett én gang
-- Færre faner sent i spillet: Drift, Marked og Ansatte samlet under «Hjemmebedriften» når en daglig leder styrer den
-- Kompakt visning i innstillingene (mindre luft og skrift på PC)
-Ikke valgt fra forslagslisten etter fase 29:
-- Ukeplan – timer og pris per ukedag
-- Kundetilfredshet som eget tall, med anmeldelser som påvirker omdømmet
-- Lager og svinn – varer som går ut på dato, og «bestill selv»-modus
-- Forhandling med leverandører – lavere pris mot lengre avtale
+
+### Pakke 2 – Balanse sent i spillet
+- Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
+- Konjunkturer som rammer hele konsernet (lavkonjunktur hvert 8.–12. år som straffer gjeld og svake selskaper)
+- Rivaler på konsernnivå som konkurrerer om oppkjøp og land
+- Hjemmebedriften som merkevare for konsernet (gir datterselskaper i samme bransje flere kunder)
+- Joint venture med lokal partner i vanskelige land
+
+### Pakke 3 – Et levende marked for hjemmebedriften
 - Konkurrenter som svarer på prisendringer og kampanjer
 - Markedsundersøkelse som gir hint om hvilket produkt du bør utvikle
+- Forhandling med leverandører – lavere pris mot lengre avtale
+- Lager og svinn – varer som går ut på dato, og «bestill selv»-modus
+- Ukeplan – timer og pris per ukedag
+
+### Pakke 4 – Ansatte med liv
 - Trivsel og oppsigelser, med lønnssamtaler og bonuser
 - Opplæring og karriere – ansatte kan bli skiftleder, daglig leder eller direktør
-- Fagforening og streik som sjelden hendelse
-- Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
-- Helse og alder med valg (trening, legesjekk, ferie)
-- Arvingens opplæring – skole eller arbeid i bedriften gir bedre egenskaper
-- Rekordtavle – beste måneder, største oppkjøp og raskeste vekst
-- Eksportere statistikk som CSV
-- Lagre før store valg (øyeblikksbilde du kan gå tilbake til)
-- Viktige hendelser setter farten ned til 1x i stedet for å stoppe
-Ikke valgt fra forslagslisten etter fase 31:
-- Gründerhistorier – små valg i første år (lån fra familien, venn som partner) som følger deg senere
-- Aksjeprogram for ansatte – eierandeler mot lojalitet og lavere lønnskrav, blir ekte aksjer etter børsnotering
 - Nøkkelpersoner med navn som kan starte konkurrerende firma når de slutter
-- Børsnotering av ett datterselskap (spin-off)
-- Joint venture med lokal partner i vanskelige land
-- Patenter og lisenser fra produktutvikling og felles forskning
-- Fusjon av egne datterselskaper i samme land og sektor
-- Valutasikring mot valutakriser
-- Shortselgere og analytikere med kursmål
-- Samfunnsrolle – styreverv eller politikk som gir innflytelse men tar tid
-- Lobbyvirksomhet for skatt og regler, med risiko for skandale
-- Memoarer – livshistorie fra tidslinjen ved slutten
-- Sportsklubb som prestisjeprosjekt
+- Fagforening og streik som sjelden hendelse
+- Aksjeprogram for ansatte – eierandeler mot lojalitet og lavere lønnskrav, blir ekte aksjer etter børsnotering
+
+### Pakke 5 – Tilgjengelighet og visning
+- Tilgjengelighet: full gjennomgang med tastatur og skjermleser
+- Kompakt visning i innstillingene (mindre luft og skrift på PC)
+- Kort som kan foldes sammen, og som husker valget (Forsyningskjede, Direktører, Oppkjøp)
+- Innføringen i fanene blir en liten «?» ved tittelen når den er sett én gang (delvis løst i fase 34)
+- Konsern: nøkkeltallene flyttes inn i statuslinjen eller underfane-raden (delvis løst i fase 34)
+
+### Pakke 6 – Start og spillmoduser
+- Gründerhistorier – små valg i første år (lån fra familien, venn som partner) som følger deg senere
+- Velg mentor ved start (forsiktig, aggressiv, langsiktig)
+- Scenarier og utfordringer med egne poengtavler, og vanskelighetsgrad
+- Ukens utfordring med felles startfrø og egen poengtavle
+
+### Pakke 7 – Hendelser og verden
+- Flere hendelser for konsernet (Konkurransetilsynet, mediestorm, varslere, tilbud fra andre konsern)
 - Toll og handelskrig mellom land
 - Teknologiske epoker – nye sektorer dukker opp, gamle svekkes
+- Lobbyvirksomhet for skatt og regler, med risiko for skandale
+
+### Pakke 8 – Familie og arv
+- Mer liv i familien (barn med egne karrierer, strid om arven, søsken)
+- Helse og alder med valg (trening, legesjekk, ferie)
+- Arvingens opplæring – skole eller arbeid i bedriften gir bedre egenskaper
+- Direktører med historie (kan gå til rivaler, bli konsernsjef eller arving utenfor familien)
+
+### Pakke 9 – Børs, avis og tall
+- Shortselgere og analytikere med kursmål
 - Intervjuer i avisen som påvirker omdømme og kurs
-- Velg mentor ved start (forsiktig, aggressiv, langsiktig)
-- Ukens utfordring med felles startfrø og egen poengtavle
-Ikke valgt fra idélisten for fotballklubben (fase 33):
-- Overtakelse av gjeld – billige klubber har gjeld du må ta over
+- Romselskapet på børs som eget selskap med egen kurs (passer med spin-off i fase 36)
+- Eksportere statistikk som CSV
+
+### Pakke 10 – Fotball: supporterne
 - Supporterne som eget humørtall – glade kjøper mer, sure protesterer i avisen
+- Billettpris som glider – høyere pris gir færre tilskuere og surere supportere
 - Nyheter og tidslinje for klubben – kampreferater, store øyeblikk og feiringsskjerm for trofeer
-Ikke valgt fra listen med forslag til en ryddigere visning etter fase 33:
-- 13 Konsern: nøkkeltallene flyttes inn i statuslinjen eller underfane-raden
+- Derbyet varsles dagen før i statuslinjen
+- Neste kamp og tabellplass i Oversikt
+
+### Pakke 11 – Fotball: sportslig dybde
+- Kontrakter – stjerner krever mer lønn ved suksess eller drar gratis
+- Bud på akademitalenter fra storklubber, eller utlån for erfaring
+- Taktikk før viktige kamper (angrep, balanse, forsvar)
+- Styremål for sesongen med bonus eller trenerpress
+- Stolpe som viser hva lagstyrken består av, med skadene i rødt
+
+### Pakke 12 – Rom: kunder og kappløp
+- Oppdrag for andre – stater og selskaper betaler per oppskyting; mislykket gir erstatning og tapt omdømme
+- Statlige romprogrammer – kontrakter med land, med krav og oppsigelse ved uro
+- Romkappløp – et rivalkonsern har eget romprogram; først til målet får bonus og overskrift
+- Mål for romprogrammet («Først på Mars», «100 oppskytinger») med prestasjoner og feiring
+
+### Pakke 13 – Rom: risiko
+- Romsøppel – mange satellitter gir kollisjonsrisiko; opprydding koster, men gir omdømme
+- Ulykker med mannskap – sjeldne, med valget om å stanse eller fortsette
+- Forsikring av oppskytinger (Insurance)
+- Rad med tidligere oppskytinger under bildet (🚀/💥, dato i verktøytipset)
+
+### Pakke 14 – Fotball: klubben vokser
+- Overtakelse av gjeld – billige klubber har gjeld du må ta over
+- Lisenskrav i toppdivisjonen – trekk i poeng ved store underskudd
+- Flere klubber i land der konsernet er, med talenter mellom dem
+- Damelag som gir omdømme og supportere
+- Graf over sluttplassering per sesong, toppscorer og rekorder
+
+### Pakke 15 – Rom: folk og avslutning
+- Astronauter med navn og erfaring, i avisen og på tidslinjen
+- Oppskytingsbaser i flere land – nær ekvator gir bedre sjanse og lavere kostnad, vises på kartet
+- Personlig romtur – du eller en arving flyr selv; stor prestisje, liten risiko
+- Romheis eller romhavn som sluttprosjekt – billige oppskytinger og mye prestisje
+- Ny slutt på spillet: koloni på Mars, med eget utfall i `Engine.endGame` og poengbonus
