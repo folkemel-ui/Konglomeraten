@@ -624,6 +624,28 @@ Numrene er fra idélisten for fotballklubben etter fase 32. Punkt 24 kom fra bru
 - [x] 24 Klubbkonto – klubben har sin egen konto; du kan fylle på eller ta ut penger
   - Sett inn 100 k eller 1 mill., ta ut 100 k eller alt. Alle inntekter og kostnader går via kontoen.
 
+## Fase 34 – Ryddigere faner
+Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
+- [ ] 1 Slå sammen toppen – innføring, statuslinje og varsellinje blir én linje; innføringen («Nytt: …») vises bare til fanen er åpnet første gang
+- [ ] 2 Undermenyen fester seg øverst når du ruller
+- [ ] 3 Fast plass for knappene – hovedhandlingen nederst til høyre, farlige handlinger (selg, avslutt, si opp) bak «Mer ▾»
+- [ ] 4 Én stil for forklaringstekst – én kort hint-linje per kort, resten i «Vis mer» eller «i»-knappen
+- [ ] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort
+- [ ] 6 Oversikt: «Konsernet i verden» står ikke alene i venstre halvdel (ved siden av Status, eller kartet i full bredde)
+- [ ] 7 Oversikt: Kapitalposten viser de tre siste overskriftene, resten bak «Hele avisen»
+- [ ] 8 Drift: Kontantstrøm som liten tabell med én «Betal»-knapp per rad, betalte skjules
+- [ ] 9 Drift: «Din tid» og «Vekst» blir ett kort med to faner
+- [ ] 10 Marked: Forsyningskjede som tabell, én rad per leverandør, handlingene i en meny per rad
+- [ ] 11 Marked: kort side om side får egen høyde (`align-items: start`)
+- [ ] 12 Ansatte: del kortet i «Folk» (listen) og «Ansettelse» (valgkortene)
+- [ ] 14 Konsern: Megaprosjekter som små ruter (ikon, navn, pris, status), detaljer bak et klikk
+- [ ] 15 Finans: slå sammen «Finansiering» og «Gjeld og kassa»
+- [ ] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)
+- [ ] 17 Privat: Investeringer viser én type om gangen (Fond | Bolig | Tomter | Oppstart | Samling), handlingene bak «Handle ▾»
+- [ ] 18 Privat: fotballkortet viser formen som fargede prikker (S/U/T) og tabellen åpen når klubben ligger i toppen eller bunnen
+- [ ] 19 Logg: rekkefølgen på kortene stemmer med undermenyen, og prestasjonene blir et rutenett med ikoner og navn i verktøytips
+- [ ] 20 Logg: datoen som egen kolonne, linjene gruppert per dag, filterknappene som chips i én rad
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -680,3 +702,5 @@ Ikke valgt fra idélisten for fotballklubben (fase 33):
 - Overtakelse av gjeld – billige klubber har gjeld du må ta over
 - Supporterne som eget humørtall – glade kjøper mer, sure protesterer i avisen
 - Nyheter og tidslinje for klubben – kampreferater, store øyeblikk og feiringsskjerm for trofeer
+Ikke valgt fra listen med forslag til en ryddigere visning etter fase 33:
+- 13 Konsern: nøkkeltallene flyttes inn i statuslinjen eller underfane-raden
