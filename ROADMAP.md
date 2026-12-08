@@ -733,22 +733,36 @@ Numrene er fra den samlede listen over Senere etter fase 35.
 
 ## Fase 37 – Romfarten tegnet på nytt
 Numrene er fra listen med forslag til illustrasjonene for romselskapet etter fase 36.
-- [ ] 1 Egen form for hver versjon – testrakett, bærerakett med nyttelast, gjenbrukbar med landingsben, romstasjon i moduler, måneferd med lander
-- [ ] 2 Delene får eget utseende – motor med dyse, tank med striper, styring med antenner, mørkt varmeskjold
-- [ ] 3 Kvaliteten synes – høy kvalitet er blank og hel, lav kvalitet har lapper og rust, med ⚠ for ny test
-- [ ] 4 Byggeplassen lever – tårn og kran som løfter neste del, blinkende lys om natta, folk på stillaset
-- [ ] 5 Animasjon av oppskytingen – nedtelling, flamme og røyk, raketten stiger mot bane; mislykket gir røyk, smell og risting (av med animasjoner av)
-- [ ] 6 Feiringsskjerm med eget bilde når en ny versjon lykkes
-- [ ] 8 Jorda i bane – satellittene som prikker rundt jorda, flere jo flere du har, med nettverket som tynne linjer
-- [ ] 9 Romstasjonen i bane med solcellepaneler; romhotellet vokser modul for modul
-- [ ] 10 Månebasen på månen – landingsplass, kupler og gruve trinn for trinn, med lys i vinduene
-- [ ] 11 Ett stort bilde for hele romprogrammet – jorda nederst, banen i midten, månen øverst, fylt inn etter hvert
-- [ ] 12 Himmel som skifter med døgn og årstid, med nordlys om vinteren og stjerner som tindrer
-- [ ] 13 Bakgrunnen følger høyden – blå himmel på bakken, jordkrumning ved bæreraketten, svart rom ved måneferden
-- [ ] 14 Romsenter på bakken – kontrolltårn, hangar og skilt med navnet, større for hver versjon
-- [ ] 15 Klikkbare deler i bildet – åpner delen i listen med «Utvikle» eller «Test på nytt»
-- [ ] 16 Større bilde på PC; delenavnene ut på siden eller som verktøytips på mobil
-- [ ] 17 Lite bilde av raketten i Oversikt når oppskytingen nærmer seg eller raketten er klar
+- [x] 1 Egen form for hver versjon – testrakett, bærerakett med nyttelast, gjenbrukbar med landingsben, romstasjon i moduler, måneferd med lander
+  - Hver versjon har egne lag (`UISpace.LAYOUTS`): nyttelastkappe, landingsben og gitterfinner, stasjonsmoduler med solcellepaneler, lander og kapsel på måneraketten.
+- [x] 2 Delene får eget utseende – motor med dyse, tank med striper, styring med antenner, mørkt varmeskjold
+  - Også kappe, kuletanker for livsstøtte, dokkingring, gullfolie på landeren og vindu i kapselen.
+- [x] 3 Kvaliteten synes – høy kvalitet er blank og hel, lav kvalitet har lapper og rust, med ⚠ for ny test
+  - Over 85 % får en blank stripe, under 70 % lapper og rust. ⚠ under 80 % når delen fortsatt kan testes på nytt.
+- [x] 4 Byggeplassen lever – tårn og kran som løfter neste del, blinkende lys om natta, folk på stillaset
+  - Kranen løfter mens deler utvikles eller raketten bygges, med én person på stillaset per del (tre når raketten bygges).
+- [x] 5 Animasjon av oppskytingen – nedtelling, flamme og røyk, raketten stiger mot bane; mislykket gir røyk, smell og risting (av med animasjoner av)
+  - Spilles over bildet når en ny oppskyting skjer, og raketten under skjules så lenge. Spilles ikke når animasjoner er av.
+- [x] 6 Feiringsskjerm med eget bilde når en ny versjon lykkes
+  - Oppskytingene er store øyeblikk i tidslinjen. Feiringen viser raketten, og venter til animasjonen er ferdig.
+- [x] 8 Jorda i bane – satellittene som prikker rundt jorda, flere jo flere du har, med nettverket som tynne linjer
+- [x] 9 Romstasjonen i bane med solcellepaneler; romhotellet vokser modul for modul
+  - En gullfarget modul med lys for hvert nivå av romturismen.
+- [x] 10 Månebasen på månen – landingsplass, kupler og gruve trinn for trinn, med lys i vinduene
+  - Trinnet som bygges, vises stiplet. Flagget står der etter måneferden.
+- [x] 11 Ett stort bilde for hele romprogrammet – jorda nederst, banen i midten, månen øverst, fylt inn etter hvert
+- [x] 12 Himmel som skifter med døgn og årstid, med nordlys om vinteren og stjerner som tindrer
+  - Døgnet følger klokka hos spilleren, årstiden måneden i spillet (snø om vinteren).
+- [x] 13 Bakgrunnen følger høyden – blå himmel på bakken, jordkrumning ved bæreraketten, svart rom ved måneferden
+  - Det svarte rommet går lenger ned for hver versjon; jordkrumningen kommer med bæreraketten.
+- [x] 14 Romsenter på bakken – kontrolltårn, hangar og skilt med navnet, større for hver versjon
+  - Radar, ny hangar, kuppel og stor hall kommer til.
+- [x] 15 Klikkbare deler i bildet – åpner delen i listen med «Utvikle» eller «Test på nytt»
+  - Også med tastatur (Enter).
+- [x] 16 Større bilde på PC; delenavnene ut på siden eller som verktøytips på mobil
+  - Fra 1200 px står listen over delene ved siden av bildet; på mobil under, og navnene er verktøytips i bildet.
+- [x] 17 Lite bilde av raketten i Oversikt når oppskytingen nærmer seg eller raketten er klar
+  - Når raketten er klar eller under 14 dager fra ferdig. Et trykk går til romselskapet.
 
 ## Fase 38 – Romselskapet utvides
 Numrene er fra listen med utvidelser til romselskapet etter fase 37.
