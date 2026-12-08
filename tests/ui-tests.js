@@ -507,6 +507,14 @@
         w.document.querySelector('.brand').click();
         report('«⋯»-menyen lukkes ved klikk utenfor', !w.document.querySelector('details.more-menu[open]'));
       }
+      // Fase 34: lange forklaringer viser første setning, resten bak «Mer»
+      var hintBtn = w.document.querySelector('#layout .hint .hint-toggle');
+      report('Lange forklaringer er brettet sammen', !!hintBtn && hintBtn.parentElement.querySelector('.hint-rest').hidden);
+      if (hintBtn) {
+        hintBtn.click();
+        report('«Mer» viser resten av forklaringen', !hintBtn.parentElement.querySelector('.hint-rest').hidden && hintBtn.textContent === 'Mindre');
+        hintBtn.click();
+      }
 
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');

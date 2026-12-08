@@ -1633,6 +1633,9 @@ var UIGroup = (function () {
   function renderSpace(state) {
     var c = Config.space, s = state.space;
     var sum = document.getElementById('space-summary'), fmtS = UIKit.fmt;
+    // Fase 34: før start er kortet en smal stripe – bare valget om å starte (summen og forklaringen står i valget).
+    var spaceCard = sum.closest('.card');
+    if (spaceCard) spaceCard.classList.toggle('strip', !Space.founded(state));
     if (!Space.founded(state)) sum.textContent = 'Ikke startet · koster ' + fmtS(c.foundCost);
     else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state)) + '/mnd';
     else sum.textContent = 'Versjon ' + (s.version + 1) + ' av ' + Space.versions().length + ': ' + Space.current(state).label +

@@ -588,7 +588,7 @@ var UIDrift = (function () {
     var geom;
     if (chartMode === 'months') {
       title.textContent = 'Inntekt og kostnad per måned';
-      note.textContent = 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat.';
+      UIKit.setHint(note, 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat.');
       geom = monthChart(el.chart, state.monthHistory);
       var months = state.monthHistory.slice(-12);
       var last = months[months.length - 1];
@@ -601,7 +601,7 @@ var UIDrift = (function () {
       };
     } else if (chartMode === 'share') {
       title.textContent = 'Markedsandel i hjemmemarkedet';
-      note.textContent = 'Målt hver uke. Konkurrentene, prisen din og merkevaren avgjør hvor stor andel du får.';
+      UIKit.setHint(note, 'Målt hver uke. Konkurrentene, prisen din og merkevaren avgjør hvor stor andel du får.');
       var sh = state.shareHistory;
       geom = lineChart(el.chart, sh, { fmtY: function (v) { return Math.round(v) + ' %'; }, minZero: true, minMax: 10,
         label: 'Siste ' + sh.length + ' uker', empty: 'Markedsandelen måles første gang etter én uke.' });
@@ -614,8 +614,9 @@ var UIDrift = (function () {
       };
     } else {
       title.textContent = 'Kassa siste dager og neste 30';
-      note.textContent = 'Heltrukket: kassa. Store prikker er hendelser (grønn bra, rød dårlig). Stiplet: forventet kassa med kjente regninger ' +
-        '(røde prikker) og innbetalinger (grønne), uten nytt salg. Hold musa over grafen for detaljer.';
+      UIKit.setHint(note, 'Heltrukket linje er kassa, stiplet er forventet kassa de neste 30 dagene uten nytt salg. ' +
+        'Store prikker er hendelser (grønn bra, rød dårlig). På den stiplede linjen er røde prikker kjente regninger og grønne innbetalinger. ' +
+        'Hold musa over grafen for detaljer.');
       var hist = state.history;
       var firstDay = state.day - hist.length; // history[i] = kassa ved slutten av dag firstDay + i
       var events = chartEvents(state, firstDay, hist.length);

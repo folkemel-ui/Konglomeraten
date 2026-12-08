@@ -103,6 +103,7 @@ var UI = (function () {
     initSubnav();
     $('open-shortcuts').addEventListener('click', toggleShortcuts);
     K.initInfo();
+    K.foldHints($('layout'));   // fase 34
     document.addEventListener('click', function (e) {
       // composedPath: klikket kan ha tegnet varslene på nytt, så målet er ikke lenger i siden
       if (alertPanelOpen && e.composedPath().indexOf(el.alerts) < 0 && lastState) { alertPanelOpen = false; renderAlerts(lastState); }

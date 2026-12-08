@@ -709,10 +709,42 @@ var UIKit = (function () {
   }
   if (typeof document !== 'undefined') initMoreMenus();
 
+  // ---------- Fase 34: lange forklaringer viser første setning, resten bak «Mer» ----------
+  var HINT_FOLD = 120;
+  function setHint(p, text) {
+    if (!p) return;
+    if (p.dataset.full === text) return;   // samme tekst: behold åpen/lukket
+    p.dataset.full = text;
+    var m = text.length > HINT_FOLD && text.match(/^(.+?[.!?])\s+(?=[A-ZÆØÅ«(])/);
+    if (!m) { p.textContent = text; return; }
+    var open = p.classList.contains('hint-open');
+    p.textContent = m[1] + ' ';
+    var rest = h('span', { class: 'hint-rest', text: text.slice(m[0].length) + ' ' });
+    if (!open) rest.hidden = true;
+    var btn = h('button', { type: 'button', class: 'hint-toggle', 'aria-expanded': String(open), text: open ? 'Mindre' : 'Mer' });
+    btn.addEventListener('click', function () {
+      var now = rest.hidden;
+      rest.hidden = !now;
+      p.classList.toggle('hint-open', now);
+      btn.textContent = now ? 'Mindre' : 'Mer';
+      btn.setAttribute('aria-expanded', String(now));
+    });
+    p.appendChild(rest);
+    p.appendChild(btn);
+  }
+  // Faste forklaringer i index.html (uten id og uten elementer inni) brettes én gang ved oppstart.
+  function foldHints(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll('.hint'), function (p) {
+      if (p.id || p.dataset.full !== undefined || p.children.length) return;
+      var t = p.textContent.replace(/\s+/g, ' ').trim();
+      if (t.length > HINT_FOLD) setHint(p, t);
+    });
+  }
+
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

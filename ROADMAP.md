@@ -632,8 +632,10 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - Fantes fra fase 13 (`position: sticky` under toppfeltet). Nytt: Finans har også undermeny, og på smal skjerm ruller menyen så valget du er på, synes (`markSubnav`).
 - [x] 3 Fast plass for knappene – hovedhandlingen nederst til høyre, farlige handlinger (selg, avslutt, si opp) bak «Mer ▾»
   - Ny `UIKit.moreMenu(nøkkel, knapper)`: «⋯»-meny som holder seg åpen når kortet tegnes på nytt, og lukkes ved klikk utenfor eller Esc. Brukt for Si opp (ansatte, daglig leder, franchise, fast avtale), Spark (trener) og Selg selskapet (konserntabellen). Salg av eiendeler, leverandører og klubben står fortsatt fremme, fordi salget er hovedhandlingen der. Valgkortene (`.channel`) hadde allerede knappen til høyre.
-- [ ] 4 Én stil for forklaringstekst – én kort hint-linje per kort, resten i «Vis mer» eller «i»-knappen
-- [ ] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort
+- [x] 4 Én stil for forklaringstekst – én kort hint-linje per kort, resten i «Vis mer» eller «i»-knappen
+  - De fleste kortene hadde allerede én forklaringslinje; problemet var lengden. Faste forklaringer over 120 tegn viser nå første setning og resten bak «Mer» (`UIKit.foldHints` ved oppstart, `UIKit.setHint` for tekst som skrives i koden, brukt for grafforklaringen i Drift). Det gjelder 11 kort. Grafforklaringen for kassa er skrevet om, så første setning sier det viktigste.
+- [x] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort
+  - Ny klasse `.card.strip` (mindre luft, uten sammendrag og forklaring). Romselskap er en stripe til det er startet (199 → 131 px). «Gjeld og kassa» tas i punkt 15.
 - [ ] 6 Oversikt: «Konsernet i verden» står ikke alene i venstre halvdel (ved siden av Status, eller kartet i full bredde)
 - [ ] 7 Oversikt: Kapitalposten viser de tre siste overskriftene, resten bak «Hele avisen»
 - [ ] 8 Drift: Kontantstrøm som liten tabell med én «Betal»-knapp per rad, betalte skjules

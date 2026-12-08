@@ -412,6 +412,17 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 /* Knapper og innstillinger */
 .icon-button { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
 button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+/* Fase 34: stripekort – kort med lite innhold tar mindre plass */
+.card.strip { padding-top: 12px; padding-bottom: 12px; }
+.card.strip > h2 { margin-bottom: 6px; }
+.card.strip > .card-summary, .card.strip > .hint { display: none; }
+.card.strip .channels { margin-top: 0; }
+/* Fase 34: lange forklaringer – første setning, resten bak «Mer» */
+.hint-toggle {
+  background: none; border: 0; padding: 0 2px; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline;
+  text-underline-offset: 2px; min-height: 0;
+}
+.hint-toggle:hover { color: var(--text); }
 /* Fase 34: «⋯»-meny for farlige handlinger */
 details.more-menu { position: relative; display: inline-block; justify-self: end; }
 details.more-menu > summary {
