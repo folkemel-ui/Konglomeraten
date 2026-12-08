@@ -294,12 +294,22 @@
 
       // 5e. Statusfelt og innføring i de andre fanene
       w.document.querySelector('[data-tab-button="konsern"]').click();
-      var introBtn = w.document.querySelector('#intro-konsern [data-intro-done]');
+      var introBtn = w.document.querySelector('#status-konsern [data-intro-done]');
       report('Innføring eller råd vises i Konsern', !!introBtn || text(w, 'status-konsern').length > 0);
       if (introBtn) {
         introBtn.click();
-        report('Innføringen kan lukkes', !w.document.querySelector('#intro-konsern [data-intro-done="' + introBtn.dataset.introDone + '"]'));
+        report('Innføringen kan lukkes', !w.document.querySelector('#status-konsern [data-intro-done="' + introBtn.dataset.introDone + '"]'));
       }
+      // Fase 34: innføringen forsvinner når du går ut av fanen første gang
+      var introP = w.document.querySelector('#status-privat [data-intro-done]');
+      if (!introP) { w.document.querySelector('[data-tab-button="privat"]').click(); introP = w.document.querySelector('#status-privat [data-intro-done]'); }
+      if (introP) {
+        w.document.querySelector('[data-tab-button="finans"]').click();
+        w.document.querySelector('[data-tab-button="privat"]').click();
+        report('Innføringen er borte etter at du har gått ut av fanen', !w.document.querySelector('#status-privat [data-intro-done="' + introP.dataset.introDone + '"]'));
+      }
+      w.document.querySelector('[data-tab-button="konsern"]').click();
+      report('Statuslinjen har høyst ett varsel', w.document.querySelectorAll('#status-konsern [data-alert-dismiss]').length <= 1);
       var go = w.document.querySelector('#status-konsern [data-status-tab]');
       if (go) { go.click(); report('Knappen i statusfeltet virker', w.__errors.length === 0, w.__errors.join(' | ')); }
 
@@ -315,7 +325,7 @@
         w.document.querySelector('.brand').click();
         report('Varselpanelet lukkes ved klikk utenfor', !w.document.getElementById('alert-panel'));
       }
-      report('Toppfeltet har bare én varsellinje', w.document.querySelectorAll('#alerts .alert-bar .alert').length <= 1);
+      report('Toppfeltet har ingen varsellinje (fase 34: den står i fanen)', w.document.querySelectorAll('#alerts .alert-bar .alert:not(.effects)').length === 0);
       var info = Array.prototype.find.call(w.document.querySelectorAll('#layout .info'), function (b) { return b.offsetParent; });
       if (info) info.click();
       report('Forklaring («i») vises', !!info && !!w.document.querySelector('.info-box'));

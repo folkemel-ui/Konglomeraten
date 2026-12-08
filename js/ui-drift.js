@@ -183,9 +183,8 @@ var UIDrift = (function () {
   }
 
   // Statusfeltet øverst i Drift: det viktigste rådet, med én knapp til løsningen.
-  function renderStatus(state) {
-    UI.statusStrip($('status-strip'), Advisor.status(state), state);
-  }
+  // Fase 34: tegnes av UI (renderTabHead), sammen med varselet og innføringen.
+  function renderStatus(state) { }
 
   function goTo(tab, focusId) { UI.goTo(tab, focusId); }
 

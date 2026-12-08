@@ -26,7 +26,8 @@ var UI = (function () {
      'company-name', 'decision', 'decision-title', 'decision-text', 'decision-choices'
     ].forEach(function (id) { el[id] = $(id); });
 
-    el.alerts.addEventListener('click', function (e) {
+    // Fase 34: varselet står i statuslinjen i fanen, bjella i toppfeltet. Samme knapper begge steder.
+    var alertClick = function (e) {
       if (e.target.closest('[data-alert-more]') && lastState) { alertPanelOpen = !alertPanelOpen; renderAlerts(lastState); return; }
       var go = e.target.closest('[data-alert-go]');
       if (go) { alertPanelOpen = false; goTo(go.dataset.alertGo, go.dataset.alertFocus); if (lastState) renderAlerts(lastState); }
@@ -34,8 +35,11 @@ var UI = (function () {
       if (close && lastState) {
         lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
         renderAlerts(lastState);
+        renderTabHead(lastState, activeTab);
       }
-    });
+    };
+    el.alerts.addEventListener('click', alertClick);
+    $('layout').addEventListener('click', function (e) { if (e.target.closest('.status-strip')) alertClick(e); });
     el['decision-choices'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-choice]');
       if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
@@ -245,6 +249,9 @@ var UI = (function () {
   function showTab(name) {
     if (lastState && !isUnlocked(lastState, name)) return;
     if (name !== activeTab) {
+      // Fase 34: innføringen vises til du går ut av fanen første gang.
+      if (shownIntro && lastState && shownIntro.tab === activeTab) Advisor.dismissIntro(lastState, shownIntro.id);
+      shownIntro = null;
       var layout = $('layout');
       layout.classList.remove('tab-enter');
       void layout.offsetWidth;   // start animasjonen på nytt
@@ -672,22 +679,53 @@ var UI = (function () {
   // ---------- Statusfelt og innføring øverst i fanene ----------
 
   // Tegner et statusfelt: tone, tekst og en knapp som tar deg til løsningen. st = { tone, text, action }.
-  function statusStrip(box, st, state) {
+  // Fase 34: samme felt viser også det viktigste varselet (more.alert) og innføringen første gang (more.intro),
+  // så toppen av fanen er én boks i stedet for tre.
+  function statusStrip(box, st, state, more) {
     if (!box) return;
-    if (!st) { if (box.dataset.key) { box.dataset.key = ''; box.innerHTML = ''; } return; }
-    var key = st.tone + '|' + st.text;
+    more = more || {};
+    var alert = more.alert || null, it = more.intro || null;
+    if (!st && !alert && !it) { if (box.dataset.key) { box.dataset.key = ''; box.innerHTML = ''; } return; }
+    var key = (st ? st.tone + '|' + st.text : '') + '#' + (alert ? alert.id + '|' + alert.text + '|' + activeTab : '') + '#' + (it ? it.id : '');
     if (box.dataset.key === key) return; // ikke tegn på nytt (og les opp igjen) uten endring
     box.dataset.key = key;
-    var sign = st.tone === 'bad' ? '▼' : st.tone === 'warn' ? '!' : st.tone === 'good' ? '▲' : '▬';
-    box.className = 'wide status-strip tone-' + st.tone;
+    var tone = st ? st.tone : alert ? (alert.cls === 'bad' ? 'bad' : 'warn') : 'neutral';
+    box.className = 'wide status-strip tone-' + tone;
     box.innerHTML = '';
-    box.appendChild(h('span', { class: 'status-sign', 'aria-hidden': 'true', text: sign }));
-    box.appendChild(h('div', { class: 'status-text' }, [
-      h('span', { class: 'status-kicker', text: st.tone === 'neutral' ? 'Status' : st.tone === 'good' ? 'Mulighet' : 'Nå bør du' }),
-      h('span', { text: st.text })
-    ]));
-    if (st.action && isUnlocked(state, st.action.tab)) {
-      box.appendChild(h('button', { class: 'small', 'data-status-tab': st.action.tab, 'data-status-focus': st.action.focus || '', text: st.action.label + ' →' }));
+    function alertBits(a) {
+      var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
+      return [
+        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: 'Vis' }) : null,
+        h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
+      ];
+    }
+    if (st) {
+      var sign = st.tone === 'bad' ? '▼' : st.tone === 'warn' ? '!' : st.tone === 'good' ? '▲' : '▬';
+      box.appendChild(h('div', { class: 'strip-main' }, [
+        h('span', { class: 'status-sign', 'aria-hidden': 'true', text: sign }),
+        h('div', { class: 'status-text' }, [
+          h('span', { class: 'status-kicker', text: st.tone === 'neutral' ? 'Status' : st.tone === 'good' ? 'Mulighet' : 'Nå bør du' }),
+          h('span', { text: st.text })
+        ]),
+        st.action && isUnlocked(state, st.action.tab) ?
+          h('button', { class: 'small', 'data-status-tab': st.action.tab, 'data-status-focus': st.action.focus || '', text: st.action.label + ' →' }) : null
+      ]));
+    }
+    if (alert) {
+      box.appendChild(h('div', { class: st ? 'strip-alert ' + alert.cls : 'strip-main' }, [
+        h('span', { class: st ? 'alert-icon' : 'status-sign', 'aria-hidden': 'true', text: alert.icon }),
+        h('div', { class: 'status-text' }, [
+          st ? null : h('span', { class: 'status-kicker', text: 'Varsel' }),
+          h('span', { class: st ? 'alert-text' : '', text: alert.text, title: alert.text })
+        ])
+      ].concat(alertBits(alert))));
+    }
+    if (it) {
+      box.appendChild(h('details', { class: 'strip-intro', open: '' }, [
+        h('summary', { text: 'Nytt: ' + it.title }),
+        h('ul', null, it.points.map(function (pt) { return h('li', { text: pt }); })),
+        h('button', { class: 'small secondary', 'data-intro-done': it.id, text: 'Skjønner' })
+      ]));
     }
   }
 
@@ -705,22 +743,15 @@ var UI = (function () {
     if (target.tagName === 'INPUT' && !target.disabled) target.focus({ preventScroll: true });
   }
 
+  // Fase 34: statuslinjen i fanen samler råd («Nå bør du»), det viktigste varselet og innføringen.
+  var shownIntro = null;
   function renderTabHead(state, tab) {
-    var status = $('status-' + tab);
-    if (status) statusStrip(status, Advisor.tabStatus(state, tab), state);
-    var box = $('intro-' + tab);
+    var box = $(tab === 'drift' ? 'status-strip' : 'status-' + tab);
     if (!box) return;
+    var line = Advisor.alertLine(state, tab);
     var it = Advisor.intro(state, tab);
-    var key = it ? it.id : '';
-    if (box.dataset.key === key) return;
-    box.dataset.key = key;
-    box.innerHTML = '';
-    if (!it) return;
-    box.appendChild(h('div', { class: 'intro-body' }, [
-      h('h2', { text: 'Nytt: ' + it.title }),
-      h('ul', null, it.points.map(function (pt) { return h('li', { text: pt }); }))
-    ]));
-    box.appendChild(h('button', { class: 'small', 'data-intro-done': it.id, text: 'Skjønner' }));
+    shownIntro = it ? { tab: tab, id: it.id } : null;
+    statusStrip(box, Advisor.headStatus(state, tab), state, { alert: line[0] || null, intro: it });
   }
 
   function initTabHeads() {
@@ -892,9 +923,8 @@ var UI = (function () {
     Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
     var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
     // Linjen viser ikke det «Nå bør du» i fanen allerede sier (én kanal for råd og varsler). Bjella har alt.
-    var line = Advisor.alertLine(state, activeTab);
     var mods = state.modifiers;
-    var key = shown.map(function (a) { return a.id + a.text; }).join('|') + '#' + line.map(function (a) { return a.id; }).join('|') +
+    var key = shown.map(function (a) { return a.id + a.text; }).join('|') +
       '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') + '#' + alertPanelOpen + activeTab;
     if (el.alerts.dataset.key === key) return;
     el.alerts.dataset.key = key;
@@ -914,8 +944,9 @@ var UI = (function () {
     var count = shown.length + mods.length;
     // Står varselet allerede i «Nå bør du», vises bare bjella (og eventuelle effekter).
     // NB: ikke klassen «info» her – den er «i»-knappen (16 px).
+    // Fase 34: varsellinjen står i statuslinjen i fanen. Her er bare bjella (og effektene ved siden av).
     var bar = h('div', { class: 'alert-bar' }, [
-      line.length ? alertRow(line[0], true) : mods.length ? h('button', { class: 'alert compact quiet effects', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
+      mods.length ? h('button', { class: 'alert compact quiet effects', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
         'aria-controls': 'alert-panel', title: 'Vis effektene' }, [
         h('span', { class: 'alert-text muted', text: mods.length + (mods.length === 1 ? ' aktiv effekt' : ' aktive effekter') })
       ]) : null,

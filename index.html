@@ -52,6 +52,7 @@
       </select>
       <button id="open-shortcuts" class="icon-button shortcuts-button" title="Hurtigtaster (?)" aria-label="Hurtigtaster">?</button>
       <button id="open-settings" class="icon-button" title="Innstillinger" aria-label="Innstillinger"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <div class="alerts" id="alerts" aria-live="polite"></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Deler av spillet" id="tabs">
       <button role="tab" data-tab-button="oversikt"><svg class="icon" aria-hidden="true"><use href="#i-oversikt"/></svg><span class="label-long">Oversikt</span><span class="label-short">Oversikt</span><span class="badge"></span></button>
@@ -63,7 +64,6 @@
       <button role="tab" data-tab-button="privat"><svg class="icon" aria-hidden="true"><use href="#i-privat"/></svg><span class="label-long">Privatliv</span><span class="label-short">Privat</span><span class="badge"></span></button>
       <button role="tab" data-tab-button="logg"><svg class="icon" aria-hidden="true"><use href="#i-logg"/></svg><span class="label-long">Logg og statistikk</span><span class="label-short">Logg</span><span class="badge"></span></button>
     </nav>
-    <div class="alerts" id="alerts" aria-live="polite"></div>
   </header>
 
 
@@ -95,15 +95,13 @@
 
     <section data-tab="drift" class="wide status-strip" id="status-strip" aria-live="polite"></section>
 
-    <!-- Innføring (første gang) og statusfelt øverst i de andre fanene -->
-    <section data-tab="marked" class="wide tab-intro" id="intro-marked"></section>
+    <!-- Fase 34: én statuslinje øverst i hver fane – råd, det viktigste varselet og innføringen første gang -->
     <section data-tab="marked" class="wide status-strip" id="status-marked" aria-live="polite"></section>
-    <section data-tab="ansatte" class="wide tab-intro" id="intro-ansatte"></section>
     <section data-tab="ansatte" class="wide status-strip" id="status-ansatte" aria-live="polite"></section>
-    <section data-tab="konsern" class="wide tab-intro" id="intro-konsern"></section>
     <section data-tab="konsern" class="wide status-strip" id="status-konsern" aria-live="polite"></section>
-    <section data-tab="privat" class="wide tab-intro" id="intro-privat"></section>
     <section data-tab="privat" class="wide status-strip" id="status-privat" aria-live="polite"></section>
+    <section data-tab="finans" class="wide status-strip" id="status-finans" aria-live="polite"></section>
+    <section data-tab="logg" class="wide status-strip" id="status-logg" aria-live="polite"></section>
 
     <!-- To kolonner som stables hver for seg, så kortene ikke får tomrom mellom seg -->
     <div data-tab="drift" class="drift-grid">
