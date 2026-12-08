@@ -574,7 +574,8 @@ Numrene er fra ytelseslisten etter fase 30. Målt før start: 1,7 ms per spillda
 Numrene er fra forslagslisten etter fase 31.
 - [x] 1 Franchise – selg retten til å drive konseptet videre mot en fast andel av omsetningen; dårlige franchisetakere skader omdømmet
   - `js/franchise.js` (Franchise, `state.franchise`, `Config.franchise`): krever 3 utsalgssteder, omdømme 55 og merkevare 15. Engangssum = halve prisen på et utsalgssted, 6 % royalty ved månedsslutt, høyst 2 per eget utsalgssted (24 i alt). Kvaliteten (0,55–1,25) trekkes med egen tilfeldighet; svake franchisetakere kan gi omdømme −3, og avtalen kan sies opp. Hver franchise tar 1,5 % av kundene hjemme, gir litt papirarbeid og bygger merkevaren. Kort i Drift (skjult til det er låst opp, også i undermenyen).
-- [ ] 2 Kundeklubb og stamkunder – medlemsprogram som gir faste kunder og jevnere salg mot litt lavere pris; medlemmene faller fra ved tomme hyller
+- [x] 2 Kundeklubb og stamkunder – medlemsprogram som gir faste kunder og jevnere salg mot litt lavere pris; medlemmene faller fra ved tomme hyller
+  - Lojalitetsprogrammet fra fase 22 fantes alt, så det ble bygget om til kundeklubben i stedet for å lage et nytt. `js/club.js` (Club, `state.club`, `Config.club`): medlemmer melder seg inn fra dagens kunder (mot et tak på 3,5 per vanlig kunde) og handler 6 % av dagene. Stamkundene kommer i tillegg til de vanlige kundene og påvirkes ikke av sesong, støy eller konkurrenter (`Engine.walkInDemand` + `Club.demand`). De melder seg ut ved tomme hyller, for høy pris eller når klubben stoppes. Fortsatt 3 % av salget i medlemspriser. Simulert: +5–18 % kunder etter et halvt år (før: +8 %). Medlemstallet vises i Faste programmer i Marked.
 - [ ] 10 Tilbakekjøp av aksjer – kjøp egne aksjer for å øke eierandelen og løfte kursen
 
 ## Senere

@@ -417,8 +417,9 @@ var Config = {
         text: 'Daglige innlegg og en egen følgerskare. Tar et par måneder å bygge opp, og forsvinner sakte når du slutter.' },
       { id: 'hovedsponsor', label: 'Hovedsponsor for byens lag', icon: '🏟️', monthly: 15000, demand: 0.06, reputation: 0.05, build: 0.008, decay: 0.01,
         text: 'Navnet ditt på drakta. Omdømmet stiger måned for måned så lenge avtalen varer.' },
-      { id: 'lojalitet', label: 'Lojalitetsprogram', icon: '💳', revenueShare: 0.03, demand: 0.08, protection: 0.6, build: 0.01, decay: 0.03,
-        text: 'Stempelkort og medlemspriser. Koster 3 % av salget, men medlemmene blir hos deg når konkurrentene lokker.' }
+      // Fase 32: lojalitetsprogrammet er kundeklubben. Kundene kommer fra medlemmene (Config.club), ikke fra demand.
+      { id: 'lojalitet', label: 'Kundeklubb', icon: '💳', revenueShare: 0.03, demand: 0, protection: 0.6, build: 0.01, decay: 0.03,
+        text: 'Medlemskort og medlemspriser. Stamkundene kommer jevnt uansett sesong og konkurrenter, men går hvis hyllene er tomme.' }
     ],
     brandDemand: 0.006,     // merkevare 50 = +30 % kunder
     brandDecayPerDay: 0.05,
@@ -557,6 +558,18 @@ var Config = {
       { id: 'kjopesenter', label: 'Kjøpesenter', icon: '🛍️', demand: 1.15, rent: 1.5, cost: 1.2, weekend: 1.35, december: 1.35, text: 'Fullt i helgene og i julehandelen.' },
       { id: 'forstad', label: 'Forstad', icon: '🌳', demand: 0.7, rent: 0.5, cost: 0.75, weekend: 1.1, december: 1, text: 'Billig husleie, men færre kunder.' }
     ]
+  },
+
+  // Fase 32: kundeklubben (programmet «lojalitet»). Medlemmene er stamkunder som kommer jevnt.
+  club: {
+    joinRate: 0.03,          // andel av dagens kunder som melder seg inn (ganget med programmets nivå og ledig plass)
+    capPerCustomer: 3.5,     // plass til 3,5 medlemmer per vanlig kunde om dagen
+    visitRate: 0.06,         // hvert medlem handler 6 % av dagene (ca. to ganger i måneden)
+    churn: 0.002,            // medlemmer som slutter hver dag uansett
+    emptyChurn: 0.15,        // ved tomme hyller: andel tapte kunder × dette slutter
+    expensive: 1.3,          // pris over 1,3 × normalpris: medlemmene går
+    priceChurn: 0.01,
+    offDecay: 0.03           // uten programmet slutter 3 % om dagen
   },
 
   // Fase 32: franchise – andre driver konseptet ditt mot en engangssum og en andel av omsetningen.

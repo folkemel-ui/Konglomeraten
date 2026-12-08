@@ -338,7 +338,7 @@ var UIMarket = (function () {
     var key = list.map(function (p) {
       var x = state.programs[p.id];
       return p.id + (x && x.on ? 1 : 0) + ':' + Math.round(Marketing.programLevel(state, p.id) * 50) + (Marketing.programProblem(state, p.id) ? 0 : 1) + Marketing.programMonthly(state, p.id);
-    }).join();
+    }).join() + '|' + Math.round(Club.members(state)) + '/' + (state.club ? state.club.cap : 0);
     if (key === programsKey) return;
     programsKey = key;
     el.programs.innerHTML = '';
@@ -350,16 +350,30 @@ var UIMarket = (function () {
         : h('button', { class: 'small', 'data-program': p.id, 'data-on': '1', 'aria-label': 'Start ' + p.label + ' for ' + price, text: 'Start · ' + price });
       var why = !on ? Marketing.programProblem(state, p.id) : null;
       if (why) { btn.disabled = true; btn.title = why; }
-      var effects = ['opptil +' + Math.round(p.demand * 100) + ' % kunder'];
+      var effects = p.demand ? ['opptil +' + Math.round(p.demand * 100) + ' % kunder'] : [];
       if (p.reputation) effects.push('omdømmet stiger');
       if (p.protection) effects.push('konkurrentene tar færre kunder');
       var now = (lv > 0.005 ? ' · nå ' + Math.round(lv * 100) + ' % av full effekt' + (on ? '' : ' (faller)') : '') + (on ? ' · koster ' + price : '');
+      var club = p.id === 'lojalitet' ? clubLine(state, on) : null;
       el.programs.appendChild(h('div', { class: 'channel' + (on ? ' running' : '') }, [
         K.titled(p.label, p.icon), btn,
-        h('span', { class: 'meta', text: effects.join(' · ') + now + '. ' + p.text }),
+        club,
+        h('span', { class: 'meta', text: effects.join(' · ') + (effects.length ? now : now.replace(/^ · /, '')) + (effects.length || now ? '. ' : '') + p.text }),
         K.bar(lv * 100, on ? 'good' : '', Math.round(lv * 100) + ' % av full effekt')
-      ]));
+      ].filter(Boolean)));
     });
+  }
+
+  // Fase 32: medlemmene i kundeklubben.
+  function clubLine(state, on) {
+    var cl = state.club, n = Math.round(Club.members(state));
+    if (!n && !on) return null;
+    var visits = Math.round(Club.demand(state) * 10) / 10;
+    return h('span', { class: 'meta club-members' }, [
+      h('strong', { text: Engine.num(n) + ' medlemmer' }),
+      document.createTextNode((on && cl.cap ? ' av plass til ca. ' + Engine.num(cl.cap) : '') + ' · ca. ' + String(visits).replace('.', ',') + ' stamkunder om dagen' +
+        (on ? '' : ' · melder seg ut når klubben er stoppet'))
+    ]);
   }
 
   return { init: init, render: render };

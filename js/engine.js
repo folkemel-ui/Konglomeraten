@@ -125,6 +125,7 @@ var Engine = (function () {
     Charity.ensure(state);
     Credit.ensure(state);
     Franchise.ensure(state);   // fase 32
+    Club.ensure(state);
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -347,8 +348,13 @@ var Engine = (function () {
       Franchise.adminHours(state)) * Projects.adminFactor(state);
   }
 
-  // Forventet antall kunder i dag (uten tilfeldig støy).
+  // Forventet antall kunder i dag (uten tilfeldig støy): vanlige kunder og medlemmene i kundeklubben (fase 32).
   function expectedDemand(state) {
+    return walkInDemand(state) + Club.demand(state);
+  }
+
+  // Vanlige kunder: følger pris, salg, markedsføring, sesong og konkurrenter.
+  function walkInDemand(state) {
     var b = industry(state);
     var d = b.baseDemand * Math.pow(b.referencePrice * Products.priceFactor(state) / Math.max(state.business.price, 1), b.elasticity);
     d *= Products.demandFactor(state);
@@ -459,7 +465,7 @@ var Engine = (function () {
 
     // 2. Salg – noe betales med en gang, resten faktureres butikker.
     var noise = 1 + (rand() * 2 - 1) * Config.demandNoise;
-    t.demand = Math.max(0, Math.round(expectedDemand(state) * noise));
+    t.demand = Math.max(0, Math.round(walkInDemand(state) * noise + Club.demand(state)));   // stamkundene kommer jevnt
     t.sold = Math.min(biz.stock, t.demand);
     t.lostCustomers = t.demand - t.sold;
     biz.stock -= t.sold;
@@ -928,7 +934,7 @@ var Engine = (function () {
     acceptInvestor: acceptInvestor,
     declineInvestor: declineInvestor,
     upcoming: upcoming,
-    expectedDemand: expectedDemand,
+    expectedDemand: expectedDemand, walkInDemand: walkInDemand,
     salesMultiplier: salesMultiplier,
     capacity: capacity,
     hoursUsed: hoursUsed,

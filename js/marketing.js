@@ -118,6 +118,7 @@ var Marketing = (function () {
     });
     state.brand = Math.max(0, state.brand - Config.marketing.brandDecayPerDay * Projects.brandDecayFactor(state));
     if (state.programs) programTick(state, t.revenue || 0);
+    Club.tick(state, t);   // fase 32: medlemmene i kundeklubben
 
     // Omdømme: kunder som går tomhendt blir sure, fornøyde kunder sprer det gode ordet.
     if (t.demand > 0) {

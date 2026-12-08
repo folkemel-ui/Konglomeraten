@@ -87,3 +87,58 @@ test('Franchise: spillet går et år med franchiser uten feil, og hovedstrømmen
   T.noNaN(a.franchise.list[0]);
   assert.above(a.franchise.royalties, 0);
 });
+
+// ---------- Kundeklubb ----------
+
+test('Kundeklubb: medlemmene vokser mot taket og gir kunder som kommer jevnt', function () {
+  var w = T.world();
+  var s = game(w);
+  s.money = 1e6;
+  var walk = w.Engine.walkInDemand(s);
+  assert.equal(w.Engine.expectedDemand(s), walk, 'ingen medlemmer ennå');
+  assert.ok(w.Marketing.setProgram(s, 'lojalitet', true));
+  s.programs.lojalitet.level = 1;
+  for (var d = 0; d < 400; d++) w.Club.tick(s, { sold: 60, demand: 60, lostCustomers: 0 });
+  var cl = s.club;
+  assert.above(cl.members, cl.cap * 0.5, 'nær taket: ' + cl.members + ' av ' + cl.cap);
+  assert.ok(cl.members <= cl.cap, 'ikke over taket');
+  assert.near(w.Engine.expectedDemand(s) - walk, cl.members * w.Config.club.visitRate, 1e-9);
+});
+
+test('Kundeklubb: tomme hyller, høy pris og stopp får medlemmene til å gå', function () {
+  var w = T.world();
+  var s = game(w);
+  s.money = 1e6;
+  w.Marketing.setProgram(s, 'lojalitet', true);
+  s.club.members = 200;
+  s.club.cap = 300;
+  w.Club.tick(s, { sold: 0, demand: 100, lostCustomers: 0 });
+  var calm = 200 - s.club.members;
+  s.club.members = 200;
+  w.Club.tick(s, { sold: 50, demand: 100, lostCustomers: 50 });
+  var empty = 200 - s.club.members + 50 * 0.03 * s.programs.lojalitet.level;
+  assert.above(empty, calm * 5, 'tomme hyller: ' + empty + ' mot ' + calm);
+  s.club.members = 200;
+  s.business.price = w.Config.industries.kaffebar.referencePrice * 2;
+  w.Club.tick(s, { sold: 0, demand: 100, lostCustomers: 0 });
+  assert.above(200 - s.club.members, calm, 'høy pris');
+  s.business.price = w.Config.industries.kaffebar.referencePrice;
+  w.Marketing.setProgram(s, 'lojalitet', false);
+  s.club.members = 200;
+  w.Club.tick(s, { sold: 0, demand: 100, lostCustomers: 0 });
+  assert.near(s.club.members, 200 * (1 - w.Config.club.offDecay), 1e-9, 'uten programmet');
+});
+
+test('Kundeklubb: et år med klubben gir medlemmer og tusen-milepæl i tidslinjen når den nås', function () {
+  var w = T.world();
+  var s = game(w);
+  s.money = 1e6;
+  w.Marketing.setProgram(s, 'lojalitet', true);
+  T.run(w, s, 360);
+  T.noNaN(s.club);
+  assert.above(s.club.members, 5, 'medlemmer: ' + s.club.members);
+  s.club.members = 999.9;
+  w.Engine.walkInDemand = function () { return 2000; };   // plass til mange
+  w.Club.tick(s, { sold: 100, demand: 100, lostCustomers: 0 });
+  assert.ok(s.timeline.seen['club-1000']);
+});

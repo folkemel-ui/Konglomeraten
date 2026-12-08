@@ -445,6 +445,15 @@
         !!w.document.querySelector('#franchise [data-franchise="sell"]:not([disabled])') &&
         w.document.querySelectorAll('#franchise [data-franchise="end"]').length === 1 && (!frChip || !frChip.hidden));
 
+      // Fase 32: kundeklubben i Marked
+      frs.money = 1e6;
+      w.Marketing.setProgram(frs, 'lojalitet', true);
+      frs.club.members = 240; frs.club.cap = 400;
+      w.UI.showTab('marked');
+      w.UI.render(frs);
+      report('Kundeklubb: medlemmene vises', /240 medlemmer/.test(w.document.getElementById('programs').textContent) &&
+        /Kundeklubb/.test(w.document.getElementById('programs').textContent), w.document.getElementById('programs').textContent.slice(0, 200));
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);
