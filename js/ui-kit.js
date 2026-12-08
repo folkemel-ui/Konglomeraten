@@ -671,10 +671,48 @@ var UIKit = (function () {
   monthChart = deferred(monthChart);
   stackChart = deferred(stackChart);
 
+  // ---------- Fase 34: «⋯»-meny for farlige handlinger (selg, si opp, spark) ----------
+  // key må være unik og stabil (f.eks. 'staff-12'): menyen holdes åpen selv om kortet tegnes på nytt mens tiden går.
+  // Knappene beholder data-attributtene sine, så handlingene går via de vanlige lytterne i fanene.
+  var openMenu = null;
+  function moreMenu(key, buttons, label) {
+    var items = (buttons || []).filter(Boolean);
+    if (!items.length) return null;
+    var list = h('div', { class: 'more-menu-list', role: 'menu' }, items.map(function (b) { b.classList.add('menu-item'); b.setAttribute('role', 'menuitem'); return b; }));
+    var d = h('details', { class: 'more-menu', 'data-menu': key }, [
+      h('summary', { class: 'small secondary', 'aria-label': label || 'Flere valg', title: label || 'Flere valg', text: '⋯' }), list
+    ]);
+    if (openMenu === key) d.open = true;
+    // Klikket på «⋯» registreres med en gang (toggle kommer først etterpå), så en ny tegning rett etter holder den åpen.
+    d.firstChild.addEventListener('click', function () { openMenu = d.open ? null : key; });
+    d.addEventListener('toggle', function () {
+      if (d.open) {
+        openMenu = key;
+        document.querySelectorAll('details.more-menu[open]').forEach(function (o) { if (o !== d) o.open = false; });
+      } else if (openMenu === key && d.isConnected) openMenu = null;
+    });
+    list.addEventListener('click', function (e) { if (e.target.closest('button')) { openMenu = null; d.open = false; } });
+    return d;
+  }
+  function initMoreMenus() {
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('details.more-menu')) return;
+      openMenu = null;
+      document.querySelectorAll('details.more-menu[open]').forEach(function (o) { o.open = false; });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !openMenu) return;
+      var d = document.querySelector('details.more-menu[open]');
+      openMenu = null;
+      if (d) { d.open = false; d.querySelector('summary').focus(); }
+    });
+  }
+  if (typeof document !== 'undefined') initMoreMenus();
+
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

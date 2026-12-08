@@ -131,7 +131,7 @@ var UIDrift = (function () {
     if (m) {
       el.growth.appendChild(h('div', { class: 'channel running' }, [
         UIKit.titled('Daglig leder: ' + m.name, '👔'),
-        h('button', { class: 'small secondary', 'data-growth': 'manager-fire', 'data-name': m.name, text: 'Si opp' }),
+        UIKit.moreMenu('manager', [h('button', { class: 'small secondary danger', 'data-growth': 'manager-fire', 'data-name': m.name, text: 'Si opp' })]),
         h('span', { class: 'meta', text: fmt(Manager.salary(state)) + '/mnd · styrer pris, produksjon og innkjøp · jobber ' +
           m.hours.production + ' t produksjon, ' + m.hours.sales + ' t salg og ' + m.hours.admin + ' t administrasjon' })
       ]));
@@ -172,8 +172,9 @@ var UIDrift = (function () {
     ]));
     list.forEach(function (f) {
       var qt = qualityText(f.quality), cost = Franchise.buyoutCost(state);
-      var eb = h('button', { class: 'small secondary', 'data-franchise': 'end', 'data-id': String(f.id), 'data-name': f.town, 'data-value': fmt(cost), text: 'Si opp' });
+      var eb = h('button', { class: 'small secondary danger', 'data-franchise': 'end', 'data-id': String(f.id), 'data-name': f.town, 'data-value': fmt(cost), text: 'Si opp (' + fmt(cost) + ')' });
       if (state.money < cost) eb.disabled = true;
+      eb = UIKit.moreMenu('franchise-' + f.id, [eb]);
       el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running') }, [
         h('strong', { text: f.town }), eb,
         h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true)) +

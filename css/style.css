@@ -412,6 +412,20 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 /* Knapper og innstillinger */
 .icon-button { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
 button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+/* Fase 34: «⋯»-meny for farlige handlinger */
+details.more-menu { position: relative; display: inline-block; justify-self: end; }
+details.more-menu > summary {
+  list-style: none; cursor: pointer; display: inline-grid; place-items: center; min-width: 32px; padding: 2px 8px;
+  border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-weight: 700; letter-spacing: .1em; user-select: none;
+}
+details.more-menu > summary::-webkit-details-marker { display: none; }
+details.more-menu > summary:hover, details.more-menu[open] > summary { color: var(--text); border-color: var(--muted); }
+.more-menu-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 150px; padding: 6px;
+  display: grid; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+}
+.more-menu-list .menu-item { width: 100%; text-align: left; white-space: nowrap; border-color: transparent; }
+.more-menu-list .menu-item.danger:hover:not(:disabled) { border-color: var(--bad); }
 button.danger:hover:not(:disabled) { background: var(--tint-bad); border-color: var(--bad); }
 .button-like {
   display: inline-block; cursor: pointer; padding: 6px 10px; border-radius: 6px;

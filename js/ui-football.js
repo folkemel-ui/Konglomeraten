@@ -200,7 +200,7 @@ var UIFootball = (function () {
       var st = Football.styleOf(c);
       wrap.appendChild(h('div', { class: 'channel running' }, [
         K.titled('Trener: ' + c.coach.name, '📋'),
-        h('button', { class: 'small secondary', 'data-fb': 'fire', 'data-name': c.coach.name, 'data-value': fmt(Football.severance(c)), text: 'Spark' }),
+        K.moreMenu('fb-coach', [h('button', { class: 'small secondary danger', 'data-fb': 'fire', 'data-name': c.coach.name, 'data-value': fmt(Football.severance(c)), text: 'Spark (' + fmt(Football.severance(c)) + ')' })]),
         h('span', { class: 'meta', text: K.stars(c.coach.skill) + ' · ' + st.label + ' – ' + st.text + ' · ' + fmt(c.coach.salary) + '/mnd' })
       ]));
     }

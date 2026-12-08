@@ -200,7 +200,7 @@ var UIMarket = (function () {
       var fee = Supply.cancelFee(state);
       box.appendChild(h('div', { class: 'channel running' }, [
         h('strong', { text: s.name }),
-        h('button', { class: 'small secondary', 'data-contract': 'cancel', 'data-fee': fmt(fee), text: 'Si opp (' + fmt(fee) + ')' }),
+        UIKit.moreMenu('contract', [h('button', { class: 'small secondary danger', 'data-contract': 'cancel', 'data-fee': fmt(fee), text: 'Si opp (' + fmt(fee) + ')' })]),
         h('span', { class: 'meta', text: k.qty + ' ' + b.unit + ' hver uke à ' + fmt(k.unitPrice) + ' · ' +
           Math.max(0, k.untilDay - state.day) + ' dager igjen · neste levering om ' + Math.max(0, k.nextDay - state.day) + ' d' })
       ]));

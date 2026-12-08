@@ -630,7 +630,8 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - Statuslinjen i hver fane (også Finans og Logg) viser rådet, det viktigste varselet (med Vis og ×) og innføringen første gang (`statusStrip(boks, råd, state, { alert, intro })`, `renderTabHead`). Innføringen regnes som sett når du går ut av fanen. Toppfeltet har bare bjella, ved innstillingene, så det er én rad lavere. Drift bruker `Advisor.headStatus`, som de andre fanene.
 - [x] 2 Undermenyen fester seg øverst når du ruller
   - Fantes fra fase 13 (`position: sticky` under toppfeltet). Nytt: Finans har også undermeny, og på smal skjerm ruller menyen så valget du er på, synes (`markSubnav`).
-- [ ] 3 Fast plass for knappene – hovedhandlingen nederst til høyre, farlige handlinger (selg, avslutt, si opp) bak «Mer ▾»
+- [x] 3 Fast plass for knappene – hovedhandlingen nederst til høyre, farlige handlinger (selg, avslutt, si opp) bak «Mer ▾»
+  - Ny `UIKit.moreMenu(nøkkel, knapper)`: «⋯»-meny som holder seg åpen når kortet tegnes på nytt, og lukkes ved klikk utenfor eller Esc. Brukt for Si opp (ansatte, daglig leder, franchise, fast avtale), Spark (trener) og Selg selskapet (konserntabellen). Salg av eiendeler, leverandører og klubben står fortsatt fremme, fordi salget er hovedhandlingen der. Valgkortene (`.channel`) hadde allerede knappen til høyre.
 - [ ] 4 Én stil for forklaringstekst – én kort hint-linje per kort, resten i «Vis mer» eller «i»-knappen
 - [ ] 5 Mindre luft i tomme kort – kort med lite innhold (Gjeld og kassa, Romselskap) blir smale stripekort
 - [ ] 6 Oversikt: «Konsernet i verden» står ikke alene i venstre halvdel (ved siden av Status, eller kartet i full bredde)

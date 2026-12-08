@@ -496,6 +496,17 @@
       w.UI.render(fbs);   // undermenyen oppdateres av UI.render
       var fbChip = w.document.querySelector('[data-subnav="football-team-card"]');
       report('Fotball: begge kortene i undermenyen', !!w.document.querySelector('[data-subnav="football-card"]') && !!fbChip && !fbChip.hidden);
+      // Fase 34: farlige handlinger ligger bak «⋯», og menyen holder seg åpen når kortet tegnes på nytt
+      var fbMenu = w.document.querySelector('#football-team details.more-menu');
+      report('Fotball: «Spark» ligger i «⋯»-menyen', !!fbMenu && !!fbMenu.querySelector('[data-fb="fire"]'));
+      if (fbMenu) {
+        fbMenu.querySelector('summary').click();
+        w.UI.render(fbs);
+        var fbMenu2 = w.document.querySelector('#football-team details.more-menu');
+        report('«⋯»-menyen er åpen etter ny tegning', !!fbMenu2 && fbMenu2.open);
+        w.document.querySelector('.brand').click();
+        report('«⋯»-menyen lukkes ved klikk utenfor', !w.document.querySelector('details.more-menu[open]'));
+      }
 
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');

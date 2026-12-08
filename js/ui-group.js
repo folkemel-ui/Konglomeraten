@@ -904,7 +904,7 @@ var UIGroup = (function () {
       });
     var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id });
     var hire = sub.management === 'none' ? h('button', { class: 'small', 'data-action': 'hire-best', 'data-id': sub.id }) : null;
-    var sell = h('button', { class: 'small secondary', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg' });
+    var sell = h('button', { class: 'small secondary danger', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, text: 'Selg selskapet' });
     var profitTd = h('td'), expTd = h('td');
     var tr = h('tr', null, [
       h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' })]),
@@ -913,7 +913,7 @@ var UIGroup = (function () {
       profitTd,
       h('td', { class: 'spark-cell' }, [UIKit.sparkline(sub.profitHistory || [], 'Resultat ' + sub.name + ' siste ' + (sub.profitHistory || []).length + ' måneder')]),
       expTd,
-      h('td', null, [h('div', { class: 'actions' }, [hire, up, sell])])
+      h('td', null, [h('div', { class: 'actions' }, [hire, up, UIKit.moreMenu('sub-' + sub.id, [sell])])])
     ]);
     subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell, hire: hire };
     updateSubRow(state, sub);

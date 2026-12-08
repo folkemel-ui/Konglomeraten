@@ -110,7 +110,7 @@ var UIStaff = (function () {
       h('div', { class: 'actions' }, [
         h('button', { class: 'small', 'data-raise': e.id, text: 'Lønnsøkning', title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn, mer motivert og lojal' }),
         trainBtn,
-        h('button', { class: 'small secondary', 'data-fire': e.id, 'data-name': e.name, text: 'Si opp' })
+        UIKit.moreMenu('staff-' + e.id, [h('button', { class: 'small secondary danger', 'data-fire': e.id, 'data-name': e.name, text: 'Si opp' })])
       ])
     ]);
   }
