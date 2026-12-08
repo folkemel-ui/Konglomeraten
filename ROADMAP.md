@@ -667,28 +667,48 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
 
 ## Fase 35 – Fotballklubben lever
 Numrene er fra listen med forbedringer til fotballklubben etter fase 34.
-- [ ] 3 Kampdag – søndagens kamp minutt for minutt på kortet, med mål og sluttresultat
-- [ ] 4 Derby – et fast rivallag; fullt stadion og ekstra prestisje, et tap svir mer
-- [ ] 7 Stjerner med alder – form, skader og pensjon etter noen sesonger
-- [ ] 8 Skader og karantener svekker laget en periode; medisinsk senter demper det
-- [ ] 12 Treningsanlegg – egen bygning som gir bedre form og raskere utvikling
-- [ ] 14 Sesongkort og supporterklubb, som kundeklubben
-- [ ] 18 Navnerett til stadion – hjemmebedriften eller et datterselskap kjøper navnet
-- [ ] 19 Verdikjede – medieselskap i konsernet gir bedre TV-avtale, sportsbutikk selger flere drakter
-- [ ] 22 Balansetest med boten – at klubben kan lønne seg over tid
+- [x] 3 Kampdag – søndagens kamp minutt for minutt på kortet, med mål og sluttresultat
+  - Hver kamp får et referat (`c.lastMatch`: mål med minutt og målscorer, tilskuere, straffer). På kampdagen spiller resultattavla kampen av over seks sekunder (bare med animasjoner på), ellers vises sluttresultatet.
+- [x] 4 Derby – et fast rivallag; fullt stadion og ekstra prestisje, et tap svir mer
+  - Rivalen (`c.rival`, fra `Config.football.clubs[].rival`) står i tabellen hver sesong, i samme divisjon som deg. Derby: fullt stadion, billetter × 1,5, seier gir +3 % supportere og +1 omdømme, tap trekker like mye.
+- [x] 7 Stjerner med alder – form, skader og pensjon etter noen sesonger
+  - Stjernene har alder og et år de legger opp (33–36). Ved sesongslutt blir de ett år eldre: til og med 24 år kan de vokse (+1, oftere med treningsanlegg), fra 30 faller de (−1). Unge er verdt mer. Mål i år telles per stjerne. «Form» per spiller ble ikke laget – laget har formen.
+- [x] 8 Skader og karantener svekker laget en periode; medisinsk senter demper det
+  - Etter hver kamp: 7 % sjanse for en skade (1–7 uker) og 2,5 % for rødt kort (én uke). Rammer en stjerne (hele styrken borte) eller en annen i troppen (−1,5, høyst fire). Trekkes fra med en gang. Medisinsk senter (3 nivåer): −22 % skader og −18 % skadetid per nivå.
+- [x] 12 Treningsanlegg – egen bygning som gir bedre form og raskere utvikling
+  - Fem nivåer (0,3–12 mill.), bygges over tid (ett anlegg om gangen, ved siden av stadion). +1,2 lagstyrke per nivå, laget når målet 15 % raskere per nivå, og unge stjerner vokser oftere.
+- [x] 14 Sesongkort og supporterklubb, som kundeklubben
+  - Sesongkort selges ved sesongstart (13 hjemmekamper med 20 % rabatt), andelen øker med medlemmene. Supporterklubben (60 000 kr å starte, 12 000 kr/mnd) får medlemmer over tid som betaler 25 kr/mnd, kjøper flere drakter og gjør flere til supportere.
+- [x] 18 Navnerett til stadion – hjemmebedriften eller et datterselskap kjøper navnet
+  - Hjemmebedriften eller et datterselskap betaler 1,5 × draktavtalen og får 60 % av draktreklamens kundeeffekt i tillegg. Stadion heter «<selskap> Arena» i sammendraget og på tegningen.
+- [x] 19 Verdikjede – medieselskap i konsernet gir bedre TV-avtale, sportsbutikk selger flere drakter
+  - Medieselskap gir opptil +30 % TV-avtale, klesmerke (det finnes ingen sportsbutikk-sektor) opptil +50 % drakter, full effekt ved 10 nivåer i sektoren (`Football.groupLink`). Hjemmebedriften i samme bransje teller som halv effekt.
+- [x] 22 Balansetest med boten – at klubben kan lønne seg over tid
+  - Test i phase35.test.js: en eier som satser, rykker opp og tjener på klubben over åtte år; en gjerrig eier taper lite. Simuleringen viste to feil som er rettet: supporterne vokste uten tak (nå tak per divisjon, 8 000–220 000) og trofeene ga draktsalg uten tak (nå høyst +50 %). En klubb som vinner alt i Eliteserien tjener fortsatt svært mye (billetter, premier og Europa fra fase 33).
 
 Visningen – numrene (med V foran) er fra listen med forslag til visningen for fase 35:
-- [ ] V1 Egen underfane «Klubben» i Privat (ved siden av Liv, Penger, Engasjement)
-- [ ] V2 «Laget og klubben» delt i faner i kortet: Laget, Anlegg, Sponsorer, Økonomi
-- [ ] V3 Nøkkeltallskort øverst: plassering, lagstyrke, supportere og klubbkonto med minigraf
-- [ ] V4 Resultattavle øverst – minutt, stilling og mål på kampdag, ellers neste kamp
-- [ ] V5 Kampprogram for de neste fem kampene, med ikon for serie, cup og Europa, og 🔥 for derbyet
-- [ ] V7 Stjernene som tabell eller kort med alder, form, skade (🩹 dager igjen) og hvor lenge til de legger opp
-- [ ] V9 Anleggene som ruter (stadion, treningsanlegg, medisinsk senter, akademi) med nivå og byggefremdrift
-- [ ] V10 Tegning av stadion – tribuner som fylles, navnet på fasaden, vokser for hvert trinn
-- [ ] V11 Tribunestolpe: sesongkort, løssalg og tomme plasser
-- [ ] V12 Inntekter og kostnader, med det konsernet bidrar med i egen farge
-- [ ] V13 Koblingen klubb ↔ medieselskap/sportsbutikk vises i verdikjeden i Konsern
+- [x] V1 Egen underfane «Klubben» i Privat (ved siden av Liv, Penger, Engasjement)
+  - Underfanen «⚽ Klubben» (`data-sub="klubb"`); den gamle heter nå «🤝 Veldedighet».
+- [x] V2 «Laget og klubben» delt i faner i kortet: Laget, Anlegg, Sponsorer, Økonomi
+  - Faner i kortet (`fb-pane-team/fac/spons/eco`). Kontoen og salget ligger i Økonomi.
+- [x] V3 Nøkkeltallskort øverst: plassering, lagstyrke, supportere og klubbkonto med minigraf
+  - `#football-kpis` med minigrafer fra `c.hist` (lagres ved hvert månedsskifte, 24 måneder). Minigrafene skjules på mobil.
+- [x] V4 Resultattavle øverst – minutt, stilling og mål på kampdag, ellers neste kamp
+  - `#football-board`: på kampdagen klokka, stillingen og målene (dine på din side), ellers neste kamp med styrken til begge lag og siste resultat.
+- [x] V5 Kampprogram for de neste fem kampene, med ikon for serie, cup og Europa, og 🔥 for derbyet
+  - `Football.fixtures(state, n)`. Senere cuprunder er gråe («hvis dere går videre»).
+- [x] V7 Stjernene som tabell eller kort med alder, form, skade (🩹 dager igjen) og hvor lenge til de legger opp
+  - Tabell med alder, styrke (↗ ung, ↘ eldre), mål i år, status (klar, 🩹 dager igjen, 🟥 karantene), når de legger opp og lønn. Andre i troppen som er borte, står under.
+- [x] V9 Anleggene som ruter (stadion, treningsanlegg, medisinsk senter, akademi) med nivå og byggefremdrift
+  - Rutene bruker samme stil som megaprosjektene; ruta du velger, vises under med byggeknappen.
+- [x] V10 Tegning av stadion – tribuner som fylles, navnet på fasaden, vokser for hvert trinn
+  - Stadion sett ovenfra (SVG): tribunene blir tykkere for hvert trinn, kortsidene kommer på trinn 3, lysmaster på trinn 5 og tak på trinn 12. Setene fylles etter tilskuerne.
+- [x] V11 Tribunestolpe: sesongkort, løssalg og tomme plasser
+  - Stolpe under stadion med sesongkort, løssalg og tomme plasser på en vanlig hjemmekamp.
+- [x] V12 Inntekter og kostnader, med det konsernet bidrar med i egen farge
+  - Stolper for faste tall per måned og forrige måned med kampene. Det konsernet bidrar med (TV og drakter), har fanefargen.
+- [x] V13 Koblingen klubb ↔ medieselskap/sportsbutikk vises i verdikjeden i Konsern
+  - To ekstra lenker nederst i Verdikjeden når du eier en klubb: medieselskap → TV-avtale og klesmerke → drakter.
 
 ## Fase 36 – Konsern, omdømme og et samlet liv
 Numrene er fra den samlede listen over Senere etter fase 35.

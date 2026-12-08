@@ -298,7 +298,7 @@ var UIPersonal = (function () {
   }
 
   // Fase 34: underfanene i Privat.
-  var SUBS = ['liv', 'penger', 'engasjement'];
+  var SUBS = ['liv', 'penger', 'klubb', 'engasjement'];   // fase 35: klubben fikk egen underfane
   function showSub(name) {
     var cur = SUBS.indexOf(name) >= 0 ? name : 'liv';
     document.body.dataset.privatSub = cur;

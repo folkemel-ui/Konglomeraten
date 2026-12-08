@@ -422,7 +422,8 @@
     <div class="subtabs wide" data-tab="privat" id="privat-subtabs" role="tablist" aria-label="Deler av Privat">
       <button type="button" role="tab" data-psub-btn="liv">🏡 Liv og familie</button>
       <button type="button" role="tab" data-psub-btn="penger">💰 Penger</button>
-      <button type="button" role="tab" data-psub-btn="engasjement">⚽ Klubb og gaver</button>
+      <button type="button" role="tab" data-psub-btn="klubb">⚽ Klubben</button>
+      <button type="button" role="tab" data-psub-btn="engasjement">🤝 Veldedighet</button>
     </div>
 
     <section data-tab="privat" data-sub="liv" class="card personal-panel">
@@ -462,16 +463,27 @@
       <p class="hint">Investeringer teller med i formuen din og arves. Ved arv deles de likt mellom barna, med mindre familien har en stiftelse.</p>
     </section>
 
-    <section data-tab="privat" data-sub="engasjement" class="card wide football-panel" id="football-card">
+    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-card">
       <h2>Fotballklubb</h2>
       <p class="card-summary" id="football-summary"></p>
+      <div class="kpi-cards fb-kpis" id="football-kpis"></div>
+      <div id="football-board"></div>
       <div id="football-main"></div>
       <p class="hint" id="football-hint"></p>
     </section>
 
-    <section data-tab="privat" data-sub="engasjement" class="card wide football-panel" id="football-team-card" hidden>
+    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-team-card" hidden>
       <h2>Laget og klubben</h2>
-      <div id="football-team"></div>
+      <div class="pane-tabs" role="tablist" aria-label="Laget og klubben">
+        <button type="button" role="tab" data-pane-btn="fb-pane-team">Laget</button>
+        <button type="button" role="tab" data-pane-btn="fb-pane-fac">Anlegg</button>
+        <button type="button" role="tab" data-pane-btn="fb-pane-spons">Sponsorer</button>
+        <button type="button" role="tab" data-pane-btn="fb-pane-eco">Økonomi</button>
+      </div>
+      <div class="pane" id="fb-pane-team" role="tabpanel"><div id="football-team"></div></div>
+      <div class="pane" id="fb-pane-fac" role="tabpanel"><div id="football-fac"></div></div>
+      <div class="pane" id="fb-pane-spons" role="tabpanel"><div id="football-spons"></div></div>
+      <div class="pane" id="fb-pane-eco" role="tabpanel"><div id="football-eco"></div></div>
     </section>
 
     <section data-tab="privat" data-sub="engasjement" class="card wide personal-panel">

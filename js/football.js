@@ -30,6 +30,7 @@ var Football = (function () {
     if (c.naming === undefined) c.naming = null;
     if (c.seasonTickets === undefined) c.seasonTickets = 0;
     if (c.lastMatch === undefined) c.lastMatch = null;
+    if (!c.hist) c.hist = [];
     if (!c.rival) {
       var k = cfg().clubs.find(function (x) { return x.id === c.id; });
       c.rival = k && k.rival && k.rival !== c.name ? k.rival : 'Nordvik FK';
@@ -234,6 +235,7 @@ var Football = (function () {
     c.season = { year: yearOf(state.day), div: c.div, table: table, round: 0, rounds: (k.teams - 1) * 2, cupRound: 0, cupOut: false,
       europe: c.europeNext ? { played: 0, pts: 0, results: [] } : null, done: false, results: [] };
     c.europeNext = false;
+    c.stars.forEach(function (x) { x.goals = 0; });
     if (c.season.europe) stats(state).europe += 1;
     var today = doy(state.day);
     if (today > k.cup.start) c.season.cupOut = 'late';   // kjøpt etter at cupen startet
@@ -407,7 +409,12 @@ var Football = (function () {
     for (var i = 0; i < gf; i++) goals.push({ min: 1 + Math.floor(r() * 90), mine: true });
     for (var j = 0; j < ga; j++) goals.push({ min: 1 + Math.floor(r() * 90), mine: false });
     goals.sort(function (a, b) { return a.min - b.min; });
-    goals.forEach(function (g) { if (g.mine) g.who = scorer(); });
+    goals.forEach(function (g) {
+      if (!g.mine) return;
+      g.who = scorer();
+      var st = c.stars.find(function (x) { return x.name === g.who; });
+      if (st) st.goals = (st.goals || 0) + 1;   // mål i år (nullstilles ved ny sesong)
+    });
     c.lastMatch = { day: state.day, kind: kind, opp: opp, home: home, gf: gf, ga: ga, res: res, derby: !!info.derby, pens: !!info.pens, goals: goals,
       crowd: home ? attendance(state, info.derby) : null };
   }
@@ -611,6 +618,9 @@ var Football = (function () {
     Object.keys(plan.cost).forEach(function (k) { if (plan.cost[k]) cost(state, k, plan.cost[k]); });
     var inc = sum(c.inc), out = sum(c.cost);
     c.lastMonth = { income: inc, cost: out, net: inc - out, inc: c.inc, costs: c.cost, day: state.day };
+    // Fase 35: tall per måned til minigrafene i visningen (de siste 24).
+    c.hist.push({ pos: position(state) || 0, str: Math.round(strength(state)), fans: Math.round(c.fans), account: Math.round(c.account) });
+    if (c.hist.length > 24) c.hist.shift();
     c.inc = {}; c.cost = {};
     if (c.chair) c.fans *= 1.005;
     c.fans *= 1 + cfg().supporters.fans * memberShare(c);

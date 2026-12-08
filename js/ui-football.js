@@ -1,7 +1,9 @@
-// Fase 33: fotballklubben i Privat – kjøp, tabell, konto (Fotballklubb) og laget (Laget og klubben).
+// Fase 33: fotballklubben i Privat. Fase 35: egen underfane «Klubben» med nøkkeltall, resultattavle, kampprogram,
+// og kortet «Laget og klubben» delt i fanene Laget, Anlegg, Sponsorer og Økonomi.
 var UIFootball = (function () {
   var K = UIKit, h = K.h, fmt = K.fmt;
-  var handlers = {}, lastState = null, mainKey = null, teamKey = null, tableOpen = null;   // null: åpen når det står noe på spill (fase 34)
+  var handlers = {}, lastState = null, keys = {}, tableOpen = null;   // tableOpen null: åpen når det står noe på spill (fase 34)
+  var facPick = 'stadium', replay = null, replayTimer = null;
   function $(id) { return document.getElementById(id); }
   // Budsjett-glideren går i trinn som vokser, så både 20 000 og 3 mill. er lette å treffe.
   var BUDGETS = [10000, 20000, 30000, 40000, 60000, 80000, 100000, 150000, 200000, 300000, 400000, 600000, 800000,
@@ -11,11 +13,15 @@ var UIFootball = (function () {
     BUDGETS.forEach(function (b, i) { if (Math.abs(b - v) < Math.abs(BUDGETS[best] - v)) best = i; });
     return best;
   }
+  // Tegner bare på nytt når nøkkelen endres.
+  function changed(name, key) { if (keys[name] === key) return false; keys[name] = key; return true; }
 
   function init(hd) {
     handlers = hd;
     document.querySelectorAll('.football-panel').forEach(function (panel) {
       panel.addEventListener('click', function (e) {
+        var pick = e.target.closest('[data-fac-pick]');
+        if (pick) { facPick = pick.dataset.facPick; keys.fac = null; if (lastState) renderFacilities(lastState, Football.club(lastState)); return; }
         var b = e.target.closest('[data-fb]');
         if (!b || b.disabled) return;
         var a = b.dataset.fb;
@@ -40,6 +46,7 @@ var UIFootball = (function () {
         var t = e.target;
         if (t.matches('[data-fbudget]')) handlers.football('budget', BUDGETS[Number(t.value)]);
         if (t.matches('[data-fshirt]')) handlers.football('shirt', t.value);
+        if (t.matches('[data-fnaming]')) handlers.football('naming', t.value);
         if (t.matches('[data-fchair]')) handlers.football('chair', t.value);
       });
       panel.addEventListener('input', function (e) {
@@ -54,77 +61,189 @@ var UIFootball = (function () {
   function render(state) {
     lastState = state;
     var c = Football.club(state);
-    renderMain(state, c);
+    $('football-kpis').hidden = !c;
+    $('football-board').hidden = !c;
     $('football-team-card').hidden = !c;
-    if (c) renderTeam(state, c);
-  }
-
-  // ---------- Fotballklubb: kjøp, eller tabell, kamper og konto ----------
-
-  function renderMain(state, c) {
-    if (!c) return renderOffers(state);
-    var s = c.season, pos = Football.position(state), next = Football.nextMatch(state), plan = Football.monthlyPlan(state);
-    var key = ['own', c.name, c.div, s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played : '', Math.round(c.account / 1000), Math.round(state.personalWealth / 100000),
-      c.form.join(''), Math.round(c.str), Math.round(c.fans / 10), c.lastMonth ? c.lastMonth.day : '', plan.net, c.trophies.length].join('|');
-    if (key === mainKey) return;
-    mainKey = key;
-    var d = Config.football.divisions[c.div];
-    $('football-summary').textContent = c.name + ' · ' + Config.football.divisions[s.div].label + ' · ' +
-      (s.round ? pos + '. plass etter ' + s.round + ' av ' + s.rounds + ' runder' : 'sesongen starter i april') +
-      ' · konto ' + fmt(c.account) + (c.lastMonth ? ' · forrige måned ' + (c.lastMonth.net >= 0 ? '+' : '−') + fmt(Math.abs(c.lastMonth.net)) : '');
-    var box = $('football-main');
-    box.innerHTML = '';
-    var facts = h('dl', { class: 'facts' });
-    var parts = Football.parts(state);
-    var rows = [
-      ['Lagstyrke', Math.round(Football.strength(state)) + ' (på vei mot ' + Math.round(parts.total) + ')'],
-      ['Form (siste fem)', c.form.length ? c.form.slice(-5).join(' ') : 'ingen kamper ennå'],
-      ['Neste kamp', next ? Engine.dateText(next.day, true) + ': ' + (next.home ? 'hjemme mot ' : 'borte mot ') + next.name + ' (styrke ' + next.strength + ')' : (s.done ? 'sesongen er over' : '–')],
-      ['Tilskuere', 'ca. ' + Engine.num(Football.attendance(state)) + ' av ' + Engine.num(Football.capacity(c)) + ' plasser'],
-      ['Supportere', Engine.num(Math.round(c.fans))],
-      ['Cupen', s.cupOut === 'late' ? 'ikke med i år' : s.cupRound >= Config.football.cup.rounds ? '🏆 Cupmester!' :
-        (s.cupOut ? 'ute i ' + Config.football.cup.names[s.cupRound].toLowerCase() : 'videre til ' + Config.football.cup.names[s.cupRound].toLowerCase())]
-    ];
-    if (s.europe) rows.push(['Europa', s.europe.played + ' av ' + Config.football.europe.matches + ' kamper · ' + s.europe.pts + ' poeng']);
-    if (c.trophies.length) rows.push(['Trofeer', c.trophies.map(function (t) { return t.name + ' (år ' + t.year + ')'; }).join(', ')]);
-    K.setList(facts, rows);
-    // Fase 34: formen som fargede prikker (V grønn, U grå, T rød), siste kamp til høyre.
-    if (c.form.length) {
-      var formDd = facts.querySelectorAll('dd')[1];
-      formDd.textContent = '';
-      formDd.appendChild(formDots(c.form.slice(-5)));
-    }
-    box.appendChild(facts);
-    box.appendChild(leagueTable(c, pos));
-    // Klubbkontoen (punkt 24)
-    var acc = h('div', { class: 'channel' + (c.account < plan.cost.spillere ? '' : ' running') }, [
-      K.titled('Klubbkonto: ' + fmt(c.account), '🏦'),
-      h('div', { class: 'buttons' }, [
-        fbButton('deposit', '100000', '+100 k', state.personalWealth < 100000),
-        fbButton('deposit', '1000000', '+1 mill.', state.personalWealth < 1000000),
-        fbButton('withdraw', '100000', '−100 k', c.account < 100000, 'secondary'),
-        fbButton('withdraw', 'all', 'Ta ut alt', c.account <= 0, 'secondary')
-      ]),
-      h('span', { class: 'meta', text: 'Inn og ut av din private formue (' + fmt(state.personalWealth) + '). Faste inntekter ' + fmt(sum(plan.income)) +
-        '/mnd, faste kostnader ' + fmt(sum(plan.cost)) + '/mnd – i tillegg kommer billetter, reiser og premier.' })
-    ]);
-    box.appendChild(acc);
-    // Pengesluk-advarsel (punkt 15)
-    var hint = $('football-hint');
-    if (plan.net < 0) {
-      hint.className = 'hint bad';
-      hint.textContent = 'Klubben taper ca. ' + fmt(-plan.net) + ' i måneden utenom kampene. Går kontoen tom, dekkes underskuddet fra din formue' +
-        (c.covered ? ' (hittil ' + fmt(c.covered) + ')' : '') + '. Prestisjen er gevinsten: divisjon og trofeer løfter omdømmet ditt.';
-    } else {
-      hint.className = 'hint';
-      hint.textContent = 'Klubben går i pluss med de faste tallene. Billetter og premier kommer i tillegg, og prestisjen løfter omdømmet ditt.';
-    }
+    if (!c) { renderOffers(state); stopReplay(); return; }
+    renderKpis(state, c);
+    renderBoard(state, c);
+    renderMain(state, c);
+    if (K.sliding && K.sliding()) return;
+    renderTeam(state, c);
+    renderFacilities(state, c);
+    renderSponsors(state, c);
+    renderEconomy(state, c);
   }
   function sum(o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); }
   function fbButton(action, arg, text, disabled, cls) {
     var b = h('button', { class: 'small ' + (cls || ''), 'data-fb': action, 'data-arg': String(arg), text: text });
     if (disabled) b.disabled = true;
     return b;
+  }
+  function round1(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+  function divLabel(c) { return Config.football.divisions[c.div].label; }
+
+  // ---------- V3: nøkkeltall ----------
+
+  function renderKpis(state, c) {
+    var pos = Football.position(state), parts = Football.parts(state), hist = c.hist || [], s = c.season;
+    var loss = -parts.injuries;
+    K.kpiCards($('football-kpis'), [
+      { key: 'pos', label: 'Plassering', value: pos && s.round ? pos + '.' : '–', note: divLabel(c) + (s.round ? ' · ' + s.round + ' av ' + s.rounds + ' runder' : ''),
+        cls: pos && s.round ? (pos <= Config.football.up ? 'good' : pos > Config.football.teams - Config.football.down ? 'bad' : '') : '',
+        spark: hist.length > 1 ? hist.map(function (x) { return -(x.pos || 14); }) : null, title: 'Grafen: plassering ved hvert månedsskifte (høyere er bedre)' },
+      { key: 'str', label: 'Lagstyrke', raw: Math.round(Football.strength(state)), format: function (v) { return String(Math.round(v)); },
+        note: 'mot ' + Math.round(parts.total) + (loss ? ' · skader −' + round1(loss) : ''), noteCls: loss ? 'bad' : 'muted',
+        spark: hist.length > 1 ? hist.map(function (x) { return x.str; }) : null },
+      { key: 'fans', label: 'Supportere', raw: Math.round(c.fans), format: function (v) { return Engine.num(Math.round(v)); },
+        note: c.supporters && c.supporters.members >= 1 ? Engine.num(Math.round(c.supporters.members)) + ' medlemmer' : '',
+        spark: hist.length > 1 ? hist.map(function (x) { return x.fans; }) : null },
+      { key: 'acc', label: 'Klubbkonto', raw: Math.round(c.account), format: function (v) { return fmt(v); }, cls: c.account < 0 ? 'bad' : '',
+        note: c.lastMonth ? 'forrige måned ' + (c.lastMonth.net >= 0 ? '+' : '−') + fmt(Math.abs(c.lastMonth.net)) : '',
+        noteCls: c.lastMonth ? (c.lastMonth.net >= 0 ? 'good' : 'bad') : 'muted',
+        spark: hist.length > 1 ? hist.map(function (x) { return x.account; }) : null }
+    ]);
+  }
+
+  // ---------- V4: resultattavle (kampdag minutt for minutt, ellers neste kamp) ----------
+
+  function kindIcon(kind) { return /^Cup/.test(kind) || kind === 'cup' ? '🏆' : /^Europa/.test(kind) || kind === 'europa' ? '🌍' : '⚽'; }
+  function stopReplay() { if (replayTimer) { clearInterval(replayTimer); replayTimer = null; } }
+  function renderBoard(state, c) {
+    var m = c.lastMatch, today = m && m.day === state.day;
+    var id = m ? m.day + '|' + m.kind : '';
+    // En ny kamp i dag: spill den av over noen sekunder (bare med animasjoner på).
+    if (today && (!replay || replay.id !== id)) {
+      replay = { id: id, start: Date.now(), dur: window.UISettings && UISettings.animations() ? 6000 : 0 };
+      stopReplay();
+      if (replay.dur) replayTimer = setInterval(function () { if (lastState) drawBoard(lastState, Football.club(lastState)); }, 250);
+    }
+    drawBoard(state, c);
+  }
+  function drawBoard(state, c) {
+    var box = $('football-board');
+    if (!c) { stopReplay(); return; }
+    var m = c.lastMatch, live = m && replay && replay.id === m.day + '|' + m.kind && m.day >= state.day - 0;
+    var minute = 90, running = false;
+    if (live && replay.dur) {
+      minute = Math.min(90, Math.floor((Date.now() - replay.start) / replay.dur * 90));
+      running = minute < 90;
+      if (!running) stopReplay();
+    }
+    if (live) {
+      var shown = m.goals.filter(function (g) { return g.min <= minute; });
+      var gf = shown.filter(function (g) { return g.mine; }).length, ga = shown.length - gf;
+      var key = ['live', m.day, minute, shown.length].join('|');
+      if (!changed('board', key)) return;
+      box.innerHTML = '';
+      box.appendChild(board(c, {
+        head: kindIcon(m.kind) + ' ' + m.kind + (m.derby ? ' · 🔥 Derby' : ''), derby: m.derby, home: m.home, opp: m.opp,
+        score: m.home ? gf + ' – ' + ga : ga + ' – ' + gf,
+        sub: running ? minute + '. minutt' : 'Slutt' + (m.pens ? ' – avgjort på straffer' : '') + (m.crowd ? ' · ' + Engine.num(m.crowd) + ' tilskuere' : ''),
+        res: running ? '' : m.res, progress: minute / 90, goals: shown, live: running
+      }));
+      return;
+    }
+    var next = Football.nextMatch(state), fx = Football.fixtures(state, 1)[0];
+    var k2 = ['next', fx ? fx.day + fx.kind : '', next ? next.name : '', m ? m.day : '', c.season.done].join('|');
+    if (!changed('board', k2)) return;
+    box.innerHTML = '';
+    if (fx) {
+      var str = Math.round(Football.strength(state));
+      box.appendChild(board(c, {
+        head: kindIcon(fx.kind) + ' Neste kamp · ' + weekday(fx.day) + ' ' + Engine.dateText(fx.day, true) + (fx.derby ? ' · 🔥 Derby' : ''), derby: fx.derby,
+        home: fx.kind === 'serie' ? fx.home : null, opp: fx.kind === 'serie' ? fx.opp : fx.kind === 'cup' ? 'Cupen, ' + fx.label.toLowerCase() : 'Europa, ' + fx.label.toLowerCase(),
+        score: '–', sub: fx.kind === 'serie' ? 'Motstanderen har styrke ' + fx.strength + ', dere ' + str : 'Motstanderen trekkes på kampdagen',
+        last: m ? lastLine(m) : ''
+      }));
+    } else {
+      box.appendChild(board(c, { head: '⚽ Sesongen er over', home: null, opp: '', score: '', sub: 'Neste seriekamp i april', last: m ? lastLine(m) : '' }));
+    }
+  }
+  function weekday(day) { return ['man.', 'tir.', 'ons.', 'tor.', 'fre.', 'lør.', 'søn.'][(day - 1) % 7]; }
+  function lastLine(m) {
+    return 'Sist: ' + (m.home ? 'hjemme mot ' : 'borte mot ') + m.opp + ' ' + m.gf + '–' + m.ga + ' (' + ({ V: 'seier', U: 'uavgjort', T: 'tap' }[m.res]) + ')';
+  }
+  function board(c, o) {
+    var homeName = o.home === null ? c.name : o.home ? c.name : o.opp, awayName = o.home === null ? o.opp : o.home ? o.opp : c.name;
+    var el = h('div', { class: 'fb-board' + (o.derby ? ' derby' : '') + (o.live ? ' live' : '') + (o.res ? ' res-' + o.res.toLowerCase() : ''),
+      role: 'group', 'aria-label': 'Resultattavle' }, [
+      h('div', { class: 'fb-board-head', text: o.head }),
+      h('div', { class: 'fb-board-score' }, [
+        h('span', { class: 'fb-team home' + (homeName === c.name ? ' me' : ''), text: homeName }),
+        h('span', { class: 'fb-score', 'aria-live': o.live ? 'off' : 'polite', text: o.score }),
+        h('span', { class: 'fb-team away' + (awayName === c.name ? ' me' : ''), text: awayName })
+      ]),
+      h('div', { class: 'fb-board-sub', text: o.sub })
+    ]);
+    if (o.progress !== undefined) el.appendChild(K.bar(o.progress * 100, o.live ? 'warn' : 'good', 'Kampklokka'));
+    if (o.goals && o.goals.length) {
+      var ul = h('ul', { class: 'fb-goals' });
+      o.goals.forEach(function (g) {
+        var mySide = (o.home ? 'home' : 'away');
+        ul.appendChild(h('li', { class: 'fb-goal ' + (g.mine ? mySide + ' mine' : (mySide === 'home' ? 'away' : 'home')),
+          text: g.min + '′ ⚽ ' + (g.mine ? g.who : String(o.opp).replace(/ \(straffer\)$/, '')) }));
+      });
+      el.appendChild(ul);
+    }
+    if (o.last) el.appendChild(h('div', { class: 'fb-board-last muted small', text: o.last }));
+    return el;
+  }
+
+  // ---------- Fotballklubb: kampprogram (V5) og tabell ----------
+
+  function renderMain(state, c) {
+    var s = c.season, pos = Football.position(state), plan = Football.monthlyPlan(state);
+    var fx = Football.fixtures(state, 5);
+    var key = ['own', c.name, c.div, s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played : '', fx.map(function (f) { return f.day; }).join(),
+      Math.round(c.account / 1000), plan.net, c.trophies.length, c.form.join(''), Math.round(c.fans / 100), c.covered || 0].join('|');
+    if (!changed('main', key)) return;
+    $('football-summary').textContent = c.name + ' · ' + Config.football.divisions[s.div].label + ' · ' +
+      (s.round ? pos + '. plass etter ' + s.round + ' av ' + s.rounds + ' runder' : 'sesongen starter i april') +
+      (Football.arenaName(state) ? ' · ' + Football.arenaName(state) : '');
+    var box = $('football-main');
+    box.innerHTML = '';
+    var row = h('div', { class: 'fb-main-row' });
+    // Kampprogram
+    var list = h('ul', { class: 'fb-fixtures', 'aria-label': 'De neste kampene' });
+    fx.forEach(function (f) {
+      var what = f.kind === 'serie' ? (f.home ? 'Hjemme mot ' : 'Borte mot ') + f.opp : f.kind === 'cup' ? 'Cupen, ' + f.label.toLowerCase() + (f.maybe ? ' (hvis dere går videre)' : '') : 'Europa, ' + f.label.toLowerCase();
+      list.appendChild(h('li', { class: 'fb-fixture ' + f.kind + (f.derby ? ' derby' : '') + (f.maybe ? ' maybe' : '') }, [
+        h('span', { class: 'fb-fx-icon', 'aria-hidden': 'true', text: kindIcon(f.kind) }),
+        h('span', { class: 'fb-fx-date', text: weekday(f.day) + ' ' + Engine.dateText(f.day, true).replace(/ år \d+$/, '') }),
+        h('span', { class: 'fb-fx-what', text: what }),
+        f.derby ? h('span', { class: 'fb-fx-derby', title: 'Derby mot rivalen', text: '🔥' }) : null,
+        f.kind === 'serie' ? h('span', { class: 'fb-fx-str muted', title: 'Motstanderens styrke', text: String(f.strength) }) : null
+      ]));
+    });
+    if (!fx.length) list.appendChild(h('li', { class: 'muted small', text: s.done ? 'Sesongen er over. Ny sesong starter i april.' : 'Ingen kamper de neste ukene.' }));
+    var left = h('div', { class: 'fb-col' }, [h('h3', { text: 'Kampprogram' }), list]);
+    // Form og cup/Europa
+    var facts = h('dl', { class: 'facts' });
+    var rows = [
+      ['Form (siste fem)', c.form.length ? '' : 'ingen kamper ennå'],
+      ['Cupen', s.cupOut === 'late' ? 'ikke med i år' : s.cupRound >= Config.football.cup.rounds ? '🏆 Cupmester!' :
+        (s.cupOut ? 'ute i ' + Config.football.cup.names[s.cupRound].toLowerCase() : 'videre til ' + Config.football.cup.names[s.cupRound].toLowerCase())],
+      ['Rival', c.rival]
+    ];
+    if (s.europe) rows.push(['Europa', s.europe.played + ' av ' + Config.football.europe.matches + ' kamper · ' + s.europe.pts + ' poeng']);
+    if (c.trophies.length) rows.push(['Trofeer', c.trophies.map(function (t) { return t.name + ' (år ' + t.year + ')'; }).join(', ')]);
+    K.setList(facts, rows);
+    if (c.form.length) facts.querySelectorAll('dd')[0].appendChild(formDots(c.form.slice(-5)));
+    left.appendChild(facts);
+    row.appendChild(left);
+    row.appendChild(h('div', { class: 'fb-col' }, [leagueTable(c, pos)]));
+    box.appendChild(row);
+    // Pengesluk-advarsel (punkt 15)
+    var hint = $('football-hint');
+    if (plan.net < 0) {
+      hint.className = 'hint bad';
+      K.setHint(hint, 'Klubben taper ca. ' + fmt(-plan.net) + ' i måneden utenom kampene. Går kontoen tom, dekkes underskuddet fra din formue' +
+        (c.covered ? ' (hittil ' + fmt(c.covered) + ')' : '') + '. Prestisjen er gevinsten: divisjon og trofeer løfter omdømmet ditt.');
+    } else {
+      hint.className = 'hint';
+      K.setHint(hint, 'Klubben går i pluss med de faste tallene. Billetter og premier kommer i tillegg, og prestisjen løfter omdømmet ditt.');
+    }
   }
 
   var FORM_WORDS = { V: 'seier', U: 'uavgjort', T: 'tap' };
@@ -140,16 +259,15 @@ var UIFootball = (function () {
     var body = h('tbody');
     list.forEach(function (r, i) {
       var zone = i < k.up && c.season.div < k.divisions.length - 1 ? 'up' : i >= k.teams - k.down && c.season.div > 0 ? 'down' : '';
-      var tr = h('tr', { class: (r.me ? 'me ' : '') + zone }, [
-        h('td', { text: String(i + 1) }), h('td', { text: r.name }), h('td', { text: String(r.p) }), h('td', { text: String(r.w) }),
+      body.appendChild(h('tr', { class: (r.me ? 'me ' : '') + (r.rival ? 'rival ' : '') + zone }, [
+        h('td', { text: String(i + 1) }), h('td', { text: r.name + (r.rival ? ' 🔥' : '') }), h('td', { text: String(r.p) }), h('td', { text: String(r.w) }),
         h('td', { text: String(r.d) }), h('td', { text: String(r.l) }), h('td', { text: r.gf + '–' + r.ga }), h('td', { text: String(r.pts) })
-      ]);
-      body.appendChild(tr);
+      ]));
     });
     t.appendChild(body);
     var det = h('details', { class: 'more league' }, [h('summary', { text: 'Tabellen i ' + k.divisions[c.season.div].label + (c.season.done ? ' (ferdig)' : '') }), t]);
     // Åpen av seg selv når klubben ligger an til opprykk eller nedrykk (eller nær), til du velger selv.
-    var k2 = Config.football, hot = pos && c.season.round > 0 && (pos <= k2.up + 1 || pos >= k2.teams - k2.down);
+    var hot = pos && c.season.round > 0 && (pos <= k.up + 1 || pos >= k.teams - k.down);
     det.open = tableOpen === null ? !!hot : tableOpen;
     det.addEventListener('toggle', function () { if (det.isConnected) tableOpen = det.open; });
     return det;
@@ -158,8 +276,8 @@ var UIFootball = (function () {
   function renderOffers(state) {
     var list = Football.offers(state);
     var key = ['offers', Math.round(state.personalWealth / 10000), list.map(function (o) { return o.price; }).join()].join('|');
-    if (key === mainKey) return;
-    mainKey = key;
+    if (!changed('main', key)) return;
+    keys.board = null;
     $('football-summary').textContent = 'Du eier ingen klubb. Tre lag i 4. divisjon er til salgs. Privat formue: ' + fmt(state.personalWealth) + '.';
     var box = $('football-main');
     box.innerHTML = '';
@@ -179,20 +297,18 @@ var UIFootball = (function () {
     box.appendChild(wrap);
     var hint = $('football-hint');
     hint.className = 'hint';
-    hint.textContent = 'En klubb kjøpes med din private formue og har sin egen konto. De fleste klubber taper penger – gevinsten er prestisjen: ' +
-      'opprykk og trofeer løfter omdømmet til deg og selskapet. Klubben går i arv.';
+    K.setHint(hint, 'En klubb kjøpes med din private formue og har sin egen konto. De fleste klubber taper penger – gevinsten er prestisjen: ' +
+      'opprykk og trofeer løfter omdømmet til deg og selskapet. Klubben går i arv.');
   }
 
-  // ---------- Laget og klubben ----------
+  // ---------- Laget: budsjett, trener, troppen (V7) og overganger ----------
 
   function renderTeam(state, c) {
-    if (K.sliding && K.sliding()) return;
     var k = Config.football, parts = Football.parts(state), open = Football.windowOpen(state);
-    var key = [c.budget, c.coach ? c.coach.id : '', c.coaches.map(function (x) { return x.id; }).join(), c.academy, c.stadium, c.building ? c.building.done : '',
-      c.market.map(function (x) { return x.id; }).join(), c.stars.map(function (x) { return x.id; }).join(), open, c.shirt, c.chair, Math.round(c.account / 10000),
-      state.subsidiaries.length, Football.chairCandidates(state).length, Math.round(Football.value(state) / 100000), Math.round(parts.total)].join('|');
-    if (key === teamKey) return;
-    teamKey = key;
+    var key = [c.budget, c.coach ? c.coach.id : '', c.coaches.map(function (x) { return x.id; }).join(), c.market.map(function (x) { return x.id; }).join(),
+      c.stars.map(function (x) { return x.id + ':' + x.boost + ':' + x.age + ':' + (x.out || 0) + ':' + (x.goals || 0); }).join(), c.injured.map(function (x) { return x.days; }).join(),
+      open, Math.round(c.account / 10000), Math.round(parts.total)].join('|');
+    if (!changed('team', key)) return;
     var box = $('football-team');
     box.innerHTML = '';
     var wrap = h('div', { class: 'channels' });
@@ -205,7 +321,9 @@ var UIFootball = (function () {
       h('span', { class: 'meta', id: 'football-budget-value', text: fmt(c.budget) + '/mnd → lagstyrke ca. ' + Math.round(parts.budget) + ' fra budsjettet' }),
       r,
       h('span', { class: 'meta', text: 'Lagstyrke ' + Math.round(parts.total) + ' = budsjett ' + Math.round(parts.budget) + (parts.coach ? ' + trener ' + round1(parts.coach) : '') +
-        (parts.academy ? ' + akademi ' + round1(parts.academy) : '') + (parts.stars ? ' + stjerner ' + parts.stars : '') + (parts.chair ? ' + styreleder ' + parts.chair : '') +
+        (parts.academy ? ' + akademi ' + round1(parts.academy) : '') + (parts.training ? ' + trening ' + round1(parts.training) : '') +
+        (parts.stars ? ' + stjerner ' + parts.stars : '') + (parts.chair ? ' + styreleder ' + parts.chair : '') +
+        (parts.injuries ? '. Skader og karantener trekker fra ' + round1(-parts.injuries) + ' nå' : '') +
         '. Endringer slår inn gradvis, uke for uke. Motstanderne i ' + k.divisions[c.div].label + ' har styrke ' + k.divisions[c.div].opp.join('–') + '.' })
     ]));
 
@@ -219,77 +337,299 @@ var UIFootball = (function () {
       ]));
     }
     c.coaches.forEach(function (x) {
-      var st = Config.football.coach.styles.find(function (y) { return y.id === x.style; });
+      var st2 = Config.football.coach.styles.find(function (y) { return y.id === x.style; });
       wrap.appendChild(h('div', { class: 'channel' }, [
         h('strong', { text: (c.coach ? 'Bytt til ' : 'Ansett ') + x.name }),
         fbButton('hire', x.id, fmt(x.salary) + '/mnd', false),
-        h('span', { class: 'meta', text: K.stars(x.skill) + ' · ' + st.label + ' – ' + st.text + (c.coach ? ' · sluttpakke til ' + c.coach.name + ': ' + fmt(Football.severance(c)) : '') })
+        h('span', { class: 'meta', text: K.stars(x.skill) + ' · ' + st2.label + ' – ' + st2.text + (c.coach ? ' · sluttpakke til ' + c.coach.name + ': ' + fmt(Football.severance(c)) : '') })
       ]));
     });
-
-    // Akademi (punkt 7)
-    var ac = Football.academyCost(c);
-    wrap.appendChild(h('div', { class: 'channel' + (c.academy ? ' running' : '') }, [
-      K.titled('Ungdomsakademi' + (c.academy ? ' – nivå ' + c.academy + ' av ' + k.academy.cost.length : ''), '🌱'),
-      ac ? fbButton('academy', '', fmt(ac), c.account < ac) : h('span', { class: 'muted small', text: 'Fullt utbygd' }),
-      h('span', { class: 'meta', text: 'Gir +' + String(k.academy.perLevel).replace('.', ',') + ' lagstyrke per nivå og ' + Math.round(k.academy.talentChance * 100) +
-        ' % sjanse per nivå for et talent ved sesongslutt. Koster ' + fmt(k.academy.monthly) + '/mnd per nivå. Betales fra klubbkontoen.' })
-    ]));
-
-    // Stadion (punkt 13)
-    var sc = Football.stadiumCost(c);
-    var stadiumBtn = c.building ? h('span', { class: 'muted small', text: 'Ferdig ' + Engine.dateText(c.building.done, true) }) :
-      sc ? fbButton('stadium', '', fmt(sc), c.account < sc) : h('span', { class: 'muted small', text: 'Ferdig utbygd' });
-    wrap.appendChild(h('div', { class: 'channel' + (c.building ? ' running' : '') }, [
-      K.titled('Stadion – trinn ' + c.stadium + ' av ' + k.stadium.levels, '🏟️'), stadiumBtn,
-      h('span', { class: 'meta', text: Engine.num(Football.capacity(c)) + ' plasser' + (sc && !c.building ? ' → ' + Engine.num(Football.capacityAt(c.stadium + 1)) + ' etter neste trinn (' +
-        Football.stadiumDays(c) + ' dager)' : '') + '. Fulle tribuner gir mer billettinntekt. Vedlikehold ' + fmt(Math.round(Football.capacity(c) * k.stadium.upkeep)) + '/mnd.' })
-    ]));
     box.appendChild(wrap);
 
+    // Troppen (V7): stjernene med alder, styrke, mål, status og hvor lenge til de legger opp.
+    box.appendChild(h('h3', { text: 'Troppen' }));
+    if (c.stars.length) {
+      var t = h('table', { class: 'subs fb-squad' });
+      t.appendChild(h('thead', {}, [h('tr', {}, ['Spiller', 'Alder', 'Styrke', 'Mål i år', 'Status', 'Legger opp', 'Lønn', ''].map(function (x) { return h('th', { text: x }); }))]));
+      var body = h('tbody');
+      c.stars.forEach(function (x) {
+        var left = Football.seasonsLeft(x), v = Math.round(Football.starValue(c, x) * k.transfers.sellShare / 1000) * 1000;
+        var status = x.out ? (x.outKind === 'karantene' ? '🟥 karantene' : '🩹 skadet, ' + x.out + ' d') : 'klar';
+        var trend = x.age <= Config.football.ages.young ? ' ↗' : x.age >= Config.football.ages.decline ? ' ↘' : '';
+        body.appendChild(h('tr', { class: x.out ? 'out' : '' }, [
+          h('td', {}, [h('strong', { text: x.name }), x.youth ? h('span', { class: 'muted small', text: ' fra akademiet' }) : null]),
+          h('td', { text: String(x.age || '–') }),
+          h('td', { title: trend === ' ↗' ? 'Ung: kan bli bedre' : trend ? 'Eldre: blir svakere' : '', text: '+' + x.boost + trend }),
+          h('td', { text: String(x.goals || 0) }),
+          h('td', { class: x.out ? 'bad' : 'good', text: status }),
+          h('td', { text: left <= 0 ? 'etter sesongen' : 'om ' + left + (left === 1 ? ' sesong' : ' sesonger') }),
+          h('td', { text: fmt(x.wage) + '/mnd' }),
+          h('td', {}, [fbButton('sellStar', x.id, 'Selg · ' + fmt(v), !open, 'secondary')])
+        ]));
+      });
+      t.appendChild(body);
+      K.labelCells(t);
+      box.appendChild(t);
+    } else {
+      box.appendChild(h('p', { class: 'muted small', text: 'Ingen stjerner i troppen. Kjøp i overgangsvinduet, eller bygg ut akademiet.' }));
+    }
+    if (c.injured.length) {
+      box.appendChild(h('p', { class: 'small fb-injured', text: 'Ellers borte: ' + c.injured.map(function (p) {
+        return p.name + ' (' + (p.kind === 'karantene' ? 'karantene' : 'skadet') + ', ' + p.days + ' d)';
+      }).join(', ') + ' (−' + round1(Config.football.injuries.squad) + ' lagstyrke hver).' }));
+    }
+
     // Overganger (punkt 14)
-    var tr = h('div', { class: 'channels' });
     box.appendChild(h('h3', { text: 'Overganger ' + (open ? '– vinduet er åpent' : '– vinduet åpner i januar og juli') }));
+    var tr = h('div', { class: 'channels' });
     c.market.forEach(function (x) {
       tr.appendChild(h('div', { class: 'channel' }, [
-        h('strong', { text: x.name }), fbButton('buyStar', x.id, fmt(x.price), !open || c.account < x.price || c.stars.length >= k.transfers.maxStars),
-        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' })
+        h('strong', { text: x.name + (x.age ? ', ' + x.age + ' år' : '') }),
+        fbButton('buyStar', x.id, fmt(x.price), !open || c.account < x.price || c.stars.length >= k.transfers.maxStars),
+        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' + (x.retire ? ' · legger opp om ca. ' + Football.seasonsLeft(x) + ' sesonger' : '') })
       ]));
     });
-    c.stars.forEach(function (x) {
-      var v = Math.round(Football.starValue(c, x) * k.transfers.sellShare / 1000) * 1000;
-      tr.appendChild(h('div', { class: 'channel running' }, [
-        K.titled(x.name + (x.youth ? ' (fra akademiet)' : ''), '⭐'), fbButton('sellStar', x.id, 'Selg · ' + fmt(v), !open, 'secondary'),
-        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' })
-      ]));
-    });
-    if (!c.market.length && !c.stars.length) tr.appendChild(h('p', { class: 'muted small', text: 'Ingen stjerner i troppen. Kjøp i overgangsvinduet, eller bygg ut akademiet.' }));
+    if (!c.market.length) tr.appendChild(h('p', { class: 'muted small', text: open ? 'Ingen spillere til salgs akkurat nå.' : 'Spillere til salgs vises når vinduet åpner.' }));
     box.appendChild(tr);
+  }
 
-    // Draktreklame (punkt 18) og styreleder (punkt 20)
-    var shirt = h('select', { 'data-fshirt': '1', 'aria-label': 'Draktreklame' });
-    [['', 'Ingen'], ['home', state.business.name + ' (hjemme)']].concat(state.subsidiaries.map(function (sub) { return [String(sub.id), sub.name]; }))
-      .forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if ((c.shirt || '') === o[0]) op.selected = true; shirt.appendChild(op); });
-    var fee = k.divisions[c.div].shirtFee;
-    var cands = Football.chairCandidates(state);
+  // ---------- Anlegg: stadion (V10), tribunen (V11) og rutene (V9) ----------
+
+  var FAC = ['stadium', 'training', 'medical', 'academy'];
+  function facInfo(state, c, id) {
+    var k = Config.football;
+    if (id === 'stadium') {
+      var sc = Football.stadiumCost(c), b = c.building;
+      return { icon: '🏟️', label: 'Stadion', level: c.stadium, max: k.stadium.levels, cost: sc, building: b, days: Football.stadiumDays(c), action: 'stadium', arg: '',
+        text: Engine.num(Football.capacity(c)) + ' plasser' + (sc && !b ? ' → ' + Engine.num(Football.capacityAt(c.stadium + 1)) + ' etter neste trinn' : '') +
+          '. Fulle tribuner gir mer billettinntekt. Vedlikehold ' + fmt(Math.round(Football.capacity(c) * k.stadium.upkeep)) + '/mnd.' };
+    }
+    if (id === 'academy') {
+      var ac = Football.academyCost(c);
+      return { icon: '🌱', label: 'Akademi', level: c.academy, max: k.academy.cost.length, cost: ac, building: null, days: 0, action: 'academy', arg: '',
+        text: '+' + String(k.academy.perLevel).replace('.', ',') + ' lagstyrke per nivå og ' + Math.round(k.academy.talentChance * 100) +
+          ' % sjanse per nivå for et talent ved sesongslutt. Koster ' + fmt(k.academy.monthly) + '/mnd per nivå. Bygges med en gang.' };
+    }
+    var f = k.facilities[id], fb = c.facBuild && c.facBuild.id === id ? c.facBuild : null;
+    return { icon: f.icon, label: f.label, level: c.fac[id], max: f.cost.length, cost: Football.facilityCost(c, id), building: fb, days: Football.facilityDays(c, id),
+      action: 'facility', arg: id, blocked: c.facBuild && !fb ? 'Ett anlegg om gangen – ' + k.facilities[c.facBuild.id].label.toLowerCase() + ' bygges nå' : '',
+      text: f.text + ' Koster ' + fmt(f.monthly) + '/mnd per nivå.' +
+        (id === 'training' ? ' Nå: +' + round1(c.fac.training * f.strength) + ' lagstyrke.' : ' Nå: ' + Math.round(c.fac.medical * f.chance * 100) + ' % færre skader.') };
+  }
+  function progress(state, b, days) {
+    if (!b) return 0;
+    var start = b.start || (b.done - days);
+    return Math.max(0, Math.min(1, (state.day - start) / Math.max(1, b.done - start)));
+  }
+  function renderFacilities(state, c) {
+    var crowd = Football.attendance(state), cap = Football.capacity(c);
+    var key = [c.stadium, c.building ? c.building.done : '', c.fac.training, c.fac.medical, c.facBuild ? c.facBuild.id + c.facBuild.done : '', c.academy, facPick,
+      Math.round(c.account / 10000), Math.round(crowd / 50), c.seasonTickets, Football.arenaName(state) || '',
+      c.building || c.facBuild ? Math.floor(state.day / 3) : ''].join('|');
+    if (!changed('fac', key)) return;
+    var box = $('football-fac');
+    box.innerHTML = '';
+    box.appendChild(stadiumScene(state, c, crowd, cap));
+    box.appendChild(standBar(c, crowd, cap));
+    var tiles = h('div', { class: 'mega-tiles fb-fac-tiles', role: 'group', 'aria-label': 'Anlegg' });
+    FAC.forEach(function (id) {
+      var x = facInfo(state, c, id), b = x.building, p = progress(state, b, x.days);
+      var can = x.cost && c.account >= x.cost && !b && !x.blocked;
+      tiles.appendChild(h('button', { type: 'button', class: 'mega-tile' + (x.level >= x.max ? ' done' : b ? ' building' : can ? ' can' : '') + (id === facPick ? ' selected' : ''),
+        'data-fac-pick': id, 'aria-pressed': String(id === facPick) }, [
+        h('span', { class: 'mega-icon', 'aria-hidden': 'true', text: x.icon }),
+        h('span', { class: 'mega-name', text: x.label }),
+        h('span', { class: 'mega-status', text: b ? 'Bygges ' + Math.round(p * 100) + ' %' : 'Nivå ' + x.level + ' av ' + x.max }),
+        b ? K.bar(p * 100, 'warn') : K.bar(x.level / x.max * 100, x.level >= x.max ? 'good' : '')
+      ]));
+    });
+    box.appendChild(tiles);
+    var x = facInfo(state, c, facPick), btn;
+    if (x.building) btn = K.pill('Ferdig ' + Engine.dateText(x.building.done, true), 'warn');
+    else if (!x.cost) btn = K.pill('Fullt utbygd', 'good');
+    else {
+      btn = fbButton(x.action, x.arg, 'Bygg ut · ' + fmt(x.cost), c.account < x.cost || !!x.blocked);
+      if (x.blocked) btn.title = x.blocked; else if (c.account < x.cost) btn.title = 'For lite på klubbkontoen';
+    }
+    box.appendChild(h('div', { class: 'channel fb-fac-detail' + (x.building ? ' running' : '') }, [
+      K.titled(x.label + ' – nivå ' + x.level + ' av ' + x.max, x.icon), btn,
+      h('span', { class: 'meta', text: x.text + (x.cost && !x.building && x.days ? ' Neste trinn tar ' + x.days + ' dager.' : '') + (x.blocked ? ' ' + x.blocked + '.' : '') })
+    ]));
+  }
+  // V11: hvem som sitter på tribunen på en vanlig hjemmekamp.
+  function standBar(c, crowd, cap) {
+    var st = Math.min(c.seasonTickets || 0, crowd), loose = Math.max(0, crowd - st), empty = Math.max(0, cap - crowd);
+    var pct = function (n) { return cap ? n / cap * 100 : 0; };
+    var bar = h('div', { class: 'fb-stand-bar', role: 'img', 'aria-label': 'Tribunen: ' + Engine.num(st) + ' sesongkort, ' + Engine.num(loose) + ' løssalg, ' + Engine.num(empty) + ' tomme plasser' }, [
+      h('span', { class: 'seg st', title: 'Sesongkort: ' + Engine.num(st) }), h('span', { class: 'seg loose', title: 'Løssalg: ' + Engine.num(loose) }),
+      h('span', { class: 'seg empty', title: 'Tomme plasser: ' + Engine.num(empty) })
+    ]);
+    bar.children[0].style.width = pct(st) + '%';
+    bar.children[1].style.width = pct(loose) + '%';
+    bar.children[2].style.width = pct(empty) + '%';
+    return h('div', { class: 'fb-stand' }, [bar, h('div', { class: 'fb-stand-legend small' }, [
+      h('span', { class: 'key st', text: 'Sesongkort ' + Engine.num(st) }), h('span', { class: 'key loose', text: 'Løssalg ' + Engine.num(loose) }),
+      h('span', { class: 'key empty', text: 'Tomme ' + Engine.num(empty) }),
+      h('span', { class: 'muted', text: '· ' + Engine.num(crowd) + ' av ' + Engine.num(cap) + ' på en vanlig hjemmekamp' })
+    ])]);
+  }
+  // V10: stadion sett ovenfra. Tribunene blir tykkere for hvert trinn, fylles etter tilskuerne og har navnet på langsiden.
+  function stadiumScene(state, c, crowd, cap) {
+    var NS = 'http://www.w3.org/2000/svg', W = 360, H = 200;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('class', 'fb-stadium');
+    svg.setAttribute('role', 'img');
+    var name = Football.arenaName(state) || c.name + ' stadion';
+    svg.setAttribute('aria-label', name + ': ' + Engine.num(cap) + ' plasser, trinn ' + c.stadium + ' av ' + Config.football.stadium.levels);
+    function el(tag, a, text) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); });
+      if (text) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    var lvl = c.stadium, max = Config.football.stadium.levels, t = 8 + lvl * 1.1;   // tribunetykkelse
+    var pw = 170, ph = 92, px = (W - pw) / 2, py = (H - ph) / 2 + 8;
+    el('rect', { x: 0, y: 0, width: W, height: H, rx: 10, class: 'st-ground' });
+    // Tribuner: lang side oppe og nede, kortsider til venstre og høyre (kortsidene kommer fra trinn 3).
+    var stands = [
+      { x: px - 4, y: py - t - 4, w: pw + 8, h: t, main: true },
+      { x: px - 4, y: py + ph + 4, w: pw + 8, h: t }
+    ];
+    if (lvl >= 3) { stands.push({ x: px - t - 4, y: py - 4, w: t, h: ph + 8 }); stands.push({ x: px + pw + 4, y: py - 4, w: t, h: ph + 8 }); }
+    var fill = cap ? Math.min(1, crowd / cap) : 0, seats = [];
+    stands.forEach(function (s) {
+      el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, rx: 2, class: 'st-stand' + (lvl >= 12 ? ' roof' : '') });
+      for (var yy = s.y + 2.5; yy < s.y + s.h - 1; yy += 4) for (var xx = s.x + 2.5; xx < s.x + s.w - 1; xx += 4) seats.push([xx, yy]);
+    });
+    // Fyll setene jevnt (fast rekkefølge, så bildet ikke flimrer).
+    var n = Math.round(seats.length * fill);
+    seats.forEach(function (p, i) {
+      var on = ((i * 37) % seats.length) < n;
+      el('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 1.3, class: on ? 'st-fan' : 'st-seat' });
+    });
+    // Banen
+    el('rect', { x: px, y: py, width: pw, height: ph, class: 'st-pitch' });
+    el('rect', { x: px + 4, y: py + 4, width: pw - 8, height: ph - 8, class: 'st-line' });
+    el('line', { x1: W / 2, y1: py + 4, x2: W / 2, y2: py + ph - 4, class: 'st-line' });
+    el('circle', { cx: W / 2, cy: py + ph / 2, r: 12, class: 'st-line' });
+    el('rect', { x: px + 4, y: py + ph / 2 - 18, width: 22, height: 36, class: 'st-line' });
+    el('rect', { x: px + pw - 26, y: py + ph / 2 - 18, width: 22, height: 36, class: 'st-line' });
+    // Lysmaster fra trinn 5
+    if (lvl >= 5) [[px - t - 10, py - t - 10], [px + pw + t + 10, py - t - 10], [px - t - 10, py + ph + t + 10], [px + pw + t + 10, py + ph + t + 10]].forEach(function (q) {
+      el('circle', { cx: q[0], cy: q[1], r: 3.5, class: 'st-light' });
+    });
+    // Navnet over hovedtribunen
+    el('text', { x: W / 2, y: Math.max(12, py - t - 9), 'text-anchor': 'middle', class: 'st-name' }, name);
+    el('text', { x: W - 10, y: H - 8, 'text-anchor': 'end', class: 'st-info' }, Engine.num(cap) + ' plasser · trinn ' + lvl + '/' + max);
+    if (c.building) el('text', { x: 10, y: H - 8, class: 'st-info warn' }, '🏗️ Bygges ut – ' + Math.round(progress(state, c.building, Football.stadiumDays(c)) * 100) + ' %');
+    return svg;
+  }
+
+  // ---------- Sponsorer: drakt, navnerett, supporterklubb og styreleder ----------
+
+  function renderSponsors(state, c) {
+    var k = Config.football, cands = Football.chairCandidates(state), sp = c.supporters;
+    var key = [c.shirt, c.naming, c.chair, sp.on, Math.round(sp.members / 10), state.subsidiaries.length, cands.length, c.div, Math.round(c.fans / 500), Math.round(c.account / 10000)].join('|');
+    if (!changed('spons', key)) return;
+    var box = $('football-spons');
+    box.innerHTML = '';
+    function companySelect(attr, label, current) {
+      var sel = h('select', { 'aria-label': label });
+      sel.setAttribute(attr, '1');
+      [['', 'Ingen'], ['home', state.business.name + ' (hjemme)']].concat(state.subsidiaries.map(function (sub) { return [String(sub.id), sub.name]; }))
+        .forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if ((current || '') === o[0]) op.selected = true; sel.appendChild(op); });
+      return sel;
+    }
+    var ex = Math.round(Football.exposure(state) * 100);
+    var wrap = h('div', { class: 'channels' }, [
+      h('div', { class: 'channel' + (c.shirt ? ' running' : '') }, [K.titled('Reklame på drakta', '👕'), companySelect('data-fshirt', 'Draktreklame', c.shirt),
+        h('span', { class: 'meta', text: 'Selskapet betaler klubben ' + fmt(k.divisions[c.div].shirtFee) + '/mnd og får ca. +' + ex +
+          ' % kunder (datterselskaper halvparten). Mer i høyere divisjoner og med flere supportere.' })]),
+      h('div', { class: 'channel' + (c.naming ? ' running' : '') }, [K.titled(Football.arenaName(state) ? 'Navnerett: ' + Football.arenaName(state) : 'Navnerett til stadion', '🏟️'),
+        companySelect('data-fnaming', 'Navnerett til stadion', c.naming),
+        h('span', { class: 'meta', text: 'Stadion får navnet til selskapet. Selskapet betaler ' + fmt(Football.namingFee(c)) + '/mnd og får ca. +' +
+          Math.round(Football.exposure(state) * k.naming.exposure * 100) + ' % kunder (datterselskaper halvparten). Kan kombineres med draktreklamen.' })])
+    ]);
+    // Supporterklubb (punkt 14)
+    var ms = Football.memberShare(c);
+    wrap.appendChild(h('div', { class: 'channel' + (sp.on ? ' running' : '') }, [K.titled('Supporterklubb' + (sp.members >= 1 ? ' – ' + Engine.num(Math.round(sp.members)) + ' medlemmer' : ''), '📣'),
+      sp.on ? K.moreMenu('fb-supporters', [fbButton('supporters', 'off', 'Legg ned', false, 'secondary danger')]) :
+        fbButton('supporters', 'on', 'Start · ' + fmt(k.supporters.start), c.account < k.supporters.start),
+      h('span', { class: 'meta', text: (sp.on ? 'Medlemmene betaler ' + fmt(k.supporters.fee) + '/mnd hver (' + fmt(Math.round(sp.members * k.supporters.fee)) + ' i alt), kjøper ' +
+        Math.round(ms * k.supporters.merch * 100) + ' % flere drakter og flere sesongkort. Drift ' + fmt(k.supporters.monthly) + '/mnd.' :
+        'Supporterne melder seg inn over tid. De betaler kontingent, kjøper flere drakter og sesongkort, og gjør flere til supportere. Drift ' + fmt(k.supporters.monthly) + '/mnd.') +
+        ' Sesongkort til neste sesong: ca. ' + Engine.num(Football.seasonTicketDemand(state)) + ' à ' + fmt(Football.seasonTicketPrice(c)) + '.' })]));
     var chairSel = h('select', { 'data-fchair': '1', 'aria-label': 'Styreleder' });
     [['', 'Ingen']].concat(cands.map(function (ch) { return [String(ch.id), ch.name + ' (' + Personal.traitOf(ch).label.toLowerCase() + ')']; }))
       .forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (String(c.chair || '') === o[0]) op.selected = true; chairSel.appendChild(op); });
     if (!cands.length) chairSel.disabled = true;
-    var more = h('div', { class: 'channels' }, [
-      h('div', { class: 'channel' + (c.shirt ? ' running' : '') }, [K.titled('Reklame på drakta', '👕'), shirt,
-        h('span', { class: 'meta', text: 'Selskapet betaler klubben ' + fmt(fee) + '/mnd og får ca. +' + Math.round(Football.exposure(state) * 100) +
-          ' % kunder (datterselskaper halvparten). Mer i høyere divisjoner og med flere supportere.' })]),
-      h('div', { class: 'channel' + (c.chair ? ' running' : '') }, [K.titled('Styreleder', '🤝'), chairSel,
-        h('span', { class: 'meta', text: cands.length ? 'Et voksent barn som er sosialt eller ambisiøst kan lede styret: +' + k.chairBonus + ' lagstyrke og flere supportere.' :
-          'Krever et voksent barn som er sosialt eller ambisiøst. Klubben går i arv uansett.' })]),
-      h('div', { class: 'channel' }, [K.titled('Selg klubben', '💼'),
-        h('button', { class: 'small secondary', 'data-fb': 'sell', 'data-name': c.name, 'data-value': fmt(Football.value(state)), text: fmt(Football.value(state)) }),
-        h('span', { class: 'meta', text: 'Verdien følger divisjon, stadion, supportere, trofeer og stjerner. Pengene på klubbkontoen (' + fmt(c.account) + ') får du i tillegg.' })])
-    ]);
-    box.appendChild(more);
+    wrap.appendChild(h('div', { class: 'channel' + (c.chair ? ' running' : '') }, [K.titled('Styreleder', '🤝'), chairSel,
+      h('span', { class: 'meta', text: cands.length ? 'Et voksent barn som er sosialt eller ambisiøst kan lede styret: +' + k.chairBonus + ' lagstyrke og flere supportere.' :
+        'Krever et voksent barn som er sosialt eller ambisiøst. Klubben går i arv uansett.' })]));
+    box.appendChild(wrap);
   }
-  function round1(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+
+  // ---------- Økonomi: konto, inntekter og kostnader (V12) og salg ----------
+
+  var INC_LABELS = { tv: 'TV-avtale', drakter: 'Drakter', sponsor: 'Draktreklame', navnerett: 'Navnerett', medlemmer: 'Medlemmer',
+    billetter: 'Billetter', sesongkort: 'Sesongkort', premier: 'Premier', overganger: 'Overganger' };
+  var COST_LABELS = { spillere: 'Spillere', trener: 'Trener', akademi: 'Akademi', stadion: 'Stadion', anlegg: 'Anlegg', supporterklubb: 'Supporterklubb', reiser: 'Reiser' };
+  function renderEconomy(state, c) {
+    var plan = Football.monthlyPlan(state), lm = c.lastMonth;
+    var key = [Math.round(c.account / 1000), Math.round(state.personalWealth / 100000), plan.net, JSON.stringify(plan.group), lm ? lm.day : '', Math.round(Football.value(state) / 100000)].join('|');
+    if (!changed('eco', key)) return;
+    var box = $('football-eco');
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'channel' + (c.account < plan.cost.spillere ? '' : ' running') }, [
+      K.titled('Klubbkonto: ' + fmt(c.account), '🏦'),
+      h('div', { class: 'buttons' }, [
+        fbButton('deposit', '100000', '+100 k', state.personalWealth < 100000),
+        fbButton('deposit', '1000000', '+1 mill.', state.personalWealth < 1000000),
+        fbButton('withdraw', '100000', '−100 k', c.account < 100000, 'secondary'),
+        fbButton('withdraw', 'all', 'Ta ut alt', c.account <= 0, 'secondary')
+      ]),
+      h('span', { class: 'meta', text: 'Inn og ut av din private formue (' + fmt(state.personalWealth) + ').' })
+    ]));
+    // Faste tall per måned, med det konsernet bidrar med i egen farge.
+    box.appendChild(h('h3', { text: 'Faste tall per måned' }));
+    var rows = [];
+    Object.keys(plan.income).forEach(function (k) { if (plan.income[k]) rows.push({ label: INC_LABELS[k] || k, v: plan.income[k], group: plan.group[k] || 0, kind: 'inc' }); });
+    Object.keys(plan.cost).forEach(function (k) { if (plan.cost[k]) rows.push({ label: COST_LABELS[k] || k, v: plan.cost[k], kind: 'cost' }); });
+    box.appendChild(flowBars(rows));
+    box.appendChild(h('p', { class: 'small ' + (plan.net >= 0 ? 'good' : 'bad'), text: 'Netto ' + (plan.net >= 0 ? '+' : '−') + fmt(Math.abs(plan.net)) + '/mnd før kamper, billetter og premier.' +
+      (plan.group.tv || plan.group.drakter ? ' Konsernet bidrar med ' + fmt(plan.group.tv + plan.group.drakter) + '/mnd (medieselskap gir TV, klesmerke gir drakter).' :
+        ' Et medieselskap eller et klesmerke i konsernet gir bedre TV-avtale og flere drakter.') }));
+    if (lm) {
+      box.appendChild(h('h3', { text: 'Forrige måned, med kampene' }));
+      var r2 = [];
+      Object.keys(lm.inc).forEach(function (k) { if (lm.inc[k]) r2.push({ label: INC_LABELS[k] || k, v: lm.inc[k], kind: 'inc' }); });
+      Object.keys(lm.costs).forEach(function (k) { if (lm.costs[k]) r2.push({ label: COST_LABELS[k] || k, v: lm.costs[k], kind: 'cost' }); });
+      box.appendChild(flowBars(r2));
+      box.appendChild(h('p', { class: 'small ' + (lm.net >= 0 ? 'good' : 'bad'), text: 'Resultat ' + (lm.net >= 0 ? '+' : '−') + fmt(Math.abs(lm.net)) + '.' }));
+    }
+    box.appendChild(h('div', { class: 'channel' }, [K.titled('Selg klubben', '💼'),
+      h('button', { class: 'small secondary', 'data-fb': 'sell', 'data-name': c.name, 'data-value': fmt(Football.value(state)), text: fmt(Football.value(state)) }),
+      h('span', { class: 'meta', text: 'Verdien følger divisjon, stadion, anlegg, supportere, trofeer og stjerner. Pengene på klubbkontoen (' + fmt(c.account) + ') får du i tillegg.' })]));
+  }
+  function flowBars(rows) {
+    var max = rows.reduce(function (m, r) { return Math.max(m, r.v); }, 1);
+    var list = h('div', { class: 'fb-flow' });
+    rows.forEach(function (r) {
+      var bar = h('div', { class: 'fb-flow-bar ' + r.kind });
+      var own = h('span', { class: 'seg own' }), grp = h('span', { class: 'seg group', title: 'Fra konsernet: ' + fmt(r.group || 0) });
+      own.style.width = ((r.v - (r.group || 0)) / max * 100) + '%';
+      grp.style.width = ((r.group || 0) / max * 100) + '%';
+      bar.appendChild(own);
+      if (r.group) bar.appendChild(grp);
+      list.appendChild(h('div', { class: 'fb-flow-row' }, [
+        h('span', { class: 'fb-flow-label', text: r.label }), bar,
+        h('span', { class: 'fb-flow-v ' + (r.kind === 'inc' ? 'good' : 'bad'), text: (r.kind === 'inc' ? '+' : '−') + fmt(r.v) + (r.group ? ' (' + fmt(r.group) + ' fra konsernet)' : '') })
+      ]));
+    });
+    return list;
+  }
 
   return { init: init, render: render, BUDGETS: BUDGETS };
 })();

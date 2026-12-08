@@ -525,11 +525,34 @@
       for (var fd = 0; fd < 120; fd++) { w.Engine.tick(fbs); fbs.decisions = []; }
       w.UIPersonal.render(fbs);
       report('Fotball: tabell med 14 lag og klubbkonto', w.document.querySelectorAll('#football-main .league-table tbody tr').length === 14 &&
-        w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-main [data-fb="deposit"]'),
+        w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-eco [data-fb="deposit"]'),
         text(w, 'football-summary'));
-      report('Fotball: laget – budsjett, trener, akademi, stadion og salg', !w.document.getElementById('football-team-card').hidden &&
+      report('Fotball: laget – budsjett, trener, anlegg og salg', !w.document.getElementById('football-team-card').hidden &&
         !!w.document.querySelector('#football-team [data-fbudget]') && !!w.document.querySelector('#football-team [data-fb="fire"]') &&
-        !!w.document.querySelector('#football-team [data-fb="academy"]') && !!w.document.querySelector('#football-team [data-fb="sell"]'));
+        w.document.querySelectorAll('#football-fac .mega-tile').length === 4 && !!w.document.querySelector('#football-eco [data-fb="sell"]'));
+      // Fase 35: nøkkeltall, resultattavle, kampprogram, faner i kortet, stadion, sponsorer og økonomi
+      report('Fotball 35: fire nøkkeltall og resultattavle', w.document.querySelectorAll('#football-kpis .kpi-card').length === 4 &&
+        !!w.document.querySelector('#football-board .fb-board .fb-score'), text(w, 'football-board'));
+      report('Fotball 35: kampprogrammet', !!w.document.querySelector('#football-main .fb-fixtures li'));
+      report('Fotball 35: stadion som bilde med tribunestolpe', !!w.document.querySelector('#football-fac svg.fb-stadium') &&
+        w.document.querySelectorAll('#football-fac .fb-stand-bar .seg').length === 3);
+      w.document.querySelector('[data-fac-pick="training"]').click();
+      report('Fotball 35: ruta for treningsanlegget viser byggeknappen', !!w.document.querySelector('#football-fac .fb-fac-detail [data-fb="facility"][data-arg="training"]'),
+        text(w, 'football-fac').slice(0, 120));
+      report('Fotball 35: navnerett, draktreklame og supporterklubb', !!w.document.querySelector('#football-spons [data-fnaming]') &&
+        !!w.document.querySelector('#football-spons [data-fshirt]') && !!w.document.querySelector('#football-spons [data-fb="supporters"]'));
+      report('Fotball 35: inntekter og kostnader som stolper', w.document.querySelectorAll('#football-eco .fb-flow-row').length >= 3);
+      w.document.querySelector('[data-pane-btn="fb-pane-fac"]').click();
+      report('Fotball 35: fanene i kortet bytter innhold', !w.document.getElementById('fb-pane-fac').hidden && w.document.getElementById('fb-pane-team').hidden);
+      w.document.querySelector('[data-pane-btn="fb-pane-team"]').click();
+      // Kampdag: en kamp i dag vises på tavla med mål og minutter
+      fbs.football.lastMatch = { day: fbs.day, kind: 'Serien', opp: 'Testby IL', home: true, gf: 2, ga: 1, res: 'V', derby: true, pens: false, crowd: 900,
+        goals: [{ min: 12, mine: true, who: 'Ola' }, { min: 40, mine: false }, { min: 77, mine: true, who: 'Per' }] };
+      w.UIPersonal.render(fbs);
+      var brd = w.document.querySelector('#football-board .fb-board');
+      report('Fotball 35: kampdag på tavla (derby)', !!brd && brd.classList.contains('derby') && /Derby/.test(brd.textContent), brd ? brd.textContent.slice(0, 80) : 'mangler');
+      w.UIGroup.render(fbs);
+      report('Fotball 35: klubben i verdikjeden i Konsern', w.document.querySelectorAll('#chains .fb-chain').length === 2);
       w.UI.render(fbs);   // undermenyen oppdateres av UI.render
       var fbChip = w.document.querySelector('[data-subnav="football-team-card"]');
       report('Fotball: begge kortene i undermenyen', !!w.document.querySelector('[data-subnav="football-card"]') && !!fbChip && !fbChip.hidden);
@@ -552,8 +575,10 @@
       var shown = function (id) { var n = w.document.getElementById(id); return !!n && !!n.offsetParent; };
       w.document.querySelector('[data-psub-btn="penger"]').click();
       report('Privat: «Penger» viser investeringene og skjuler Deg', shown('investments') && !shown('person'));
+      w.document.querySelector('[data-psub-btn="klubb"]').click();
+      report('Privat: «Klubben» viser fotballklubben', shown('football-main') && !shown('investments'));
       w.document.querySelector('[data-psub-btn="engasjement"]').click();
-      report('Privat: «Klubb og gaver» viser fotballklubben', shown('football-main') && !shown('investments'));
+      report('Privat: «Veldedighet» skjuler fotballklubben', !shown('football-main'));
       w.document.querySelector('[data-psub-btn="liv"]').click();
       report('Privat: «Liv og familie» viser Deg', shown('person'));
       // Fase 34: lange forklaringer viser første setning, resten bak «Mer»

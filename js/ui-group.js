@@ -1447,7 +1447,11 @@ var UIGroup = (function () {
   var chainKey = null;
   function renderChains(state) {
     var h = UIKit.h, rows = Group.chains(state);
-    var key = rows.map(function (r) { return r.levels + ':' + r.users + (r.home ? 'h' : ''); }).join();
+    var fc = state.football, fLinks = fc ? [['media', 'tv', '📺', 'TV-avtale'], ['klesmerke', 'merch', '👕', 'drakter']].map(function (x) {
+      return { sector: x[0], kind: x[1], icon: x[2], what: x[3], strength: Football.groupLink(state, x[0]) };
+    }) : [];
+    var key = rows.map(function (r) { return r.levels + ':' + r.users + (r.home ? 'h' : ''); }).join() + '|' + (fc ? fc.name + fc.div : '') +
+      fLinks.map(function (l) { return Math.round(l.strength * 100); }).join();
     if (key === chainKey) return;
     chainKey = key;
     var active = rows.filter(function (r) { return r.strength > 0; });
@@ -1478,6 +1482,19 @@ var UIGroup = (function () {
         r.strength ? UIKit.pill(pct + ' %', r.strength >= 1 ? 'good' : 'warn') : UIKit.pill('Ikke startet', 'muted'),
         h('span', { class: 'meta', text: meta }),
         r.strength ? UIKit.bar(pct, 'good', 'Styrke ' + pct + ' %') : null
+      ]));
+    });
+    // Fase 35: fotballklubben henter også fra verdikjeden (medieselskap → TV-avtale, klesmerke → drakter).
+    fLinks.forEach(function (l) {
+      var from = Config.sectors[l.sector], pct = Math.round(l.strength * 100), share = Config.football.group[l.kind];
+      var plan = Football.monthlyPlan(state), amount = l.kind === 'tv' ? plan.group.tv : plan.group.drakter;
+      el.chains.appendChild(h('div', { class: 'channel fb-chain' + (l.strength ? ' running' : '') }, [
+        UIKit.titled(from.label + ' → ' + fc.name, l.icon),
+        l.strength ? UIKit.pill(pct + ' %', l.strength >= 1 ? 'good' : 'warn') : UIKit.pill('Ikke startet', 'muted'),
+        h('span', { class: 'meta', text: (l.kind === 'tv' ? 'Mediehuset gir fotballklubben en bedre TV-avtale' : 'Klesmerket selger flere drakter for klubben') +
+          '. Full effekt: +' + Math.round(share * 100) + ' % ' + l.what + (l.strength ? '. Nå: +' + UIKit.fmt(amount) + '/mnd' : '') +
+          (state.industry === l.sector ? ' · hjemmebedriften teller med' : '') + '.' }),
+        l.strength ? UIKit.bar(pct, 'good', 'Styrke ' + pct + ' %') : null
       ]));
     });
   }
