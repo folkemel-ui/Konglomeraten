@@ -646,6 +646,39 @@
         !w.document.querySelector('.merge-divider:not([hidden])'));
       w.UI.showTab('drift');
 
+      // Fase 37: romprogrammet som ett bilde
+      var g37 = w.Engine.newGame('kaffebar', 'Rom AS', 'Rut Rom');
+      w.Engine.ensureFields(g37);
+      g37.money = 5e9;
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g37.ui.unlocked[k] = 1; });
+      g37.space.founded = g37.day; g37.space.version = 4;
+      g37.space.parts = { lander: { q: 0.95 }, kapsel: { q: 0.6 }, motor: { daysLeft: 50 } };
+      var vx = w.SpaceBiz.state(g37); vx.sats = 6; vx.tourism = 1;
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst');
+      w.UI.render(g37, 0);
+      var pic = w.document.querySelector('#space-scene svg.program');
+      report('Fase 37: ett bilde med måne, satellitter, stasjon og romsenter', !!pic && !!pic.querySelector('.moon') &&
+        pic.querySelectorAll('.sats .sat').length === 6 && !!pic.querySelector('.station') && !!pic.querySelector('.center .sign-text'));
+      report('Fase 37: måneferden har lander og kapsel, og delene kan trykkes på', !!pic.querySelector('.rk-v5 .k-lander') &&
+        !!pic.querySelector('.rk-v5 .k-capsule') && pic.querySelectorAll('[data-space-part]').length >= 4);
+      report('Fase 37: kvaliteten synes (lapp og ⚠ på den svake delen)', !!pic.querySelector('[data-space-part="kapsel"] .rk-patch') &&
+        !!pic.querySelector('[data-space-part="kapsel"] .rk-warn') && !!pic.querySelector('[data-space-part="lander"] .rk-shine'));
+      report('Fase 37: byggeplassen med kran og folk på stillaset', !!pic.querySelector('.site .hook') && pic.querySelectorAll('.site .worker').length >= 1);
+      report('Fase 37: delene i en liste ved siden av bildet', w.document.querySelectorAll('#space-scene .space-legend li').length === 4);
+      w.document.querySelector('#space-scene .space-legend [data-space-part="kapsel"]').click();
+      report('Fase 37: et trykk på delen viser den i listen', w.document.getElementById('space-part-kapsel').classList.contains('flash-target'));
+      var day37 = w.UISpace.scene(g37, { hour: 12 }), night37 = w.UISpace.scene(g37, { hour: 23 });
+      report('Fase 37: himmelen følger døgnet og årstiden (nordlys en vinternatt)', day37.classList.contains('sky-day') &&
+        night37.classList.contains('sky-night') && night37.classList.contains('season-winter') && !!night37.querySelector('.aurora') && !day37.querySelector('.aurora'));
+      report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
+      g37.space.parts = {};
+      w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });
+      g37.space.rocket = { ready: true };
+      w.UI.showTab('oversikt');
+      w.UI.render(g37, 0);
+      report('Fase 37: raketten på rampa vises i Oversikt', !w.document.getElementById('ov-space-card').hidden && /klar på rampa/.test(text(w, 'ov-space')), text(w, 'ov-space'));
+      w.UI.showTab('drift');
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

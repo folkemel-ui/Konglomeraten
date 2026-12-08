@@ -150,7 +150,7 @@ var Space = (function () {
       Marketing.changeReputation(state, v.rep);
       Personal.changeRep(state, Math.round(v.rep / 2));
       var next = current(state);
-      Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { key: 'launch:' + v.id });
+      Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { key: 'launch:' + v.id, big: true });   // fase 37: feiringsskjerm
       Engine.log(state, 'good', '🎉 ' + v.icon + ' ' + v.label + ' ble skutt opp – og det gikk bra! ' + v.text +
         (next ? ' Neste mål: ' + next.label.toLowerCase() + '.' : ' Romselskapet har nådd alle målene.'));
     } else {

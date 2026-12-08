@@ -447,12 +447,19 @@ var UI = (function () {
       celebrateSeen[k] = true;
       if (e.big && !NO_PARTY.test(e.icon) && e.day >= state.day - 1) fresh = e;
     });
-    if (fresh && !state.gameOver) celebrate(fresh, state);
+    if (!fresh || state.gameOver) return;
+    // Fase 37: en oppskyting spilles først av i bildet; feiringen kommer når raketten er oppe.
+    if (window.UISpace && UISpace.versionFor(fresh) && animationsOn() && activeTab === 'konsern') {
+      setTimeout(function () { celebrate(fresh, state); }, 4300);
+    } else celebrate(fresh, state);
   }
   function celebrate(e, state) {
     var box = $('celebrate');
     if (!box) return;
-    $('celebrate-icon').textContent = e.icon;
+    var icon = $('celebrate-icon'), vid = window.UISpace && UISpace.versionFor(e);
+    icon.textContent = vid ? '' : e.icon;
+    icon.classList.toggle('has-pic', !!vid);
+    if (vid) icon.appendChild(UISpace.rocketPicture(vid, { flame: 'go' }));   // fase 37: eget bilde for raketten
     $('celebrate-text').textContent = e.text;
     $('celebrate-date').textContent = Engine.dateText(e.day);
     box.classList.remove('hidden');

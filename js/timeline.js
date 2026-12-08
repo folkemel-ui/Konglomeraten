@@ -114,7 +114,7 @@ var Timeline = (function () {
     if (state.space && state.space.launches) {
       state.space.launches.forEach(function (l) {
         var v = Config.space.versions.find(function (x) { return x.id === l.version; });
-        if (l.success && v) add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { day: l.day, key: 'launch:' + l.version });
+        if (l.success && v) add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { day: l.day, key: 'launch:' + l.version, big: true });
       });
     }
   }

@@ -41,6 +41,15 @@ var UIGroup = (function () {
     var sub = 'konsern';
     try { sub = localStorage.getItem('konglomerat-konsern-sub') || 'konsern'; } catch (e) { /* ignorer */ }
     showSub(sub);
+    // Fase 37: delene i bildet (og listen ved siden av) åpner delen i listen under.
+    $('space-scene').addEventListener('click', function (e) {
+      var part = e.target.closest('[data-space-part]');
+      if (part) showSpacePart(part.getAttribute('data-space-part'));
+    });
+    $('space-scene').addEventListener('keydown', function (e) {
+      var part = e.target.closest('[data-space-part]');
+      if (part && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showSpacePart(part.getAttribute('data-space-part')); }
+    });
     $('konsern-subtabs').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sub-btn]');
       if (!b) return;
@@ -1378,88 +1387,6 @@ var UIGroup = (function () {
     box.appendChild(verdict);
   }
 
-  // ---------- Fase 29: romselskapet som et bilde ----------
-  function spaceScene(state) {
-    var s = state.space, v = Space.current(state), W = 340, Hh = 230;
-    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'space-svg', role: 'img' });
-    var defs = root.appendChild(svg('defs', {}));
-    var gr = defs.appendChild(svg('linearGradient', { id: 'sky-grad', x1: '0', y1: '0', x2: '0', y2: '1' }));
-    gr.appendChild(svg('stop', { offset: '0%', class: 'sky-a' }));
-    gr.appendChild(svg('stop', { offset: '100%', class: 'sky-b' }));
-    root.appendChild(svg('rect', { x: 0, y: 0, width: W, height: Hh, class: 'sky', rx: 8 }));
-    for (var i = 0; i < 28; i++) {
-      root.appendChild(svg('circle', { cx: (i * 73 + 17) % W, cy: (i * 41 + 9) % (Hh - 60), r: i % 5 === 0 ? 1.4 : 0.8, class: 'star' }));
-    }
-    var last = s.launches[s.launches.length - 1];
-    if (!v) {
-      // Alle versjonene er ferdige: månen og raketten i bane.
-      root.appendChild(svg('circle', { cx: 270, cy: 60, r: 32, class: 'moon' }));
-      root.appendChild(svg('path', { d: 'M90 140 l10 -30 l10 30 z', class: 'rk-done', transform: 'rotate(35 100 125)' }));
-      root.setAttribute('aria-label', 'Alle rakettene er skutt opp');
-      return root;
-    }
-    root.appendChild(svg('rect', { x: 0, y: Hh - 26, width: W, height: 26, class: 'ground' }));
-    root.appendChild(svg('rect', { x: 120, y: Hh - 32, width: 100, height: 8, class: 'pad' }));
-    // Delene stablet: motoren nederst, så de andre, og en nesekjegle på toppen.
-    var parts = v.parts.slice().sort(function (a, b) { return (a.id === 'motor' ? -1 : 0) - (b.id === 'motor' ? -1 : 0); });
-    var cx = 170, w = 44, segH = Math.min(36, 130 / parts.length), base = Hh - 34, labels = [];
-    parts.forEach(function (part, i) {
-      var y = base - (i + 1) * segH, st = Space.partStatus(state, part.id), p = s.parts[part.id];
-      var g = root.appendChild(svg('g', { class: 'rk-seg ' + st }));
-      var isMotor = part.id === 'motor';
-      var shape = isMotor ? 'M' + (cx - w / 2 + 4) + ' ' + y + 'h' + (w - 8) + 'l6 ' + segH + 'h' + -(w + 4) + 'z'
-        : 'M' + (cx - w / 2) + ' ' + y + 'h' + w + 'v' + segH + 'h' + -w + 'z';
-      g.appendChild(svg('path', { d: shape, class: 'rk-outline' }));
-      var fill = st === 'done' ? 1 : (st === 'working' || st === 'retest') ? 1 - p.daysLeft / (st === 'retest' ? Math.ceil(part.days * Config.space.retestDaysShare) : part.days) : 0;
-      if (fill > 0) {
-        var clipId = 'rk-clip-' + part.id;
-        var cp = defs.appendChild(svg('clipPath', { id: clipId }));
-        cp.appendChild(svg('rect', { x: cx - w, y: y + segH * (1 - fill), width: w * 2, height: segH * fill }));
-        var f = g.appendChild(svg('path', { d: shape, class: 'rk-fill', 'clip-path': 'url(#' + clipId + ')' }));
-        if (st === 'done' && p.q !== undefined) f.style.opacity = String(0.45 + 0.55 * p.q);
-      }
-      g.appendChild(svg('title', {})).textContent = part.label + ': ' + (st === 'done' ? 'ferdig, kvalitet ' + Math.round(p.q * 100) + ' %' :
-        st === 'none' ? 'ikke startet' : 'i arbeid, ' + Math.round(fill * 100) + ' %');
-      labels.push({ y: y + segH / 2, text: part.icon + ' ' + part.label + (st === 'done' ? ' ✓' : st === 'none' ? '' : ' ' + Math.round(fill * 100) + ' %'), st: st });
-    });
-    var top = base - parts.length * segH;
-    root.appendChild(svg('path', { d: 'M' + (cx - w / 2) + ' ' + top + 'Q' + cx + ' ' + (top - 46) + ' ' + (cx + w / 2) + ' ' + top + 'z',
-      class: 'rk-nose ' + (Space.allPartsDone && Space.allPartsDone(state) ? 'done' : '') }));
-    // Finner på motoren
-    root.appendChild(svg('path', { d: 'M' + (cx - w / 2 + 2) + ' ' + (base - 4) + 'l-12 6v-' + (segH * 0.9) + 'z', class: 'rk-fin' }));
-    root.appendChild(svg('path', { d: 'M' + (cx + w / 2 - 2) + ' ' + (base - 4) + 'l12 6v-' + (segH * 0.9) + 'z', class: 'rk-fin' }));
-    // Delenavn til venstre
-    labels.forEach(function (l) {
-      var t = root.appendChild(svg('text', { x: cx - w / 2 - 18, y: l.y + 4, 'text-anchor': 'end', class: 'rk-label ' + l.st }));
-      t.textContent = l.text;
-    });
-    // Byggestillas og status til høyre
-    var status = '', tone = '';
-    if (s.rocket && s.rocket.daysLeft > 0) {
-      var frac = 1 - s.rocket.daysLeft / v.build.days;
-      root.appendChild(svg('rect', { x: cx + w / 2 + 16, y: top - 20, width: 18, height: base - top + 20, class: 'tower' }));
-      for (var yy = top - 10; yy < base; yy += 16) root.appendChild(svg('path', { d: 'M' + (cx + w / 2 + 16) + ' ' + yy + 'l18 14', class: 'tower-x' }));
-      status = 'Bygges: ' + Math.round(frac * 100) + ' %'; tone = 'warn';
-    } else if (s.rocket && s.rocket.ready) {
-      status = 'Klar til oppskyting · ' + Math.round(Space.chance(state) * 100) + ' % sjanse'; tone = 'good';
-      root.appendChild(svg('path', { d: 'M' + (cx - 8) + ' ' + (base + 2) + 'q8 18 16 0z', class: 'flame idle' }));
-    } else if (Space.allPartsDone(state)) { status = 'Alle delene er ferdige – bygg raketten'; tone = 'good'; }
-    else {
-      var done = v.parts.filter(function (pp) { return Space.partStatus(state, pp.id) === 'done'; }).length;
-      status = done + ' av ' + v.parts.length + ' deler ferdige'; tone = '';
-    }
-    var head = root.appendChild(svg('text', { x: W - 12, y: 24, 'text-anchor': 'end', class: 'rk-title' }));
-    head.textContent = v.icon + ' ' + v.label;
-    var stt = root.appendChild(svg('text', { x: W - 12, y: 42, 'text-anchor': 'end', class: 'rk-status ' + tone }));
-    stt.textContent = status;
-    if (last) {
-      var lt = root.appendChild(svg('text', { x: W - 12, y: 60, 'text-anchor': 'end', class: 'rk-status ' + (last.success ? 'good' : 'bad') }));
-      lt.textContent = 'Sist: ' + (last.success ? 'vellykket' : 'mislykket') + ' (' + Engine.dateText(last.day) + ')';
-    }
-    root.setAttribute('aria-label', v.label + ': ' + status);
-    return root;
-  }
-
   function render(state) {
     lastState = state;
     renderKpis(state);
@@ -1713,6 +1640,17 @@ var UIGroup = (function () {
 
   // ---------- Romselskap ----------
 
+  // Fase 37: rull til delen i listen og blink den, med knappen («Utvikle» eller «Test på nytt») i fokus.
+  function showSpacePart(id) {
+    var row = document.getElementById('space-part-' + id);
+    if (!row) return;
+    row.scrollIntoView({ behavior: UISettings.animations() ? 'smooth' : 'auto', block: 'center' });
+    row.classList.add('flash-target');
+    setTimeout(function () { row.classList.remove('flash-target'); }, 1600);
+    var btn = row.querySelector('button:not([disabled])');
+    if (btn) btn.focus({ preventScroll: true });
+  }
+
   var spaceKey = null;
   // Fase 22: virksomhetene etter rakettene. Vises når den første er låst opp (eller i gang).
   function renderVentures(state, box) {
@@ -1767,14 +1705,16 @@ var UIGroup = (function () {
       return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
     }).join() + (Space.problem(state, 'build') ? 0 : 1) + ['satellite', 'tourism', 'base'].map(function (a) { return SpaceBiz.problem(state, a) ? 0 : 1; }).join('')
       : (Space.problem(state, 'found') ? 0 : 1);
-    var key = JSON.stringify(s) + afford + state.business.name;
+    // Fase 37: bildet følger også klokka (døgn) og måneden (årstid).
+    var sky = Space.founded(state) ? UISpace.sky(state) : {};
+    var key = JSON.stringify(s) + afford + state.business.name + sky.time + sky.season;
     if (key === spaceKey) return;
     spaceKey = key;
     var scene = $('space-scene');
-    if (scene) {   // fase 29: raketten som et bilde
+    if (scene) {   // fase 37: hele romprogrammet som ett bilde (ui-space.js)
       scene.hidden = !Space.founded(state);
-      scene.innerHTML = '';
-      if (Space.founded(state)) scene.appendChild(spaceScene(state));
+      if (Space.founded(state)) UISpace.render(scene, state);
+      else scene.innerHTML = '';
     }
     var h = UIKit.h, fmt = UIKit.fmt;
     var box = el.space;
@@ -1849,7 +1789,7 @@ var UIGroup = (function () {
       }
       var kids = [UIKit.titled(p.label, p.icon), action, h('span', { class: 'meta', text: meta })];
       if (barEl) kids.push(barEl);
-      list.appendChild(h('div', { class: 'channel' + (st === 'done' ? ' running' : '') }, kids));
+      list.appendChild(h('div', { class: 'channel' + (st === 'done' ? ' running' : ''), id: 'space-part-' + p.id }, kids));
     });
 
     // Raketten

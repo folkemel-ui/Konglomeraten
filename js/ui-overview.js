@@ -11,6 +11,7 @@ var UIOverview = (function () {
       if (b) UI.goTo(b.dataset.ovTab, b.dataset.ovFocus || '');
     });
     $('ov-map').addEventListener('click', function () { UI.showTab('konsern'); });
+    $('ov-space').addEventListener('click', function () { UI.goTo('konsern', 'space-scene'); });   // fase 37
     $('ov-tabs').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ov-goto]');
       if (b) UI.showTab(b.dataset.ovGoto);
@@ -114,6 +115,23 @@ var UIOverview = (function () {
     renderTabs(state);
     renderNews(state);
     renderMap(state);
+    renderSpace(state);
+  }
+
+  // Fase 37: et lite bilde av raketten når den står klar på rampa eller snart er ferdig bygget.
+  var spaceKey = null;
+  function renderSpace(state) {
+    var card = $('ov-space-card'), note = UISpace.overviewNote(state);
+    card.hidden = !note;
+    if (!note) { spaceKey = null; return; }
+    var key = note.vid + note.text;
+    if (key === spaceKey) return;
+    spaceKey = key;
+    var box = $('ov-space');
+    box.innerHTML = '';
+    box.appendChild(UISpace.rocketPicture(note.vid, { small: true, flame: note.ready ? 'idle' : null }));
+    box.appendChild(h('span', { class: 'ov-space-text ' + (note.ready ? 'good' : 'warn'), text: note.text }));
+    box.appendChild(h('span', { class: 'muted small', text: note.ready ? 'Trykk for å skyte opp' : 'Trykk for å se romselskapet' }));
   }
 
   // Fase 28: lite verdenskart med landene du er i, og de viktigste tallene. Et trykk går til Konsern.
