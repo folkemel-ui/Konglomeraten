@@ -570,6 +570,12 @@ Numrene er fra ytelseslisten etter fase 30. Målt før start: 1,7 ms per spillda
 - [x] 15 Ytelsestest for visningen og fase 30-modulene i perf.js
   - perf.js har forsikring og stiftelse med, og viser størrelsen på lagringen. tests/ui.html tegner hver fane 20 ganger og feiler hvis medianen er over 16 ms (nå 1,5–3,9 ms).
 
+## Fase 32 – Franchise, kundeklubb og tilbakekjøp
+Numrene er fra forslagslisten etter fase 31.
+- [ ] 1 Franchise – selg retten til å drive konseptet videre mot en fast andel av omsetningen; dårlige franchisetakere skader omdømmet
+- [ ] 2 Kundeklubb og stamkunder – medlemsprogram som gir faste kunder og jevnere salg mot litt lavere pris; medlemmene faller fra ved tomme hyller
+- [ ] 10 Tilbakekjøp av aksjer – kjøp egne aksjer for å øke eierandelen og løfte kursen
+
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).
 - 1 Datterselskapene gir mindre jo flere du har, så veksten flater ut i år 3–5
@@ -603,3 +609,22 @@ Ikke valgt fra forslagslisten etter fase 29:
 - Eksportere statistikk som CSV
 - Lagre før store valg (øyeblikksbilde du kan gå tilbake til)
 - Viktige hendelser setter farten ned til 1x i stedet for å stoppe
+Ikke valgt fra forslagslisten etter fase 31:
+- Gründerhistorier – små valg i første år (lån fra familien, venn som partner) som følger deg senere
+- Aksjeprogram for ansatte – eierandeler mot lojalitet og lavere lønnskrav, blir ekte aksjer etter børsnotering
+- Nøkkelpersoner med navn som kan starte konkurrerende firma når de slutter
+- Børsnotering av ett datterselskap (spin-off)
+- Joint venture med lokal partner i vanskelige land
+- Patenter og lisenser fra produktutvikling og felles forskning
+- Fusjon av egne datterselskaper i samme land og sektor
+- Valutasikring mot valutakriser
+- Shortselgere og analytikere med kursmål
+- Samfunnsrolle – styreverv eller politikk som gir innflytelse men tar tid
+- Lobbyvirksomhet for skatt og regler, med risiko for skandale
+- Memoarer – livshistorie fra tidslinjen ved slutten
+- Sportsklubb som prestisjeprosjekt
+- Toll og handelskrig mellom land
+- Teknologiske epoker – nye sektorer dukker opp, gamle svekkes
+- Intervjuer i avisen som påvirker omdømme og kurs
+- Velg mentor ved start (forsiktig, aggressiv, langsiktig)
+- Ukens utfordring med felles startfrø og egen poengtavle
