@@ -9,6 +9,7 @@ var UIPersonal = (function () {
     H = UI.helpers;
     ['person', 'family', 'possessions'].forEach(function (id) { el[id] = $(id); });
     UIInvest.init(hd);   // investeringene har egen fil (ui-invest.js)
+    UIFootball.init(hd);   // fase 33: fotballklubben (ui-football.js)
     document.querySelectorAll('.personal-panel').forEach(function (panel) {
       // Fase 25: glider for lønn – endringen gjelder når du slipper.
       panel.addEventListener('change', function (e) {
@@ -279,6 +280,7 @@ var UIPersonal = (function () {
     renderFamily(state);
     renderPossessions(state);
     UIInvest.render(state);
+    UIFootball.render(state);
     renderCharity(state);
   }
 

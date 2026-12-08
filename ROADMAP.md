@@ -581,27 +581,48 @@ Numrene er fra forslagslisten etter fase 31.
 
 ## Fase 33 – Fotballklubb
 Numrene er fra idélisten for fotballklubben etter fase 32. Punkt 24 kom fra brukeren.
-- [ ] 1 Klubber til salgs – tre oppdiktede lag i 4. divisjon, med pris etter gjeld og supporterbase
-- [ ] 3 Kobling til sponsoravtalen – har du vært hovedsponsor for byens lag, får du kjøpe det billigere og blir godt mottatt
-- [ ] 4 Lagstyrke som ett tall (1–100) med enkle delverdier (angrep, forsvar, form) – ingen enkeltspillere å styre
-- [ ] 5 Spillerbudsjett – glider for lønn og kjøp; høyere budsjett gir sterkere lag, men koster hver måned
-- [ ] 6 Trener – ansett en trener med egen stil og pris; kan få sparken eller bli kjøpt av andre klubber
-- [ ] 7 Ungdomsakademi – langsiktig investering som gir billige talenter og av og til en stjerne du kan selge dyrt
-- [ ] 8 Kamper i bakgrunnen – én kamp i uka, resultatet regnes ut fra lagstyrke og flaks, tabellen oppdateres løpende
-- [ ] 9 Sesong med opprykk og nedrykk – følger spillåret, med sesongoppgjør i årsrapporten
-- [ ] 10 Cup – utslagsrunder med overraskelser og store premier
-- [ ] 11 Europa-spill for toppklubbene, med store inntekter og mye prestisje
-- [ ] 12 Økonomi – billetter, TV-avtale etter divisjon, drakter og premier; kostnader til lønn, stadion og reiser
-- [ ] 13 Stadion – bygg ut kapasiteten i 25 trinn; fulle tribuner gir mer inntekt
-- [ ] 14 Overgangsvindu to ganger i året – kjøp en stjerne eller selg en spiller
-- [ ] 15 Pengesluk-advarsel – de fleste klubber taper penger; klubben som eget punkt i månedsrapporten
-- [ ] 16 Omdømme og prestisje – seire, opprykk og trofeer løfter omdømmet til deg og selskapet; nedrykk og skandaler trekker ned
-- [ ] 18 Reklame på drakta – hjemmebedriften eller et datterselskap som draktsponsor gir flere kunder
-- [ ] 20 Arv – klubben går i arv, og et barn med riktig egenskap kan bli styreleder
-- [ ] 21 Salg – selg klubben igjen; verdien følger divisjon, stadion og resultater
-- [ ] 22 Eget kort eller egen underfane med tabell, neste kamp, form (siste fem) og budsjett
-- [ ] 23 Prestasjoner – Eier, Opprykk, Cupmester, Seriemester, Europa
-- [ ] 24 Klubbkonto – klubben har sin egen konto; du kan fylle på eller ta ut penger
+- [x] 1 Klubber til salgs – tre oppdiktede lag i 4. divisjon, med pris etter gjeld og supporterbase
+  - Sentrum IL (byens lag), Fjellstad FK og Elvebakken SK, 1,5–4 mill. Kjøpes med privat formue (`Football.buy`). Kjøpt midt i sesongen: rundene som er spilt, simuleres uten penger.
+- [x] 3 Kobling til sponsoravtalen – har du vært hovedsponsor for byens lag, får du kjøpe det billigere og blir godt mottatt
+  - Dagene som hovedsponsor telles (`state.stats.sponsorDays`). Etter et år: 30 % rabatt på Sentrum IL og 30 % flere supportere.
+- [x] 4 Lagstyrke som ett tall (1–100) med enkle delverdier (angrep, forsvar, form) – ingen enkeltspillere å styre
+  - Styrken går uke for uke mot målet (`Football.parts`: budsjett, trener, akademi, stjerner, styreleder), pluss form fra siste fem kamper. Trenerstilen gir angrep/forsvar.
+- [x] 5 Spillerbudsjett – glider for lønn og kjøp; høyere budsjett gir sterkere lag, men koster hver måned
+  - Glider i 19 trinn fra 10 000 til 5 mill./mnd. Styrke = 10 + 9 × log2(1 + budsjett/15 000): 40 k ≈ 27, 400 k ≈ 53, 2 mill. ≈ 73.
+- [x] 6 Trener – ansett en trener med egen stil og pris; kan få sparken eller bli kjøpt av andre klubber
+  - Tre kandidater (fornyes hver 120. dag), fire stiler. Sparking koster tre månedslønner. Fem tap på rad gir et valg (spark eller behold). Gode trenere på topp tre kan bli kjøpt (8 % i måneden), og du får ett års lønn.
+- [x] 7 Ungdomsakademi – langsiktig investering som gir billige talenter og av og til en stjerne du kan selge dyrt
+  - Fem nivåer (0,4–10 mill.), +0,8 lagstyrke per nivå, 18 % sjanse per nivå for et talent ved sesongslutt (ungdomstrener × 1,5).
+- [x] 8 Kamper i bakgrunnen – én kamp i uka, resultatet regnes ut fra lagstyrke og flaks, tabellen oppdateres løpende
+  - Seriekamp hver søndag fra april, cup og Europa på onsdager. Målene trekkes fra en Poisson-fordeling ut fra angrep mot forsvar, med hjemmefordel. De andre lagene spiller mot hverandre hver runde.
+- [x] 9 Sesong med opprykk og nedrykk – følger spillåret, med sesongoppgjør i årsrapporten
+  - 14 lag, 26 runder, to opp og to ned. Oppgjør 30. november med premie til topp tre og historikk per sesong. Årsrapporten er ikke endret – sesongen står i loggen og på kortet.
+- [x] 10 Cup – utslagsrunder med overraskelser og store premier
+  - Seks runder fra mai, sterkere motstand for hver runde, straffer ved uavgjort. Premier fra 20 000 til 2 mill.
+- [x] 11 Europa-spill for toppklubbene, med store inntekter og mye prestisje
+  - Topp tre i Eliteserien: seks gruppekamper neste høst, 2 mill. per kamp, 1 mill. per seier og 10 mill. for å vinne gruppa (13 poeng).
+- [x] 12 Økonomi – billetter, TV-avtale etter divisjon, drakter og premier; kostnader til lønn, stadion og reiser
+  - Billetter (tilskuere = supportere × interesse, høyst kapasiteten), TV etter divisjon, drakter, premier og overganger. Kostnader: spillere, trener, akademi, stadion og reiser. Simulert: 4. divisjon taper litt, 400 k/mnd gir tre opprykk på tre år men koster 5–9 mill. fra formuen; fra 2. divisjon kan klubben gå i pluss.
+- [x] 13 Stadion – bygg ut kapasiteten i 25 trinn; fulle tribuner gir mer inntekt
+  - 25 trinn med byggetid (10 + 2 dager per trinn), kapasitet 600 × 1,15^trinn (ca. 20 000 plasser til slutt), pris 150 000 × 1,22^trinn.
+- [x] 14 Overgangsvindu to ganger i året – kjøp en stjerne eller selg en spiller
+  - Januar og juli: tre spillere til salgs (+2–8 lagstyrke, med lønn). Stjerner (høyst fem) kan selges for 80 % av verdien når vinduet er åpent.
+- [x] 15 Pengesluk-advarsel – de fleste klubber taper penger; klubben som eget punkt i månedsrapporten
+  - Kortet viser hva klubben taper i måneden utenom kampene, månedsrapporten har en linje «⚽ Klubben ±», og et varsel kommer når verken kontoen eller formuen dekker neste måneds lønninger. Underskudd dekkes automatisk fra formuen; ellers halveres budsjettet.
+- [x] 16 Omdømme og prestisje – seire, opprykk og trofeer løfter omdømmet til deg og selskapet; nedrykk og skandaler trekker ned
+  - Opprykk +3/+2 (deg/selskapet), trofeer +2 til +6, nedrykk −2/−1. Divisjon og trofeer gir varig prestisje (`Football.prestige` i `Personal.prestige`).
+- [x] 18 Reklame på drakta – hjemmebedriften eller et datterselskap som draktsponsor gir flere kunder
+  - Hjemmebedriften eller et datterselskap (`Football.homeFactor`/`subFactor`) får +2–15 % kunder (datterselskaper halvparten), og selskapet betaler klubben et beløp per divisjon.
+- [x] 20 Arv – klubben går i arv, og et barn med riktig egenskap kan bli styreleder
+  - Klubben ligger utenfor personen (`state.football`) og følger med til arvingen. Et voksent barn som er sosialt eller ambisiøst kan bli styreleder: +2 lagstyrke og flere supportere.
+- [x] 21 Salg – selg klubben igjen; verdien følger divisjon, stadion og resultater
+  - Verdien følger divisjon, stadion, supportere, trofeer, stjerner og akademi. Klubbkontoen får du i tillegg. Klubben teller med i formuen (`Personal.netWorth`).
+- [x] 22 Eget kort eller egen underfane med tabell, neste kamp, form (siste fem) og budsjett
+  - To kort i Privat (`js/ui-football.js`): «Fotballklubb» (kjøp, fakta, tabell, konto, pengesluk) og «Laget og klubben» (budsjett, trener, akademi, stadion, overganger, draktreklame, styreleder, salg).
+- [x] 23 Prestasjoner – Eier, Opprykk, Cupmester, Seriemester, Europa
+  - Eier, Opprykk, Cupmester, Seriemester (Eliteserien) og Europa (`state.footballStats`).
+- [x] 24 Klubbkonto – klubben har sin egen konto; du kan fylle på eller ta ut penger
+  - Sett inn 100 k eller 1 mill., ta ut 100 k eller alt. Alle inntekter og kostnader går via kontoen.
 
 ## Senere
 Numrene under er fra forslagslisten etter fase 13 (fase 14).

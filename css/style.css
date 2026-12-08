@@ -1779,3 +1779,18 @@ body[data-konsern-sub="vekst"] .subnav [data-sub="konsern"] { display: none !imp
 .year-bars .year-month { fill: var(--muted); font-size: 9px; }
 .year-highlights li.big span:nth-child(2) { font-weight: 700; }
 .year-highlights li .muted.small { margin-left: auto; white-space: nowrap; }
+
+/* Fase 33: fotballklubben */
+.league-table td, .league-table th { padding: 4px 6px; }
+.league-table td:nth-child(n+3), .league-table th:nth-child(n+3) { text-align: right; }
+.league-table tr.me td { background: var(--tint-accent); font-weight: 600; }
+.league-table tr.up td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+.league-table tr.down td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+.football-panel h3 { font-size: 14px; margin: 16px 0 6px; color: var(--muted); }
+.football-panel .channel select { max-width: 100%; }
+.hint.bad { color: var(--bad); }
+@media (max-width: 720px) {
+  .league-table thead { display: table-header-group; }
+  .league-table tr { display: table-row; }
+  .league-table td { display: table-cell; border-bottom: 1px solid var(--border); padding: 3px 4px; }
+}

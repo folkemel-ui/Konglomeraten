@@ -154,7 +154,8 @@ var Advisor = (function () {
     var hist = state.investments ? state.investments.history : [];
     var a = hist[hist.length - 1], b = hist[hist.length - 2];
     var invest = a && b && a.gain !== undefined && b.gain !== undefined ? a.gain - b.gain : null;
-    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest,
+    var fc = state.football, club = fc && fc.lastMonth ? { name: fc.name, net: fc.lastMonth.net, account: fc.account } : null;   // fase 33
+    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club,
       stress: Math.round(state.person.stress), stressTone: state.person.stress >= 70 ? 'bad' : state.person.stress >= 45 ? 'warn' : 'good' };
   }
 
@@ -474,6 +475,14 @@ var Advisor = (function () {
     if (s.person.stress >= 85) {
       list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
         text: 'Du er svært stresset (' + Math.round(s.person.stress) + '). Ta fri før du går på en smell.' });
+    }
+    // Fase 33: klubbkontoen er nesten tom, og formuen din kan ikke dekke lønningene.
+    if (s.football && unlocked(s, 'privat')) {
+      var fplan = Football.monthlyPlan(s), fneed = Object.keys(fplan.cost).reduce(function (t, k) { return t + fplan.cost[k]; }, 0);
+      if (s.football.account < fneed && s.football.account + s.personalWealth < fneed) {
+        list.push({ id: 'football-money', topic: 'football', cls: 'warn', icon: '⚽', tab: 'privat', focus: 'football-card',
+          text: s.football.name + ' har ikke penger til neste måneds lønninger. Spillerbudsjettet blir halvert hvis du ikke setter inn penger.' });
+      }
     }
     // Fase 18: investeringene. Lån nær taket, bygging som står stille, og ferdige prosjekter som venter.
     if (s.investments && unlocked(s, 'privat')) {

@@ -138,6 +138,25 @@
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
     upgradeStorage: undoable(function () { Supply.upgradeStorage(state); }, 'drift', 'Flyttet til større lager'),
     // Fase 5: privatliv og arv.
+    // Fase 33: fotballklubben
+    football: act(function (action, a) {
+      switch (action) {
+        case 'buy': Football.buy(state, a); break;
+        case 'sell': Football.sell(state); break;
+        case 'deposit': Football.deposit(state, a === 'all' ? 'all' : Number(a)); break;
+        case 'withdraw': Football.withdraw(state, a === 'all' ? 'all' : Number(a)); break;
+        case 'budget': Football.setBudget(state, Number(a)); break;
+        case 'hire': Football.hireCoach(state, a); break;
+        case 'fire': Football.fireCoach(state); break;
+        case 'academy': Football.upgradeAcademy(state); break;
+        case 'stadium': Football.buildStadium(state); break;
+        case 'buyStar': Football.buyStar(state, a); break;
+        case 'sellStar': Football.sellStar(state, a); break;
+        case 'shirt': Football.setShirt(state, a || null); break;
+        case 'chair': Football.setChair(state, a || null); break;
+      }
+      Achievements.check(state);
+    }, 'privat'),
     personal: act(function (action, a, b) {
       switch (action) {
         case 'salary': Personal.setSalary(state, Number(a)); break;

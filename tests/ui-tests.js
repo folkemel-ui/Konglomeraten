@@ -463,6 +463,29 @@
       var bbb = w.document.querySelector('[data-action="buyback"]');
       report('Tilbakekjøp: knapp ved børsen', !!bbb && !bbb.disabled && /Kjøp tilbake 5 %/.test(bbb.textContent), bbb ? bbb.textContent : 'mangler');
 
+      // Fase 33: fotballklubben i Privat
+      var fbs = w.Save.load();
+      w.Engine.ensureFields(fbs);
+      fbs.football = null;
+      fbs.personalWealth = 5e7;
+      w.UI.showTab('privat');
+      w.UIPersonal.render(fbs);
+      report('Fotball: tre klubber til salgs', w.document.querySelectorAll('#football-main [data-fb="buy"]:not([disabled])').length === 3 &&
+        w.document.getElementById('football-team-card').hidden);
+      w.Football.buy(fbs, 'sentrum');
+      w.Football.hireCoach(fbs, fbs.football.coaches[0].id);
+      for (var fd = 0; fd < 120; fd++) { w.Engine.tick(fbs); fbs.decisions = []; }
+      w.UIPersonal.render(fbs);
+      report('Fotball: tabell med 14 lag og klubbkonto', w.document.querySelectorAll('#football-main .league-table tbody tr').length === 14 &&
+        w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-main [data-fb="deposit"]'),
+        text(w, 'football-summary'));
+      report('Fotball: laget – budsjett, trener, akademi, stadion og salg', !w.document.getElementById('football-team-card').hidden &&
+        !!w.document.querySelector('#football-team [data-fbudget]') && !!w.document.querySelector('#football-team [data-fb="fire"]') &&
+        !!w.document.querySelector('#football-team [data-fb="academy"]') && !!w.document.querySelector('#football-team [data-fb="sell"]'));
+      w.UI.render(fbs);   // undermenyen oppdateres av UI.render
+      var fbChip = w.document.querySelector('[data-subnav="football-team-card"]');
+      report('Fotball: begge kortene i undermenyen', !!w.document.querySelector('[data-subnav="football-card"]') && !!fbChip && !fbChip.hidden);
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

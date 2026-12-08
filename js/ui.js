@@ -1120,6 +1120,8 @@ var UI = (function () {
       h('span', { text: 'Formue ' + short(p.wealth) })
     ];
     if (p.invest !== null) parts.push(h('span', { class: p.invest >= 0 ? 'good' : 'bad', text: 'Investeringer ' + (p.invest >= 0 ? '+' : '−') + short(Math.abs(p.invest)) }));
+    if (p.club) parts.push(h('span', { class: p.club.net >= 0 ? 'good' : 'bad', title: p.club.name + ': konto ' + short(p.club.account),
+      text: '⚽ Klubben ' + (p.club.net >= 0 ? '+' : '−') + short(Math.abs(p.club.net)) }));   // fase 33: pengesluk-varsel
     parts.push(h('span', { class: p.stressTone, text: 'Stress ' + p.stress }));
     parts.forEach(function (x) { box.appendChild(x); });
   }
