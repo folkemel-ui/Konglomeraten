@@ -126,6 +126,7 @@ var Engine = (function () {
     Credit.ensure(state);
     Franchise.ensure(state);   // fase 32
     Club.ensure(state);
+    Football.ensure(state);   // fase 33
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -368,6 +369,7 @@ var Engine = (function () {
     d *= Competitors.demandMult(state);
     d *= 1 + state.upgrades.marketBoost;
     d *= Franchise.homeFactor(state);   // fase 32: franchisene tar noen av kundene
+    d *= Football.homeFactor(state);   // fase 33: reklame på drakta
     if (isWeekend(state.day)) d *= b.weekendBoost;
     return d;
   }
@@ -695,7 +697,7 @@ var Engine = (function () {
       Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
       Competitors.tick(state, rand);
       inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
-      inArea('privat', function () { Personal.tick(state, rand); });
+      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); });
       Achievements.check(state);
     }
 

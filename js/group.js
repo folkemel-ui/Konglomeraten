@@ -64,6 +64,7 @@ var Group = (function () {
     f *= shared(state, 'projRev', function () { return Projects.subRevenueFactor(state); });
     f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
     f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
+    f *= Football.subFactor(state, sub);   // fase 33: reklame på drakta
     return f;
   }
 

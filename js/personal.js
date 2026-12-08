@@ -62,7 +62,7 @@ var Personal = (function () {
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state);
+    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state);
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.
@@ -83,7 +83,7 @@ var Personal = (function () {
 
   function netWorth(state) {
     var company = state.gameOverKind === 'sold' || state.gameOverKind === 'bankrupt' ? 0 : Engine.valuation(state) * state.ownership / 100;
-    return state.personalWealth + possessionValue(state) + Investments.value(state) + company;
+    return state.personalWealth + possessionValue(state) + Investments.value(state) + company + Football.netWorth(state);
   }
 
   // Omdømmet ditt som leder påvirker selskapets omdømme og verdi.

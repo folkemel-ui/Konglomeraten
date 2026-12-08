@@ -38,6 +38,12 @@ var Achievements = (function () {
     { id: 'space-moon', title: 'Ett lite steg', text: 'Fullfør måneferden.', check: function (s) { return Space.founded(s) && Space.finished(s); } },
     { id: 'space-sats', title: 'Eget nettverk', text: 'Ha 10 satellitter i bane.', check: function (s) { return Space.founded(s) && SpaceBiz.state(s).sats >= 10; } },
     { id: 'space-base', title: 'Månebyen', text: 'Bygg ferdig månebasen.', check: function (s) { return Space.founded(s) && SpaceBiz.baseDone(s); } },
+    // Fase 33: fotballklubben
+    { id: 'football-owner', title: 'Eier', text: 'Kjøp en fotballklubb.', check: function (s) { return !!(s.footballStats && s.footballStats.bought); } },
+    { id: 'football-promoted', title: 'Opprykk', text: 'Rykk opp en divisjon med klubben.', check: function (s) { return !!(s.footballStats && s.footballStats.promotions); } },
+    { id: 'football-cup', title: 'Cupmester', text: 'Vinn cupen.', check: function (s) { return !!(s.footballStats && s.footballStats.cups); } },
+    { id: 'football-champion', title: 'Seriemester', text: 'Vinn Eliteserien.', check: function (s) { return !!(s.footballStats && s.footballStats.titles); } },
+    { id: 'football-europe', title: 'Europa', text: 'Spill i Europa med klubben.', check: function (s) { return !!(s.footballStats && s.footballStats.europe); } },
     { id: 'family', title: 'Familiebedrift', text: 'Få ditt første barn.', check: function (s) { return s.person.children.length > 0 || s.person.generation > 1; } },
     { id: 'generation-2', title: 'Neste generasjon', text: 'Overlat selskapet til et av barna dine.', check: function (s) { return s.person.generation >= 2; } },
     { id: 'generation-3', title: 'Dynasti', text: 'Nå tredje generasjon.', check: function (s) { return s.person.generation >= 3; } },

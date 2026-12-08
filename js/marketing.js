@@ -79,6 +79,7 @@ var Marketing = (function () {
         var c = p.revenueShare ? revenue * p.revenueShare : programMonthly(state, p.id) / Config.monthLength;
         if (c > 0) { state.money -= c; Engine.addCost(state, c, 'markedsforing'); }
         var before = x.level;
+        if (p.id === 'hovedsponsor') state.stats.sponsorDays = (state.stats.sponsorDays || 0) + 1;   // fase 33: byens lag husker sponsoren
         x.level = Math.min(1, x.level + (1 - x.level) * p.build);
         if (before < 0.75 && x.level >= 0.75) Engine.log(state, 'good', p.icon + ' «' + p.label + '» er godt i gang og gir nesten full effekt.');
         if (p.reputation) changeReputation(state, p.reputation * x.level);

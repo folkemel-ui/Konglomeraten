@@ -560,6 +560,63 @@ var Config = {
     ]
   },
 
+  // Fase 33: fotballklubb (js/football.js). Kjøpes privat og har sin egen konto.
+  football: {
+    // Tre klubber i 4. divisjon. sponsor: byens lag – billigere for den som har vært hovedsponsor.
+    clubs: [
+      { id: 'sentrum', name: 'Sentrum IL', price: 2500000, fans: 1500, stadium: 2, strength: 27, account: 150000, sponsor: true,
+        text: 'Byens lag. Trofaste supportere og en gammel tribune.' },
+      { id: 'fjellstad', name: 'Fjellstad FK', price: 1500000, fans: 800, stadium: 0, strength: 22, account: 50000,
+        text: 'Lite bygdelag med grusbane og stort hjerte. Billig, men svakt.' },
+      { id: 'elvebakken', name: 'Elvebakken SK', price: 4000000, fans: 2500, stadium: 4, strength: 33, account: 300000,
+        text: 'Ambisiøst lag som nettopp rykket ned. Sterkest og dyrest.' }
+    ],
+    sponsorDiscount: 0.3,     // opptil 30 % rabatt på byens lag etter et år som hovedsponsor
+    sponsorDays: 360,
+    sponsorFans: 0.3,         // og opptil 30 % flere supportere som tar godt imot deg
+    // Divisjonene fra 4. divisjon (0) til Eliteserien (4). opp = styrken til motstanderne.
+    divisions: [
+      { label: '4. divisjon', opp: [14, 34], ticket: 60, tv: 0, travel: 3000, shirtFee: 5000, prize: 100000, value: 2000000 },
+      { label: '3. divisjon', opp: [24, 44], ticket: 90, tv: 25000, travel: 8000, shirtFee: 15000, prize: 300000, value: 6000000 },
+      { label: '2. divisjon', opp: [34, 54], ticket: 130, tv: 120000, travel: 20000, shirtFee: 50000, prize: 1000000, value: 20000000 },
+      { label: '1. divisjon', opp: [44, 64], ticket: 180, tv: 600000, travel: 50000, shirtFee: 200000, prize: 4000000, value: 80000000 },
+      { label: 'Eliteserien', opp: [54, 80], ticket: 250, tv: 3000000, travel: 100000, shirtFee: 800000, prize: 15000000, value: 300000000 }
+    ],
+    teams: 14, up: 2, down: 2,          // 14 lag, 26 serierunder, to opp og to ned
+    seasonStart: 91,                    // første seriekamp: første søndag fra 1. april (dag i året)
+    seasonEnd: 330,                     // sesongoppgjør 30. november
+    // Lagstyrke fra spillerbudsjettet: base + perDouble × log2(1 + budsjett / unit)
+    strength: { base: 10, perDouble: 9, unit: 15000, adjust: 0.08, max: 99 },
+    budget: { start: 40000, min: 10000, max: 5000000, step: 10000 },
+    goals: 1.3, homeEdge: 1.12, spread: 22,
+    fans: { perPoint: 0.003, promotion: 0.15, relegation: -0.1, trophy: 0.2, merch: 10, interest: [0.35, 1] },
+    // Stadion: kapasitet = seats × growth^nivå, 25 utbygginger
+    stadium: { seats: 600, growth: 1.15, levels: 25, cost: 150000, costGrowth: 1.22, days: 10, daysPer: 2, upkeep: 2 },
+    // Trener: styrke +skill × perSkill. Lønn = salary × skill^1.6 × (1 + divisjon)
+    coach: { perSkill: 1.5, salary: 12000, severance: 3, refreshDays: 120, losingStreak: 5, poachChance: 0.08,
+      styles: [
+        { id: 'balansert', label: 'Balansert', att: 0, def: 0, text: 'Trygg i alle ledd.' },
+        { id: 'offensiv', label: 'Offensiv', att: 4, def: -3, text: 'Mange mål – begge veier.' },
+        { id: 'defensiv', label: 'Defensiv', att: -3, def: 4, text: 'Tett bakover, få sjanser.' },
+        { id: 'ungdom', label: 'Ungdomstrener', att: 0, def: 0, youth: 1.5, text: 'Får mer ut av akademiet.' }
+      ],
+      names: ['Ola Brekke', 'Kari Lunde', 'Per Aasen', 'Lise Holm', 'Arne Vik', 'Trude Moen', 'Geir Strand', 'Marit Dahl', 'Rune Berg', 'Hege Nilsen', 'Terje Sand', 'Siri Lie'] },
+    // Ungdomsakademi: 5 nivåer. Talentsjanse per sesong = nivå × talentChance.
+    academy: { cost: [400000, 900000, 2000000, 4500000, 10000000], monthly: 15000, perLevel: 0.8, talentChance: 0.18 },
+    // Overgangsvindu i januar og juli. Stjerner: boost (lagstyrke), pris og lønn.
+    transfers: { months: [0, 6], offers: 3, maxStars: 5, boost: [2, 8], pricePerBoost: 120000, wagePerBoost: 6000, sellShare: 0.8 },
+    cup: { start: 120, every: 28, rounds: 6, prize: [20000, 50000, 120000, 300000, 800000, 2000000],
+      names: ['1. runde', '2. runde', '3. runde', 'Kvartfinale', 'Semifinale', 'Finale'] },
+    europe: { qualify: 3, start: 250, every: 14, matches: 6, opp: [64, 88], perMatch: 2000000, perWin: 1000000, groupWin: 10000000 },
+    chairTraits: ['sosial', 'ambisios'], chairBonus: 2,
+    prestigeMax: 5,
+    towns: ['Nordvik', 'Sørbøen', 'Østmark', 'Vestby', 'Furulund', 'Haugli', 'Bakkeby', 'Strandheim', 'Lia', 'Myra', 'Engen', 'Fossen', 'Bjerke', 'Kleiva',
+      'Ødegård', 'Tangen', 'Solberg', 'Nesset', 'Brattvoll', 'Granli', 'Viken', 'Dalen', 'Holmen', 'Sandnes', 'Ås', 'Lund', 'Røa', 'Skog'],
+    suffixes: ['IL', 'FK', 'SK', 'BK', 'IF'],
+    firstNames: ['Jonas', 'Emil', 'Sander', 'Mats', 'Kristian', 'Ole', 'Henrik', 'Tobias', 'Marius', 'Even', 'Sindre', 'Aksel'],
+    lastNames: ['Hansen', 'Johansen', 'Olsen', 'Larsen', 'Berg', 'Haugen', 'Bakken', 'Solheim', 'Eide', 'Lien', 'Strøm', 'Myhre']
+  },
+
   // Fase 32: kundeklubben (programmet «lojalitet»). Medlemmene er stamkunder som kommer jevnt.
   club: {
     joinRate: 0.03,          // andel av dagens kunder som melder seg inn (ganget med programmets nivå og ledig plass)

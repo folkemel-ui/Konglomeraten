@@ -516,6 +516,7 @@ var Events = (function () {
     if (decision.type === 'shareholders') return Stock.resolveShareholders(state, choiceId, decision.data);
     if (decision.type === 'partner') return Personal.resolvePartner(state, choiceId, decision.data);
     if (decision.type === 'succession') return Personal.resolveSuccession(state, choiceId, decision.data);
+    if (decision.type === 'football-coach') return Football.resolveCoach(state, choiceId);   // fase 33
     var ev = byId(decision.type);
     if (ev && ev.resolve) ev.resolve(state, choiceId, decision.data, rand);
   }
