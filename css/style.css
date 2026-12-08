@@ -230,7 +230,7 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 
 /* Statusfelt */
 .status-strip {
-  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px;
+  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-width: 0;   /* min-width: lang varseltekst skal kuttes, ikke gjøre siden bredere */
   padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--panel);
 }
 /* Fase 34: rådet, varselet og innføringen i samme felt */
