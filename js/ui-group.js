@@ -63,6 +63,7 @@ var UIGroup = (function () {
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'subs-more') { subsLimit = Infinity; subsKey = null; if (lastState) render(lastState); return; }   // fase 31
+        if (a === 'mega-pick') { megaPick = b.dataset.arg; projectsKey = null; if (lastState) render(lastState); return; }   // fase 34
         if (a === 'build-project') {
           UIKit.ask('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Nytt megaprosjekt', ok: 'Bygg' }, function () { handlers.buildProject(b.dataset.arg); });
           return;
@@ -1559,34 +1560,55 @@ var UIGroup = (function () {
 
   // ---------- Megaprosjekter ----------
 
-  var projectsKey = null;
+  var projectsKey = null, megaPick = null;   // fase 34: valgt rute (visningsvalg)
   function renderProjects(state) {
     var built = Projects.list().filter(function (p) { return Projects.has(state, p.id); }).length;
     var busy = Projects.list().filter(function (p) { return Projects.building(state, p.id); }).length;
     var vf = Projects.valuationFactor(state);
     document.getElementById('projects-summary').textContent = 'Bygget ' + built + ' av ' + Projects.list().length +
       (busy ? ' · ' + busy + ' under bygging' : '') + (vf > 1.001 ? ' · selskapet er verdt ' + Math.round((vf - 1) * 100) + ' % mer' : '');
-    var key = Projects.list().map(function (p) {
+    // Fase 34: prosjektene som små ruter (ikon, navn, pris eller status); detaljene for den valgte står under.
+    var all = Projects.list();
+    if (!all.some(function (p) { return p.id === megaPick; })) {
+      var first = all.find(function (p) { return Projects.building(state, p.id); }) ||
+        all.find(function (p) { return !Projects.has(state, p.id) && Projects.canBuild(state, p.id); }) ||
+        all.find(function (p) { return !Projects.has(state, p.id); }) || all[0];
+      megaPick = first && first.id;
+    }
+    var key = megaPick + '|' + all.map(function (p) {
       return p.id + (Projects.has(state, p.id) ? 'x' : Projects.building(state, p.id) ? 'b' + Math.round(Projects.progress(state, p.id) * 50) : Projects.canBuild(state, p.id) ? 'y' : 'n');
     }).join();
     if (key === projectsKey) return;
     projectsKey = key;
     var h = UIKit.h, fmt = UIKit.fmt;
     el.megaprojects.innerHTML = '';
-    Projects.list().forEach(function (p) {
-      var done = Projects.has(state, p.id), b = Projects.building(state, p.id);
-      var btn = done ? UIKit.pill('Bygget')
-        : b ? UIKit.pill(Projects.daysLeft(state, p.id) + ' d igjen', 'warn')
-        : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
-            'data-value': fmt(p.cost) + ' (' + (p.days || 60) + ' dagers bygging)', text: fmt(p.cost) });
-      if (!done && !b && !Projects.canBuild(state, p.id)) btn.disabled = true;
+    var tiles = h('div', { class: 'mega-tiles', role: 'group', 'aria-label': 'Megaprosjekter' });
+    all.forEach(function (p) {
+      var done = Projects.has(state, p.id), b = Projects.building(state, p.id), can = !done && !b && Projects.canBuild(state, p.id);
       var pct = Math.round(Projects.progress(state, p.id) * 100);
-      el.megaprojects.appendChild(h('div', { class: 'channel' + (done || b ? ' running' : '') }, [
-        UIKit.titled(p.label, p.icon), btn,
-        h('span', { class: 'meta', text: p.text + (done ? '' : b ? ' Bygges nå: ' + pct + ' %.' : ' Byggetid ' + (p.days || 60) + ' dager.') }),
+      tiles.appendChild(h('button', { type: 'button', class: 'mega-tile' + (done ? ' done' : b ? ' building' : can ? ' can' : '') + (p.id === megaPick ? ' selected' : ''),
+        'data-action': 'mega-pick', 'data-arg': p.id, 'aria-pressed': String(p.id === megaPick), title: p.label }, [
+        h('span', { class: 'mega-icon', 'aria-hidden': 'true', text: p.icon }),
+        h('span', { class: 'mega-name', text: p.label }),
+        h('span', { class: 'mega-status', text: done ? '✓ Bygget' : b ? Projects.daysLeft(state, p.id) + ' d igjen' : UIKit.short(p.cost) }),
         b ? UIKit.bar(pct, 'warn', 'Bygget er ' + pct + ' % ferdig') : null
       ]));
     });
+    el.megaprojects.appendChild(tiles);
+    var p = all.find(function (x) { return x.id === megaPick; });
+    if (!p) return;
+    var done = Projects.has(state, p.id), b = Projects.building(state, p.id);
+    var btn = done ? UIKit.pill('Bygget', 'good')
+      : b ? UIKit.pill(Projects.daysLeft(state, p.id) + ' d igjen', 'warn')
+      : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
+          'data-value': fmt(p.cost) + ' (' + (p.days || 60) + ' dagers bygging)', text: 'Bygg (' + fmt(p.cost) + ')' });
+    if (!done && !b && !Projects.canBuild(state, p.id)) btn.disabled = true;
+    var pct = Math.round(Projects.progress(state, p.id) * 100);
+    el.megaprojects.appendChild(h('div', { class: 'channel mega-detail' + (done || b ? ' running' : '') }, [
+      UIKit.titled(p.label, p.icon), btn,
+      h('span', { class: 'meta', text: p.text + (done ? '' : b ? ' Bygges nå: ' + pct + ' %.' : ' Byggetid ' + (p.days || 60) + ' dager.') }),
+      b ? UIKit.bar(pct, 'warn', 'Bygget er ' + pct + ' % ferdig') : null
+    ]));
   }
 
   // ---------- Romselskap ----------

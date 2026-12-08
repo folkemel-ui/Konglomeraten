@@ -412,6 +412,23 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 /* Knapper og innstillinger */
 .icon-button { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
 button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+/* Fase 34: megaprosjektene som ruter */
+.mega-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.mega-tile {
+  display: grid; justify-items: center; gap: 2px; padding: 8px 6px; min-width: 0; text-align: center;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); cursor: pointer; font: inherit;
+}
+.mega-tile:hover { border-color: var(--muted); }
+.mega-tile.selected { border-color: var(--area, var(--accent)); box-shadow: inset 0 0 0 1px var(--area, var(--accent)); }
+.mega-tile.done { border-color: var(--good); }
+.mega-tile.building { border-color: var(--warn); }
+.mega-tile:not(.done):not(.building):not(.can) .mega-icon { filter: grayscale(1); opacity: .6; }
+.mega-icon { font-size: 22px; line-height: 1.2; }
+.mega-name { font-size: 12px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mega-status { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mega-tile.done .mega-status { color: var(--good); }
+.mega-tile.building .mega-status { color: var(--warn); }
+.mega-tile .bar { width: 100%; height: 4px; margin-top: 2px; }
 /* Fase 34: faner inne i et kort */
 .pane-tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
 .pane-tabs [data-pane-btn] {

@@ -134,6 +134,19 @@
       report('Vekst-fanen i kortet viser vekst og skjuler timene', !w.document.getElementById('growth-pane').hidden && w.document.getElementById('hours-pane').hidden);
       w.document.querySelector('[data-pane-btn="hours-pane"]').click();
       report('Din tid-fanen i kortet viser timene', !w.document.getElementById('hours-pane').hidden);
+      // Fase 34: megaprosjektene som ruter, detaljene for den valgte under
+      w.document.querySelector('[data-tab-button="konsern"]').click();
+      var tiles = w.document.querySelectorAll('#megaprojects .mega-tile');
+      report('Megaprosjektene vises som ruter', tiles.length >= 5 && w.document.querySelectorAll('#megaprojects .mega-detail').length === 1);
+      if (tiles.length > 2) {
+        tiles[2].click();
+        var picked = w.document.querySelector('#megaprojects .mega-tile.selected');
+        report('Ruten du velger, vises under', !!picked && picked.dataset.arg === tiles[2].dataset.arg &&
+          !!w.document.querySelector('#megaprojects .mega-detail [data-action="build-project"][data-arg="' + tiles[2].dataset.arg + '"]'));
+      }
+      // Fase 34: gjeld og kassa står i Finansiering-kortet
+      w.document.querySelector('[data-tab-button="finans"]').click();
+      report('Grafen for gjeld og kassa er i Finansiering-kortet', w.document.getElementById('debt-chart').closest('.card') === w.document.getElementById('loans').closest('.card'));
 
       // Fanemerket: en fane med merke (rødt tall eller prikk, fase 25) åpnes der det første som venter ligger
       w.document.querySelector('[data-tab-button="oversikt"]').click();   // Konsern var åpen fra testen over

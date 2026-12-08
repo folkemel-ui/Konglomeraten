@@ -650,8 +650,10 @@ Numrene er fra listen med forslag til en ryddigere visning etter fase 33.
   - `.layout { align-items: start }`: Produktutvikling og Markedsføring er nå 544 og 786 px i stedet for 806 begge. Gjelder alle kort side om side.
 - [x] 12 Ansatte: del kortet i «Folk» (listen) og «Ansettelse» (valgkortene)
   - To kort: «Ansatte» (listen) og «Ansettelse» (søkere og stillingsannonse).
-- [ ] 14 Konsern: Megaprosjekter som små ruter (ikon, navn, pris, status), detaljer bak et klikk
-- [ ] 15 Finans: slå sammen «Finansiering» og «Gjeld og kassa»
+- [x] 14 Konsern: Megaprosjekter som små ruter (ikon, navn, pris, status), detaljer bak et klikk
+  - Ni ruter (ikon, navn, pris eller «✓ Bygget» / «N d igjen» med fremdrift). Ruten du trykker på, vises under med teksten og «Bygg». Uten valg vises det som bygges, eller det første du har råd til. Kortet gikk fra 825 til 381 px.
+- [x] 15 Finans: slå sammen «Finansiering» og «Gjeld og kassa»
+  - Grafen og sammendraget for gjeld og kassa står nederst i Finansiering-kortet. Finans har nå tre kort.
 - [ ] 16 Privat: underfaner som i Konsern – Liv (Deg, Familie, Eiendeler), Penger (Portefølje, Investeringer), Engasjement (Fotball, Veldedighet)
 - [ ] 17 Privat: Investeringer viser én type om gangen (Fond | Bolig | Tomter | Oppstart | Samling), handlingene bak «Handle ▾»
 - [ ] 18 Privat: fotballkortet viser formen som fargede prikker (S/U/T) og tabellen åpen når klubben ligger i toppen eller bunnen
