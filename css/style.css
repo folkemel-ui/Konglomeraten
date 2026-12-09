@@ -1590,6 +1590,28 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
 .dialog.settings .pane-tabs { margin-top: 8px; }
 .dialog.settings .pane > h3:first-child { margin-top: 8px; }
 
+/* Fase 51: pil fra tipset mot målet, vanskelighetsgrad og innlasting på startskjermen */
+.coach::before { content: none; position: absolute; width: 12px; height: 12px; background: var(--panel); border: 1px solid var(--accent); transform: rotate(45deg); }
+.coach.arrow-up::before { content: ''; top: -7px; left: calc(var(--arrow-x, 24px) - 6px); border-right: 0; border-bottom: 0; }
+.coach.arrow-down::before { content: ''; bottom: -7px; left: calc(var(--arrow-x, 24px) - 6px); border-left: 0; border-top: 0; }
+.coach.arrow-left::before { content: ''; left: -7px; top: calc(var(--arrow-y, 24px) - 6px); border-right: 0; border-top: 0; }
+.coach.arrow-right::before { content: ''; right: -7px; top: calc(var(--arrow-y, 24px) - 6px); border-left: 0; border-bottom: 0; }
+.industry-level { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.industry-level.recommended { color: var(--good); border-color: var(--good); }
+.industry-level.level-krevende { color: var(--warn); border-color: var(--warn); }
+.start-load { margin-top: 14px; }
+.start-load textarea { width: 100%; margin-top: 8px; }
+body.on-start .tabs { display: none; }
+@media (max-width: 720px) {
+  /* «Start bedriften» står fast nederst i dialogen, så den synes uten å rulle */
+  .dialog.start #start-game { position: sticky; bottom: 0; z-index: 1; width: 100%; box-shadow: 0 -10px 16px var(--panel); }
+  .dialog.start .industries { gap: 8px; margin-top: 10px; }
+  .dialog.start .industry { padding: 8px 10px; }
+  .dialog.start .industry p { margin: 2px 0 0; }
+  .dialog.start label { margin: 10px 0 4px; }
+  .dialog.start input { margin-bottom: 8px; }
+}
+
 /* Fase 41: produksjonstimene i Produksjon-kortet */
 .prod-hours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
 .prod-hours .name { font-weight: 600; font-size: 14px; }

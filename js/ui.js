@@ -172,10 +172,13 @@ var UI = (function () {
     Object.keys(Config.industries).forEach(function (id) {
       var ind = Config.industries[id];
       // Kompakte kort; beskrivelsen og fordeler/ulemper vises under for bransjen som er valgt.
+      // Fase 51: hvor krevende bransjen er, og hvilken som passer første gang
       var card = h('button', { class: 'industry', 'data-industry': id, type: 'button', 'aria-pressed': 'false' }, [
         h('div', { class: 'industry-icon', 'aria-hidden': 'true', text: ind.icon || '' }),
         h('h3', { text: ind.label }),
-        h('p', { text: ind.tagline || '' })
+        h('p', { text: ind.tagline || '' }),
+        ind.recommended ? h('span', { class: 'industry-level recommended', text: 'Anbefalt første gang' })
+          : ind.difficulty ? h('span', { class: 'industry-level level-' + ind.difficulty, text: Engine.capitalize(ind.difficulty) }) : null
       ]);
       card.addEventListener('click', function () { selectIndustry(id); });
       el.industries.appendChild(card);
@@ -204,6 +207,7 @@ var UI = (function () {
 
   function showStart(show) {
     el.start.classList.toggle('hidden', !show);
+    document.body.classList.toggle('on-start', !!show);   // fase 51: menyen nederst skjules bak startskjermen
     if (show) renderHall($('start-hall'), null);
     window.scrollTo(0, 0);
   }
@@ -1277,6 +1281,8 @@ var UI = (function () {
     }
     box.hidden = false;
     if (box.dataset.step !== String(step)) {
+      // Fase 51: et nytt tips mens tiden går, setter spillet på pause (ikke tips 2, som ber deg trykke ▶)
+      if (lastSpeed > 0 && step !== 1) setTimeout(function () { if (lastSpeed > 0) handlers.setSpeed(0); }, 0);
       box.dataset.step = step;
       box.innerHTML = '';
       box.appendChild(h('div', { class: 'coach-step', text: 'Tips ' + (step + 1) + ' av ' + HINTS.length }));
@@ -1290,35 +1296,66 @@ var UI = (function () {
     var card = target ? (target.closest('.card') || target) : null;
     if (card) card.classList.add('coach-target');
     // Fase 42: målet rulles fram (én gang per tips), og tipset står ved siden av det – ikke over et annet kort.
-    if (card && card.closest('#layout') && coachScrolled !== step) {
+    // Fase 51: bare når tiden står, så siden ikke hopper mens du spiller.
+    if (card && card.closest('#layout') && coachScrolled !== step && lastSpeed === 0) {
       coachScrolled = step;
       var r0 = card.getBoundingClientRect(), topH = topbarHeight();
       if (r0.top < topH || r0.top > window.innerHeight * 0.5) card.scrollIntoView({ block: 'start', behavior: window.UISettings && !UISettings.animations() ? 'auto' : 'smooth' });
     }
-    coachCard = card && card.closest('#layout') ? card : null;
-    placeCoach(box, coachCard);
+    coachCard = card;
+    coachTarget = target || null;
+    placeCoach(box, coachCard, coachTarget);
   }
-  var coachCard = null;
+  var coachCard = null, coachTarget = null;
   if (typeof window !== 'undefined') {
-    var replace = function () { var b = $('coach'); if (b && !b.hidden) placeCoach(b, coachCard); };
+    var replace = function () { var b = $('coach'); if (b && !b.hidden) placeCoach(b, coachCard, coachTarget); };
     window.addEventListener('scroll', replace, { passive: true });
     window.addEventListener('resize', replace);
   }
   function topbarHeight() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0; }
-  function placeCoach(box, card) {
+  // Fase 51: tipset står ved siden av, under eller over kortet det forklarer (aldri over det), med en pil mot målet.
+  // Er det ikke plass, står det nederst i den andre kolonnen (PC) eller nederst på skjermen (mobil, uten pil).
+  var ARROWS = ['arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'];
+  function placeCoach(box, card, target) {
     var st = box.style;
-    if (!card || window.innerWidth < 1000) { st.left = st.top = st.right = st.bottom = ''; return; }
-    var r = card.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, gap = 16;
-    var lay = $('layout').getBoundingClientRect();   // plassen utenfor kortene, ikke over nabokolonnen
-    var top = Math.max(topbarHeight() + 8, Math.min(r.top, window.innerHeight - bh - 20));
-    if (window.innerWidth - lay.right >= bw + gap && r.right > lay.left + lay.width / 2) { st.left = (lay.right + gap / 2) + 'px'; st.top = top + 'px'; }
-    else if (lay.left >= bw + gap && r.left < lay.left + lay.width / 2) { st.left = (lay.left - bw - gap / 2) + 'px'; st.top = top + 'px'; }
-    else {
-      // Ikke plass ved siden av: nederst i samme kolonne som målet
-      st.left = Math.max(gap, Math.min(r.right - bw, window.innerWidth - bw - gap)) + 'px';
-      st.top = (window.innerHeight - bh - 20) + 'px';
+    ARROWS.forEach(function (c) { box.classList.remove(c); });
+    var reset = function () { st.left = st.top = st.right = st.bottom = ''; box.dataset.place = 'corner'; };
+    if (!card) { reset(); return; }
+    var r = card.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    var bw = box.offsetWidth, bh = box.offsetHeight, gap = 14;
+    var inLayout = !!card.closest('#layout');
+    var tabsBar = $('tabs'), barTop = vw <= 720 && tabsBar ? tabsBar.getBoundingClientRect().top : vh;   // menyen nederst på mobil
+    var minTop = (inLayout ? topbarHeight() : 0) + 8, maxBottom = Math.min(vh, card === tabsBar ? vh : barTop) - 8;
+    if (r.width === 0 || r.bottom < minTop || r.top > maxBottom) { reset(); return; }
+    var pos = null;
+    // Pila peker mot selve målet (for eksempel timeradene), ikke bare kortet. Ved siden av står tipset på høyde med målet.
+    var t = target && target.getBoundingClientRect && target.getBoundingClientRect().width ? target.getBoundingClientRect() : r;
+    var tMid = Math.max(t.top, minTop) + Math.min(t.height, 60) / 2;
+    var sideTop = Math.max(minTop, Math.min(tMid - 32, maxBottom - bh));
+    if (inLayout && vw >= 1000) {
+      var lay = $('layout').getBoundingClientRect();   // plassen utenfor kortene, ikke over nabokolonnen
+      if (vw - lay.right >= bw + gap && r.right > lay.left + lay.width / 2) pos = { left: lay.right + gap / 2, top: sideTop, arrow: 'arrow-left' };
+      else if (lay.left >= bw + gap && r.left < lay.left + lay.width / 2) pos = { left: lay.left - bw - gap / 2, top: sideTop, arrow: 'arrow-right' };
     }
-    st.right = st.bottom = 'auto';
+    if (!pos && inLayout && vw > 720) {
+      // I den andre kolonnen, på høyde med målet – kortet med målet (og kortene under det) er fritt
+      var lay2 = $('layout').getBoundingClientRect(), mid = lay2.left + lay2.width / 2, leftSide = r.left + r.width / 2 < mid;
+      if (r.width < lay2.width * 0.75) pos = { left: leftSide ? Math.max(8, Math.min(vw - bw - 8, r.right + gap)) : Math.max(8, r.left - bw - gap),
+        top: sideTop, arrow: leftSide ? 'arrow-left' : 'arrow-right' };
+    }
+    var across = function (top, arrow) { return { left: Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, vw - bw - 8)), top: top, arrow: arrow }; };
+    if (!pos && r.bottom + gap + bh <= maxBottom) pos = across(r.bottom + gap, 'arrow-up');
+    if (!pos && r.top - gap - bh >= minTop) pos = across(r.top - gap - bh, 'arrow-down');
+    if (!pos) { reset(); return; }
+    st.left = Math.round(pos.left) + 'px'; st.top = Math.round(pos.top) + 'px'; st.right = st.bottom = 'auto';
+    box.dataset.place = pos.arrow;
+    if (pos.arrow === 'arrow-up' || pos.arrow === 'arrow-down') {
+      st.setProperty('--arrow-x', Math.max(16, Math.min(t.left + t.width / 2 - pos.left, bw - 16)) + 'px');
+      box.classList.add(pos.arrow);
+    } else {
+      var ty = tMid - pos.top;
+      if (ty >= 12 && ty <= bh - 12) { st.setProperty('--arrow-y', ty + 'px'); box.classList.add(pos.arrow); }
+    }
   }
 
   function coachClick(e) {

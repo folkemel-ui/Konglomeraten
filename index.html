@@ -756,6 +756,18 @@
       <label for="player-name">Ditt navn</label>
       <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
       <button id="start-game" class="primary">Start bedriften</button>
+      <!-- Fase 51: en ny enhet kan hente inn en lagring uten å starte et spill først -->
+      <details class="start-load more" id="start-load">
+        <summary>Har du en lagring? Hent den inn</summary>
+        <p class="muted small">Velg en fil du har lastet ned, eller lim inn en lagringslenke eller kode.</p>
+        <div class="buttons">
+          <label class="button-like" for="start-load-file">Velg fil…</label>
+          <input type="file" id="start-load-file" accept=".json,application/json" class="sr-only">
+        </div>
+        <textarea id="start-load-code" rows="2" placeholder="Lim inn lagringslenke eller kode" aria-label="Lagringslenke eller kode"></textarea>
+        <div class="buttons"><button id="start-load-go" class="secondary">Hent inn fra kode</button></div>
+        <p class="hint" id="start-load-status" role="status"></p>
+      </details>
       <div class="hall" id="start-hall"></div>
     </div>
   </div>

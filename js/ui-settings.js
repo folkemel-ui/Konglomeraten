@@ -65,6 +65,7 @@ var UISettings = (function () {
     $('import-file').addEventListener('change', importSave);
     $('copy-save-link').addEventListener('click', copySaveLink);
     $('load-save-code').addEventListener('click', loadSaveCode);
+    initStartLoad();
     $('default-speed').addEventListener('change', function () {
       settings.defaultSpeed = Number($('default-speed').value);
       store();
@@ -220,6 +221,27 @@ var UISettings = (function () {
         status.textContent = 'Spillet er hentet inn.';
         renderSlots();
       });
+    });
+  }
+
+  // Fase 51: hent inn fra startskjermen. Det finnes ikke noe spill å erstatte, så det spørres ikke.
+  function initStartLoad() {
+    var status = $('start-load-status');
+    if (!status) return;
+    var take = function (state, bad) {
+      if (!state) { status.textContent = bad; return; }
+      status.textContent = '';
+      handlers.importState(state);
+    };
+    $('start-load-file').addEventListener('change', function () {
+      var input = this, file = input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () { input.value = ''; take(Save.importText(String(reader.result)), 'Filen er ikke en gyldig lagring fra Konglomerat.'); };
+      reader.readAsText(file);
+    });
+    $('start-load-go').addEventListener('click', function () {
+      Save.fromCode($('start-load-code').value).then(function (state) { take(state, 'Fant ingen gyldig lagring i koden.'); });
     });
   }
 

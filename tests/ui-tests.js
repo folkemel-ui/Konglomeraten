@@ -999,6 +999,33 @@
         play50.dataset.speed === sel50.value + 'x' && play50.textContent === '▶', sel50.value + ' / ' + play50.textContent);
       sel50.selectedIndex = before50;
 
+      // Fase 51: tipset dekker ikke kortet det forklarer, startskjermen anbefaler en bransje og kan hente inn en lagring
+      var g51 = w.Engine.newGame('kaffebar', 'Firma51', 'Ola 51');
+      g51.day = 3; g51.ui.hintStep = 2;
+      w.UI.render(g51, 0); w.UI.showTab('drift'); w.UI.render(g51, 0);
+      w.scrollTo(0, 0); w.document.getElementById('hours').closest('.card').scrollIntoView({ block: 'start' });
+      w.UI.render(g51, 0); w.dispatchEvent(new w.Event('scroll'));
+      var coach51 = w.document.getElementById('coach'), cr51 = coach51.getBoundingClientRect(), hr51 = w.document.getElementById('hours').closest('.card').getBoundingClientRect();
+      var overlap51 = !(cr51.right <= hr51.left || cr51.left >= hr51.right || cr51.bottom <= hr51.top || cr51.top >= hr51.bottom);
+      report('Fase 51: tipset dekker ikke kortet det forklarer', !coach51.hidden && !overlap51, coach51.dataset.place + ' ' + Math.round(cr51.left) + ',' + Math.round(cr51.top));
+      report('Fase 51: tipset har en pil mot målet', /arrow-/.test(coach51.className), coach51.className);
+      g51.ui.hintStep = 1; w.UI.render(g51, 0);
+      report('Fase 51: tips 2 peker på ▶', /arrow-/.test(coach51.className) && coach51.getBoundingClientRect().top > w.document.getElementById('play').getBoundingClientRect().bottom, coach51.dataset.place);
+      g51.ui.hintStep = -1; w.UI.render(g51, 0);
+      w.UI.showStart(true);
+      report('Fase 51: én bransje er «Anbefalt første gang»', w.document.querySelectorAll('#industries .industry-level.recommended').length === 1 &&
+        w.document.querySelectorAll('#industries .industry-level').length === Object.keys(w.Config.industries).length);
+      report('Fase 51: menyen er skjult bak startskjermen', w.document.body.classList.contains('on-start') && w.getComputedStyle(w.document.getElementById('tabs')).display === 'none');
+      var load51 = w.document.getElementById('start-load');
+      load51.open = true;
+      w.document.getElementById('start-load-code').value = 'ikke en kode';
+      w.document.getElementById('start-load-go').click();
+      for (var t51 = 0; t51 < 40 && !text(w, 'start-load-status'); t51++) await wait(50);
+      report('Fase 51: startskjermen kan hente inn en lagring', !!load51 && /Fant ingen gyldig/.test(text(w, 'start-load-status')), text(w, 'start-load-status'));
+      load51.open = false; w.document.getElementById('start-load-code').value = ''; w.document.getElementById('start-load-status').textContent = '';
+      w.UI.showStart(false);
+      report('Fase 51: menyen kommer tilbake etter start', !w.document.body.classList.contains('on-start'));
+
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);
