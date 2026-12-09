@@ -390,9 +390,12 @@ var Engine = (function () {
     var d = state.decisions.find(function (x) { return x.id === decisionId; });
     if (!d) return false;
     state.decisions = state.decisions.filter(function (x) { return x.id !== decisionId; });
-    Events.resolve(state, d, choiceId);
+    inArea(DECISION_AREAS[d.type] || 'drift', function () { Events.resolve(state, d, choiceId); });   // fase 48: privatlivet logges under Privat
     return true;
   }
+  // Fase 48: hvilket område logglinjene fra et valg hører til (resten er drift).
+  var DECISION_AREAS = { partner: 'privat', succession: 'privat', 'football-coach': 'privat', headhunt: 'ansatte',
+    'greedy-director': 'konsern', shareholders: 'konsern' };
 
   function adminOk(state) {
     return state.adminBacklog <= Config.adminBacklogThreshold;
