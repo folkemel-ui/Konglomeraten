@@ -706,7 +706,11 @@
         <div id="slots"></div>
 
         <h3>Eksport og import</h3>
-        <p class="muted small">Ta en sikkerhetskopi av spillet som fil, eller hent inn en fil du har lagret før. Importen erstatter spillet på den aktive plassen.</p>
+        <p class="muted small">Ta en sikkerhetskopi av spillet som fil, eller hent inn en fil eller kode du har lagret før.</p>
+        <div class="setting-row">
+          <label for="import-slot">Hent inn til</label>
+          <select id="import-slot"></select>
+        </div>
         <div class="buttons">
           <button id="export-save">Last ned lagring</button>
           <label class="button-like" for="import-file">Hent inn lagring…</label>
@@ -715,10 +719,13 @@
         <p class="hint" id="import-status" role="status"></p>
 
         <h3>Flytt til en annen enhet</h3>
-        <p class="muted small">Lag en lagringslenke og åpne den på mobilen eller en annen PC (for eksempel ved å sende den til deg selv). Lenken inneholder hele spillet, men bare de siste 30 hendelsene i loggen. Du kan også lime inn en kode eller lenke her.</p>
+        <p class="muted small">Lag en lagringslenke og åpne den på mobilen eller en annen PC (for eksempel ved å sende den til deg selv). Lenken inneholder hele spillet, men bare de siste 30 hendelsene i loggen.</p>
         <div class="buttons">
           <button id="copy-save-link">Kopier lagringslenke</button>
         </div>
+        <textarea id="save-link-out" rows="2" readonly hidden aria-label="Lagringslenken din"></textarea>
+        <p class="hint" id="link-status" role="status"></p>
+        <label class="small" for="save-code">Har du en lenke eller kode fra en annen enhet? Lim den inn her (den hentes inn til plassen over):</label>
         <textarea id="save-code" rows="3" placeholder="Lim inn lagringslenke eller kode" aria-label="Lagringslenke eller kode"></textarea>
         <div class="buttons">
           <button id="load-save-code">Hent inn fra kode</button>
@@ -727,12 +734,14 @@
 
       </div>
       <div class="pane" id="settings-advanced" role="tabpanel" hidden>
-        <h3>Installer som app</h3>
-        <p class="muted small">Legg Konglomerat på hjemskjermen eller skrivebordet. Da åpnes spillet i eget vindu og virker uten nett.</p>
-        <div class="buttons">
-          <button id="install-app" hidden>Installer Konglomerat</button>
-        </div>
-        <p class="hint" id="install-status" role="status"></p>
+        <details class="more install-box" id="install-box">
+          <summary>Installer som app</summary>
+          <p class="muted small">Legg Konglomerat på hjemskjermen eller skrivebordet. Da åpnes spillet i eget vindu og virker uten nett.</p>
+          <div class="buttons">
+            <button id="install-app" hidden>Installer Konglomerat</button>
+          </div>
+          <p class="hint" id="install-status" role="status"></p>
+        </details>
 
         <h3>Utviklerverktøy</h3>
         <p class="muted small">Spol fram i tid, gi deg selv penger og utløs hendelser for å teste spillet. Kan også åpnes med F9.</p>
@@ -747,6 +756,7 @@
 
   <div class="overlay hidden" id="start">
     <div class="dialog start">
+      <button class="small secondary start-back" id="start-back" hidden></button>
       <h1>Konglomerat</h1>
       <p class="muted">Du har 10 000 kr og en garasje. Hva vil du starte?</p>
       <div class="industries" id="industries"></div>
@@ -755,6 +765,7 @@
       <input id="company-name" type="text" maxlength="40">
       <label for="player-name">Ditt navn</label>
       <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
+      <p class="muted small" id="start-slot-note" hidden></p>
       <button id="start-game" class="primary">Start bedriften</button>
       <!-- Fase 51: en ny enhet kan hente inn en lagring uten å starte et spill først -->
       <details class="start-load more" id="start-load">

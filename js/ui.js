@@ -60,7 +60,7 @@ var UI = (function () {
     // Fase 52: valgdialogen holder på tastaturet – Tab går rundt mellom valgene, og ingen hurtigtaster
     // går videre (mellomrom skal trykke valget, ikke starte tiden).
     document.addEventListener('keydown', function (e) {
-      if (el.decision.classList.contains('hidden') || K.asking()) return;
+      if (el.decision.classList.contains('hidden') || K.asking() || !el.start.classList.contains('hidden')) return;
       e.stopPropagation();
       if (e.key === 'Tab') {
         var btns = Array.prototype.slice.call(el['decision-choices'].querySelectorAll('button'));
@@ -218,6 +218,14 @@ var UI = (function () {
     $('start-game').addEventListener('click', function () {
       handlers.startGame(selectedIndustry, el['company-name'].value, $('player-name').value);
     });
+    // Fase 54: tilbake til spillet du hadde, når du startet et nytt på en annen plass (også med Esc).
+    $('start-back').addEventListener('click', function () { handlers.backFromStart(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || el.start.classList.contains('hidden') || $('start-back').hidden || K.asking()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      handlers.backFromStart();
+    }, true);
     selectIndustry(Object.keys(Config.industries)[0]);
   }
 
@@ -237,7 +245,14 @@ var UI = (function () {
     if (!input.value || input.value === prevDefault) input.value = Config.industries[id].defaultName;
   }
 
-  function showStart(show) {
+  // opts (fase 54): { back: navnet på spillet du kan gå tilbake til, slot: plassen det nye spillet startes på }.
+  function showStart(show, opts) {
+    opts = opts || {};
+    var back = $('start-back');
+    back.hidden = !(show && opts.back);
+    if (show && opts.back) back.textContent = '← Tilbake til ' + opts.back;
+    $('start-slot-note').hidden = !(show && opts.slot);
+    if (show && opts.slot) $('start-slot-note').textContent = 'Det nye spillet lagres på plass ' + opts.slot + '.';
     el.start.classList.toggle('hidden', !show);
     document.body.classList.toggle('on-start', !!show);   // fase 51: menyen nederst skjules bak startskjermen
     if (show) renderHall($('start-hall'), null);
@@ -1612,8 +1627,28 @@ var UI = (function () {
 
   function setSaveStatus(text) { el['save-status'].textContent = text; }
 
+  // Fase 54: lagringen feilet (full eller sperret lagring i nettleseren). Varselet blir stående til det lukkes.
+  function saveFailed() {
+    var box = $('toasts');
+    if (!box || box.querySelector('.save-failed')) return;
+    var t = h('div', { class: 'toast bad save-failed', role: 'alert' }, [
+      h('span', { text: 'Spillet kunne ikke lagres i denne nettleseren (lagringen kan være full eller sperret). Last ned en kopi så du ikke mister det.' }),
+      h('span', { class: 'toast-actions' }, [
+        h('button', { class: 'small', 'data-save-failed': 'download', text: 'Last ned lagring' }),
+        h('button', { class: 'small ghost', 'data-save-failed': 'close', 'aria-label': 'Lukk', text: '×' })
+      ])
+    ]);
+    t.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-save-failed]');
+      if (!b) return;
+      if (b.dataset.saveFailed === 'download' && window.UISettings) UISettings.exportSave();
+      t.remove();
+    });
+    box.appendChild(t);
+  }
+
   return {
-    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, showMonthReport: showMonthReport, reportToast: reportToast, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
+    init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, saveFailed: saveFailed, showMonthReport: showMonthReport, reportToast: reportToast, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
     statusStrip: statusStrip, goTo: goTo, toast: toast, undoToast: undoToast, celebrate: celebrate, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).

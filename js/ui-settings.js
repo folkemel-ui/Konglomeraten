@@ -53,6 +53,7 @@ var UISettings = (function () {
       if (!b) return;
       var slot = Number(b.dataset.slot);
       if (b.dataset.slotAction === 'switch') { handlers.switchSlot(slot); close(); }
+      if (b.dataset.slotAction === 'new') { handlers.startInSlot(slot); close(); }   // fase 54: plassen blir aktiv ved «Start bedriften»
       if (b.dataset.slotAction === 'delete') {
         UIKit.ask('Slette spillet på plass ' + slot + '? Det kan ikke angres.', { title: 'Slette lagringen', ok: 'Slett', danger: true }, function () {
           handlers.deleteSlot(slot);
@@ -80,6 +81,7 @@ var UISettings = (function () {
     $('sound-toggle').addEventListener('change', function () {
       settings.sound = $('sound-toggle').checked;
       store();
+      updateVolume();
       if (settings.sound) beep('good');
     });
     // Fase 24: musikk og volum
@@ -87,6 +89,7 @@ var UISettings = (function () {
     $('music-toggle').addEventListener('change', function () {
       settings.music = $('music-toggle').checked;
       store();
+      updateVolume();
       var state = handlers.currentState();
       if (state) UISound.mood(state);
       UISound.setMusic(settings.music);
@@ -132,6 +135,7 @@ var UISettings = (function () {
     $('sound-toggle').checked = settings.sound;
     $('music-toggle').checked = settings.music;
     $('volume-range').value = String(Math.round(settings.volume * 100));
+    updateVolume();
     $('report-setting').value = settings.reportMode;
     $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
@@ -157,7 +161,7 @@ var UISettings = (function () {
         : s.company + ' · ' + s.person + ' · år ' + (Math.floor((s.day - 1) / Config.person.daysPerYear) + 1) + ' · ' + H.short(s.money) +
           (s.gameOver ? ' · avsluttet' : '');
       var buttons = [];
-      if (!isActive) buttons.push(h('button', { class: 'small', 'data-slot-action': 'switch', 'data-slot': s.slot, text: s.empty ? 'Start nytt spill her' : 'Bytt til' }));
+      if (!isActive) buttons.push(h('button', { class: 'small', 'data-slot-action': s.empty ? 'new' : 'switch', 'data-slot': s.slot, text: s.empty ? 'Start nytt spill her' : 'Bytt til' }));
       if (!s.empty) buttons.push(h('button', { class: 'small secondary', 'data-slot-action': 'delete', 'data-slot': s.slot, text: 'Slett' }));
       box.appendChild(h('div', { class: 'slot' + (isActive ? ' active' : '') }, [
         h('div', null, [
@@ -167,6 +171,46 @@ var UISettings = (function () {
         h('div', { class: 'actions' }, buttons)
       ]));
     });
+    renderImportSlots();
+  }
+
+  // Fase 54: hvilken plass en lagring hentes inn til. Forslaget er første tomme plass, ellers den aktive.
+  function renderImportSlots() {
+    var sel = $('import-slot');
+    if (!sel) return;
+    var active = Save.activeSlot(), free = Save.firstFree();
+    sel.innerHTML = '';
+    Save.listSlots().forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = String(s.slot);
+      o.textContent = 'Plass ' + s.slot + ' – ' + (s.empty ? 'tom' : s.company + (s.slot === active ? ' (aktiv)' : ''));
+      sel.appendChild(o);
+    });
+    sel.value = String(free || active);
+  }
+
+  // Henter inn til plassen som er valgt. Spør bare når plassen har et spill fra før.
+  function importTo(state, status, done) {
+    var slot = Number($('import-slot').value) || Save.activeSlot();
+    var info = Save.listSlots().filter(function (s) { return s.slot === slot; })[0];
+    var go = function () {
+      handlers.importState(state, slot);
+      status.textContent = state.business.name + ' er hentet inn på plass ' + slot + '.';
+      renderSlots();
+      if (done) done();
+    };
+    if (info && info.empty) { go(); return; }
+    UIKit.ask('Erstatte ' + (info ? info.company : 'spillet') + ' på plass ' + slot + ' med ' + state.business.name + '? Det kan ikke angres.',
+      { title: 'Hente inn lagringen', ok: 'Erstatt', danger: true }, go);
+  }
+
+  // Fase 54: lyd og musikk av → volumet betyr ingenting.
+  function updateVolume() {
+    var off = !settings.sound && !settings.music;
+    $('volume-range').disabled = off;
+    var row = $('volume-range').closest('.setting-row');
+    if (row) row.classList.toggle('disabled', off);
+    $('volume-range').title = off ? 'Slå på lydeffekter eller musikk først' : '';
   }
 
   function exportSave() {
@@ -191,36 +235,39 @@ var UISettings = (function () {
     return location.href.split('#')[0] + '#spill=' + code;
   }
 
+  // Fase 54: lenken står i et eget felt (bare når den ikke kunne kopieres), ikke i feltet du limer inn i.
   function copySaveLink() {
     var state = handlers.currentState();
-    var status = $('code-status');
+    var status = $('link-status'), out = $('save-link-out');
+    out.hidden = true;
     if (!state) { status.textContent = 'Det er ikke noe spill å flytte.'; return; }
     status.textContent = 'Lager lenken …';
     Save.toCode(state).then(function (code) {
       var link = saveLink(code);
-      $('save-code').value = link;
-      var done = function () { status.textContent = 'Lenken er kopiert (' + Math.round(link.length / 1000) + ' 000 tegn). Åpne den på den andre enheten.'; };
+      var done = function () { status.textContent = '✓ Kopiert (' + Math.round(link.length / 1000) + ' 000 tegn). Åpne lenken på den andre enheten.'; };
+      var manual = function (text) {
+        out.value = link;
+        out.hidden = false;
+        out.focus();
+        out.select();
+        status.textContent = text;
+      };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(done, function () {
-          $('save-code').select();
-          status.textContent = 'Kunne ikke kopiere automatisk – lenken er markert i feltet, kopier den selv.';
-        });
+        navigator.clipboard.writeText(link).then(done, function () { manual('Kunne ikke kopiere automatisk – lenken er markert i feltet over, kopier den selv.'); });
       } else {
-        $('save-code').select();
-        status.textContent = 'Lenken står i feltet – kopier den selv.';
+        manual('Lenken står i feltet over – kopier den selv.');
       }
     });
   }
 
+  var EMPTY_CODE = 'Lim inn en lagringslenke først.';
   function loadSaveCode() {
     var status = $('code-status');
-    Save.fromCode($('save-code').value).then(function (state) {
+    var code = $('save-code').value.trim();
+    if (!code) { status.textContent = EMPTY_CODE; $('save-code').focus(); return; }   // fase 54
+    Save.fromCode(code).then(function (state) {
       if (!state) { status.textContent = 'Fant ingen gyldig lagring i koden.'; return; }
-      UIKit.ask('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?', { title: 'Hente inn spillet', ok: 'Erstatt', danger: true }, function () {
-        handlers.importState(state);
-        status.textContent = 'Spillet er hentet inn.';
-        renderSlots();
-      });
+      importTo(state, status, function () { $('save-code').value = ''; });
     });
   }
 
@@ -241,7 +288,9 @@ var UISettings = (function () {
       reader.readAsText(file);
     });
     $('start-load-go').addEventListener('click', function () {
-      Save.fromCode($('start-load-code').value).then(function (state) { take(state, 'Fant ingen gyldig lagring i koden.'); });
+      var code = $('start-load-code').value.trim();
+      if (!code) { status.textContent = EMPTY_CODE; $('start-load-code').focus(); return; }
+      Save.fromCode(code).then(function (state) { take(state, 'Fant ingen gyldig lagring i koden.'); });
     });
   }
 
@@ -256,11 +305,7 @@ var UISettings = (function () {
         $('import-status').textContent = 'Filen er ikke en gyldig lagring fra Konglomerat.';
         return;
       }
-      UIKit.ask('Erstatte spillet på plass ' + Save.activeSlot() + ' med ' + state.business.name + '?', { title: 'Hente inn lagringen', ok: 'Erstatt', danger: true }, function () {
-        handlers.importState(state);
-        $('import-status').textContent = 'Lagringen er hentet inn.';
-        renderSlots();
-      });
+      importTo(state, $('import-status'));
     };
     reader.readAsText(file);
   }
@@ -335,6 +380,9 @@ var UISettings = (function () {
     var btn = $('install-app'), status = $('install-status');
     if (!btn || !status) return;
     btn.hidden = !installPrompt;
+    // Fase 54: åpen bare når nettleseren tilbyr installering; i app-versjonen trengs den ikke.
+    var box = $('install-box');
+    if (box) { box.open = !!installPrompt; box.hidden = standalone(); }
     if (standalone()) status.textContent = 'Du spiller i app-versjonen. Spillet virker også uten nett.';
     else if (installPrompt) status.textContent = '';
     else if (location.protocol === 'file:') status.textContent = 'Installering virker når spillet åpnes fra nettsiden (https://folkemel-ui.github.io/Konglomeraten/), ikke fra en fil.';

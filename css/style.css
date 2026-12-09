@@ -2096,6 +2096,14 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .game-over-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 12px;
   padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); max-width: calc(100vw - 24px); }
 .game-over-bar[hidden] { display: none; }
+/* Fase 54: ingen blindveier i lagringen */
+.dialog.start .start-back { float: right; margin: 0 0 8px 8px; }
+.setting-row.disabled label { color: var(--muted); }
+.setting-row input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
+.toast.save-failed { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; }
+.toast .toast-actions { display: flex; gap: 8px; justify-content: flex-end; }
+#save-link-out { width: 100%; margin-top: 8px; font-size: 12px; }
+.install-box > summary { font-weight: 600; }
 @media (max-width: 720px) { .game-over-bar { bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); justify-content: space-between; } }
 .year-highlights li.big span:nth-child(2) { font-weight: 700; }
 .year-highlights li .muted.small { margin-left: auto; white-space: nowrap; }

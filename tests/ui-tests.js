@@ -1132,11 +1132,37 @@
       anim.checked = true; anim.dispatchEvent(new w.Event('change', { bubbles: true }));
       report('Animasjoner kan slås av og på', off && !w.document.body.classList.contains('no-anim'));
 
+      // Fase 54: volumet er grått når lyd og musikk er av, og installeringen er brettet sammen uten tilbud
+      var sndT = w.document.getElementById('sound-toggle'), musT = w.document.getElementById('music-toggle');
+      var sndWas = sndT.checked, musWas = musT.checked;
+      sndT.checked = false; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
+      musT.checked = false; musT.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Fase 54: volumglideren er grå når lyd og musikk er av', w.document.getElementById('volume-range').disabled);
+      sndT.checked = true; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
+      report('Fase 54: volumglideren virker igjen med lyd på', !w.document.getElementById('volume-range').disabled);
+      sndT.checked = sndWas; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
+      musT.checked = musWas; musT.dispatchEvent(new w.Event('change', { bubbles: true }));
+      var instBox = w.document.getElementById('install-box');
+      report('Fase 54: «Installer som app» er brettet sammen uten tilbud fra nettleseren', !!instBox && !instBox.open);
+
+      // Fase 54: tomt kodefelt, og plassen lagringen hentes inn til
+      w.document.getElementById('save-code').value = '  ';
+      w.document.getElementById('load-save-code').click();
+      report('Fase 54: tomt kodefelt ber deg lime inn først', /Lim inn en lagringslenke først/.test(text(w, 'code-status')), text(w, 'code-status'));
+      var impSel = w.document.getElementById('import-slot');
+      var free54 = w.Save.firstFree();
+      report('Fase 54: henting foreslår første ledige plass', impSel.options.length === 3 && impSel.value === String(free54 || w.Save.activeSlot()), impSel.value + ' / ' + free54);
+
       // Lagringslenke: lag, og hent inn igjen
       var nameBefore = w.Save.load().business.name;
       w.document.getElementById('copy-save-link').click();
-      for (var tries = 0; tries < 40 && !/#spill=K/.test(w.document.getElementById('save-code').value); tries++) await wait(50);
-      var link = w.document.getElementById('save-code').value;
+      for (var tries = 0; tries < 40 && !/Kopiert|kopier den selv/.test(text(w, 'link-status')); tries++) await wait(50);
+      var linkOut = w.document.getElementById('save-link-out');
+      report('Fase 54: lenken står ikke i innlimingsfeltet', w.document.getElementById('save-code').value.trim() === '' &&
+        (/Kopiert/.test(text(w, 'link-status')) || (!linkOut.hidden && /#spill=K/.test(linkOut.value))), text(w, 'link-status'));
+      var link = '#spill=' + await w.Save.toCode(w.Save.load());
+      w.document.getElementById('save-code').value = link;
+      impSel.value = String(w.Save.activeSlot());   // erstatt det aktive spillet (spør først)
       report('Lagringslenke lages', /#spill=K[01]\./.test(link), link.slice(0, 60));
       // Fase 25: spørsmålet kommer i spillets egen dialog (UIKit.ask), som testen svarer ja på.
       w.document.getElementById('load-save-code').click();
@@ -1148,6 +1174,25 @@
       report('Spillet hentes inn fra lenken', /hentet inn/.test(text(w, 'code-status')) && w.Save.load().business.name === nameBefore, text(w, 'code-status'));
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
+
+      // Fase 54: «Start nytt spill her» på en tom plass stenger deg ikke ute
+      var activeBefore = w.Save.activeSlot();
+      var emptySlot = w.Save.firstFree();
+      if (emptySlot) {
+        w.document.getElementById('open-settings').click();
+        w.document.querySelector('#slots [data-slot-action="new"][data-slot="' + emptySlot + '"]').click();
+        report('Fase 54: startskjermen har «Tilbake til …»', visible(w, 'start') && !w.document.getElementById('start-back').hidden &&
+          /Tilbake til/.test(text(w, 'start-back')) && w.Save.activeSlot() === activeBefore, text(w, 'start-back'));
+        w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        report('Fase 54: Esc tar deg tilbake til spillet', !visible(w, 'start') && w.Save.activeSlot() === activeBefore && w.Save.load(emptySlot) === null);
+      } else report('Fase 54: startskjermen har «Tilbake til …»', false, 'ingen tom plass i testen');
+
+      // Fase 54: lagring som feiler gir et tydelig varsel med «Last ned lagring»
+      w.UI.saveFailed();
+      var sf = w.document.querySelector('#toasts .save-failed');
+      report('Fase 54: feilet lagring gir varsel med «Last ned lagring»', !!sf && /Last ned lagring/.test(sf.textContent));
+      if (sf) sf.querySelector('[data-save-failed="close"]').click();
+      report('Fase 54: varselet kan lukkes', !w.document.querySelector('#toasts .save-failed'));
 
       // 8b. Oppstart fra en lagringslenke (#spill=...): ja, nei og ugyldig lenke
       var linkGame = w.Engine.newGame('matbil', 'Lenkebilen', 'Lene Lenke');
