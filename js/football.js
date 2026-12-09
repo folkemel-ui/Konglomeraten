@@ -77,6 +77,7 @@ var Football = (function () {
     stats(state).bought += 1;
     refreshCoaches(state);
     newSeason(state);
+    if (windowOpen(state)) refreshMarket(state);   // fase 57: overgangsmarkedet er ikke tomt når vinduet er åpent
     log(state, 'good', '⚽ Du kjøpte ' + o.name + ' for ' + fmt(o.price) + '. Klubben spiller i ' + div(state.football).label + '.' +
       (o.sponsor && o.sponsorShare > 0 ? ' Supporterne husker sponsoravtalen og tar godt imot deg.' : ''));
     Timeline.add(state, '⚽', state.person.name + ' kjøpte fotballklubben ' + o.name + '.', { key: 'football-bought-' + stats(state).bought });
@@ -755,6 +756,15 @@ var Football = (function () {
     return c.stadium >= s.levels ? null : Math.round(s.cost * Math.pow(s.costGrowth, c.stadium) / 1000) * 1000;
   }
   function stadiumDays(c) { var s = cfg().stadium; return s.days + s.daysPer * c.stadium; }
+  // Fase 57: hva neste trinn gir når tribunen er full – flere solgte billetter per hjemmekamp, og hvor lenge det tar å tjene inn.
+  function stadiumGain(state) {
+    var c = club(state), price = c && stadiumCost(c);
+    if (!price) return null;
+    var cap = capacity(c), next = capacityAt(c.stadium + 1), want = Math.round(c.fans * interest(state));
+    var full = want >= cap, extra = Math.max(0, Math.min(next, want) - cap);
+    var perMatch = Math.round(extra * div(c).ticket), perYear = perMatch * homeGames();
+    return { full: full, extra: extra, perMatch: perMatch, cost: price, months: perYear > 0 ? Math.ceil(price / (perYear / 12)) : null };
+  }
   function buildStadium(state) {
     var c = club(state), price = c && stadiumCost(c);
     if (!price || c.building || c.account < price) return false;
@@ -799,10 +809,34 @@ var Football = (function () {
     }
     c.marketMonth = Engine.calendar(state.day).year * 12 + Engine.calendar(state.day).month;
   }
+  // Fase 57: hvorfor et kjøp eller salg ikke går, og når neste vindu åpner.
+  function nextWindow(state) {
+    var m = Engine.calendar(state.day).month, months = cfg().transfers.months, names = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli',
+      'august', 'september', 'oktober', 'november', 'desember'];
+    for (var i = 1; i <= 12; i++) { var n = (m + i) % 12; if (months.indexOf(n) >= 0) return names[n]; }
+    return names[months[0]];
+  }
+  function buyStarProblem(state, id) {
+    var c = club(state), k = cfg().transfers;
+    var x = c && c.market.find(function (m) { return m.id === Number(id); });
+    if (!x) return 'Spilleren er ikke til salgs lenger';
+    if (!windowOpen(state)) return 'Overgangsvinduet er stengt – det åpner i ' + nextWindow(state);
+    if (c.stars.length >= k.maxStars) return 'Full tropp: høyst ' + k.maxStars + ' stjerner. Selg en først';
+    if (c.account < x.price) return 'For lite på klubbkontoen – mangler ' + fmt(x.price - c.account);
+    return null;
+  }
+  function sellStarProblem(state) {
+    return windowOpen(state) ? null : 'Overgangsvinduet er stengt – det åpner i ' + nextWindow(state);
+  }
+  function marketNote(state) {
+    var c = club(state);
+    if (!c || c.market.length) return '';
+    return windowOpen(state) ? 'Alle spillerne er solgt. Nye spillere kommer i ' + nextWindow(state) + '.' : 'Nye spillere kommer i ' + nextWindow(state) + ', når vinduet åpner.';
+  }
   function buyStar(state, id) {
     var c = club(state);
     var x = c && c.market.find(function (m) { return m.id === Number(id); });
-    if (!x || !windowOpen(state) || c.account < x.price || c.stars.length >= cfg().transfers.maxStars) return false;
+    if (!x || buyStarProblem(state, id)) return false;
     c.account -= x.price;
     c.market = c.market.filter(function (m) { return m !== x; });
     var star = { id: x.id, name: x.name, boost: x.boost, wage: x.wage, paid: x.price, age: x.age, retire: x.retire };
@@ -814,7 +848,7 @@ var Football = (function () {
   function sellStar(state, id) {
     var c = club(state);
     var x = c && c.stars.find(function (m) { return m.id === Number(id); });
-    if (!x || !windowOpen(state)) return false;
+    if (!x || sellStarProblem(state)) return false;
     var value = Math.round(starValue(c, x) * cfg().transfers.sellShare / 1000) * 1000;
     c.stars = c.stars.filter(function (m) { return m !== x; });
     income(state, 'overganger', value);
@@ -951,7 +985,8 @@ var Football = (function () {
     prestige: prestige, monthlyPlan: monthlyPlan, deposit: deposit, withdraw: withdraw, styleOf: styleOf,
     refreshCoaches: refreshCoaches, hireCoach: hireCoach, fireCoach: fireCoach, severance: severance, resolveCoach: resolveCoach,
     academyCost: academyCost, upgradeAcademy: upgradeAcademy, stadiumCost: stadiumCost, stadiumDays: stadiumDays, buildStadium: buildStadium,
-    windowOpen: windowOpen, starValue: starValue, refreshMarket: refreshMarket, buyStar: buyStar, sellStar: sellStar,
+    windowOpen: windowOpen, starValue: starValue, nextWindow: nextWindow, buyStarProblem: buyStarProblem, sellStarProblem: sellStarProblem,
+    marketNote: marketNote, stadiumGain: stadiumGain, refreshMarket: refreshMarket, buyStar: buyStar, sellStar: sellStar,
     exposure: exposure, setShirt: setShirt, homeFactor: homeFactor, subFactor: subFactor, chairCandidates: chairCandidates, chair: chair, setChair: setChair,
     value: value, sell: sell, netWorth: netWorth, tick: tick, finalize: finalize, newSeason: newSeason, leagueRound: leagueRound,
     // Fase 35

@@ -93,6 +93,29 @@
     return (e || c || {}).name || '';
   }
 
+  // Fase 33/57: handlingene for fotballklubben (football, og footballBuyStar/Hire/Budget som kan angres).
+  function footballAction(action, a) {
+    if (!state) return;
+    switch (action) {
+      case 'buy': Football.buy(state, a); break;
+      case 'sell': Football.sell(state); break;
+      case 'deposit': Football.deposit(state, a === 'all' ? 'all' : Number(a)); break;
+      case 'withdraw': Football.withdraw(state, a === 'all' ? 'all' : Number(a)); break;
+      case 'budget': Football.setBudget(state, Number(a)); break;
+      case 'hire': Football.hireCoach(state, a); break;
+      case 'fire': Football.fireCoach(state); break;
+      case 'academy': Football.upgradeAcademy(state); break;
+      case 'stadium': Football.buildStadium(state); break;
+      case 'buyStar': Football.buyStar(state, a); break;
+      case 'sellStar': Football.sellStar(state, a); break;
+      case 'shirt': Football.setShirt(state, a || null); break;
+      case 'chair': Football.setChair(state, a || null); break;
+      case 'facility': Football.buildFacility(state, a); break;            // fase 35
+      case 'supporters': Football.setSupporters(state, a === 'on'); break;
+      case 'naming': Football.setNaming(state, a || null); break;
+    }
+    Achievements.check(state);
+  }
   // Fase 47: handlingene i Privat (brukes av personal og personalUndo).
   function personalAction(action, a, b) {
     if (!state) return;
@@ -196,27 +219,18 @@
     upgradeStorage: undoable(function () { Supply.upgradeStorage(state); }, 'drift', 'Flyttet til større lager'),
     // Fase 5: privatliv og arv.
     // Fase 33: fotballklubben
-    football: act(function (action, a) {
-      switch (action) {
-        case 'buy': Football.buy(state, a); break;
-        case 'sell': Football.sell(state); break;
-        case 'deposit': Football.deposit(state, a === 'all' ? 'all' : Number(a)); break;
-        case 'withdraw': Football.withdraw(state, a === 'all' ? 'all' : Number(a)); break;
-        case 'budget': Football.setBudget(state, Number(a)); break;
-        case 'hire': Football.hireCoach(state, a); break;
-        case 'fire': Football.fireCoach(state); break;
-        case 'academy': Football.upgradeAcademy(state); break;
-        case 'stadium': Football.buildStadium(state); break;
-        case 'buyStar': Football.buyStar(state, a); break;
-        case 'sellStar': Football.sellStar(state, a); break;
-        case 'shirt': Football.setShirt(state, a || null); break;
-        case 'chair': Football.setChair(state, a || null); break;
-        case 'facility': Football.buildFacility(state, a); break;            // fase 35
-        case 'supporters': Football.setSupporters(state, a === 'on'); break;
-        case 'naming': Football.setNaming(state, a || null); break;
-      }
-      Achievements.check(state);
-    }, 'privat'),
+    football: act(footballAction, 'privat'),
+    // Fase 57: kjøp av stjerner, trenerbytte og spillerbudsjett kan angres samme dag.
+    footballBuyStar: undoable(function (id) { footballAction('buyStar', id); }, 'privat', function (id) {
+      var x = state.football && state.football.market.find(function (m) { return m.id === Number(id); });
+      return (x ? x.name : 'Spilleren') + ' er kjøpt';
+    }),
+    footballHire: undoable(function (id) { footballAction('hire', id); }, 'privat', function (id) {
+      var x = state.football && state.football.coaches.find(function (m) { return m.id === Number(id); });
+      return (x ? x.name : 'Treneren') + ' er ansatt';
+    }),
+    footballBudget: undoable(function (v) { footballAction('budget', v); }, 'privat', function (v) { return 'Spillerbudsjettet er ' + Engine.formatMoney(Number(v)) + '/mnd'; },
+      function () { return 'Spillerbudsjettet er endret'; }),
     personal: act(personalAction, 'privat'),
     // Fase 47: kjøp i Privat kan angres samme dag (store kjøp og gaver spør først, i visningen).
     personalUndo: undoable(personalAction, 'privat', function (action, a) {
