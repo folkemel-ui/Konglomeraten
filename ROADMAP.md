@@ -886,12 +886,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] Gjeldskortet viser ikke en flat minigraf når du ikke har lån
 
 ## Fase 47 – Privat: trygge kjøp og ryddigere visning
-- [ ] Kjøp og gaver kan angres eller må bekreftes: små kjøp med `undoable`, store beløp (f.eks. over 10 % av formuen) og alle gaver med `UIKit.ask` – nå er yachten (40 mill.) og «Gi 1 mill.» ett klikk, mens salg spør først
-- [ ] Lønnsglideren viser riktig fyll: den lages med `UIKit.range`, men får aldri `setRange`, så stolpen står halvfull (`--fill: 50%`) også ved 0 kr
-- [ ] Stortinget får et ikon som vises i Windows (🇳🇴 blir «NO»), f.eks. 🗳️ eller en egen tegning
-- [ ] Porteføljen uten investeringer blir én linje («Ingen investeringer ennå → Til investeringene») i stedet for et tomt felt på ca. 350 px og «Netto har gått fra 0 kr til 0 kr»
-- [ ] «Hopp til»-raden skjules når den bare har ett valg (Klubben → «Fotballklubb», Veldedighet → «Veldedighet»)
-- [ ] Lenker der teksten sier hvor du skal: Fast sparing («Sett opp lønna i «Deg»») og samfunnsroller som krever ledige timer (→ timene i Drift)
+- [x] Kjøp og gaver kan angres eller må bekreftes: små kjøp med `undoable`, store beløp (f.eks. over 10 % av formuen) og alle gaver med `UIKit.ask` – nå er yachten (40 mill.) og «Gi 1 mill.» ett klikk, mens salg spør først
+  - Gjelder eiendeler, boliger, tomter, bygging, samleobjekter og oppstartsselskaper. Grensen er 10 % av total formue (`UIKit.bigBuy`).
+- [x] Lønnsglideren viser riktig fyll: den lages med `UIKit.range`, men får aldri `setRange`, så stolpen står halvfull (`--fill: 50%`) også ved 0 kr
+  - Rettet i `UIKit.range` for alle glidere, og fyllet følger med mens du drar.
+- [x] Stortinget får et ikon som vises i Windows (🇳🇴 blir «NO»), f.eks. 🗳️ eller en egen tegning
+- [x] Porteføljen uten investeringer blir én linje («Ingen investeringer ennå → Til investeringene») i stedet for et tomt felt på ca. 350 px og «Netto har gått fra 0 kr til 0 kr»
+  - Fast sparing står fortsatt under, så du kan sette den opp.
+- [x] «Hopp til»-raden skjules når den bare har ett valg (Klubben → «Fotballklubb», Veldedighet → «Veldedighet»)
+- [x] Lenker der teksten sier hvor du skal: Fast sparing («Sett opp lønna i «Deg»») og samfunnsroller som krever ledige timer (→ timene i Drift)
 
 ## Fase 48 – Logg: hendelsene først og riktig sortert
 - [ ] Selve loggen øverst i fanen (nå kort nr. 5 av 6, etter statistikk, historie, rekorder og memoarer) – eller underfaner som i Konsern/Privat, f.eks. «Hendelser» og «Historie»
@@ -930,8 +933,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Startskjermen på mobil: menyen nederst skjules (den legger seg over dialogen nå), og «Start bedriften» synlig uten å rulle (dialogen er 912 px på 812 px skjerm)
 - [ ] «Har du en lagring? Hent den inn» på startskjermen, så en ny enhet ikke må starte et spill først
 
+## Fase 52 – Dialoger og månedsrapport: tryggere og tydeligere
+- [ ] Valgdialogen (`#decision`) virker med tastatur og skjermleser: `role="dialog"`/`aria-modal`, fokus på første valg når den åpnes (nå blir fokus liggende på siden), som `UIKit.ask` gjør
+- [ ] Bekreftelsen setter fokus på «Avbryt» når `danger: true` (nå alltid på OK, så Enter rett etter åpning sletter eller starter på nytt)
+- [ ] Like hendelser i månedsrapporten slås sammen («×2»): i april sto «En sur kunde skrev en slakt …» to ganger på rad
+- [ ] Rådet i månedsrapporten passer til måneden og har en knapp som i «Gjør nå»: forfalte/kommende regninger går foran «Stø kurs – fortsett slik!» (januar: vannrør til 4 000 kr om 7 dager)
+- [ ] Nytt denne måneden øverst i rapporten: nye faner med lenker («Oversikt, Marked og Ansatte»), ikke gjemt bak «Vis alle»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 51. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 52. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
