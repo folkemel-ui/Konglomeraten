@@ -543,7 +543,47 @@
       <p class="hint">Gaver kommer fra din private formue og gir omdømme – til deg, selskapet eller begge, etter formålet. En ny gave innen 30 dager gir halv effekt. Det som er gitt bort, teller 1,5 ganger i poengsummen.</p>
     </section>
 
-    <section data-tab="logg" class="card wide">
+    <!-- Fase 48: underfaner – hendelsene først, historien for seg -->
+    <div class="subtabs wide" data-tab="logg" id="logg-subtabs" role="tablist" aria-label="Deler av Logg">
+      <button type="button" role="tab" data-lsub-btn="hendelser">📜 Hendelser</button>
+      <button type="button" role="tab" data-lsub-btn="historie">🏛️ Historie</button>
+    </div>
+
+    <section data-tab="logg" data-sub="hendelser" class="card wide">
+      <h2>Logg</h2>
+      <dl class="facts log-stats" id="log-stats"></dl>
+      <div class="log-tools">
+        <!-- Fase 34: filtrene som chips i én rad (ruller sidelengs på smal skjerm) -->
+        <div class="log-chips">
+        <div class="segmented" role="group" aria-label="Filtrer loggen" id="log-filter">
+          <button data-log-filter="all" aria-pressed="true">Alt</button>
+          <button data-log-filter="good" aria-pressed="false">Bra</button>
+          <button data-log-filter="bad" aria-pressed="false">Dårlig</button>
+          <button data-log-filter="warn" aria-pressed="false">Advarsler</button>
+          <button data-log-filter="info" aria-pressed="false">Info</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Vis område" id="log-area">
+          <button data-log-area="all" aria-pressed="true">Alle områder</button>
+          <button data-log-area="drift" aria-pressed="false">🏪 Drift</button>
+          <button data-log-area="ansatte" aria-pressed="false">👥 Ansatte</button>
+          <button data-log-area="konsern" aria-pressed="false">🌍 Konsern</button>
+          <button data-log-area="privat" aria-pressed="false">🏠 Privat</button>
+        </div>
+        </div>
+        <select id="log-month" aria-label="Vis måned"><option value="">Alle måneder</option></select>
+        <input type="search" id="log-search" placeholder="Søk i loggen" aria-label="Søk i loggen">
+      </div>
+      <div class="log" id="log"></div>
+      <div class="log-more" id="log-more"></div>
+      <p class="muted small" id="log-empty" hidden>Ingen hendelser passer.</p>
+    </section>
+
+    <section data-tab="logg" data-sub="hendelser" class="card wide">
+      <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
+      <ul class="achievements" id="achievements"></ul>
+    </section>
+
+    <section data-tab="logg" data-sub="historie" class="card wide">
       <div class="card-head">
         <h2>Statistikk</h2>
         <div class="segmented" role="group" aria-label="Velg graf" id="stats-modes">
@@ -566,7 +606,7 @@
       <div class="buttons"><button id="share-dynasty">Del dynastiet</button><button class="secondary" id="open-year-report" hidden>Årsrapporter</button></div>
     </section>
 
-    <section data-tab="logg" class="card wide">
+    <section data-tab="logg" data-sub="historie" class="card wide">
       <div class="card-head">
         <h2>Dynastiets historie</h2>
         <div class="segmented" role="group" aria-label="Vis øyeblikk" id="timeline-modes">
@@ -579,51 +619,17 @@
       <p class="hint">Første overskudd, børsnotering, oppskytinger, bryllup, barn og generasjonsskifter havner her av seg selv.</p>
     </section>
 
-    <section data-tab="logg" class="card wide pair">
+    <section data-tab="logg" data-sub="historie" class="card wide pair">
       <h2>Rekordtavle</h2>
       <div id="records"></div>
       <p class="hint">Rekordene følger hele dynastiet. Raskeste vekst er det beste året målt i selskapsverdi.</p>
     </section>
 
-    <section data-tab="logg" class="card wide pair">
+    <section data-tab="logg" data-sub="historie" class="card wide pair">
       <h2>Memoarer</h2>
       <p class="card-summary" id="memoir-summary"></p>
       <details class="more"><summary>Les memoarene</summary><div id="memoir"></div></details>
       <div class="buttons"><button class="secondary" id="memoir-copy">Kopier som tekst</button></div>
-    </section>
-
-    <section data-tab="logg" class="card wide">
-      <h2>Logg</h2>
-      <dl class="facts log-stats" id="log-stats"></dl>
-      <div class="log-tools">
-        <!-- Fase 34: filtrene som chips i én rad (ruller sidelengs på smal skjerm) -->
-        <div class="log-chips">
-        <div class="segmented" role="group" aria-label="Filtrer loggen" id="log-filter">
-          <button data-log-filter="all" aria-pressed="true">Alt</button>
-          <button data-log-filter="good" aria-pressed="false">Bra</button>
-          <button data-log-filter="bad" aria-pressed="false">Dårlig</button>
-          <button data-log-filter="warn" aria-pressed="false">Advarsler</button>
-          <button data-log-filter="info" aria-pressed="false">Info</button>
-        </div>
-        <div class="segmented" role="group" aria-label="Vis område" id="log-area">
-          <button data-log-area="all" aria-pressed="true">Alle områder</button>
-          <button data-log-area="drift" aria-pressed="false">🏪 Drift</button>
-          <button data-log-area="ansatte" aria-pressed="false">👥 Ansatte</button>
-          <button data-log-area="konsern" aria-pressed="false">🌍 Konsern</button>
-          <button data-log-area="privat" aria-pressed="false">🏠 Privat</button>
-        </div>
-        </div>
-        <input type="search" id="log-search" placeholder="Søk i loggen" aria-label="Søk i loggen">
-      </div>
-      <div class="log" id="log"></div>
-      <div class="log-more" id="log-more"></div>
-      <p class="muted small" id="log-empty" hidden>Ingen hendelser passer.</p>
-    </section>
-
-    <!-- Fase 34: står sist i HTML-en også, så undermenyen har samme rekkefølge som det du ser -->
-    <section data-tab="logg" class="card wide">
-      <h2>Prestasjoner <span class="tag" id="achievement-count"></span></h2>
-      <ul class="achievements" id="achievements"></ul>
     </section>
   </main>
 

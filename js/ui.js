@@ -449,19 +449,21 @@ var UI = (function () {
 
   // Nye prestasjoner siden sist (ikke ved oppstart eller når et annet spill lastes).
   var knownAchievements = null, knownGame = null;
+  // Fase 48: husker hvilke prestasjoner som er vist (ikke bare antallet), så to samme dag ikke gir samme varsel to ganger.
   function checkAchievementToasts(state) {
     var ids = Object.keys(state.achievements);
-    if (knownAchievements === null || knownGame !== state || ids.length < knownAchievements) {
-      knownAchievements = ids.length; knownGame = state; return;
+    if (knownAchievements === null || knownGame !== state) {
+      knownAchievements = {}; knownGame = state;
+      ids.forEach(function (id) { knownAchievements[id] = true; });
+      return;
     }
-    if (ids.length === knownAchievements) return;
-    if (state.gameOver) { knownAchievements = ids.length; return; }
-    ids.sort(function (a, b) { return state.achievements[b] - state.achievements[a]; }).slice(0, ids.length - knownAchievements)
-      .forEach(function (id) {
-        var a = Achievements.LIST.find(function (x) { return x.id === id; });
-        if (a) toast('🏆 Prestasjon: ' + a.title, 'good');
-      });
-    knownAchievements = ids.length;
+    var fresh = ids.filter(function (id) { return !knownAchievements[id]; });
+    fresh.forEach(function (id) { knownAchievements[id] = true; });
+    if (!fresh.length || state.gameOver) return;
+    fresh.forEach(function (id) {
+      var a = Achievements.LIST.find(function (x) { return x.id === id; });
+      if (a) toast('🏆 Prestasjon: ' + a.title, 'good');
+    });
   }
 
   // ---------- Fase 25: feiring ved store øyeblikk ----------
@@ -865,6 +867,7 @@ var UI = (function () {
     if (!target) return;
     var card = target.closest('.card') || target;
     if (card.dataset.sub && card.dataset.tab === 'privat' && window.UIPersonal) UIPersonal.showSub(card.dataset.sub);   // fase 34
+    else if (card.dataset.sub && card.dataset.tab === 'logg' && window.UILog) UILog.showSub(card.dataset.sub);   // fase 48
     else if (card.dataset.sub && window.UIGroup) UIGroup.showSub(card.dataset.sub);   // fase 29: riktig underfane
     K.revealPane(target);   // fase 34: riktig fane inne i kortet
     // Fase 39: peker målet på en glider eller en rad med glider, blinker den (ikke hele kortet) og får fokus.

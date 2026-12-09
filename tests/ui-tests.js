@@ -146,7 +146,8 @@
       }
       // Fase 34: Logg – kortene i samme rekkefølge som undermenyen, prestasjonene som rutenett, filtrene i én rad
       w.document.querySelector('[data-tab-button="logg"]').click();
-      var lchips = Array.prototype.map.call(w.document.querySelectorAll('.subnav[data-tab="logg"] [data-subnav]'), function (c) { return c.dataset.subnav; });
+      var lchips = Array.prototype.filter.call(w.document.querySelectorAll('.subnav[data-tab="logg"] [data-subnav]'), function (c) {   // fase 48: bare underfanen som vises
+        return !c.hidden && w.getComputedStyle(c).display !== 'none'; }).map(function (c) { return c.dataset.subnav; });
       var lcards = Array.prototype.filter.call(w.document.querySelectorAll('#layout > .card[data-tab="logg"]'), function (c) { return c.offsetParent; })
         .sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; }).map(function (c) { return c.id; });
       report('Logg: undermenyen har samme rekkefølge som kortene', lchips.join() === lcards.join(), lchips.join() + ' / ' + lcards.join());
@@ -184,10 +185,12 @@
       report('Hurtigtastene lukkes med Esc', !w.document.getElementById('shortcuts'));
       // Statistikkgrafen: verdier ved peker, og to linjer for omsetning
       w.document.querySelector('[data-tab-button="logg"]').click();
+      w.UILog.showSub('historie');   // fase 48: statistikken ligger under Historie
       w.document.querySelector('[data-stats="revenue"]').click();
       var sc = w.document.getElementById('stats-chart'), scr = sc.getBoundingClientRect();
       sc.dispatchEvent(new w.MouseEvent('mousemove', { clientX: scr.left + scr.width - 20, clientY: scr.top + 50, bubbles: true }));
-      report('Statistikkgrafen viser verdier ved peker', visible(w, 'stats-tip') && /År \d/.test(text(w, 'stats-tip')), text(w, 'stats-tip').slice(0, 40));
+      report('Statistikkgrafen viser verdier ved peker', visible(w, 'stats-tip') && /år \d/i.test(text(w, 'stats-tip')), text(w, 'stats-tip').slice(0, 40));
+      w.UILog.showSub('hendelser');
       w.document.querySelector('[data-stats="valuation"]').click();
       w.document.querySelector('[data-tab-button="drift"]').click();
 
@@ -390,10 +393,10 @@
       search.dispatchEvent(new w.Event('input', { bubbles: true }));
       report('Søket kan tømmes', w.document.querySelectorAll('#log li').length === all);
       // Fase 20: loggen gruppert per dag, og filter for område
-      report('Loggen er gruppert per dag', w.document.querySelectorAll('#log .log-day').length > 0 && !!w.document.querySelector('#log .log-icon'));
+      report('Loggen er gruppert per dag', w.document.querySelectorAll('#log .log-day').length > 0 && !!w.document.querySelector('#log li[data-area]'));
       w.document.querySelector('[data-log-area="privat"]').click();
-      var privIcons = w.document.querySelectorAll('#log .log-icon');
-      report('Loggen kan filtreres på område', Array.prototype.every.call(privIcons, function (n) { return n.title === 'Privat'; }), privIcons.length + ' linjer');
+      var privIcons = w.document.querySelectorAll('#log li[data-area]');
+      report('Loggen kan filtreres på område', Array.prototype.every.call(privIcons, function (n) { return n.dataset.area === 'privat'; }), privIcons.length + ' linjer');
       w.document.querySelector('[data-log-area="all"]').click();
       ['revenue', 'employees', 'wealth', 'valuation'].forEach(function (m) { w.document.querySelector('[data-stats="' + m + '"]').click(); });
       report('Statistikkgrafene tegnes', w.__errors.length === 0 && w.document.querySelectorAll('#stats-table tbody tr').length > 0, w.__errors.join(' | '));
@@ -629,7 +632,9 @@
       report('Fase 36: samfunnsrolle med fire roller', w.document.querySelectorAll('#society .insure-row').length === 4, text(w, 'society-summary'));
       w.UI.showTab('logg');
       w.UI.render(g36, 0);
-      report('Fase 36: rekordtavla og memoarene', w.document.querySelectorAll('#records .record').length === 9 &&
+      var set36 = w.Records.list(g36).filter(function (r) { return r.value; }).length;   // fase 48: tomme rekorder står på én linje
+      report('Fase 36: rekordtavla og memoarene', w.document.querySelectorAll('#records .record').length === set36 &&
+        (set36 === w.Records.list(g36).length || !!w.document.querySelector('#records .records-empty')) &&
         !!w.document.querySelector('#memoir .memoir-chapter'), text(w, 'memoir-summary'));
       // Den samlede fanen: daglig leder + Konsern åpnet
       w.Manager.hire(g36, Math.random);
@@ -882,6 +887,46 @@
       report('Fase 47: «Hopp til» skjules med bare ett valg', !!chips47 && chips47.hidden);
       w.UIPersonal.showSub('liv'); w.UI.render(g47, 0);
       report('Fase 47: … og vises igjen med flere', !!chips47 && !chips47.hidden);
+
+      // Fase 48: Logg – underfaner, stripe i stedet for dobbelt ikon, måned, lenke fra tidslinjen, tomme rekorder, statistikk per måned
+      var g48 = w.Engine.newGame('kaffebar', 'Firma48', 'Ola 48');
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g48.ui.unlocked[k] = 1; });
+      w.Engine.log(g48, 'good', 'Linje i måned 1');
+      g48.day = 45;
+      w.Engine.inArea('privat', function () { w.Engine.log(g48, 'good', '❤️ Linje i måned 2'); });
+      w.Timeline.add(g48, '💍', 'Et øyeblikk på dag 45');
+      g48.yearHistory = [{ year: 1, revenue: 1, profit: 1, valuation: 1, employees: 1, subsidiaries: 0, netWorth: 1, leader: 'X', generation: 1 }];
+      g48.monthHistory = [1, 2, 3, 4].map(function (i) { return { endDay: i * 30, valuation: i * 1000, revenue: i * 100, cost: 50, profit: 50, employees: 1, netWorth: 1000 }; });
+      w.UI.render(g48, 0); w.UI.showTab('logg'); w.UILog.showSub('hendelser'); w.UI.render(g48, 0);
+      var logCard48 = w.document.getElementById('log').closest('.card'), statCard48 = w.document.getElementById('stats-chart').closest('.card');
+      report('Fase 48: loggen står først, i underfanen Hendelser', logCard48.dataset.sub === 'hendelser' && w.getComputedStyle(statCard48).display === 'none' &&
+        !!w.document.querySelector('.subnav[data-tab="logg"] [data-lsub-btn="historie"]'));
+      var li48 = w.document.querySelector('#log li[data-area="privat"]');
+      report('Fase 48: området er en stripe, ikke et ekstra ikon', !!li48 && !w.document.querySelector('#log .log-icon') && parseFloat(w.getComputedStyle(li48).borderLeftWidth) >= 2,
+        li48 ? w.getComputedStyle(li48).borderLeftWidth : 'ingen linje: ' + text(w, 'log').slice(0, 80));
+      var month48 = w.document.getElementById('log-month');
+      report('Fase 48: loggen kan vises per måned', !month48.hidden && month48.options.length === 3, month48.options.length + ' valg');
+      w.UILog.showSub('historie'); w.UI.render(g48, 0);
+      var dayLink48 = w.document.querySelector('#timeline [data-log-day="45"]');
+      report('Fase 48: datoen i tidslinjen lenker til loggen', !!dayLink48);
+      if (dayLink48) dayLink48.click();
+      report('Fase 48: lenken viser måneden i loggen', w.document.body.dataset.loggSub === 'hendelser' && month48.value !== '' &&
+        w.document.querySelectorAll('#log li').length === 1 && /måned 2/.test(text(w, 'log')), text(w, 'log'));
+      month48.value = ''; month48.dispatchEvent(new w.Event('change', { bubbles: true }));
+      w.UILog.showSub('historie'); w.UI.render(g48, 0);
+      report('Fase 48: tomme rekorder står på én linje', !w.document.querySelector('#records .record.empty') && /Ingen rekorder ennå|Ikke satt ennå/.test(text(w, 'records')), text(w, 'records').slice(0, 120));
+      report('Fase 48: statistikken er måned for måned i år 2', /måned for måned/.test(w.document.getElementById('stats-chart').getAttribute('aria-label') || '') ||
+        /per måned/.test(w.document.getElementById('stats-chart').getAttribute('aria-label') || ''), w.document.getElementById('stats-chart').getAttribute('aria-label'));
+      var tlLi48 = w.document.querySelector('#timeline .tl-items li');
+      report('Fase 48: tidslinjen har datoen i egen kolonne på PC', !!tlLi48 && (w.innerWidth <= 560 || w.getComputedStyle(tlLi48).gridTemplateColumns.split(' ').length === 3));
+      w.UILog.showSub('hendelser');
+      var a48 = w.Achievements.LIST.filter(function (a) { return !g48.achievements[a.id]; }).slice(0, 2);
+      w.Array.prototype.slice.call(w.document.querySelectorAll('#toasts .toast')).forEach(function (t) { t.remove(); });
+      g48.achievements[a48[0].id] = g48.day; w.UI.render(g48, 0);
+      g48.achievements[a48[1].id] = g48.day; w.UI.render(g48, 0);
+      var toasts48 = Array.prototype.map.call(w.document.querySelectorAll('#toasts .toast'), function (t) { return t.textContent; })
+        .filter(function (t) { return /Prestasjon/.test(t); });
+      report('Fase 48: to prestasjoner samme dag gir ett varsel hver', toasts48.length === 2 && toasts48.some(function (t) { return t.indexOf(a48[1].title) >= 0; }), toasts48.join(' | '));
 
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');

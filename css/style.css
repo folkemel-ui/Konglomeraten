@@ -58,12 +58,12 @@
 
 /* Farge per område (fane og seksjoner) */
 [data-tab="oversikt"], [data-tab-button="oversikt"] { --area: #b5c94a; }
-[data-tab="drift"], [data-tab-button="drift"] { --area: #e0a458; }
+[data-tab="drift"], [data-tab-button="drift"], .log-list [data-area="drift"] { --area: #e0a458; }
 [data-tab="marked"], [data-tab-button="marked"] { --area: #3fb6b2; }
-[data-tab="ansatte"], [data-tab-button="ansatte"] { --area: #a78bfa; }
-[data-tab="konsern"], [data-tab-button="konsern"] { --area: #5b9cf0; }
+[data-tab="ansatte"], [data-tab-button="ansatte"], .log-list [data-area="ansatte"] { --area: #a78bfa; }
+[data-tab="konsern"], [data-tab-button="konsern"], .log-list [data-area="konsern"] { --area: #5b9cf0; }
 [data-tab="finans"], [data-tab-button="finans"] { --area: #5cc28a; }
-[data-tab="privat"], [data-tab-button="privat"] { --area: #ef6fa8; }
+[data-tab="privat"], [data-tab-button="privat"], .log-list [data-area="privat"] { --area: #ef6fa8; }
 [data-tab="logg"], [data-tab-button="logg"] { --area: #94a3b8; }
 
 .icon {
@@ -867,6 +867,7 @@ body.no-anim .subs tr.row-flash td { animation: none; background: color-mix(in s
   text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border); }
 .log-list { list-style: none; margin: 0 0 4px; padding: 0; }
 .log-list li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+.log-list li[data-area] { border-left: 3px solid var(--area, var(--border)); padding-left: 8px; }   /* fase 48: området som stripe */
 .log-icon { flex: none; width: 20px; text-align: center; font-size: 13px; }
 .log-text { flex: 1; min-width: 0; }
 .log-list li.log-good .log-icon, .log-list li.log-bad .log-icon { filter: none; }
@@ -1467,6 +1468,16 @@ details.more[open] > summary { margin-bottom: 8px; }
 .tl-items li.big .tl-text { font-weight: 600; }
 .tl-items li.big { background: var(--tint-accent); border-radius: 6px; padding-left: 4px; }
 .tl-items .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+/* Fase 48: datoen lenker til loggen den dagen */
+.tl-items .when.link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 2px; }
+.tl-items .when.link-btn:hover { color: var(--text); }
+/* Fase 48: på smal skjerm står datoen under teksten, så teksten får hele bredden */
+@media (max-width: 560px) {
+  .tl-items li { grid-template-columns: 24px 1fr; row-gap: 0; }
+  .tl-items .when { grid-column: 2; justify-self: start; }
+}
+.records-empty { margin: 8px 0 0; }
 /* Fase 24: avisen i Oversikt */
 .paper-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--text); padding-bottom: 4px; margin-bottom: 8px; }
 .paper-lead { padding: 6px 0 10px; border-bottom: 1px solid var(--border); }
@@ -1852,6 +1863,11 @@ body[data-privat-sub="klubb"] .subnav[data-tab="privat"] [data-sub]:not([data-su
 body[data-privat-sub="liv"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="liv"]),
 body[data-privat-sub="penger"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="penger"]),
 body[data-privat-sub="engasjement"] .subnav[data-tab="privat"] [data-sub]:not([data-sub="engasjement"]) { display: none !important; }
+/* Fase 48: underfanene i Logg */
+body[data-logg-sub="hendelser"] [data-tab="logg"][data-sub]:not([data-sub="hendelser"]),
+body[data-logg-sub="historie"] [data-tab="logg"][data-sub]:not([data-sub="historie"]),
+body[data-logg-sub="hendelser"] .subnav[data-tab="logg"] [data-sub]:not([data-sub="hendelser"]),
+body[data-logg-sub="historie"] .subnav[data-tab="logg"] [data-sub]:not([data-sub="historie"]) { display: none !important; }
 .konsern-kpis .kpi-cards { margin: 0; }
 .layout > .subtabs, .layout > .konsern-kpis { grid-column: 1 / -1; }
 .subtabs button { min-height: 0; }
