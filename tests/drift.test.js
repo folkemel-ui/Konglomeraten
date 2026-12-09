@@ -18,7 +18,7 @@ test('Status: papirarbeid er gult og peker til timene', function () {
   s.adminBacklog = 20;
   var st = w.Advisor.status(s);
   assert.equal(st.tone, 'warn');
-  assert.equal(st.action.focus, 'hours');
+  assert.equal(st.action.focus, 'hours-row-admin');   // fase 39: rett til glideren
 });
 
 test('Status: stø kurs er nøytral uten handling', function () {

@@ -16,23 +16,26 @@ var Advisor = (function () {
     },
     function (s) {
       if (!Engine.adminOk(s)) return { topic: 'admin', tone: 'warn', text: 'Papirarbeidet hoper seg opp. Flytt en time over til administrasjon, ellers kommer regningene for sent.',
-        action: { label: 'Til timene', tab: 'drift', focus: 'hours' } };
+        action: { label: 'Til timene', tab: 'drift', focus: 'hours-row-admin' } };
     },
     function (s) {
       if (s.person && s.person.stress >= 75) return { topic: 'stress', tone: 'warn', text: 'Du er svært stresset. Ta ferie eller frigjør noen timer før du går på en smell.',
         action: { label: 'Til Privatliv', tab: 'privat' } };
     },
+    // Fase 39: produksjonen mot kundene – samme regnestykke som Produksjon-kortet (homeBalance).
     function (s) {
-      var t = s.today;
-      if (Manager.has(s)) return;   // daglig leder styrer produksjonen
-      if (t && t.demand > 0 && t.lostCustomers > t.demand * 0.15) return { tone: 'warn', text: 'Du går tom for varer, og kundene går tomhendt. Lag mer per dag – kanskje trenger du flere timer i produksjon.',
-        action: { label: 'Til produksjonen', tab: 'drift', focus: 'production' } };
+      if (Manager.has(s) || s.day < 2) return;   // daglig leder styrer produksjonen
+      var hb = homeBalance(s);
+      if (hb.kind === 'capacity') return { topic: 'production', tone: 'warn', text: 'Kapasiteten er for liten – rundt ' + hb.lost + ' kunder går tomhendt hver dag. Sett av flere timer til produksjon.',
+        action: { label: 'Til produksjonstimene', tab: 'drift', focus: 'hours-row-production' } };
+      if (hb.kind === 'short') return { topic: 'production', tone: 'warn', text: 'Du lager for lite – rundt ' + hb.lost + ' kunder går tomhendt hver dag. Lag mer per dag.',
+        action: { label: 'Til «Lag per dag»', tab: 'drift', focus: 'production-range' } };
     },
     function (s) {
       var t = s.today;
       if (Manager.has(s)) return;
-      if (t && t.produced > 0 && t.wasted > t.produced * 0.25) return { tone: 'warn', text: 'Du kaster mye av det du lager. Lag litt mindre, eller senk prisen så flere kjøper.',
-        action: { label: 'Til produksjonen', tab: 'drift', focus: 'production' } };
+      if (t && t.produced > 0 && t.wasted > t.produced * 0.25) return { topic: 'production', tone: 'warn', text: 'Du kaster mye av det du lager. Lag litt mindre, eller senk prisen så flere kjøper.',
+        action: { label: 'Til «Lag per dag»', tab: 'drift', focus: 'production-range' } };
     },
     function (s) {
       if (s.lastMonthProfit < 0 && Manager.has(s)) return { tone: 'warn', text: 'Forrige måned gikk med underskudd, selv med daglig leder. Se over de faste kostnadene, eller si opp lederen og styr selv.',
@@ -60,6 +63,18 @@ var Advisor = (function () {
   ];
 
   var STEADY = { tone: 'neutral', text: 'Stø kurs – fortsett slik!', action: null };
+
+  // Fase 39: balansen mellom kunder, produksjon og kapasitet (brukes av Produksjon-kortet og statuslinjen i Drift).
+  // kind: capacity (kapasiteten er for liten), short (lager for lite), over (lager for mye), ok.
+  function homeBalance(state) {
+    var biz = state.business, demand = Engine.expectedDemand(state), cap = Engine.capacity(state);
+    var want = biz.autoProduction ? Engine.autoProductionTarget(state) : biz.production;
+    var effective = Math.min(want, cap) + biz.stock;
+    if (cap < demand * 0.95 && want >= cap) return { kind: 'capacity', lost: Math.max(1, Math.round(demand - cap - biz.stock)), demand: demand, want: want, cap: cap };
+    if (effective < demand * 0.95) return { kind: 'short', lost: Math.max(1, Math.round(demand - effective)), demand: demand, want: want, cap: cap };
+    if (effective > demand * 1.2) return { kind: 'over', lost: 0, demand: demand, want: want, cap: cap };
+    return { kind: 'ok', lost: 0, demand: demand, want: want, cap: cap };
+  }
 
   // Det viktigste rådet akkurat nå, med tone og handling.
   function status(state) {
@@ -457,23 +472,23 @@ var Advisor = (function () {
     var money = Engine.formatMoney, list = [];
     s.bills.filter(function (x) { return x.overdue; }).forEach(function (bill) {
       var left = Config.graceDays - (s.day - bill.dueDay);
-      list.push({ id: 'bill-' + bill.id, topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow',
+      list.push({ id: 'bill-' + bill.id, topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow', go: 'Til regningene', everywhere: true,
         text: bill.text + ' (' + money(bill.amount) + ') er forfalt – betal innen ' + left + ' d, ellers konkurs.' });
     });
     if (!Engine.adminOk(s)) {
-      list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours',
+      list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours-row-admin', go: 'Til timene',
         text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
     }
     if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 1 && !s.supply.orders.length) {
-      list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'supply-facts', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
+      list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
     }
     var leaderless = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
     if (leaderless) {
-      list.push({ id: 'leaderless-' + leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors',
+      list.push({ id: 'leaderless-' + leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors', go: 'Til direktørene',
         text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
     }
     if (s.person.stress >= 85) {
-      list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
+      list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person', go: 'Ta fri',
         text: 'Du er svært stresset (' + Math.round(s.person.stress) + '). Ta fri før du går på en smell.' });
     }
     // Fase 33: klubbkontoen er nesten tom, og formuen din kan ikke dekke lønningene.
@@ -522,15 +537,34 @@ var Advisor = (function () {
     return STEADY;
   }
 
-  // Varslene som skal stå i varsellinjen når fanen vises: de som ikke er lukket, og ikke det
+  // Varslene som skal stå i varsellinjen når fanen vises: de som ikke er lukket eller utsatt, og ikke det
   // «Nå bør du» i fanen allerede sier. Bjella viser fortsatt alle.
-  function alertLine(state, tab) {
+  // Fase 39: bare varslene for fanen (also = faner som vises sammen med den, f.eks. Marked og Ansatte i den samlede Drift),
+  // pluss de som gjelder overalt (forfalte regninger kan gi konkurs).
+  function alertLine(state, tab, also) {
     if (tab === 'oversikt') return [];   // «Gjør nå» i oversikten viser dem allerede
     var st = headStatus(state, tab);
-    var topic = st && st.topic;
+    var topic = st && st.topic, tabs = [tab].concat(also || []);
     return alerts(state).filter(function (a) {
-      return !(state.ui && state.ui.dismissed && state.ui.dismissed[a.id]) && !(topic && a.topic === topic);
+      if (state.ui && state.ui.dismissed && state.ui.dismissed[a.id]) return false;
+      if (topic && a.topic === topic) return false;
+      if (a.everywhere) return true;
+      return tabs.indexOf(a.tab) >= 0 && !snoozed(state, a);
     });
+  }
+
+  // Fase 39: «Utsett til neste måned». Emnet holdes unna statuslinjen til den første dagen i neste måned.
+  function snoozeUntil(state) { return Math.floor((state.day - 1) / Config.monthLength + 1) * Config.monthLength + 1; }
+  function snoozed(state, a) {
+    var sn = state.ui && state.ui.snoozed;
+    return !!(sn && a.topic && sn[a.topic] > state.day && !a.everywhere);
+  }
+  function snooze(state, topic) {
+    if (!state.ui || !topic) return false;
+    if (!state.ui.snoozed) state.ui.snoozed = {};
+    state.ui.snoozed[topic] = snoozeUntil(state);
+    Object.keys(state.ui.snoozed).forEach(function (k) { if (state.ui.snoozed[k] <= state.day) delete state.ui.snoozed[k]; });
+    return true;
   }
 
   // ---------- Fanemerker ----------
@@ -674,10 +708,10 @@ var Advisor = (function () {
   function beginRender(state) { renderMemo = { state: state, values: {} }; }
   function endRender() { renderMemo = null; }
   function cached(name, fn) {
-    return function (state, arg) {
-      if (!renderMemo || renderMemo.state !== state) return fn(state, arg);
-      var key = name + ':' + arg;
-      if (!(key in renderMemo.values)) renderMemo.values[key] = fn(state, arg);
+    return function (state, arg, arg2) {
+      if (!renderMemo || renderMemo.state !== state) return fn(state, arg, arg2);
+      var key = name + ':' + arg + ':' + (arg2 || '');
+      if (!(key in renderMemo.values)) renderMemo.values[key] = fn(state, arg, arg2);
       return renderMemo.values[key];
     };
   }
@@ -691,5 +725,5 @@ var Advisor = (function () {
 
   return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, homeBalance: homeBalance, snooze: snooze, snoozed: snoozed, snoozeUntil: snoozeUntil, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();
