@@ -6,12 +6,21 @@
   window.uiTestResults = { done: false, passed: 0, failed: 0, results: results };
 
   var KEY_PREFIX = 'konglomerat';
+  // Kopien av lagringene ligger også i localStorage (under et navn testene ikke sletter), så de ikke går tapt
+  // hvis siden lastes på nytt midt i en kjøring. Finnes en kopi fra før, ble forrige kjøring avbrutt: bruk den.
+  var SAFE_KEY = 'ui-test-backup';
   var backup = {};
-  Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) backup[k] = localStorage.getItem(k); });
+  var left = localStorage.getItem(SAFE_KEY);
+  if (left) { try { backup = JSON.parse(left) || {}; } catch (e) { backup = {}; } }
+  else {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) backup[k] = localStorage.getItem(k); });
+    localStorage.setItem(SAFE_KEY, JSON.stringify(backup));
+  }
 
   function restore() {
     Object.keys(localStorage).forEach(function (k) { if (k.indexOf(KEY_PREFIX) === 0) localStorage.removeItem(k); });
     Object.keys(backup).forEach(function (k) { localStorage.setItem(k, backup[k]); });
+    localStorage.removeItem(SAFE_KEY);
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -860,6 +869,39 @@
       report('Fase 38: Mars-ferden vises med dager igjen', /på vei til Mars/.test(text(w, 'space')) && /60 d igjen/.test(text(w, 'space')));
       report('Fase 38: rakettene til Mars har eget bilde', ['v6', 'v7', 'v8'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }) &&
         !!pic38.querySelector('.rk-v7 .k-habitat'));
+      // Fase 60: slanke raketter med trinn, motorklokker, sideraketter og last inne i nesekappa
+      var V60 = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'], L60 = w.UISpace.LAYOUTS;
+      var ratio60 = V60.map(function (v) { return w.UISpace.rocketHeight(v) / L60[v].w; });
+      report('Fase 60: alle rakettene er 12–20 ganger så høye som brede', ratio60.every(function (r) { return r >= 12 && r <= 20; }), ratio60.map(function (r) { return r.toFixed(1); }).join(', '));
+      report('Fase 60: hver del i versjonen finnes i raketten (også lasten)', w.Config.space.versions.every(function (v) {
+        var have = w.UISpace.layoutParts(v.id);
+        return v.parts.every(function (p) { return have.indexOf(p.id) >= 0; }) && have.length === v.parts.length;
+      }));
+      var pics60 = {};
+      V60.forEach(function (v) { pics60[v] = w.UISpace.rocketPicture(v); });
+      report('Fase 60: finner bare på testraketten, gitterfinner på v3', !!pics60.v1.querySelector('.rk-fin') &&
+        V60.slice(1).every(function (v) { return !pics60[v].querySelector('.rk-fin'); }) && !!pics60.v3.querySelector('.rk-gridfin'));
+      report('Fase 60: sideraketter på de store (2 på v5, 4 på v7 og v8)', pics60.v5.querySelectorAll('.rk-booster').length === 2 &&
+        pics60.v7.querySelectorAll('.rk-booster').length === 4 && pics60.v8.querySelectorAll('.rk-booster').length === 4 && !pics60.v4.querySelector('.rk-booster'));
+      report('Fase 60: én motorklokke på v1, mange på de store', pics60.v1.querySelectorAll('.k-motor .rk-bell').length === 1 &&
+        pics60.v8.querySelectorAll('.k-motor .rk-bell').length >= 5);
+      report('Fase 60: overgang mellom trinnene fra v2', V60.slice(1).every(function (v) { return !!pics60[v].querySelector('.k-inter'); }) && !pics60.v1.querySelector('.k-inter'));
+      report('Fase 60: marsskipene har varmeskjoldside og solid strålingsskjold', !!pics60.v7.querySelector('.rk-heatside') && !!pics60.v8.querySelector('.rk-heatside') &&
+        !!pics60.v7.querySelector('.k-shield .rk-shield') && !pics60.v7.querySelector('.rk-hazard'));
+      report('Fase 60: bildene viser raketten lukket (lasten inni kappa)', !pics60.v5.querySelector('.rk-cutbg') && !!pics60.v5.querySelector('.k-lander.rk-stowed'));
+      var g60 = w.Engine.newGame('kaffebar', 'Rom AS', 'Rut Rom');
+      w.Engine.ensureFields(g60);
+      g60.space.founded = g60.day; g60.space.version = 4;
+      g60.space.parts = { lander: { q: 0.95 }, kapsel: { q: 0.6 }, motor: { daysLeft: 50 } };
+      var open60 = w.UISpace.scene(g60, { hour: 12 });
+      report('Fase 60: mens raketten bygges, viser et utsnitt lasten', !!open60.querySelector('.rk-v5 .rk-cutbg') &&
+        !!open60.querySelector('[data-space-part="lander"]:not(.rk-stowed)'));
+      w.Config.space.versions[4].parts.forEach(function (p) { g60.space.parts[p.id] = { q: 0.9 }; });
+      g60.space.rocket = { ready: true };
+      var ready60 = w.UISpace.scene(g60, { hour: 12 }), name60 = ready60.querySelector('.rk-name');
+      report('Fase 60: ferdig rakett har lukket kappe og navnet nedover siden', !ready60.querySelector('.rk-cutbg') &&
+        !!ready60.querySelector('[data-space-part="lander"].rk-stowed') && !!name60 && name60.textContent.indexOf(w.Space.name(g60).toUpperCase().slice(0, 3)) === 0,
+        name60 && name60.textContent);
       w.UI.showTab('drift');
 
       // Fase 39: underfaner og snarveier på én rad, Nytt som én linje, timeradene kan pekes på

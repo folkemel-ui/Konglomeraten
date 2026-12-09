@@ -34,204 +34,338 @@ var UISpace = (function () {
   }
 
   // ---------- Rakettene: én form per versjon ----------
-  // Lagene fra bunnen og opp. part = delen i Config.space (null = fast struktur). kind styrer utseendet.
+  // Fase 60: slanke raketter (12–20 ganger så høye som brede) med trinn, smal overgang (inter), sideraketter (boosters),
+  // motorklokker (engines) og lasten inne i en nesekappe (fairing med cargo). Lagene står fra bunnen og opp.
+  // part = delen i Config.space (null = fast struktur). kind styrer utseendet. name: navnet nedover siden.
+  // fairing: cargo er delene inni (vises i et utsnitt mens raketten bygges, lukket når den er ferdig). straight: rett lasterom.
+  // hs: varmeskjoldside (mørk) på romskipene til Mars. nose: høyde, noseKind: ogive | tower (rømningstårn) | ship.
   var LAYOUTS = {
-    v1: { w: 24, nose: 26, fins: 'small', layers: [
-      { part: 'motor', kind: 'motor', h: 18 }, { part: 'tank', kind: 'tank', h: 40 }, { part: 'skrog', kind: 'skrog', h: 30 }, { part: 'styring', kind: 'styring', h: 18 }] },
-    v2: { w: 30, nose: 0, fins: 'small', layers: [
-      { part: 'motor', kind: 'motor', h: 22 }, { part: 'tank', kind: 'tank', h: 62 }, { part: 'skrog', kind: 'skrog', h: 42 },
-      { part: 'styring', kind: 'styring', h: 18 }, { part: 'nyttelast', kind: 'fairing', h: 50, w: 36 }] },
-    v3: { w: 30, nose: 26, fins: 'grid', layers: [
-      { part: 'motor', kind: 'motor', h: 22 }, { part: 'landing', kind: 'legs', h: 10 }, { part: null, kind: 'body', h: 70 },
-      { part: 'varme', kind: 'heat', h: 12 }, { part: 'styring', kind: 'styring', h: 24 }] },
-    v4: { w: 32, nose: 0, fins: 'small', layers: [
-      { part: 'motor', kind: 'motor', h: 24 }, { part: null, kind: 'body', h: 66 }, { part: 'livsstotte', kind: 'life', h: 20 },
-      { part: 'moduler', kind: 'modules', h: 54, w: 28 }, { part: 'sol', kind: 'solar', h: 26, w: 22 }, { part: 'dokking', kind: 'dock', h: 14, w: 18 }] },
-    v5: { w: 40, nose: 0, fins: 'big', layers: [
-      { part: 'motor', kind: 'motor5', h: 28 }, { part: null, kind: 'body', h: 96 }, { part: 'lander', kind: 'lander', h: 28, w: 34 },
-      { part: 'varme', kind: 'heat', h: 8, w: 30 }, { part: 'kapsel', kind: 'capsule', h: 30, w: 30 }] },
-    // Fase 38: Mars – robot, mannskap og koloni
-    v6: { w: 30, nose: 22, fins: 'small', layers: [
-      { part: 'motor', kind: 'motor', h: 22 }, { part: null, kind: 'body', h: 56 }, { part: 'styring', kind: 'styring', h: 18 },
-      { part: 'landing', kind: 'chute', h: 12 }, { part: 'rover', kind: 'rover', h: 24, w: 34 }] },
-    v7: { w: 38, nose: 0, fins: 'big', layers: [
-      { part: 'motor', kind: 'motor5', h: 28 }, { part: null, kind: 'body', h: 80 }, { part: 'skjerming', kind: 'shield', h: 14 },
-      { part: 'livsstotte', kind: 'life', h: 18 }, { part: 'kapsel', kind: 'habitat', h: 36, w: 32 }, { part: 'lander', kind: 'lander', h: 24, w: 30 }] },
-    v8: { w: 42, nose: 20, fins: 'big', layers: [
-      { part: 'motor', kind: 'motor5', h: 30 }, { part: null, kind: 'body', h: 88 }, { part: 'fabrikk', kind: 'factory', h: 22 },
-      { part: 'drivhus', kind: 'greenhouse', h: 22, w: 36 }, { part: 'habitat', kind: 'habitat', h: 32, w: 34 }] }
+    v1: { w: 10, nose: 24, fins: 'small', layers: [
+      { part: 'motor', kind: 'motor', engines: 1, h: 12 }, { part: 'tank', kind: 'tank', h: 50, name: true }, { part: 'skrog', kind: 'skrog', h: 40 },
+      { part: 'styring', kind: 'styring', h: 18 }] },
+    v2: { w: 12, nose: 0, layers: [
+      { part: 'motor', kind: 'motor', engines: 3, h: 14 }, { part: 'tank', kind: 'tank', h: 78, name: true }, { part: 'skrog', kind: 'skrog', h: 30 },
+      { part: null, kind: 'inter', h: 6, w: 10 }, { part: 'styring', kind: 'styring', h: 22 },
+      { part: 'nyttelast', kind: 'fairing', h: 44, w: 15, sat: true, cargo: [] }] },
+    v3: { w: 12, nose: 0, layers: [
+      { part: 'motor', kind: 'motor', engines: 9, h: 14 }, { part: 'varme', kind: 'heat', h: 8 }, { part: 'landing', kind: 'legs', h: 28 },
+      { part: null, kind: 'body', h: 80, name: true }, { part: 'styring', kind: 'gridband', h: 14 }, { part: null, kind: 'inter', h: 6, w: 10 },
+      { part: null, kind: 'body', h: 40 }, { part: null, kind: 'fairing', h: 36, w: 14, cargo: [] }] },
+    v4: { w: 13, nose: 0, layers: [
+      { part: null, kind: 'motor', engines: 9, h: 14 }, { part: null, kind: 'body', h: 96, name: true }, { part: null, kind: 'inter', h: 6, w: 11 },
+      { part: null, kind: 'body', h: 34 },
+      { part: null, kind: 'fairing', h: 70, w: 16, cargo: [
+        { part: 'livsstotte', kind: 'life', h: 3 }, { part: 'moduler', kind: 'modules', h: 6 }, { part: 'sol', kind: 'solar', h: 3 }, { part: 'dokking', kind: 'dock', h: 2 }] }] },
+    v5: { w: 15, nose: 22, noseKind: 'tower', boosters: { n: 2, h: 90, w: 7 }, layers: [
+      { part: 'motor', kind: 'motor', engines: 5, h: 16 }, { part: null, kind: 'body', h: 120, name: true }, { part: null, kind: 'inter', h: 6, w: 13 },
+      { part: null, kind: 'body', h: 46 },
+      { part: null, kind: 'fairing', h: 34, w: 17, flat: true, cargo: [{ part: 'lander', kind: 'lander', h: 1 }] },
+      { part: 'varme', kind: 'heat', h: 6, w: 13 }, { part: 'kapsel', kind: 'capsule', h: 22, w: 13 }] },
+    // Fase 38: Mars – robot, mannskap og koloni. Fase 60: store tanker, solid strålingsskjold og et skip på toppen.
+    v6: { w: 12, nose: 0, layers: [
+      { part: 'motor', kind: 'motor', engines: 3, h: 14 }, { part: null, kind: 'body', h: 110, name: true }, { part: null, kind: 'inter', h: 6, w: 10 },
+      { part: 'styring', kind: 'styring', h: 24 },
+      { part: null, kind: 'fairing', h: 56, w: 15, cargo: [{ part: 'landing', kind: 'chute', h: 1 }, { part: 'rover', kind: 'rover', h: 2 }] }] },
+    v7: { w: 17, nose: 26, noseKind: 'ship', boosters: { n: 4, h: 100, w: 7 }, layers: [
+      { part: 'motor', kind: 'motor', engines: 7, h: 16 }, { part: null, kind: 'body', h: 160, name: true }, { part: null, kind: 'inter', h: 6, w: 15 },
+      { part: null, kind: 'fairing', h: 30, straight: true, hs: true, cargo: [{ part: 'lander', kind: 'lander', h: 1 }] },
+      { part: 'livsstotte', kind: 'life', h: 18, hs: true }, { part: 'skjerming', kind: 'shield', h: 10 }, { part: 'kapsel', kind: 'habitat', h: 36, hs: true }] },
+    v8: { w: 19, nose: 28, noseKind: 'ship', boosters: { n: 4, h: 110, w: 8 }, layers: [
+      { part: 'motor', kind: 'motor', engines: 9, h: 18 }, { part: null, kind: 'body', h: 170, name: true }, { part: null, kind: 'inter', h: 6, w: 17 },
+      { part: null, kind: 'tank', h: 40, hs: true },
+      { part: null, kind: 'fairing', h: 80, straight: true, hs: true, cargo: [
+        { part: 'fabrikk', kind: 'factory', h: 1 }, { part: 'drivhus', kind: 'greenhouse', h: 1 }, { part: 'habitat', kind: 'habitat', h: 1.2 }] }] }
   };
   function layout(vid) { return LAYOUTS[vid] || LAYOUTS.v1; }
   function rocketHeight(vid) {
     var L = layout(vid);
     return L.layers.reduce(function (s, l) { return s + l.h; }, 0) + L.nose;
   }
+  // Delene som finnes i en rakett (også lasten i nesekappa).
+  function layoutParts(vid) {
+    var out = [];
+    layout(vid).layers.forEach(function (l) { if (l.part) out.push(l.part); (l.cargo || []).forEach(function (c) { out.push(c.part); }); });
+    return out;
+  }
 
-  // Tegner én rakett med bunnen i (cx, base). info(partId) → { st, fill, q, retest }.
+  // Volum: en svak gradient fra side til side, lagt over hver del (én per tegning).
+  function shade(defs) {
+    if (!defs) return null;
+    if (defs.__shade) return defs.__shade;
+    var id = 'rks' + (++uid), gr = add(defs, 'linearGradient', { id: id, x1: '0', y1: '0', x2: '1', y2: '0' });
+    add(gr, 'stop', { offset: '0', class: 'rk-g-hi' });
+    add(gr, 'stop', { offset: '0.35', class: 'rk-g-mid' });
+    add(gr, 'stop', { offset: '1', class: 'rk-g-lo' });
+    defs.__shade = 'url(#' + id + ')';
+    return defs.__shade;
+  }
+
+  // Ett segment (en del eller fast struktur) med status, klikk, framdrift og kvalitet.
+  function segment(parent, layer, x, y, w, h, info, opts, vid) {
+    var st = layer.part ? info(layer.part) : { st: opts.structure || 'done', fill: 1, q: 1 };
+    var seg = add(parent, 'g', { class: 'rk-seg ' + st.st + ' k-' + layer.kind + qClass(st) + (layer.stowed ? ' rk-stowed' : '') });
+    if (layer.part && opts.clickable) {
+      seg.setAttribute('data-space-part', layer.part);
+      seg.setAttribute('tabindex', '0');
+      seg.setAttribute('role', 'button');
+    }
+    drawLayer(seg, layer, x, y, w, h, st, vid, opts);
+    if (layer.hs) rect(seg, x, y, w * 0.38, h, 'rk-heatside');   // varmeskjoldsiden på romskipet
+    if (!layer.noShade && opts.defs) rect(seg, x, y, w, h, 'rk-shade', { fill: shade(opts.defs) });
+    // Delvis ferdig: fyll nedenfra (klipp)
+    if ((st.st === 'working' || st.st === 'retest') && opts.defs) {
+      var id = 'rkc' + (++uid);
+      var cp = add(opts.defs, 'clipPath', { id: id });
+      rect(cp, x - 30, y + h * (1 - st.fill), w + 60, h * st.fill + 30, '');
+      var f = add(seg, 'g', { 'clip-path': 'url(#' + id + ')', class: 'rk-progress' });
+      rect(f, x, y, w, h, 'rk-wip');
+    }
+    // Kvalitet: lapper og rust på svake deler, blank stripe på gode, og ⚠ når delen bør testes på nytt
+    if (st.st === 'done' && layer.part && !opts.plain) {
+      if (st.q >= 0.85) rect(seg, x + w * 0.16, y + 2, Math.max(1.2, w * 0.12), Math.max(1, h - 4), 'rk-shine');
+      if (st.q < 0.7) {
+        rect(seg, x + w * 0.52, y + h * 0.25, w * 0.3, h * 0.22, 'rk-patch');
+        add(seg, 'circle', { cx: r1(x + w * 0.25), cy: r1(y + h * 0.7), r: 1.2, class: 'rk-rust' });
+        add(seg, 'circle', { cx: r1(x + w * 0.7), cy: r1(y + h * 0.8), r: 1, class: 'rk-rust' });
+      }
+      if (st.warn) add(seg, 'text', { x: r1(x + w + (opts.side || 6)), y: r1(y + h / 2 + 4), class: 'rk-warn' }, '⚠');
+    }
+    if (layer.part && opts.titles) add(seg, 'title', {}, opts.titles(layer.part));
+    return { seg: seg, st: st };
+  }
+
+  // Tegner én rakett med bunnen i (cx, base). info(partId) → { st, fill, q, warn }.
+  // opts: defs, clickable, titles, structure, noseDone, flame, plain (bilde uten status), closed (lasten er pakket inn), name.
   function drawRocket(parent, vid, cx, base, info, opts) {
     opts = opts || {};
     var L = layout(vid), g = add(parent, 'g', { class: 'rk rk-' + vid });
-    var y = base, clipBox = add(g, 'g', { class: 'rk-body' }), top = base;
-    var defs = opts.defs;
-    L.layers.forEach(function (layer) {
+    var structSt = { st: opts.structure || 'done', fill: 1, q: 1 };
+    var cut = !opts.plain && !opts.closed;
+    opts.side = (L.boosters ? L.boosters.w * (L.boosters.n > 2 ? 2 : 1) + 4 : 0) + 6;
+    // Sideraketter først (bak hovedraketten): to på hver side når det er fire.
+    if (L.boosters) drawBoosters(g, L, cx, base, structSt, opts);
+    var body = add(g, 'g', { class: 'rk-body' }), y = base, top = base;
+    L.layers.forEach(function (layer, i) {
       var w = layer.w || L.w, x = cx - w / 2;
       y -= layer.h;
-      var st = layer.part ? info(layer.part) : { st: opts.structure || 'done', fill: 1, q: 1 };
-      var seg = add(clipBox, 'g', { class: 'rk-seg ' + st.st + ' k-' + layer.kind + qClass(st) });
-      if (layer.part && opts.clickable) {
-        seg.setAttribute('data-space-part', layer.part);
-        seg.setAttribute('tabindex', '0');
-        seg.setAttribute('role', 'button');
+      if (layer.kind === 'fairing') drawFairing(body, layer, x, y, w, layer.h, info, opts, vid, cut, i === L.layers.length - 1);
+      else {
+        var s = segment(body, layer, x, y, w, layer.h, info, opts, vid);
+        if (layer.name) drawName(s.seg, cx, y, w, layer.h, opts, s.st);
       }
-      drawLayer(seg, layer.kind, x, y, w, layer.h, st, vid);
-      // Delvis ferdig: fyll nedenfra (klipp)
-      if (st.st === 'working' || st.st === 'retest') {
-        var id = 'rkc' + (++uid);
-        var cp = add(defs, 'clipPath', { id: id });
-        rect(cp, x - 30, y + layer.h * (1 - st.fill), w + 60, layer.h * st.fill + 30, '');
-        var f = add(seg, 'g', { 'clip-path': 'url(#' + id + ')', class: 'rk-progress' });
-        rect(f, x, y, w, layer.h, 'rk-wip');
-      }
-      // Kvalitet: lapper og rust på svake deler, blank stripe på gode, og ⚠ når delen bør testes på nytt
-      if (st.st === 'done' && layer.part && !opts.plain) {
-        if (st.q >= 0.85) rect(seg, x + w * 0.16, y + 2, w * 0.12, layer.h - 4, 'rk-shine');
-        if (st.q < 0.7) {
-          rect(seg, x + w * 0.55, y + layer.h * 0.25, w * 0.22, layer.h * 0.22, 'rk-patch');
-          add(seg, 'circle', { cx: r1(x + w * 0.25), cy: r1(y + layer.h * 0.7), r: 1.6, class: 'rk-rust' });
-          add(seg, 'circle', { cx: r1(x + w * 0.7), cy: r1(y + layer.h * 0.8), r: 1.2, class: 'rk-rust' });
-        }
-        if (st.warn) add(seg, 'text', { x: r1(x + w + 8), y: r1(y + layer.h / 2 + 4), class: 'rk-warn' }, '⚠');
-      }
-      if (layer.part && opts.titles) add(seg, 'title', {}, opts.titles(layer.part));
       top = y;
     });
-    // Nesekjegle og finner
+    // Nesekjegle: spiss (ogive), rømningstårn over kapselen, eller romskip med varmeskjoldside
     if (L.nose) {
-      var tw = L.layers[L.layers.length - 1].w || L.w;
-      add(g, 'path', { d: 'M' + r1(cx - tw / 2) + ' ' + r1(top) + 'Q' + cx + ' ' + r1(top - L.nose * 1.6) + ' ' + r1(cx + tw / 2) + ' ' + r1(top) + 'z',
-        class: 'rk-nose' + (opts.noseDone === false ? ' none' : '') });
-      top -= L.nose;
+      var tw = L.layers[L.layers.length - 1].w || L.w, none = opts.noseDone === false, cls = 'rk-nose' + (none ? ' none' : '');
+      var nt = top - L.nose;
+      if (L.noseKind === 'tower') {
+        add(g, 'path', { d: 'M' + r1(cx - 0.8) + ' ' + r1(top) + 'V' + r1(nt + 8) + 'H' + r1(cx + 0.8) + 'V' + r1(top) + 'z', class: 'rk-tower' + (none ? ' none' : '') });
+        add(g, 'path', { d: 'M' + r1(cx - 2.4) + ' ' + r1(nt + 9) + 'L' + r1(cx) + ' ' + r1(nt) + 'L' + r1(cx + 2.4) + ' ' + r1(nt + 9) + 'z', class: cls });
+      } else {
+        var ogive = 'M' + r1(cx - tw / 2) + ' ' + r1(top) + 'C' + r1(cx - tw / 2) + ' ' + r1(top - L.nose * 0.55) + ' ' + r1(cx - tw * 0.12) + ' ' + r1(nt) + ' ' + r1(cx) + ' ' + r1(nt) +
+          'C' + r1(cx + tw * 0.12) + ' ' + r1(nt) + ' ' + r1(cx + tw / 2) + ' ' + r1(top - L.nose * 0.55) + ' ' + r1(cx + tw / 2) + ' ' + r1(top) + 'z';
+        add(g, 'path', { d: ogive, class: cls + (L.noseKind === 'ship' ? ' ship' : '') });
+        if (!none && L.noseKind === 'ship') add(g, 'path', { d: 'M' + r1(cx - tw / 2) + ' ' + r1(top) + 'C' + r1(cx - tw / 2) + ' ' + r1(top - L.nose * 0.55) + ' ' + r1(cx - tw * 0.12) + ' ' + r1(nt) +
+          ' ' + r1(cx) + ' ' + r1(nt) + 'L' + r1(cx - tw / 2 + tw * 0.38) + ' ' + r1(top) + 'z', class: 'rk-heatside' });
+        if (!none && opts.defs) add(g, 'path', { d: ogive, class: 'rk-shade', fill: shade(opts.defs) });
+      }
+      top = nt;
     }
-    var fw = L.fins === 'big' ? 16 : 11, fh = L.fins === 'big' ? 40 : 26, bx = cx - L.w / 2, ex = cx + L.w / 2;
-    if (L.fins === 'grid') {   // gitterfinner høyt oppe på den gjenbrukbare raketten
-      var gy = top + L.nose + 6;
-      rect(g, bx - 9, gy, 8, 8, 'rk-gridfin'); rect(g, ex + 1, gy, 8, 8, 'rk-gridfin');
+    // Finner bare på testraketten. Gitterfinnene (v3) står på sitt eget lag (gridband).
+    if (L.fins === 'small') {
+      var bx = cx - L.w / 2, ex = cx + L.w / 2, fs = 'rk-fin' + (info('motor').st === 'none' && info('tank').st === 'none' ? ' none' : '');
+      add(g, 'path', { d: 'M' + r1(bx) + ' ' + r1(base - 1) + 'h-6v-7l6 -12z', class: fs });
+      add(g, 'path', { d: 'M' + r1(ex) + ' ' + r1(base - 1) + 'h6v-7l-6 -12z', class: fs });
     }
-    add(g, 'path', { d: 'M' + r1(bx + 1) + ' ' + r1(base - 6) + 'l-' + fw + ' 8v-' + fh + 'z', class: 'rk-fin' });
-    add(g, 'path', { d: 'M' + r1(ex - 1) + ' ' + r1(base - 6) + 'l' + fw + ' 8v-' + fh + 'z', class: 'rk-fin' });
-    if (opts.flame) add(g, 'path', { d: 'M' + r1(cx - L.w * 0.3) + ' ' + r1(base + 6) + 'q' + r1(L.w * 0.3) + ' 34 ' + r1(L.w * 0.6) + ' 0z', class: 'flame ' + opts.flame });
+    if (opts.flame) {
+      var fw = L.w + (L.boosters ? L.boosters.w * (L.boosters.n > 2 ? 4 : 2) : 0);
+      var fl = opts.flame === 'idle' ? 8 + fw * 0.25 : 26 + fw;   // på rampa: bare en liten flamme under motorene
+      if (opts.flame === 'idle') fw = Math.min(fw, L.w * 1.4);
+      add(g, 'path', { d: 'M' + r1(cx - fw * 0.45) + ' ' + r1(base) + 'q' + r1(fw * 0.45) + ' ' + r1(fl) + ' ' + r1(fw * 0.9) + ' 0z', class: 'flame ' + opts.flame });
+    }
     return { g: g, top: top };
+  }
+
+  // Sideraketter ved første trinn: to, eller fire (de ytre litt bak).
+  function drawBoosters(g, L, cx, base, st, opts) {
+    var b = L.boosters, list = [];
+    if (b.n > 2) list.push({ d: L.w / 2 + b.w * 1.5 - 1, back: true });
+    list.push({ d: L.w / 2 + b.w / 2 + 0.3, back: false });
+    list.forEach(function (p) {
+      [-1, 1].forEach(function (side) {
+        var bx = cx + side * p.d - b.w / 2, by = base - b.h;
+        var bg = add(g, 'g', { class: 'rk-seg rk-booster ' + st.st + (p.back ? ' back' : '') });
+        rect(bg, bx, by + 4, b.w, b.h - 9, 'rk-outline');
+        add(bg, 'path', { d: 'M' + r1(bx) + ' ' + r1(by + 4.5) + 'Q' + r1(bx + b.w / 2) + ' ' + r1(by - b.w * 0.9) + ' ' + r1(bx + b.w) + ' ' + r1(by + 4.5) + 'z', class: 'rk-outline' });
+        rect(bg, bx, by + b.h * 0.45, b.w, 2, 'rk-insul');
+        rect(bg, bx - 0.3, base - 5.6, b.w + 0.6, 1.4, 'rk-skirt');
+        bell(bg, bx + b.w / 2, base - 4.4, b.w * 0.86, 4.4);
+        if (opts.defs) rect(bg, bx, by + 4, b.w, b.h - 9, 'rk-shade', { fill: shade(opts.defs) });
+      });
+    });
+  }
+
+  // Motorklokke: smal i toppen, nesten like bred som plassen i bunnen, mørk med metallskinn.
+  function bell(g, cx, y, w, h) {
+    add(g, 'path', { d: 'M' + r1(cx - w * 0.22) + ' ' + r1(y) + 'C' + r1(cx - w * 0.26) + ' ' + r1(y + h * 0.5) + ' ' + r1(cx - w * 0.5) + ' ' + r1(y + h * 0.7) + ' ' + r1(cx - w * 0.5) + ' ' + r1(y + h) +
+      'H' + r1(cx + w * 0.5) + 'C' + r1(cx + w * 0.5) + ' ' + r1(y + h * 0.7) + ' ' + r1(cx + w * 0.26) + ' ' + r1(y + h * 0.5) + ' ' + r1(cx + w * 0.22) + ' ' + r1(y) + 'z', class: 'rk-nozzle rk-bell' });
+    add(g, 'path', { d: 'M' + r1(cx - w * 0.14) + ' ' + r1(y + h * 0.2) + 'Q' + r1(cx - w * 0.26) + ' ' + r1(y + h * 0.7) + ' ' + r1(cx - w * 0.36) + ' ' + r1(y + h * 0.95), class: 'rk-bell-hi' });
+  }
+
+  // Navnet (eller et merke i bildene) nedover siden på første trinn.
+  function drawName(seg, cx, y, w, h, opts, st) {
+    if (st.st === 'none' || h < 40) return;
+    var fs = r1(Math.min(7.5, w * 0.6)), my = y + h / 2;
+    if (opts.name) {
+      var max = Math.floor((h - 12) / (fs * 0.66)), t = String(opts.name).toUpperCase();
+      if (t.length > max) t = t.slice(0, Math.max(3, max - 1)).trim() + '…';
+      var tx = r1(cx + fs * 0.36);
+      add(seg, 'text', { x: tx, y: r1(my), 'text-anchor': 'middle', transform: 'rotate(-90 ' + tx + ' ' + r1(my) + ')', class: 'rk-name', 'font-size': fs }, t);
+    } else {
+      add(seg, 'circle', { cx: r1(cx), cy: r1(y + h * 0.4), r: r1(w * 0.3), class: 'rk-logo' });
+      add(seg, 'path', { d: 'M' + r1(cx - w * 0.16) + ' ' + r1(y + h * 0.4 + w * 0.1) + 'L' + r1(cx) + ' ' + r1(y + h * 0.4 - w * 0.16) + 'L' + r1(cx + w * 0.16) + ' ' + r1(y + h * 0.4 + w * 0.1), class: 'rk-logo-mark' });
+    }
+  }
+
+  // Nesekappa: glatt og lukket når raketten er ferdig, et utsnitt med lasten inni mens den bygges.
+  function drawFairing(parent, layer, x, y, w, h, info, opts, vid, cut, isTop) {
+    var cx = x + w / 2, cargo = layer.cargo || [];
+    var rounded = isTop && !layer.straight && !layer.flat;
+    var d = rounded ? 'M' + r1(x) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.42) + 'C' + r1(x) + ' ' + r1(y + h * 0.12) + ' ' + r1(cx - w * 0.2) + ' ' + r1(y) + ' ' + r1(cx) + ' ' + r1(y) +
+      'C' + r1(cx + w * 0.2) + ' ' + r1(y) + ' ' + r1(x + w) + ' ' + r1(y + h * 0.12) + ' ' + r1(x + w) + ' ' + r1(y + h * 0.42) + 'V' + r1(y + h) + 'z'
+      : 'M' + r1(x) + ' ' + r1(y + h) + 'V' + r1(y + (layer.flat ? 3 : 0)) + (layer.flat ? 'Q' + r1(cx) + ' ' + r1(y - 2) + ' ' + r1(x + w) + ' ' + r1(y + 3) : 'H' + r1(x + w)) + 'V' + r1(y + h) + 'z';
+    var shell = { part: layer.part, kind: 'fairing', h: h, noShade: true };
+    var s = segment(parent, shell, x, y, w, h, info, opts, vid), seg = s.seg;
+    seg.insertBefore(svg('path', { d: d, class: 'rk-outline rk-fairing' }), seg.firstChild);
+    var areaTop = y + (rounded ? h * 0.3 : 3), areaH = y + h - 2 - areaTop, open = cut && (cargo.length > 0 || !!layer.sat);
+    var after = seg.firstChild.nextSibling;
+    function put(tag, a) { return seg.insertBefore(svg(tag, a), after); }
+    if (open) {   // utsnittet: et vindu i kappa der lasten står
+      put('rect', { x: r1(x + 1.5), y: r1(areaTop), width: r1(w - 3), height: r1(areaH), rx: 1.5, class: 'rk-cutbg' });
+      put('path', { d: 'M' + r1(x + 1.5) + ' ' + r1(areaTop) + 'h' + r1(w - 3), class: 'rk-cutline' });
+      if (layer.sat) {   // satellitten i v2
+        put('rect', { x: r1(cx - w * 0.2), y: r1(areaTop + areaH * 0.35), width: r1(w * 0.4), height: r1(areaH * 0.4), class: 'rk-cargo' });
+        put('rect', { x: r1(cx - w * 0.4), y: r1(areaTop + areaH * 0.48), width: r1(w * 0.8), height: 1.6, class: 'rk-panel' });
+      }
+    } else {
+      if (layer.hs) put('rect', { x: r1(x), y: r1(y), width: r1(w * 0.38), height: r1(h), class: 'rk-heatside' });
+      if (opts.defs) put('path', { d: d, class: 'rk-shade', fill: shade(opts.defs) });
+      if (cargo.length && !layer.straight) put('path', { d: 'M' + r1(cx) + ' ' + r1(y + (rounded ? 1 : 0)) + 'V' + r1(y + h), class: 'rk-seam' });   // skjøten der kappa deles
+    }
+    // Lasten: hver del er sitt eget segment (klikkbart), stablet i utsnittet. Lukket kappe: skjult inni.
+    var total = cargo.reduce(function (t, c) { return t + c.h; }, 0), yy = areaTop + areaH;
+    cargo.forEach(function (c) {
+      var ch = areaH * c.h / total;
+      yy -= ch;
+      segment(parent, { part: c.part, kind: c.kind, h: ch, stowed: !open, cargoItem: true, noShade: true }, x + 2, yy + 0.5, w - 4, ch - 1, info, opts, vid);
+    });
   }
   function qClass(st) { return st.st === 'done' && st.q !== undefined ? (st.q >= 0.85 ? ' q-high' : st.q < 0.7 ? ' q-low' : ' q-mid') : ''; }
 
-  // Utseendet for hver del (punkt 2)
-  function drawLayer(g, kind, x, y, w, h, st, vid) {
-    var cx = x + w / 2;
+  // Utseendet for hver del
+  function drawLayer(g, layer, x, y, w, h, st, vid, opts) {
+    var cx = x + w / 2, kind = layer.kind, inside = !!layer.cargoItem;
     switch (kind) {
-      case 'motor':
-      case 'motor5':
-        rect(g, x, y, w, h, 'rk-outline');
-        var bells = kind === 'motor5' ? 3 : 1;
-        for (var i = 0; i < bells; i++) {
-          var bw = bells === 1 ? w * 0.6 : w * 0.3, bxx = bells === 1 ? cx : x + w * (0.2 + 0.3 * i);
-          add(g, 'path', { d: 'M' + r1(bxx - bw * 0.3) + ' ' + r1(y + h) + 'L' + r1(bxx - bw / 2) + ' ' + r1(y + h + 9) + 'H' + r1(bxx + bw / 2) + 'L' + r1(bxx + bw * 0.3) + ' ' + r1(y + h) + 'z', class: 'rk-nozzle' });
-        }
-        add(g, 'line', { x1: r1(x + 3), y1: r1(y + h * 0.5), x2: r1(x + w - 3), y2: r1(y + h * 0.5), class: 'rk-line' });
+      case 'motor': {   // skjørtekant over motorene, og klokkene nesten like brede som kroppen
+        rect(g, x, y, w, h * 0.5, 'rk-outline');
+        rect(g, x - 0.5, y + h * 0.36, w + 1, h * 0.16, 'rk-skirt');
+        var n = layer.engines || 1, row = Math.min(3, n), bw = (w * 1.02) / row, by = y + h * 0.5;
+        if (n > 3) for (var k = 0; k < row - 1; k++) bell(g, x + bw * (k + 1), by, bw * 0.8, h * 0.44);   // bakre rad, litt kortere
+        for (var i = 0; i < row; i++) bell(g, x + bw * (i + 0.5) - w * 0.01, by, bw * 0.98, h * 0.5);
         break;
+      }
       case 'tank':
-        rect(g, x, y, w, h, 'rk-outline');
-        rect(g, x, y + h * 0.22, w, h * 0.12, 'rk-stripe');
-        rect(g, x, y + h * 0.66, w, h * 0.12, 'rk-stripe');
-        break;
-      case 'skrog':
       case 'body':
+      case 'skrog':
         rect(g, x, y, w, h, 'rk-outline');
-        for (var j = 1; j < 3; j++) add(g, 'line', { x1: r1(x + w * j / 3), y1: r1(y + 3), x2: r1(x + w * j / 3), y2: r1(y + h - 3), class: 'rk-line' });
-        if (kind === 'body' && (vid === 'v5' || vid === 'v7')) { rect(g, x, y + h * 0.48, w, 4, 'rk-stripe'); }
-        if (kind === 'body' && (vid === 'v6' || vid === 'v8')) { rect(g, x, y + h * 0.3, w, 3, 'rk-mars'); rect(g, x, y + h * 0.7, w, 3, 'rk-mars'); }
-        break;
-      case 'styring':
-        rect(g, x, y, w, h, 'rk-outline');
-        add(g, 'circle', { cx: r1(cx), cy: r1(y + h / 2), r: r1(Math.min(4, h / 4)), class: 'rk-window' });
-        add(g, 'line', { x1: r1(x + 3), y1: r1(y), x2: r1(x - 3), y2: r1(y - 9), class: 'rk-antenna' });
-        add(g, 'line', { x1: r1(x + w - 3), y1: r1(y), x2: r1(x + w + 3), y2: r1(y - 9), class: 'rk-antenna' });
-        add(g, 'circle', { cx: r1(x - 3), cy: r1(y - 9), r: 1.3, class: 'rk-antenna-tip' });
-        add(g, 'circle', { cx: r1(x + w + 3), cy: r1(y - 9), r: 1.3, class: 'rk-antenna-tip' });
-        break;
-      case 'fairing':   // nyttelasten under en bulet kappe
-        add(g, 'path', { d: 'M' + r1(x + 3) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.45) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.35) + ' ' + r1(x + w - 3) + ' ' + r1(y + h * 0.45) + 'V' + r1(y + h) + 'z', class: 'rk-outline' });
-        add(g, 'line', { x1: r1(cx), y1: r1(y + 2), x2: r1(cx), y2: r1(y + h), class: 'rk-line' });
-        rect(g, cx - 5, y + h * 0.55, 10, 10, 'rk-cargo');
-        break;
-      case 'legs':     // landingsben foldet langs siden
-        rect(g, x, y, w, h, 'rk-outline');
-        add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y) + 'L' + r1(x - 12) + ' ' + r1(y + h + 22) + 'M' + r1(x + w) + ' ' + r1(y) + 'L' + r1(x + w + 12) + ' ' + r1(y + h + 22), class: 'rk-leg' });
-        add(g, 'path', { d: 'M' + r1(x - 15) + ' ' + r1(y + h + 22) + 'h6M' + r1(x + w + 9) + ' ' + r1(y + h + 22) + 'h6', class: 'rk-leg' });
-        break;
-      case 'heat':     // mørkt varmeskjold
-        add(g, 'path', { d: 'M' + r1(x - 2) + ' ' + r1(y + h) + 'Q' + r1(cx) + ' ' + r1(y + h + 5) + ' ' + r1(x + w + 2) + ' ' + r1(y + h) + 'V' + r1(y) + 'H' + r1(x - 2) + 'z', class: 'rk-heat' });
-        break;
-      case 'life':
-        rect(g, x, y, w, h, 'rk-outline');
-        [0.25, 0.5, 0.75].forEach(function (f) { add(g, 'circle', { cx: r1(x + w * f), cy: r1(y + h / 2), r: r1(h * 0.28), class: 'rk-sphere' }); });
-        break;
-      case 'modules':
-        for (var m = 0; m < 3; m++) {
-          var mh = h / 3;
-          rect(g, x, y + m * mh, w, mh - 2, 'rk-outline', { rx: 3 });
-          add(g, 'circle', { cx: r1(cx), cy: r1(y + m * mh + mh / 2 - 1), r: 2.2, class: 'rk-window' });
+        if (kind === 'skrog') {   // klinkerader på skroget
+          for (var j = 1; j < 4; j++) add(g, 'line', { x1: r1(x + 1), y1: r1(y + h * j / 4), x2: r1(x + w - 1), y2: r1(y + h * j / 4), class: 'rk-line' });
+        } else {   // isolasjonsfelter på tankene
+          var bands = Math.max(1, Math.round(h / 45));
+          for (var b = 0; b < bands; b++) rect(g, x, y + h * (b + 0.5) / bands - 1.5, w, 3, 'rk-insul');
+          rect(g, x, y, w, 1.4, 'rk-ring-band');
         }
         break;
-      case 'solar':
+      case 'inter':   // smal overgang mellom trinnene
+        add(g, 'path', { d: 'M' + r1(x - 1) + ' ' + r1(y + h) + 'L' + r1(x) + ' ' + r1(y) + 'H' + r1(x + w) + 'L' + r1(x + w + 1) + ' ' + r1(y + h) + 'z', class: 'rk-inter' });
+        break;
+      case 'styring':   // elektronikk: et bånd med et lite vindu
         rect(g, x, y, w, h, 'rk-outline');
-        rect(g, x - 22, y + 3, 20, h - 6, 'rk-panel');
-        rect(g, x + w + 2, y + 3, 20, h - 6, 'rk-panel');
-        add(g, 'path', { d: 'M' + r1(x - 12) + ' ' + r1(y + 3) + 'v' + r1(h - 6) + 'M' + r1(x + w + 12) + ' ' + r1(y + 3) + 'v' + r1(h - 6), class: 'rk-panel-line' });
+        rect(g, x, y + h * 0.55, w, 1.6, 'rk-ring-band');
+        add(g, 'circle', { cx: r1(cx), cy: r1(y + h * 0.3), r: r1(Math.min(2, w * 0.17)), class: 'rk-window' });
         break;
-      case 'dock':
-        rect(g, x, y, w, h, 'rk-outline', { rx: 2 });
-        add(g, 'ellipse', { cx: r1(cx), cy: r1(y + 2), rx: r1(w / 2 + 3), ry: 3, class: 'rk-ring' });
-        break;
-      case 'lander':
-        add(g, 'path', { d: 'M' + r1(x + 2) + ' ' + r1(y + h) + 'L' + r1(x + 6) + ' ' + r1(y) + 'H' + r1(x + w - 6) + 'L' + r1(x + w - 2) + ' ' + r1(y + h) + 'z', class: 'rk-outline' });
-        rect(g, x + w * 0.25, y + h * 0.3, w * 0.5, h * 0.4, 'rk-foil');
-        add(g, 'path', { d: 'M' + r1(x + 6) + ' ' + r1(y + h * 0.6) + 'l-8 ' + r1(h * 0.4) + 'M' + r1(x + w - 6) + ' ' + r1(y + h * 0.6) + 'l8 ' + r1(h * 0.4), class: 'rk-leg' });
-        break;
-      case 'capsule':
-        add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y + h) + 'L' + r1(cx - 4) + ' ' + r1(y) + 'H' + r1(cx + 4) + 'L' + r1(x + w) + ' ' + r1(y + h) + 'z', class: 'rk-outline' });
-        add(g, 'circle', { cx: r1(cx), cy: r1(y + h * 0.58), r: 3, class: 'rk-window' });
-        add(g, 'line', { x1: r1(cx), y1: r1(y), x2: r1(cx), y2: r1(y - 12), class: 'rk-antenna' });
-        break;
-      // Fase 38: delene til Mars
-      case 'chute':    // fallskjermboks med snorer
+      case 'gridband':  // v3: gitterfinner høyt oppe, foldet inntil
         rect(g, x, y, w, h, 'rk-outline');
-        add(g, 'path', { d: 'M' + r1(cx - 8) + ' ' + r1(y + h - 2) + 'Q' + r1(cx) + ' ' + r1(y - 2) + ' ' + r1(cx + 8) + ' ' + r1(y + h - 2) + 'z', class: 'rk-chute' });
-        break;
-      case 'rover':    // marsbilen under en kappe, med hjul
-        add(g, 'path', { d: 'M' + r1(x + 2) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.4) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.3) + ' ' + r1(x + w - 2) + ' ' + r1(y + h * 0.4) + 'V' + r1(y + h) + 'z', class: 'rk-outline' });
-        rect(g, cx - 9, y + h * 0.42, 18, 6, 'rk-rover', { rx: 1 });
-        [-6, 0, 6].forEach(function (d) { add(g, 'circle', { cx: r1(cx + d), cy: r1(y + h * 0.42 + 8), r: 2, class: 'rk-wheel' }); });
-        add(g, 'line', { x1: r1(cx + 6), y1: r1(y + h * 0.42), x2: r1(cx + 6), y2: r1(y + h * 0.42 - 5), class: 'rk-antenna' });
-        break;
-      case 'shield':   // strålingsskjold med varselstriper
-        rect(g, x, y, w, h, 'rk-outline');
-        for (var sx = 0; sx < w; sx += 8) add(g, 'path', { d: 'M' + r1(x + sx) + ' ' + r1(y + h) + 'l4 -' + r1(h) + 'h4l-4 ' + r1(h) + 'z', class: 'rk-hazard' });
-        break;
-      case 'habitat':  // boligmodul med vinduer i to etasjer
-        rect(g, x, y, w, h, 'rk-outline', { rx: 4 });
-        [0.3, 0.7].forEach(function (fy) {
-          [0.25, 0.5, 0.75].forEach(function (fx) { rect(g, x + w * fx - 2, y + h * fy - 2, 4, 4, 'rk-window'); });
+        [x - 4, x + w].forEach(function (gx) {
+          rect(g, gx, y + 3, 4, 6, 'rk-gridfin');
+          add(g, 'path', { d: 'M' + r1(gx) + ' ' + r1(y + 6) + 'h4M' + r1(gx + 2) + ' ' + r1(y + 3) + 'v6', class: 'rk-gridfin' });
         });
         break;
-      case 'factory':  // drivstoffabrikk: rør og tanker
+      case 'legs':      // v3: landingsbena foldet inntil skroget
         rect(g, x, y, w, h, 'rk-outline');
-        add(g, 'circle', { cx: r1(x + w * 0.28), cy: r1(y + h / 2), r: r1(h * 0.3), class: 'rk-sphere' });
-        add(g, 'path', { d: 'M' + r1(x + w * 0.45) + ' ' + r1(y + h * 0.3) + 'H' + r1(x + w * 0.85) + 'M' + r1(x + w * 0.45) + ' ' + r1(y + h * 0.7) + 'H' + r1(x + w * 0.85), class: 'rk-pipe' });
+        add(g, 'path', { d: 'M' + r1(x - 0.8) + ' ' + r1(y + h) + 'V' + r1(y + 2) + 'M' + r1(x + w + 0.8) + ' ' + r1(y + h) + 'V' + r1(y + 2), class: 'rk-leg' });
+        add(g, 'path', { d: 'M' + r1(x - 0.8) + ' ' + r1(y + h - 3) + 'h2M' + r1(x + w + 0.8) + ' ' + r1(y + h - 3) + 'h-2', class: 'rk-leg thin' });
+        break;
+      case 'heat':      // mørkt varmeskjold
+        rect(g, x, y, w, h, 'rk-heat');
+        break;
+      case 'capsule':   // mannskapskapsel: kjegle med vindu
+        add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y + h) + 'L' + r1(cx - w * 0.22) + ' ' + r1(y) + 'H' + r1(cx + w * 0.22) + 'L' + r1(x + w) + ' ' + r1(y + h) + 'z', class: 'rk-outline' });
+        rect(g, cx - 1.6, y + h * 0.45, 3.2, 3, 'rk-window');
+        break;
+      case 'life':      // tanker for livsstøtte
+        if (!inside) rect(g, x, y, w, h, 'rk-outline');
+        [0.28, 0.72].forEach(function (f) { add(g, 'circle', { cx: r1(x + w * f), cy: r1(y + h / 2), r: r1(Math.max(0.8, Math.min(h * 0.36, w * 0.2))), class: 'rk-sphere' }); });
+        break;
+      case 'modules':   // boligmodulene stablet
+        for (var m = 0; m < 3; m++) {
+          var mh = h / 3;
+          rect(g, x + 1, y + m * mh + 0.4, w - 2, mh - 0.8, 'rk-outline', { rx: 1.5 });
+          add(g, 'circle', { cx: r1(cx), cy: r1(y + m * mh + mh / 2), r: 1, class: 'rk-window' });
+        }
+        break;
+      case 'solar':     // solpanelene foldet sammen
+        for (var sp = 0; sp < 3; sp++) rect(g, x + 1, y + sp * h / 3 + 0.3, w - 2, h / 3 - 0.6, 'rk-panel');
+        break;
+      case 'dock':
+        rect(g, cx - w * 0.3, y, w * 0.6, h, 'rk-outline', { rx: 1 });
+        add(g, 'ellipse', { cx: r1(cx), cy: r1(y + 1), rx: r1(w * 0.34), ry: 1.2, class: 'rk-ring' });
+        break;
+      case 'lander':    // landeren med bena foldet, gullfolie
+        add(g, 'path', { d: 'M' + r1(x + 1) + ' ' + r1(y + h) + 'L' + r1(x + w * 0.2) + ' ' + r1(y + h * 0.2) + 'H' + r1(x + w * 0.8) + 'L' + r1(x + w - 1) + ' ' + r1(y + h) + 'z', class: 'rk-outline' });
+        rect(g, x + w * 0.3, y + h * 0.35, w * 0.4, h * 0.35, 'rk-foil');
+        add(g, 'path', { d: 'M' + r1(x + w * 0.25) + ' ' + r1(y + h * 0.6) + 'l-1.5 ' + r1(h * 0.38) + 'M' + r1(x + w * 0.75) + ' ' + r1(y + h * 0.6) + 'l1.5 ' + r1(h * 0.38), class: 'rk-leg thin' });
+        break;
+      case 'chute':     // fallskjermen pakket
+        add(g, 'path', { d: 'M' + r1(x + 1) + ' ' + r1(y + h) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.2) + ' ' + r1(x + w - 1) + ' ' + r1(y + h) + 'z', class: 'rk-chute' });
+        break;
+      case 'rover':     // marsbilen med hjul
+        rect(g, x + w * 0.12, y + h * 0.25, w * 0.76, h * 0.42, 'rk-rover', { rx: 1 });
+        [0.25, 0.5, 0.75].forEach(function (f) { add(g, 'circle', { cx: r1(x + w * f), cy: r1(y + h * 0.78), r: r1(Math.min(1.8, w * 0.1)), class: 'rk-wheel' }); });
+        add(g, 'line', { x1: r1(x + w * 0.72), y1: r1(y + h * 0.25), x2: r1(x + w * 0.72), y2: r1(y + h * 0.05), class: 'rk-antenna' });
+        break;
+      case 'shield':    // strålingsskjold: et solid, tykt bånd
+        rect(g, x - 0.6, y, w + 1.2, h, 'rk-shield');
+        add(g, 'path', { d: 'M' + r1(x - 0.6) + ' ' + r1(y + 1) + 'h' + r1(w + 1.2) + 'M' + r1(x - 0.6) + ' ' + r1(y + h - 1) + 'h' + r1(w + 1.2), class: 'rk-shield-rim' });
+        break;
+      case 'habitat':   // boligskip eller boligmodul: vinduer i to etasjer
+        rect(g, x + (inside ? 0.5 : 0), y + (inside ? 0.5 : 0), w - (inside ? 1 : 0), h - (inside ? 1 : 0), 'rk-outline', inside ? { rx: 2 } : null);
+        [0.32, 0.68].forEach(function (fy) {
+          (inside ? [0.3, 0.7] : [0.55, 0.8]).forEach(function (fx) { rect(g, x + w * fx - 0.9, y + h * fy - 0.9, 1.8, 1.8, 'rk-window'); });
+        });
+        break;
+      case 'factory':   // drivstoffabrikk: tank og rør
+        rect(g, x + 0.5, y + 0.5, w - 1, h - 1, 'rk-outline', { rx: 1 });
+        add(g, 'circle', { cx: r1(x + w * 0.3), cy: r1(y + h / 2), r: r1(Math.min(h * 0.32, w * 0.2)), class: 'rk-sphere' });
+        add(g, 'path', { d: 'M' + r1(x + w * 0.5) + ' ' + r1(y + h * 0.35) + 'H' + r1(x + w * 0.88) + 'M' + r1(x + w * 0.5) + ' ' + r1(y + h * 0.65) + 'H' + r1(x + w * 0.88), class: 'rk-pipe' });
         break;
       case 'greenhouse':   // drivhus av glass med planter
-        add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.4) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.2) + ' ' + r1(x + w) + ' ' + r1(y + h * 0.4) + 'V' + r1(y + h) + 'z', class: 'rk-glass' });
-        [0.25, 0.5, 0.75].forEach(function (fx) { add(g, 'path', { d: 'M' + r1(x + w * fx) + ' ' + r1(y + h - 2) + 'v-6m0 3l-3 -2m3 0l3 -2', class: 'rk-plant' }); });
+        add(g, 'path', { d: 'M' + r1(x + 0.5) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.4) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.1) + ' ' + r1(x + w - 0.5) + ' ' + r1(y + h * 0.4) + 'V' + r1(y + h) + 'z', class: 'rk-glass' });
+        [0.3, 0.5, 0.7].forEach(function (fx) { add(g, 'path', { d: 'M' + r1(x + w * fx) + ' ' + r1(y + h - 1) + 'v-' + r1(h * 0.35), class: 'rk-plant' }); });
         break;
+      case 'fairing':
+        break;   // tegnes av drawFairing
       default:
         rect(g, x, y, w, h, 'rk-outline');
     }
@@ -300,7 +434,8 @@ var UISpace = (function () {
       drawSite(root, state, v, info, sk);
       drawRocket(root, v.id, PAD_X, GROUND - 6, info, {
         defs: defs, clickable: true, titles: partTitle(state, v), structure: building || ready ? 'done' : 'none',
-        noseDone: !!(building || ready || Space.allPartsDone(state)), flame: ready ? 'idle' : null
+        noseDone: !!(building || ready || Space.allPartsDone(state)), flame: ready ? 'idle' : null,
+        closed: !!(building || ready), name: Space.name(state)
       });
       var doneN = v.parts.filter(function (p) { return Space.partStatus(state, p.id) === 'done'; }).length;
       if (ready && Space.problem(state, 'launch')) label = s.voyage ? 'Venter på at ferden er fram' : 'Venter på vinduet: ' + Space.windowIn(state.day) + ' d';
@@ -433,7 +568,7 @@ var UISpace = (function () {
     if (!n) return;
     var g = add(root, 'g', { class: 'solar-plants' });
     for (var i = 0; i < n; i++) {
-      var wip = i >= f.plants, x = 196 + i * 30, y = 236 - (i % 2) * 10;
+      var wip = i >= f.plants, x = 14 + (i % 5) * 30, y = 236 - (i % 2) * 10;
       if (!wip) add(g, 'line', { x1: x + 11, y1: y + 6, x2: x + 5, y2: y + 46, class: 'beam' });   // strømmen sendes ned mot jorda
       rect(g, x, y, 22, 6, 'plant' + (wip ? ' wip' : ''));
       add(g, 'line', { x1: x + 7, y1: y, x2: x + 7, y2: y + 6, class: 'rk-panel-line' });
@@ -536,7 +671,7 @@ var UISpace = (function () {
       var jy = top - 14;
       add(g, 'line', { x1: tx + 7, y1: top, x2: tx + 7, y2: jy, class: 'crane' });
       add(g, 'line', { x1: tx + 30, y1: jy, x2: PAD_X - 34, y2: jy, class: 'crane' });
-      var hookX = PAD_X - 8, cargoY = jy + 26;
+      var hookX = PAD_X - layout(v.id).w / 2 - 12, cargoY = jy + 26;
       var hook = add(g, 'g', { class: 'hook' });
       add(hook, 'line', { x1: hookX, y1: jy, x2: hookX, y2: cargoY, class: 'cable' });
       rect(hook, hookX - 7, cargoY, 14, 9, 'cargo-box');
@@ -634,7 +769,7 @@ var UISpace = (function () {
   // Én rakett for en versjon, ferdig bygget, mot himmel og stjerner. Brukes på feiringsskjermen.
   function rocketPicture(vid, opts) {
     opts = opts || {};
-    var rh = rocketHeight(vid), Hh = rh + 70, Ww = 150;
+    var rh = rocketHeight(vid), Hh = rh + 60, Ww = 110;
     var root = svg('svg', { viewBox: '0 0 ' + Ww + ' ' + Hh, class: 'space-svg rocket-pic' + (opts.small ? ' small' : ''), role: 'img' });
     var defs = add(root, 'defs', {});
     rect(root, 0, 0, Ww, Hh, 'pic-bg', { rx: 10 });
@@ -673,5 +808,5 @@ var UISpace = (function () {
   }
 
   return { scene: scene, render: render, legend: legend, rocketPicture: rocketPicture, versionFor: versionFor, overviewNote: overviewNote,
-    sky: sky, rocketHeight: rocketHeight, LAYOUTS: LAYOUTS };
+    sky: sky, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS };
 })();

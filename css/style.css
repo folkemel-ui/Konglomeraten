@@ -2482,3 +2482,38 @@ body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-o
 .space-svg.program .rk-title, .space-svg.program .rk-status { paint-order: stroke; stroke: var(--sp-space); stroke-width: 3px; stroke-linejoin: round; }
 .space-svg.program .rk-status.good { fill: var(--good); } .space-svg.program .rk-status.warn { fill: var(--warn); } .space-svg.program .rk-status.bad { fill: var(--bad); }
 .space-pic.launching .program .rk, .space-pic.launching .program .site .hook { visibility: hidden; }
+
+/* Fase 60: slanke raketter med trinn, motorklokker, nesekappe og volum */
+.space-svg .rk-g-hi { stop-color: var(--sp-snow); stop-opacity: .4; }
+.space-svg .rk-g-mid { stop-color: var(--sp-snow); stop-opacity: 0; }
+.space-svg .rk-g-lo { stop-color: var(--sp-space); stop-opacity: .45; }
+.space-svg .rk-shade { pointer-events: none; }
+.space-svg .rk-seg.none > .rk-shade, .space-svg .rk-seg.none > .rk-heatside, .space-svg .rk-seg.none > .rk-name,
+.space-svg .rk-seg.working > .rk-shade, .space-svg .rk-seg.retest > .rk-shade { display: none; }
+.space-svg .rk-insul { fill: var(--sp-hull-line); opacity: .35; }
+.space-svg .rk-ring-band { fill: var(--sp-hull-line); opacity: .6; }
+.space-svg .rk-skirt { fill: var(--sp-steel); }
+.space-svg .rk-bell { stroke: var(--sp-steel); stroke-width: .3; }
+.space-svg .rk-bell-hi { fill: none; stroke: var(--sp-snow); stroke-width: .6; opacity: .55; stroke-linecap: round; }
+.space-svg .rk-inter { fill: var(--sp-heat); }
+.space-svg .rk-seg.none .rk-inter { fill: transparent; stroke: var(--sp-hull); stroke-dasharray: 2 2; opacity: .55; }
+.space-svg .rk-heatside { fill: var(--sp-heat); opacity: .92; }
+.space-svg .rk-shield { fill: var(--sp-steel); }
+.space-svg .rk-shield-rim { stroke: var(--sp-hull-line); stroke-width: .8; }
+.space-svg .rk-cutbg { fill: var(--sp-space); opacity: .82; }
+.space-svg .rk-cutline { stroke: var(--sp-steel); stroke-width: .6; stroke-dasharray: 1.5 1; }
+.space-svg .rk-seam { stroke: var(--sp-hull-line); stroke-width: .4; opacity: .7; }
+.space-svg .rk-stowed { display: none; }
+.space-svg .rk-name { fill: var(--sp-stripe); font-family: system-ui, sans-serif; font-weight: 800; letter-spacing: .4px; }
+.space-svg .rk-logo { fill: var(--sp-stripe); }
+.space-svg .rk-logo-mark { fill: none; stroke: var(--sp-snow); stroke-width: .8; stroke-linejoin: round; }
+.space-svg .rk-tower { fill: var(--sp-steel); }
+.space-svg .rk-tower.none { fill: transparent; stroke: var(--sp-hull); stroke-dasharray: 2 2; opacity: .55; }
+.space-svg .rk-nose.ship { fill: var(--sp-hull); }
+.space-svg .rk-fin.none { fill: transparent; stroke: var(--sp-hull); stroke-dasharray: 2 2; opacity: .55; }
+.space-svg .rk-leg.thin { stroke-width: 1; }
+.space-svg .rk-booster.back .rk-outline { fill: var(--sp-steel); }
+.space-svg .rk-booster .rk-outline { stroke-width: .6; }
+.space-svg .rk .rk-outline { stroke-width: .6; }
+.rocket-pic { width: auto; height: 260px; max-width: 100%; }
+.rocket-pic.small { width: auto; height: 120px; }
