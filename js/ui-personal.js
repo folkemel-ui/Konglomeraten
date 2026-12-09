@@ -12,6 +12,7 @@ var UIPersonal = (function () {
     UIFootball.init(hd);   // fase 33: fotballklubben (ui-football.js)
     // Fase 36: samfunnsrolle
     $('society').addEventListener('click', function (e) {
+      if (e.target.closest('[data-go-hours]')) { UI.goTo('drift', 'hours'); return; }   // fase 47
       var b = e.target.closest('[data-role]');
       if (!b || b.disabled) return;
       var r = Society.role(b.dataset.role);
@@ -54,6 +55,23 @@ var UIPersonal = (function () {
         if (a === 'fund' && !Charity.foundation(lastState)) {
           UIKit.ask('Opprette ' + Charity.foundationName(lastState) + ' med ' + H.fmt(Number(b.dataset.arg)) + '?\nPengene er gitt bort for godt. Stiftelsen deler ut ' +
             Math.round(Config.charity.foundation.payout * 100) + ' % i året, også etter deg.', { title: 'Ny stiftelse', ok: 'Opprett' },
+            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
+          return;
+        }
+        // Fase 47: kjøp kan angres (store kjøp spør først), gaver spør alltid – de kan ikke tas tilbake.
+        if (a === 'buy') {
+          var x47 = Config.possessions.find(function (q) { return q.id === b.dataset.arg; });
+          if (x47) UIKit.bigBuy(lastState, x47.price, x47.label.toLowerCase(), function () { handlers.personalUndo('buy', x47.id); });
+          return;
+        }
+        if (a === 'give') {
+          var c47 = Charity.cause(b.dataset.arg2);
+          UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + c47.label.toLowerCase() + '? En gave kan ikke tas tilbake.', { title: 'Gave', ok: 'Gi' },
+            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
+          return;
+        }
+        if (a === 'fund') {
+          UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + Charity.foundation(lastState).name + '? Pengene er gitt bort for godt.', { title: 'Stiftelsen', ok: 'Gi' },
             function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
           return;
         }
@@ -114,7 +132,7 @@ var UIPersonal = (function () {
 
     var c = Config.person;
     var salaryNet = pr.salary * (1 - c.incomeTax);
-    box.appendChild(h('div', { class: 'control salary' }, [
+    box.appendChild(h('div', { class: 'control salary', id: 'salary-control' }, [
       h('label', { text: 'Din lønn fra selskapet (per måned)' }),
       h('div', { class: 'stepper' }, [
         h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary - c.salaryStep * 5), text: '−50k' }),
@@ -340,6 +358,9 @@ var UIPersonal = (function () {
         action = h('button', { class: 'small', 'data-role': r.id, 'data-do': 'take', text: r.campaign ? 'Still til valg (' + H.short(r.campaign.cost) + ')' : 'Ta vervet', title: prob || '' });
         action.disabled = !!prob;
         if (prob) facts.push(prob);
+        // Fase 47: for få ledige timer – lenke rett til timene i Drift
+        if (prob && /ledige timer/.test(prob)) action = h('span', { class: 'role-actions' }, [action,
+          h('button', { class: 'small secondary', 'data-go-hours': '1', text: 'Til timene →', title: 'Frigjør timer ved å bruke færre timer selv i Drift' })]);
       }
       box.appendChild(h('div', { class: 'insure-row opt-row' + (holds ? ' on' : '') }, [
         h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: r.icon }),

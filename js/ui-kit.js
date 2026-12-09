@@ -523,6 +523,16 @@ var UIKit = (function () {
   }
   function asking() { var b = $('confirm'); return !!b && !b.classList.contains('hidden'); }
 
+  // Fase 47: kjøp for mer enn 10 % av formuen spør først. Mindre kjøp kjøres med en gang (og kan angres).
+  var BIG_BUY = 0.1;
+  function bigBuy(state, price, what, run) {
+    var worth = Personal.netWorth(state);
+    if (!(price > BIG_BUY * Math.max(0, worth))) { run(); return; }
+    var share = worth > 0 ? Math.round(price / worth * 100) : null;
+    ask('Kjøpe ' + what + ' for ' + Engine.formatMoney(price) + '? Det er ' + (share === null || share > 100 ? 'mer enn hele formuen din' : share + ' % av formuen din') + '.',
+      { title: 'Stort kjøp', ok: 'Kjøp' }, run);
+  }
+
   // Stolpe med farge etter nivå og en kort forklaring. opts: { warn, bad (grenser i %), invert (lavt er dårlig), note, title }.
   function levelBar(value, opts) {
     opts = opts || {};
@@ -614,6 +624,8 @@ var UIKit = (function () {
   var slidingNow = false;
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('pointerdown', function (e) { if (e.target && e.target.type === 'range') slidingNow = true; }, true);
+    // Fase 47: fyllet i stolpen følger glideren mens du drar
+    window.addEventListener('input', function (e) { if (e.target && e.target.classList && e.target.classList.contains('range')) setFill(e.target); }, true);
     // Fase 41: når glideren slippes, tegnes kortet på nytt (også når tiden står), så glideren hopper til verdien som gjelder.
     var slideEnd = function () {
       if (!slidingNow) return;
@@ -630,7 +642,12 @@ var UIKit = (function () {
     Object.keys(opts.data || {}).forEach(function (k) { r.dataset[k] = opts.data[k]; });
     r.value = String(opts.value);
     if (opts.disabled) r.disabled = true;
+    setFill(r);   // fase 47: riktig fyll fra start (ikke 50 % til setRange kalles)
     return r;
+  }
+  function setFill(r) {
+    var min = Number(r.min), max = Number(r.max), v = Number(r.value);
+    r.style.setProperty('--fill', (max > min ? Math.max(0, Math.min(100, (v - min) / (max - min) * 100)) : 0) + '%');
   }
   function setRange(r, min, max, value, disabled) {
     if (!r || (slidingNow && document.activeElement === r)) return;
@@ -790,6 +807,6 @@ var UIKit = (function () {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

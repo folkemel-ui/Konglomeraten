@@ -1109,6 +1109,7 @@ body.no-anim .money-float { display: none; }
 .subnav .subnav-sep { flex: none; width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
 .subnav .subnav-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .subnav .subnav-chips::-webkit-scrollbar { display: none; }
+.subnav .subnav-chips[hidden], .subnav .subnav-sep[hidden] { display: none; }   /* fase 47: bare ett valg */
 @media (max-width: 720px) {
   .subnav.has-subtabs { flex-wrap: wrap; row-gap: 6px; }
   .subnav.has-subtabs .subtabs { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; }
@@ -1303,6 +1304,9 @@ details.more[open] > summary { margin-bottom: 8px; }
 .portfolio-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .portfolio-kpis .bar { margin-top: 6px; }
 .portfolio-chart { margin-top: 12px; }
+.portfolio-empty { margin: 4px 0 10px; color: var(--muted); }   /* fase 47 */
+.portfolio-empty button { margin-left: 6px; }
+.role-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .pill.bad { color: var(--bad); border: 1px solid var(--bad); }
 
 /* Fordeling (stablet stolpe) – samme farger som grafen */

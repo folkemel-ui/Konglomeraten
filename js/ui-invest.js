@@ -56,9 +56,13 @@ var UIInvest = (function () {
       case 'amount-open': amountFor = arg; redraw(); var i = el.investments.querySelector('.amount-input'); if (i) i.focus(); return;
       case 'amount-cancel': amountFor = null; redraw(); return;
       case 'amount-go': depositAmount(arg); return;
-      case 'buyProperty': handlers.personal('buyProperty', buyType, buyMarket); break;
+      case 'to-investments': UI.goTo('privat', 'investments'); return;   // fase 47
+      case 'to-salary': UI.goTo('privat', 'salary-control'); return;
+      case 'buyProperty': case 'buyPlot': case 'buyLot': case 'startup': case 'startBuild':   // fase 47: kan angres, store kjøp spør først
+        var arg1 = a === 'buyProperty' ? buyType : arg, arg47 = a === 'buyProperty' || a === 'buyPlot' ? buyMarket : arg2;
+        K.bigBuy(lastState, Number(b.dataset.price) || 0, b.dataset.what || 'dette', function () { handlers.personalUndo(a, arg1, arg47); redraw(); });
+        return;
       case 'sellProperty': UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
-      case 'buyPlot': handlers.personal('buyPlot', arg, buyMarket); break;
       case 'sellPlot': case 'sellProject': case 'sellCollectible':
         UIKit.ask(b.dataset.confirm, { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
       default: handlers.personal(a, arg, arg2);
@@ -160,6 +164,12 @@ var UIInvest = (function () {
     key += '|' + Investments.marketPhase(state).id + '|' + Math.round(inv.market.rate * 1000);
     if (key === portKey || busy(el['portfolio-save'])) return;
     portKey = key;
+    // Fase 47: uten investeringer er kortet én linje (og fast sparing), ikke et tomt felt med nuller.
+    var none = !(value > 0) && !inv.properties.length && !(loan > 0) && !inv.history.some(function (r) { return netOf(r) !== 0; }) &&
+      !Investments.allocation(state).some(function (a) { return a.value > 0; });
+    $('portfolio-empty').hidden = !none;
+    $('portfolio-full').hidden = none;
+    if (none) return;
     renderMarket(state);
 
     var k = el['portfolio-kpis'];
@@ -234,7 +244,8 @@ var UIInvest = (function () {
     var amount = Investments.autoSaveAmount(state);
     save.appendChild(vcard({
       icon: '🐷', cls: a.share ? 'owned' : 'empty', title: 'Fast sparing',
-      value: amount ? short(amount) + '/mnd' : a.share ? Math.round(a.share * 100) + ' % av lønna' : 'Av', actions: [share, target],
+      value: amount ? short(amount) + '/mnd' : a.share ? Math.round(a.share * 100) + ' % av lønna' : 'Av',
+      actions: [share, target].concat(state.person.salary ? [] : [btn('to-salary', '', 'Sett opp lønna →', false, 'secondary')]),   // fase 47
       meta: state.person.salary
         ? 'Går fra lønna etter skatt til fondet hver måned, så lenge du har pengene.'
         : 'Du tar ikke ut lønn nå. Sett opp lønna i «Deg» for å spare fast.'
@@ -360,7 +371,7 @@ var UIInvest = (function () {
     var c = Config.investments, k = Build.kindDef(p.kind), worth = Build.projectWorth(state, p), actions = [], extra = null, side = null;
     if (p.stage === 'tomt') {
       var why = Build.problem(state, 'start', p.id), cost = Build.buildPrice(state, p.kind, p.market);
-      actions.push(btn('startBuild', p.id, 'Start bygging (' + short(cost) + ')', !!why, 'primary', { title: why || k.months + ' måneder' }));
+      actions.push(btn('startBuild', p.id, 'Start bygging (' + short(cost) + ')', !!why, 'primary', { title: why || k.months + ' måneder', 'data-price': cost, 'data-what': 'byggingen av ' + k.label.toLowerCase() }));
       actions.push(btn('sellPlot', p.id, 'Selg tomta', false, 'secondary',
         { 'data-confirm': 'Selge tomta i ' + World.market(p.market).name + ' for ca. ' + fmt(Build.plotPrice(state, p.kind, p.market) * c.plotSellShare) + '?' }));
     } else if (p.stage === 'bygger') {
@@ -446,7 +457,8 @@ var UIInvest = (function () {
     box.appendChild(h('div', { class: 'buy-row' }, [
       h('p', { class: 'muted small', text: full ? 'Du har nådd grensen på ' + c.property.max + ' boliger.' :
         t.text + (buyMarket !== 'norge' ? ' Verdien følger ' + World.market(buyMarket).currency + '.' : '') }),
-      btn('buyProperty', '', 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name + ' – ' + short(price), w < price || full, 'primary')
+      btn('buyProperty', '', 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name + ' – ' + short(price), w < price || full, 'primary',
+        { 'data-price': price, 'data-what': t.label.toLowerCase() + ' i ' + World.market(buyMarket).name })
     ]));
 
     // Eller bygg selv: kjøp en tomt i landet du har valgt
@@ -459,7 +471,7 @@ var UIInvest = (function () {
         icon: k.icon, cls: 'empty',
         title: [h('span', { text: k.label }), h('span', { class: 'vc-sub', text: k.units + (k.units === 1 ? ' enhet' : ' enheter') + ' · ' + k.months + ' mnd' })],
         value: short(plot), pill: K.pill('ferdig ≈ ' + short(fin), 'muted'),
-        actions: [btn('buyPlot', k.id, 'Kjøp tomt (' + short(plot) + ')', !!why, '', { title: why || '' })],
+        actions: [btn('buyPlot', k.id, 'Kjøp tomt (' + short(plot) + ')', !!why, '', { title: why || '', 'data-price': plot, 'data-what': 'tomt til ' + k.label.toLowerCase() })],
         meta: k.text + ' Bygging ca. ' + short(cost) + ' til, og det kan bli forsinkelser som koster ekstra.'
       }));
     });
@@ -500,7 +512,7 @@ var UIInvest = (function () {
         icon: t.icon, cls: lot.sold ? 'empty sold' : 'empty',
         title: [h('span', { text: lot.name }), h('span', { class: 'vc-sub', text: t.label })],
         value: short(lot.price), pill: lot.sold ? K.pill('Solgt', 'muted') : K.pill('anslag ' + short(est[0]) + '–' + short(est[1]), 'muted'),
-        actions: lot.sold ? null : [btn('buyLot', lot.id, 'Kjøp for ' + short(lot.price), !!why, 'primary', { title: why || 'Hva den egentlig er verdt, ser du først etter kjøpet' })],
+        actions: lot.sold ? null : [btn('buyLot', lot.id, 'Kjøp for ' + short(lot.price), !!why, 'primary', { title: why || 'Hva den egentlig er verdt, ser du først etter kjøpet', 'data-price': lot.price, 'data-what': lot.name })],
         meta: t.text
       }));
     });
@@ -515,7 +527,7 @@ var UIInvest = (function () {
     box.appendChild(vcard({
       icon: '🚀', cls: st.length ? 'owned' : 'empty', title: 'Invester i et oppstartsselskap',
       value: short(c.ticket),
-      actions: [btn('startup', '', 'Invester ' + short(c.ticket), w < c.ticket || st.length >= c.max, 'primary')],
+      actions: [btn('startup', '', 'Invester ' + short(c.ticket), w < c.ticket || st.length >= c.max, 'primary', { 'data-price': c.ticket, 'data-what': 'en andel i et oppstartsselskap' })],
       meta: 'De fleste går konkurs, noen blir kjøpt opp, og en sjelden gang blir det en suksess. Svaret kommer om ' +
         c.minYears + '–' + c.maxYears + ' år. Du kan ha ' + c.max + ' om gangen.'
     }));

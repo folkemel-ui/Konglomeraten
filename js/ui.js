@@ -779,6 +779,13 @@ var UI = (function () {
       if (top !== null && top <= limit && top > currentTop) { current = b; currentTop = top; }
     });
     if (!current) current = nav.querySelector('[data-subnav]');
+    // Fase 47: med bare ett kort i underfanen er snarveiene unødvendige (Klubben → «Fotballklubb»).
+    var chipBox = nav.querySelector('.subnav-chips');
+    if (chipBox) {
+      var shown = Array.prototype.filter.call(chipBox.querySelectorAll('[data-subnav]'), function (b) { return !b.hidden && getComputedStyle(b).display !== 'none'; }).length;
+      var few = shown <= 1, sep = nav.querySelector('.subnav-sep');
+      if (chipBox.hidden !== few) { chipBox.hidden = few; if (sep) sep.hidden = few; }
+    }
     var was = nav.querySelector('.active');
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var on = b === current;

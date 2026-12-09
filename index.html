@@ -489,6 +489,8 @@
 
     <section data-tab="privat" data-sub="penger" class="card wide personal-panel">
       <h2>Portefølje</h2>
+      <p class="portfolio-empty" id="portfolio-empty" hidden>Ingen investeringer ennå. <button class="small secondary" data-iaction="to-investments">Til investeringene →</button></p>
+      <div class="portfolio-full" id="portfolio-full">
       <div class="market-strip" id="portfolio-market"></div>
       <div class="kpi-cards portfolio-kpis" id="portfolio-kpis"></div>
       <div class="alloc" id="portfolio-alloc"></div>
@@ -498,6 +500,7 @@
         <div class="chart-tip" id="portfolio-tip" hidden></div>
       </div>
       <p class="chart-summary" id="portfolio-summary"></p>
+      </div>
       <div class="channels" id="portfolio-save"></div>
       <p class="hint">Avkastning = hva investeringene er verdt nå, minus det du har satt inn. Leie og salg regnes som penger tatt ut. Boliglån trekkes fra verdien.</p>
     </section>

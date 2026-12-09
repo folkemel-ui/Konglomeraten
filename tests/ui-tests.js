@@ -259,6 +259,7 @@
       if (plots[0]) plots[0].click();
       report('Kjøpt tomt vises med «Start bygging»', !!inv.querySelector('.vcard.project [data-iaction="startBuild"]') && w.__errors.length === 0);
       inv.querySelector('[data-iaction="startBuild"]').click();
+      if (visible(w, 'confirm')) w.document.getElementById('confirm-ok').click();   // fase 47: store kjøp spør først
       report('Byggingen starter og viser framdrift', !!inv.querySelector('.vcard.stage-bygger .vc-extra'));
       inv.querySelector('[data-inv-tab="samling"]').click();
       var lots = inv.querySelectorAll('[data-iaction="buyLot"]');
@@ -849,6 +850,38 @@
       w.UI.render(g46, 0);
       report('Fase 46: lånekortet har «Betal ned» og «Innfri alt»', !!w.document.querySelector('#loans [data-repay][data-amount]') && /Innfri alt/.test(text(w, 'loans')));
       report('Fase 46: grafen ender i «nå» og sier «lån»', /^Nå: kassa .* · lån /.test(text(w, 'debt-summary')), text(w, 'debt-summary'));
+
+      // Fase 47: Privat – store kjøp og gaver spør, lønnsglideren, tom portefølje, lenker, Stortinget-ikon, «Hopp til» med ett valg
+      var g47 = w.Engine.newGame('kaffebar', 'Firma47', 'Ola 47');
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g47.ui.unlocked[k] = 1; });
+      g47.personalWealth = 3e6; g47.person.salary = 0;
+      g47.hours.production = 4; g47.hours.sales = 3; g47.hours.admin = w.Config.hoursPerDay - 7;
+      w.UI.render(g47, 0); w.UI.showTab('privat'); w.UIPersonal.showSub('liv'); w.UI.render(g47, 0);
+      var sal47 = w.document.querySelector('#person [data-salary-range]');
+      report('Fase 47: lønnsglideren viser riktig fyll', !!sal47 && sal47.style.getPropertyValue('--fill') === '0%', sal47 && sal47.style.getPropertyValue('--fill'));
+      var ran47 = 0;
+      w.UIKit.bigBuy(g47, 100000, 'noe lite', function () { ran47++; });
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      w.UIKit.bigBuy(g47, 2000000, 'en leilighet', function () { ran47 += 10; });
+      var big47 = w.__lastQuestion;
+      w.__lastQuestion = '';
+      var give47 = w.document.querySelector('[data-paction="give"]:not([disabled])');
+      if (give47) give47.click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 47: små kjøp går rett gjennom, store kjøp spør først', ran47 === 1 && /^Kjøpe en leilighet for .* % av formuen din/.test(big47), big47);
+      report('Fase 47: gaver spør først', !give47 || /^Gi .* En gave kan ikke tas tilbake/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.UIPersonal.showSub('penger'); w.UI.render(g47, 0);
+      report('Fase 47: porteføljen uten investeringer er én linje', !w.document.getElementById('portfolio-empty').hidden && w.document.getElementById('portfolio-full').hidden);
+      report('Fase 47: Fast sparing lenker til lønna', !!w.document.querySelector('#portfolio-save [data-iaction="to-salary"]') && !!w.document.getElementById('salary-control'));
+      w.UIPersonal.showSub('engasjement'); w.UI.render(g47, 0);
+      report('Fase 47: Stortinget har et ikon som vises i Windows', text(w, 'society').indexOf('🗳️') >= 0 && text(w, 'society').indexOf('🇳🇴') < 0);
+      report('Fase 47: verv som krever ledige timer lenker til timene', !!w.document.querySelector('#society [data-go-hours]'));
+      w.UIPersonal.showSub('klubb'); w.UI.render(g47, 0);
+      var chips47 = w.document.querySelector('.subnav[data-tab="privat"] .subnav-chips');
+      report('Fase 47: «Hopp til» skjules med bare ett valg', !!chips47 && chips47.hidden);
+      w.UIPersonal.showSub('liv'); w.UI.render(g47, 0);
+      report('Fase 47: … og vises igjen med flere', !!chips47 && !chips47.hidden);
 
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
