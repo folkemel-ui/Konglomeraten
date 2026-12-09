@@ -829,13 +829,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - I tillegg: kassaprognosen fra fase 41 venter til det finnes 7 dager med tall (det store første innkjøpet ga et skjevt snitt)
 
 ## Fase 43 – Marked: tydeligere valg
-- [ ] Advarsel når du starter en kampanje uten varer til flere kunder («Du har ikke varer til flere kunder nå») – nå går pengene til kunder som går tomhendt og trekker ned tilfredsheten
-- [ ] Kampanjer og faste programmer viser et anslag ut fra dagens kunder og fortjeneste per salg («≈ +10 kunder om dagen · ca. +9 000 kr fortjeneste»), ikke bare prisen
-- [ ] Kundetilfredshet: hver del som trekker ned, får en lenke dit du fikser den («Fulle hyller −12 → Til produksjonen», «Papirarbeid → Til timene»)
-- [ ] Fast avtale viser hva du sparer mot vanlige bestillinger («sparer ca. 315 kr/uke»), ikke bare pris per uke
-- [ ] Produktutvikling viser «Mangler 446 kr» på prosjekter du ikke har råd til, ikke bare prisen
-- [ ] Konkurrentkortene: «Størrelse 1» erstattes av ord (Liten/Middels/Stor) eller antall utsalgssteder, rivaliseringsstolpen får tall og forklaring, og kortene fyller bredden når det er få konkurrenter
-- [ ] Leverandørtabellen: merkene (Best kvalitet, Raskest, Mest pålitelig) blir ikoner med forklaring, så raden ikke blir høy
+- [x] Advarsel når du starter en kampanje uten varer til flere kunder («Du har ikke varer til flere kunder nå») – nå går pengene til kunder som går tomhendt og trekker ned tilfredsheten
+  - Rød linje på kampanjene og programmene, og en bekreftelse («Start likevel») når du starter uten ledig kapasitet
+- [x] Kampanjer og faste programmer viser et anslag ut fra dagens kunder og fortjeneste per salg («≈ +10 kunder om dagen · ca. +9 000 kr fortjeneste»), ikke bare prisen
+  - `Marketing.estimate`/`campaignEstimate`/`programEstimate`: ekstra kunder, hvor mange du har varer til (ledig kapasitet), fortjeneste på kampanjen (programmer per måned ved full effekt), og om det er mer eller mindre enn den koster
+- [x] Kundetilfredshet: hver del som trekker ned, får en lenke dit du fikser den («Fulle hyller −12 → Til produksjonen», «Papirarbeid → Til timene»)
+  - Pris → prisen, Fulle hyller → produksjonstimene, Kvalitet → leverandørene, Nye produkter → produktutvikling, Papirarbeid → administrasjonstimene
+- [x] Fast avtale viser hva du sparer mot vanlige bestillinger («sparer ca. 315 kr/uke»), ikke bare pris per uke
+  - `Supply.contractSaving(state, leverandør, mengde)`
+- [x] Produktutvikling viser «Mangler 446 kr» på prosjekter du ikke har råd til, ikke bare prisen
+  - «30 000 kr · mangler 29 000 kr», og beløpet følger kassa
+- [x] Konkurrentkortene: «Størrelse 1» erstattes av ord (Liten/Middels/Stor) eller antall utsalgssteder, rivaliseringsstolpen får tall og forklaring, og kortene fyller bredden når det er få konkurrenter
+  - `Competitors.sizeLabel` (Liten/Middels/Stor/Svært stor), «Rivalisering 24 / 100 – lav» med forklaring, én eller to konkurrenter fyller hele bredden
+- [x] Leverandørtabellen: merkene (Best kvalitet, Raskest, Mest pålitelig) blir ikoner med forklaring, så raden ikke blir høy
+  - 💰 billigst, ⭐ best kvalitet, ⚡ raskest, 🛡️ mest pålitelig (verktøytips og tegnforklaring under tabellen). «Din egen» og «Stengt» er fortsatt merker
 
 ## Fase 44 – Ansatte: riktig folk på riktig sted
 - [ ] Oversikt per rolle i Ansatte («Produksjon: trenger 6 t, har 3 t · Administrasjon: trenger 3,5 t, har 19,8 t»), og varsel når en rolle har mye mer enn den trenger – nå kan du ansette tre til administrasjon (16 t/dag ubrukt, 38 800 kr/mnd) mens statuslinjen sier «Stø kurs»
@@ -855,8 +862,24 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Datterselskapene heter ikke «Kaffebaren Bank London» osv.: eget konsernnavn som kan endres, eller bare bransje og by
 - [ ] Sjekk om kartet i «Verden»-visning kutter noe øverst (oransje form over Sverige – muligens Nord-Norge)
 
+## Fase 46 – Finans: trygge valg og ærlige tall
+- [ ] Investortilbudet spør før du gir bort en del av selskapet (`UIKit.ask`, «Gi bort 25 % for 335 000 kr?»), og «Ta imot» er ikke hovedknappen – nå er det ett klikk uten angre
+- [ ] Investortilbudet viser full verdi og sammenligner med din egen («Investoren: 1,34 mill. · din verdi nå: X mill.»), ikke rundet til «1 mill.»
+- [ ] Lån: knappen viser hva lånet koster i måneden («Lån 50 000 kr · 4 400 kr/mnd»), og handlingen kan angres (`undoable`)
+- [ ] Lån kan betales ned før tiden: «Betal ned» (helt eller delvis) på hvert lånekort
+- [ ] Grafen «Gjeld og kassa» får et «nå»-punkt til slutt, så den ikke viser «Kassa 38 k · banklån 0 kr» mens kortene over viser 1,1 mill. og et lån; forklaringen sier «Lån», ikke «Banklån»
+- [ ] Gjeldskortet viser ikke en flat minigraf når du ikke har lån
+
+## Fase 47 – Privat: trygge kjøp og ryddigere visning
+- [ ] Kjøp og gaver kan angres eller må bekreftes: små kjøp med `undoable`, store beløp (f.eks. over 10 % av formuen) og alle gaver med `UIKit.ask` – nå er yachten (40 mill.) og «Gi 1 mill.» ett klikk, mens salg spør først
+- [ ] Lønnsglideren viser riktig fyll: den lages med `UIKit.range`, men får aldri `setRange`, så stolpen står halvfull (`--fill: 50%`) også ved 0 kr
+- [ ] Stortinget får et ikon som vises i Windows (🇳🇴 blir «NO»), f.eks. 🗳️ eller en egen tegning
+- [ ] Porteføljen uten investeringer blir én linje («Ingen investeringer ennå → Til investeringene») i stedet for et tomt felt på ca. 350 px og «Netto har gått fra 0 kr til 0 kr»
+- [ ] «Hopp til»-raden skjules når den bare har ett valg (Klubben → «Fotballklubb», Veldedighet → «Veldedighet»)
+- [ ] Lenker der teksten sier hvor du skal: Fast sparing («Sett opp lønna i «Deg»») og samfunnsroller som krever ledige timer (→ timene i Drift)
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 45. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 47. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
