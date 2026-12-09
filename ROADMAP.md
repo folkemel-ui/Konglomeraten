@@ -978,8 +978,17 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Statuslinjen sier hvor lang tid du har: «… første frist om 13 dager» ved forfalte regninger
 - [ ] Lukkede varsler kommer ikke tilbake bare fordi et tall endres: id-er som `leaderless-2` og `idle-rolle-antall` bytter når antallet endres – bruk emnet som nøkkel, eller vis det igjen bare når det blir verre
 
+## Fase 56 – Kart og romselskap: kortere og lettere å planlegge
+- [ ] Forklaringen under romselskapet stemmer: «fra testrakett til måneferd» → til kolonien på Mars (8 versjoner siden fase 38)
+- [ ] Delene står ikke to ganger: bildet viser allerede status for hver del, så lista under har bare knappene (eller motsatt) – kortet ble ca. 1560 px høyt
+- [ ] Rombildet lavere på mobil (ca. 700 px på 375 px bredde, øverste halvdel tom himmel), eller mulig å brette sammen
+- [ ] Kø for deler i romselskapet: neste del starter av seg selv når en av de 2 plassene blir ledig
+- [ ] Totalen for raketten øverst: «Testrakett: ca. 38 mill. kr og ca. 95 dager (2 deler om gangen)»
+- [ ] Bransjene i landskuffen sortert etter «passer», eller den som passer best valgt som standard (nå står Kaffebar 120 % først og Rederi/Energi 130 % langt nede)
+- [ ] Kortere tegnforklaring på kartet: bare det som gjelder kartmodusen som er valgt, resten bak «Mer»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 55. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 56. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
