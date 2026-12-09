@@ -103,6 +103,31 @@ var Marketing = (function () {
     return campaigns + programs + state.brand * Config.marketing.brandDemand;
   }
 
+  // Fase 43: hva mer markedsføring gir i dag. extra = ekstra etterspørsel (0.2 = +20 %).
+  // Flere kunder hjelper bare så langt du har kapasitet til å lage mer (spare); resten går tomhendt.
+  function estimate(state, extra, days) {
+    var walk = Engine.walkInDemand(state);
+    var more = walk * extra / (1 + demandBonus(state));
+    var spare = Math.max(0, Engine.capacity(state) - Engine.expectedDemand(state));
+    var sellable = Math.min(more, spare);
+    var margin = state.business.price - Engine.unitCost(state);
+    return { customers: more, spare: spare, sellable: sellable, margin: margin, days: days,
+      profit: Math.round(sellable * margin * days), noRoom: spare < 1 };
+  }
+  function campaignEstimate(state, id) {
+    var ch = channel(id), e = estimate(state, ch.demand, ch.days);
+    e.cost = cost(state, id);
+    return e;
+  }
+  // Et program ved full effekt, for én måned (det tar tid å bygge det opp).
+  function programEstimate(state, id) {
+    var p = program(id);
+    if (!p || !p.demand) return null;
+    var e = estimate(state, p.demand, Config.monthLength);
+    e.cost = p.revenueShare ? null : programMonthly(state, id);
+    return e;
+  }
+
   function reputationMultiplier(state) {
     return 0.6 + 0.8 * state.reputation / 100;
   }
@@ -143,6 +168,7 @@ var Marketing = (function () {
     reputationMultiplier: reputationMultiplier,
     tick: tick,
     program: program, programLevel: programLevel, programMonthly: programMonthly, programProblem: programProblem,
-    setProgram: setProgram, loyaltyProtection: loyaltyProtection
+    setProgram: setProgram, loyaltyProtection: loyaltyProtection,
+    estimate: estimate, campaignEstimate: campaignEstimate, programEstimate: programEstimate
   };
 })();

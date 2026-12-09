@@ -289,7 +289,13 @@ var Competitors = (function () {
       '. Din andel på ' + Engine.formatPercent(state.ownership) + ' ga deg ' + fmt(yours) + '.');
   }
 
+  // Fase 43: størrelsen i ord (0,3–3 i tall).
+  function sizeLabel(c) {
+    return c.size < 0.8 ? 'Liten' : c.size < 1.6 ? 'Middels' : c.size < 2.4 ? 'Stor' : 'Svært stor';
+  }
+
   return {
+    sizeLabel: sizeLabel,
     steal: steal, demandMult: demandMult, customers: customers, marketShare: marketShare,
     tick: tick, resolveTakeover: resolveTakeover, strategy: strategy, offerTakeover: offerTakeover,
     personality: personality, ensureLeaders: ensureLeaders

@@ -176,6 +176,11 @@ var Supply = (function () {
     return Math.round(price(state, id) * (1 - Config.supply.contract.discount) * 100) / 100;
   }
 
+  // Fase 43: hva den faste avtalen sparer per uke mot vanlige bestillinger av samme mengde.
+  function contractSaving(state, id, qty) {
+    return Math.round((price(state, id) - contractUnitPrice(state, id)) * qty);
+  }
+
   function contractProblem(state, id, qty) {
     var s = supplier(state, id);
     if (!s) return 'Ukjent leverandør';
@@ -357,7 +362,7 @@ var Supply = (function () {
     setSupplier: setSupplier, setAuto: setAuto, setCoverDays: setCoverDays,
     storageLevel: storageLevel, nextStorageLevel: nextStorageLevel, upgradeStorage: upgradeStorage,
     monthlyStorageCost: monthlyStorageCost, delayAll: delayAll, makeUnavailable: makeUnavailable,
-    quality: quality, contractWeeklyQty: contractWeeklyQty, contractUnitPrice: contractUnitPrice, contractProblem: contractProblem,
+    quality: quality, contractWeeklyQty: contractWeeklyQty, contractUnitPrice: contractUnitPrice, contractProblem: contractProblem, contractSaving: contractSaving,
     signContract: signContract, cancelContract: cancelContract, cancelFee: cancelFee, contractTick: contractTick,
     owns: owns, ownedList: ownedList, buyPrice: buyPrice, sellPrice: sellPrice, buyProblem: buyProblem, showBuy: showBuy,
     buy: buy, sell: sell, ownedIncome: ownedIncome, ownedValue: ownedValue
