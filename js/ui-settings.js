@@ -339,6 +339,9 @@ var UISettings = (function () {
     else if (installPrompt) status.textContent = '';
     else if (location.protocol === 'file:') status.textContent = 'Installering virker når spillet åpnes fra nettsiden (https://folkemel-ui.github.io/Konglomeraten/), ikke fra en fil.';
     else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) status.textContent = 'På iPhone og iPad: trykk på Del-knappen i Safari og velg «Legg til på Hjem-skjerm».';
+    // Firefox har ikke installeringsknappen (beforeinstallprompt), men Firefox for Windows (fra versjon 143) har egne nettapper.
+    else if (/Firefox\//.test(navigator.userAgent) && /Windows/.test(navigator.userAgent)) status.textContent = 'I Firefox for Windows (versjon 143 eller nyere): trykk på app-ikonet til høyre i adressefeltet, så får spillet eget vindu og en plass på oppgavelinjen. Ser du ikke ikonet, kan du installere med Edge eller Chrome.';
+    else if (/Firefox\//.test(navigator.userAgent)) status.textContent = 'Firefox kan bare installere nettsider som app på Windows. Bruk Chrome eller Edge for å installere spillet, eller lagre siden som bokmerke.';
     else status.textContent = 'Nettleseren tilbyr ikke installering akkurat nå. I Chrome og Edge finner du «Installer Konglomerat» i menyen (⋮) eller i adressefeltet.';
   }
   function initInstall() {
