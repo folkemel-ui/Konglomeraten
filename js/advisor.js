@@ -242,9 +242,11 @@ var Advisor = (function () {
       var d = state.achievements[a.id];
       return d && d > from && d <= to;
     }).map(function (a) { return a.title; });
+    // Fase 53: prestasjonene står samlet (achievements), og kalenderpåminnelsene (📅) er ikke høydepunkter.
     var events = state.log.filter(function (l) {
       return l.day > from && l.day <= to && (l.type === 'good' || l.type === 'bad') && !/år \d+: (overskudd|underskudd)/.test(l.text) &&
-        /[🚀🦄⚖️🤝🏗️👶❤️💔👑📅🏆]|Ny fane|lansert|startet|kjøpte|børs|konkurs/i.test(l.text);
+        !/Prestasjon låst opp|^📅/.test(l.text) &&
+        /[🚀🦄⚖️🤝🏗️👶❤️💔👑🏆]|Ny fane|lansert|startet|kjøpte|børs|konkurs/i.test(l.text);
     }).slice(0, 6);
     var months = state.monthHistory.filter(function (m) { return m.endDay > from && m.endDay <= to; }).map(function (m) {
       return { day: m.endDay, label: Config.monthNames[Engine.calendar(m.endDay).month], profit: m.profit, revenue: m.revenue };
@@ -261,7 +263,7 @@ var Advisor = (function () {
     var fmt = Engine.formatMoney;
     var summary = (y.profit >= 0 ? 'Året ga et overskudd på ' : 'Året ga et underskudd på ') + fmt(Math.abs(y.profit)) + '.' +
       (growth !== null ? ' Selskapet er verdt ' + Math.round(Math.abs(growth) * 100) + ' % ' + (growth >= 0 ? 'mer' : 'mindre') + ' enn for et år siden.' : '') +
-      (best && months.length > 1 ? ' Beste måned var ' + best.label + '.' : '');
+      (best && months.length > 1 ? (best.profit >= 0 ? ' Beste måned var ' : ' Minst tap var i ') + best.label + '.' : '');
     return { year: y.year, now: y, prev: prev, achievements: achievements, events: events, months: months, best: best, worst: worst,
       highlights: highlights, given: given, growth: growth, summary: summary,
       years: hist.map(function (h) { return h.year; }) };

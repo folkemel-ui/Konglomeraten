@@ -445,8 +445,13 @@ var Personal = (function () {
         hint: 'Talent ' + '★★★★★'.slice(0, Math.round(ch.talent)) + (ch.trainee ? ' · kjenner selskapet' : '') + ' · du spiller videre som ' + ch.name.split(' ')[0]
       };
     });
-    choices.push({ id: 'external', label: 'Ansett en ekstern toppsjef', hint: 'Familien beholder aksjene. Spillet er over.' });
-    choices.push({ id: 'sell', label: 'Selg selskapet', hint: 'Familien får ' + fmt(Engine.valuation(state) * state.ownership / 100 * 0.9) + '. Spillet er over.' });
+    // Fase 53: valgene som avslutter spillet sier hvor mange poeng du ender på, og spør først (ends).
+    var payout = Math.round(Engine.valuation(state) * state.ownership / 100 * 0.9);
+    var pts = function (kind, extra) { return ' ≈ ' + Engine.num(Score.endPreview(state, kind, extra)) + ' poeng.'; };
+    choices.push({ id: 'external', label: 'Ansett en ekstern toppsjef', ends: true,
+      hint: 'Familien beholder aksjene. Spillet er over –' + pts(voluntary ? 'retired' : 'died', 0) });
+    choices.push({ id: 'sell', label: 'Selg selskapet', ends: true,
+      hint: 'Familien får ' + fmt(payout) + '. Spillet er over –' + pts('sold', payout) });
     if (voluntary) choices.push({ id: 'continue', label: 'Jobb litt til' });
     return choices;
   }

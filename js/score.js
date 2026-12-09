@@ -38,6 +38,22 @@ var Score = (function () {
     return { total: Math.round(base * mult), parts: parts };
   }
 
+  // Fase 53: poengsummen hvis spillet sluttet nå på denne måten (extraWorth: penger familien får, f.eks. ved salg).
+  // Endrer ingenting i state (feltene settes tilbake).
+  function endPreview(state, kind, extraWorth) {
+    var keep = { over: state.gameOver, kind: state.gameOverKind, wealth: state.personalWealth };
+    try {
+      state.gameOver = true;
+      state.gameOverKind = kind;
+      state.personalWealth += extraWorth || 0;
+      return calc(state).total;
+    } finally {
+      state.gameOver = keep.over;
+      state.gameOverKind = keep.kind;
+      state.personalWealth = keep.wealth;
+    }
+  }
+
   function endLabel(kind) {
     return { bankrupt: 'Konkurs', fired: 'Sparket', retired: 'Pensjonert med arving', sold: 'Solgt', died: 'Døde' }[kind] || 'Slutt';
   }
@@ -118,5 +134,5 @@ var Score = (function () {
     return lines.join('\n');
   }
 
-  return { calc: calc, entry: entry, addTo: addTo, endLabel: endLabel, card: card, cardText: cardText };
+  return { calc: calc, endPreview: endPreview, entry: entry, addTo: addTo, endLabel: endLabel, card: card, cardText: cardText };
 })();

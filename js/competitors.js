@@ -248,7 +248,8 @@ var Competitors = (function () {
 
   function offerTakeover(state, holding, offer) {
     var yours = Math.round(offer * state.ownership / 100);
-    var choices = [{ id: 'sell', label: 'Selg selskapet', hint: 'Spillet er over. Du får ' + fmt(yours) + ' for din andel.' }];
+    var pts = ' ≈ ' + Engine.num(Score.endPreview(state, 'sold', 0)) + ' poeng.';   // fase 53
+    var choices = [{ id: 'sell', label: 'Selg selskapet', ends: true, hint: 'Spillet er over. Du får ' + fmt(yours) + ' for din andel –' + pts }];
     var text = holding.name + ' vil kjøpe hele ' + state.business.name + ' for ' + fmt(offer) + '.' +
       (holding.leader ? ' ' + holding.leader.face + ' «' + (holding.rivalry >= cfg().rivalryTakeover ?
         'Det er ikke plass til oss begge.' : 'Et godt tilbud. Jeg ville tatt det.') + '» – ' + holding.leader.name : '');
@@ -257,8 +258,8 @@ var Competitors = (function () {
     } else {
       var cost = buybackCost(state);
       text += ' Investorene dine eier over halvparten og vil selge. Du kan bare stoppe det ved å kjøpe tilbake nok aksjer til å få flertall.';
-      choices.push({ id: 'buyback', label: 'Kjøp tilbake aksjer (' + fmt(cost) + ')',
-        hint: state.money >= cost ? 'Du får 50,1 % og kontrollen tilbake.' : 'Du har ikke råd – da blir selskapet solgt.' });
+      choices.push({ id: 'buyback', label: 'Kjøp tilbake aksjer (' + fmt(cost) + ')', ends: state.money < cost,
+        hint: state.money >= cost ? 'Du får 50,1 % og kontrollen tilbake.' : 'Du har ikke råd – da blir selskapet solgt –' + pts });
     }
     Engine.addDecision(state, 'takeover', {
       title: 'Fiendtlig oppkjøp!', text: text, choices: choices,
