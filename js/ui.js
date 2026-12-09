@@ -288,6 +288,7 @@ var UI = (function () {
       // Fase 34: innføringen vises til du går ut av fanen første gang.
       if (shownIntro && lastState && shownIntro.tab === activeTab) Advisor.dismissIntro(lastState, shownIntro.id);
       shownIntro = null;
+      if (window.UIGroup && UIGroup.releaseOrder) UIGroup.releaseOrder();   // fase 45: konserntabellen sorteres på nytt
       var layout = $('layout');
       layout.classList.remove('tab-enter');
       void layout.offsetWidth;   // start animasjonen på nytt
@@ -321,6 +322,7 @@ var UI = (function () {
     });
     var both = mg && activeTab === 'drift';
     document.body.toggleAttribute('data-merged-view', both);   // den samlede fanen vises nå
+    document.body.dataset.activeTab = activeTab;   // fase 45: brukes av murverket i «Børs og vekst»
     document.querySelectorAll('#layout > [data-tab]').forEach(function (sec) {
       var tab = sec.dataset.tab;
       if (sec.hasAttribute('data-merge-only')) { sec.hidden = !both; return; }
@@ -720,7 +722,7 @@ var UI = (function () {
         var title = hd.textContent.trim();
         var chip = h('button', { class: 'chip', 'data-subnav': card.id, text: title });
         if (card.dataset.sub) chip.dataset.sub = card.dataset.sub;   // fase 29: underfanene i Konsern
-        if (card.hidden) chip.hidden = true;   // fase 32: skjult til kortet låses opp (også før første tegning)
+        if (card.hidden || card.hasAttribute('data-gone')) chip.hidden = true;   // fase 32: skjult til kortet låses opp (også før første tegning)
         nav.appendChild(chip);
       });
       // Fase 39: underfanene (Konsern og Privat) står først i samme rad, så det er én rad som blir stående.
@@ -770,7 +772,7 @@ var UI = (function () {
     var current = null, currentTop = -Infinity;
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var card = $(b.dataset.subnav);
-      var gone = !!(card && card.hidden);   // fase 32: kort som ikke er låst opp ennå (Franchise)
+      var gone = !!(card && (card.hidden || card.hasAttribute('data-gone')));   // fase 32: kort som ikke er låst opp ennå (Franchise); fase 45: data-gone
       if (b.hidden !== gone) b.hidden = gone;
       // Fase 42: kortet som sist rullet forbi linjen (i to kolonner er det ikke det siste i rekkefølgen)
       var top = card && card.offsetParent ? card.getBoundingClientRect().top : null;

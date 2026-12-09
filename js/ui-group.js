@@ -67,11 +67,15 @@ var UIGroup = (function () {
         var b = e.target.closest('[data-action]');
         if (!b || b.disabled) return;
         var a = b.dataset.action;
+        if (b.dataset.id && el.subsidiaries.contains(b)) holdOrder(Number(b.dataset.id));   // fase 45
         if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
         if (a === 'rival') { rivalOpen = rivalOpen === b.dataset.arg ? null : b.dataset.arg; rankKey = null; if (lastState) render(lastState); return; }
         if (a === 'bulk' && lastState) { askBulk(b.dataset.arg); return; }
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
+        if (a === 'pay-overdue') { handlers.payOverdue(); return; }   // fase 45
+        if (a === 'to-bills') { UI.goTo('drift', 'cashflow'); return; }
+        if (a === 'group-name') { handlers.group('groupName', $('group-name').value); return; }   // fase 45
         if (a === 'subs-more') { subsLimit = Infinity; subsKey = null; if (lastState) render(lastState); return; }   // fase 31
         if (a === 'mega-pick') { megaPick = b.dataset.arg; projectsKey = null; if (lastState) render(lastState); return; }   // fase 34
         if (a === 'build-project') {
@@ -140,10 +144,11 @@ var UIGroup = (function () {
       });
       // Fase 29: rader som er knapper (rivalene) kan også velges med Enter og mellomrom.
       panel.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.id === 'group-name') { e.preventDefault(); handlers.group('groupName', e.target.value); return; }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[role="button"][data-action]')) { e.preventDefault(); e.target.click(); }
       });
       panel.addEventListener('change', function (e) {
-        if (e.target.dataset.manage) handlers.group('manage', Number(e.target.dataset.manage), e.target.value);
+        if (e.target.dataset.manage) { holdOrder(Number(e.target.dataset.manage)); handlers.group('manage', Number(e.target.dataset.manage), e.target.value); }
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-market' && lastState) { filterMarket = e.target.value || null; e.target.blur(); render(lastState); }
@@ -804,7 +809,7 @@ var UIGroup = (function () {
       var body = h('tbody');
       st.subs.slice().sort(function (a, b) { return b.lastMonthProfit - a.lastMonthProfit; }).forEach(function (sub) {
         var upCost = Group.upgradeCost(sub);
-        var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: 'Utvid (' + short(upCost) + ')', title: 'Til nivå ' + (sub.level + 1) });
+        var up = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: 'Utvid (' + short(upCost) + ')', title: 'Til nivå ' + (sub.level + 1) + ': ' + upgradeText(state, sub) });
         if (state.money < upCost || sub.level >= Config.group.maxLevel) up.disabled = true;
         body.appendChild(h('tr', null, [
           h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), sub.management === 'none' ? h('span', { class: 'meta bad', text: ' · ingen leder' }) : null]),
@@ -827,6 +832,11 @@ var UIGroup = (function () {
       ? state.subsidiaries.length + ' datterselskaper · ' + Engine.num(Group.employeeCount(state)) + ' ansatte totalt · ' +
         'resultat forrige måned ' + fmt(total)
       : 'Ingen datterselskaper ennå. Velg et land på kartet for å starte, eller kjøp et selskap under «Oppkjøp».';
+
+    // Fase 45: konsernnavnet
+    var gn = $('group-name');
+    $('group-name-now').textContent = state.groupName || 'uten navn';
+    if (gn && document.activeElement !== gn && gn.dataset.shown !== (state.groupName || '')) { gn.value = state.groupName || ''; gn.dataset.shown = state.groupName || ''; }
 
     var active = document.activeElement;
     if (active && active.tagName === 'SELECT' && el.subsidiaries.contains(active)) return;
@@ -957,7 +967,7 @@ var UIGroup = (function () {
       var partner = Group.mergePartners(state, sub)[0];
       if (partner) extra.push(h('button', { class: 'small secondary', 'data-action': 'merge', 'data-id': sub.id, 'data-arg2': partner.id, text: 'Slå sammen med ' + partner.name }));
     }
-    var profitTd = h('td'), expTd = h('td');
+    var profitTd = h('td'), expTd = h('td'), upNote = h('div', { class: 'meta up-note' });
     var tr = h('tr', null, [
       h('td', null, [UIKit.titled(sub.name, Config.sectors[sub.sector].icon), h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' +
         (sub.listed ? ' · 📈 ' + Math.round(sub.listed.share * 100) + ' % på børs' : '') + (sub.merged ? ' · fusjonert' : '') })]),
@@ -966,9 +976,9 @@ var UIGroup = (function () {
       profitTd,
       h('td', { class: 'spark-cell' }, [UIKit.sparkline(sub.profitHistory || [], 'Resultat ' + sub.name + ' siste ' + (sub.profitHistory || []).length + ' måneder')]),
       expTd,
-      h('td', null, [h('div', { class: 'actions' }, [hire, up, UIKit.moreMenu('sub-' + sub.id, extra.concat([sell]))])])
+      h('td', null, [h('div', { class: 'actions' }, [hire, up, UIKit.moreMenu('sub-' + sub.id, extra.concat([sell]))]), upNote])
     ]);
-    subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, sell: sell, hire: hire };
+    subRows[sub.id] = { tr: tr, profit: profitTd, exp: expTd, up: up, upNote: upNote, sell: sell, hire: hire };
     updateSubRow(state, sub);
     return tr;
   }
@@ -1021,8 +1031,33 @@ var UIGroup = (function () {
   var SUBS_FIRST = 50, subsLimit = SUBS_FIRST;   // fase 31: så mange rader vises før «Vis alle»
   var subRows = {};     // sub.id → cellene som endres fra dag til dag
 
+  // Fase 45: etter et klikk i tabellen står radene stille (til du bytter fane, sortering eller filter, eller måneden er over),
+  // og raden du endret, lyser opp et øyeblikk.
+  var held = null, flashId = null, flashUntil = 0;
+  function orderSig(state) {
+    return sortKey + '|' + (filterMarket || '') + '|' + (filterSector || '') + '|' + Math.floor((state.day - 1) / Config.monthLength);
+  }
+  function holdOrder(id) {
+    flashId = id;
+    flashUntil = Date.now() + 1600;
+    if (!lastState) return;
+    if (held && held.sig === orderSig(lastState)) return;
+    held = { sig: orderSig(lastState), ids: subsOrder(lastState).map(function (s) { return s.id; }) };
+  }
+  function releaseOrder() { held = null; }
+
   // Selskapene som skal vises, filtrert og sortert.
   function subsOrder(state) {
+    var list = sortedSubs(state);
+    if (!held) return list;
+    if (held.sig !== orderSig(state)) { held = null; return list; }
+    var pos = {};
+    held.ids.forEach(function (id, i) { pos[id] = i; });
+    var known = list.filter(function (s) { return pos[s.id] !== undefined; }).sort(function (a, b) { return pos[a.id] - pos[b.id]; });
+    return known.concat(list.filter(function (s) { return pos[s.id] === undefined; }));   // nye selskaper nederst
+  }
+
+  function sortedSubs(state) {
     var list = state.subsidiaries.filter(function (s) {
       return (!filterMarket || s.market === filterMarket) && (!filterSector || s.sector === filterSector);
     });
@@ -1040,6 +1075,15 @@ var UIGroup = (function () {
     });
   }
 
+  // Fase 45: «≈ +X/mnd · tilbake på Y mnd» for en utvidelse.
+  function upgradeText(state, sub) {
+    var g = Group.upgradeGain(state, sub);
+    if (g.max) return 'Selskapet er på høyeste nivå.';
+    if (g.gain <= 0) return 'Nivå ' + (sub.level + 1) + ' gir ikke mer overskudd nå';
+    var m = Math.ceil(g.months);
+    return '≈ +' + UIKit.short(g.gain) + '/mnd · tilbake på ' + (m > 120 ? 'over 10 år' : m + (m === 1 ? ' måned' : ' måneder'));
+  }
+
   // Oppdater tallene i én rad uten å bygge den på nytt.
   function updateSubRow(state, sub) {
     var r = subRows[sub.id];
@@ -1047,13 +1091,16 @@ var UIGroup = (function () {
     var fmt = H.fmt;
     var exp = Group.expectedMonthlyProfit(state, sub);
     var upCost = Group.upgradeCost(sub);
-    r.tr.className = sub.management === 'none' ? 'warn-row' : '';
+    r.tr.className = (sub.management === 'none' ? 'warn-row' : '') + (flashId === sub.id && Date.now() < flashUntil ? ' row-flash' : '');
     r.profit.className = sub.lastMonthProfit >= 0 ? 'good' : 'bad';
     r.profit.textContent = fmt(sub.lastMonthProfit);
     r.exp.className = exp >= 0 ? '' : 'bad';
     r.exp.textContent = fmt(exp);
     r.up.textContent = 'Utvid (' + fmt(upCost) + ')';
     r.up.disabled = state.money < upCost || sub.level >= Config.group.maxLevel;
+    var gainText = upgradeText(state, sub);   // fase 45: hva utvidelsen gir igjen
+    r.up.title = gainText;
+    r.upNote.textContent = sub.level >= Config.group.maxLevel ? 'Høyeste nivå' : gainText;
     r.sell.setAttribute('data-value', fmt(Group.saleValue(state, sub)));
     if (r.hire) {
       var best = Group.bestDirector(state);
@@ -1120,16 +1167,21 @@ var UIGroup = (function () {
       (buyable.length === 1 ? ' konkurrent' : ' konkurrenter') + ' du kan kjøpe';
     el['for-sale'].innerHTML = '';
     state.forSale.forEach(function (c) {
-      var tmp = { sector: c.sector, market: c.market, level: c.level, management: c.director ? 'director' : 'none', director: c.director, reputation: c.reputation, boostDays: 0 };
-      var exp = Group.expectedMonthlyProfit(state, tmp);
+      var fp = Group.forSaleProfit(state, c);   // fase 45: uten leder og med direktør
+      var sign = function (v) { return (v >= 0 ? '' : '−') + fmt(Math.abs(v)); };
       var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(Group.forSalePrice(state, c)) });
       if (state.money < Group.forSalePrice(state, c)) btn.disabled = true;
       el['for-sale'].appendChild(h('div', { class: 'channel' }, [
         h('strong', { text: c.name }),
         btn,
         h('span', { class: 'meta', text: Config.sectors[c.sector].label + ' · ' + World.market(c.market).name + ' · nivå ' + c.level +
-          ' · ' + (c.director ? 'direktør ' + c.director.name + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ')' : 'ingen leder') +
-          ' · ca. ' + fmt(exp) + '/mnd' })
+          ' · ' + (c.director ? 'direktør ' + c.director.name + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ') følger med' : 'ingen leder') }),
+        h('span', { class: 'meta for-sale-profit' }, [
+          h('span', { class: fp.none >= 0 ? '' : 'bad', text: 'Uten leder ca. ' + sign(fp.none) + '/mnd' }),
+          document.createTextNode(' · '),
+          h('span', { class: fp.director >= 0 ? 'good' : 'bad', text: 'med ' + (fp.own ? 'direktøren' : fp.typical ? 'en direktør' : fp.name) + ' ca. ' + sign(fp.director) + '/mnd',
+            title: fp.own ? 'Direktøren følger med på kjøpet' : fp.typical ? 'Med en vanlig direktør (tre stjerner)' : 'Med den beste direktøren som søker jobb nå, ' + fp.name })
+        ])
       ]));
     });
     if (!state.forSale.length) el['for-sale'].appendChild(h('p', { class: 'muted small', text: 'Ingen selskaper til salgs akkurat nå.' }));
@@ -1165,7 +1217,16 @@ var UIGroup = (function () {
         Math.round(Config.stock.expectedGrowth * 100) + ' % vekst hvert kvartal.' }));
       var req = h('ul', { class: 'checklist' });
       Stock.requirements(state).forEach(function (r) {
-        req.appendChild(h('li', { class: r.ok ? 'good' : 'muted', text: (r.ok ? '✓ ' : '○ ') + r.text + (r.now ? ' (nå: ' + r.now + ')' : '') }));
+        var li = h('li', { class: r.ok ? 'good' : 'muted', text: (r.ok ? '✓ ' : '○ ') + r.text + (r.now ? ' (nå: ' + r.now + ')' : '') });
+        // Fase 45: forfalte regninger kan betales rett herfra (eller du går til regningene om pengene ikke rekker).
+        if (r.key === 'bills' && !r.ok) {
+          var owed = state.bills.filter(function (b) { return b.overdue; }).reduce(function (s, b) { return s + b.amount; }, 0);
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(state.money >= owed
+            ? h('button', { class: 'small', 'data-action': 'pay-overdue', text: 'Betal nå (' + fmt(owed) + ')' })
+            : h('button', { class: 'small secondary', 'data-action': 'to-bills', text: 'Til regningene' }));
+        }
+        req.appendChild(li);
       });
       box.appendChild(req);
       var btns = h('div', { class: 'buttons' });
@@ -1221,6 +1282,7 @@ var UIGroup = (function () {
   function showSub(name) {
     currentSub = name === 'vekst' ? 'vekst' : 'konsern';
     document.body.dataset.konsernSub = currentSub;
+    if (typeof UI !== 'undefined' && UI.activeTab) pack();
     document.querySelectorAll('[data-sub-btn]').forEach(function (b) {
       var on = b.dataset.subBtn === currentSub;
       b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1411,6 +1473,33 @@ var UIGroup = (function () {
     renderRanking(state);
     renderChains(state);
     renderPatents(state);
+    pack();
+  }
+
+  // ---------- Fase 45: «Børs og vekst» pakkes tett på PC ----------
+  // Kortene i to kolonner har ulik høyde. Med rader på 4 px og et spenn per kort (murverk) venter ikke et kort
+  // på et høyere kort ved siden av. Spennet følger høyden via ResizeObserver; CSS-regelen gjelder bare her.
+  var PACK_UNIT = 4, PACK_GAP = 16, packObs = null, packWide = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : null;
+  function packCards() { return Array.prototype.slice.call(document.querySelectorAll('#layout > [data-tab="konsern"]')); }
+  function packFit() {
+    packCards().forEach(function (c) {
+      var hgt = c.offsetHeight;
+      var span = hgt ? 'span ' + Math.ceil((hgt + PACK_GAP) / PACK_UNIT) : '';
+      if (c.style.gridRowEnd !== span) c.style.gridRowEnd = span;
+    });
+  }
+  function pack() {
+    var on = currentSub === 'vekst' && UI.activeTab() === 'konsern' && !!packWide && packWide.matches && !!window.ResizeObserver;
+    if (!on) {
+      if (packObs) { packObs.disconnect(); packObs = null; packCards().forEach(function (c) { c.style.gridRowEnd = ''; }); }
+      return;
+    }
+    if (!packObs) {
+      packObs = new ResizeObserver(packFit);
+      packCards().forEach(function (c) { packObs.observe(c); });
+      if (!pack.listening) { pack.listening = true; packWide.addEventListener('change', function () { pack(); }); }
+    }
+    packFit();
   }
 
   // ---------- Fase 36: patenter ----------
@@ -1424,6 +1513,12 @@ var UIGroup = (function () {
       cands.map(function (c) { return c.key + (state.money >= c.fee ? 1 : 0); }).join(',') + '|' + Math.floor(state.day / Config.monthLength);
     if (key === patentsKey) return;
     patentsKey = key;
+    // Fase 45: ingenting å patentere og ingen patenter – kortet skjules, og megaprosjektene får hele bredden.
+    var card = box.closest('.card'), empty = !own.length && !cands.length;
+    card.toggleAttribute('data-gone', empty);   // ikke hidden: den styres av fanene i ui.js
+    var mega = document.getElementById('megaprojects');
+    if (mega) mega.closest('.card').classList.toggle('pair', !empty);
+    if (empty) return;
     var inc = Patents.monthlyIncome(state);
     document.getElementById('patents-summary').textContent = own.length ?
       own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') :
@@ -1925,5 +2020,5 @@ var UIGroup = (function () {
     box.appendChild(list);
   }
 
-  return { init: init, render: render, miniMap: miniMap, showSub: showSub };
+  return { init: init, render: render, miniMap: miniMap, showSub: showSub, releaseOrder: releaseOrder };
 })();

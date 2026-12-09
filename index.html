@@ -333,6 +333,14 @@
       <p class="small" id="group-summary"></p>
       <div class="buttons bulk-actions" id="bulk-actions"></div>
       <div id="subsidiaries"></div>
+      <details class="more group-name" id="group-name-box">
+        <summary>Konsernnavn: <span id="group-name-now">uten navn</span></summary>
+        <div class="buttons">
+          <input type="text" id="group-name" maxlength="30" placeholder="For eksempel Nordlys" aria-label="Konsernnavn">
+          <button class="small" data-action="group-name">Lagre navnet</button>
+        </div>
+        <p class="hint" id="group-name-hint">Nye selskaper får navnet foran bransje og by. Selskapene du har startet selv, får det nye navnet.</p>
+      </details>
       <h3 class="section-title">Direktører som søker jobb</h3>
       <div id="directors"></div>
     </section>

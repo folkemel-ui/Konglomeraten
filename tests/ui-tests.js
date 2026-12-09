@@ -788,6 +788,47 @@
       w.UI.undoToast('C er ansatt', function () { return true; }, { group: 'test44', many: function (n) { return n + ' ansatt'; } });
       var undo44 = Array.prototype.filter.call(w.document.querySelectorAll('#toasts .undo-toast'), function (t) { return /ansatt/.test(t.textContent); });
       report('Fase 44: like angre-varsler slås sammen', undo44.length === 1 && /3 ansatt/.test(undo44[0].textContent), undo44.map(function (t) { return t.textContent; }).join(' | '));
+      // Fase 45: Konsern – rekkefølgen står etter et klikk, «Utvid» med gevinst, selskaper til salgs, konsernnavn, Børs og vekst
+      var g45 = w.Engine.newGame('kaffebar', 'Kaffebaren', 'Ola 45');
+      g45.money = 5e8;
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g45.ui.unlocked[k] = 1; });
+      w.Group.establish(g45, 'hotell', 'japan'); w.Group.establish(g45, 'bank', 'uk'); w.Group.establish(g45, 'kaffebar', 'sverige');
+      var s45 = g45.subsidiaries;
+      s45.forEach(function (x) { x.management = 'manual'; x.lastMonthProfit = 1000; });
+      s45[0].management = 'none';
+      g45.forSale = [{ id: 9001, name: 'Test Hotell', sector: 'hotell', market: 'japan', level: 2, director: null, reputation: 50, price: 1e6 }];
+      g45.bills.push({ id: 9002, text: 'Test', amount: 1000, dueDay: 1, overdue: true });
+      w.UI.render(g45, 0); w.UI.showTab('konsern'); w.UIGroup.showSub('konsern'); w.UI.render(g45, 0);
+      var order45 = function () { return Array.prototype.map.call(w.document.querySelectorAll('#subsidiaries tbody [data-manage]'), function (m) { return m.dataset.manage; }).join(','); };
+      var first45 = order45();
+      report('Fase 45: datterselskapene heter bransje og by', s45[1].name === 'Bank ' + s45[1].city && text(w, 'subsidiaries').indexOf('Kaffebaren Bank') < 0, s45[1].name);
+      report('Fase 45: «Utvid» viser hva du får igjen', /≈ \+.*\/mnd · tilbake på/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 200));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.querySelector('#subsidiaries [data-action="sell"][data-id="' + s45[0].id + '"]').click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      s45[0].management = 'manual'; s45[2].management = 'none';   // vanlig sortering ville flyttet det siste øverst
+      w.UI.render(g45, 0);
+      report('Fase 45: rekkefølgen står etter et klikk, og raden lyser opp', order45() === first45 &&
+        !!w.document.querySelector('#subsidiaries tr.row-flash [data-manage="' + s45[0].id + '"]'), first45 + ' → ' + order45());
+      w.UI.showTab('drift'); w.UI.showTab('konsern'); w.UI.render(g45, 0);
+      report('Fase 45: ny fane sorterer på nytt', order45().split(',')[0] === String(s45[2].id), order45());
+      w.Group.setGroupName(g45, 'Nordlys'); w.UI.render(g45, 0);
+      report('Fase 45: konsernnavnet vises og brukes', text(w, 'group-name-now') === 'Nordlys' && s45[1].name === 'Nordlys Bank ' + s45[1].city);
+      w.UIGroup.showSub('vekst'); w.UI.render(g45, 0);
+      report('Fase 45: selskaper til salgs viser resultat uten leder og med direktør', /Uten leder ca\. .*\/mnd · med .* ca\. .*\/mnd/.test(text(w, 'for-sale')), text(w, 'for-sale'));
+      report('Fase 45: forfalte regninger kan betales fra Børs', !!w.document.querySelector('#stock-panel [data-action="pay-overdue"]'));
+      g45.money = 10; w.UI.render(g45, 0);
+      report('Fase 45: uten penger går knappen til regningene', !!w.document.querySelector('#stock-panel [data-action="to-bills"]'));
+      g45.money = 5e8;
+      var pat45 = w.document.getElementById('patents').closest('.card'), mega45 = w.document.getElementById('megaprojects').closest('.card');
+      report('Fase 45: Patenter skjules til noe kan patenteres', pat45.hasAttribute('data-gone') && w.getComputedStyle(pat45).display === 'none' && !mega45.classList.contains('pair'));
+      var rank45 = w.document.getElementById('ranking').closest('.card');
+      report('Fase 45: kortene i Børs og vekst pakkes tett på PC', w.innerWidth < 1000 || /^span \d+/.test(rank45.style.gridRowEnd), rank45.style.gridRowEnd);
+      var mn45 = w.document.querySelector('.mega-name');
+      report('Fase 45: navnene på megaprosjektene kuttes ikke', !!mn45 && w.getComputedStyle(mn45).whiteSpace !== 'nowrap' && mn45.scrollWidth <= mn45.clientWidth + 1);
+      w.UIGroup.showSub('konsern'); w.UI.render(g45, 0);
+      report('Fase 45: murverket slippes i underfanen Konsern', rank45.style.gridRowEnd === '' && w.document.getElementById('subsidiaries').closest('.card').style.gridRowEnd === '');
+
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);

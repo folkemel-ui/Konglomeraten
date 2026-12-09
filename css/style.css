@@ -434,7 +434,9 @@ button.danger { background: transparent; color: var(--bad); border-color: var(--
 .mega-tile.building { border-color: var(--warn); }
 .mega-tile:not(.done):not(.building):not(.can) .mega-icon { filter: grayscale(1); opacity: .6; }
 .mega-icon { font-size: 22px; line-height: 1.2; }
-.mega-name { font-size: 12px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Fase 45: hele navnet, på to linjer om nødvendig (lange ord deles med bindestrek) */
+.mega-name { font-size: 12px; line-height: 1.25; max-width: 100%; min-height: 2.5em; display: flex; align-items: center; justify-content: center;
+  overflow-wrap: anywhere; hyphens: auto; }
 .mega-status { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mega-tile.done .mega-status { color: var(--good); }
 .mega-tile.building .mega-status { color: var(--warn); }
@@ -507,6 +509,11 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 }
 .badge.info { background: var(--accent); color: var(--on-accent); }
 .layout > [hidden] { display: none; }
+.layout > [data-gone] { display: none; }   /* fase 45: kort uten innhold ennå (Patenter) */
+/* Fase 45: murverk i «Børs og vekst» – spennet per kort settes av pack() i ui-group.js */
+@media (min-width: 1000px) {
+  body[data-active-tab="konsern"][data-konsern-sub="vekst"] .layout { grid-auto-rows: 4px; row-gap: 0; }
+}
 
 /* Varsler */
 .alerts { flex-basis: 100%; margin: 14px 0 0; }
@@ -810,6 +817,10 @@ canvas { width: 100%; display: block; }
 .subs .meta { color: var(--muted); font-size: 12px; }
 .subs .actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .subs tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+/* Fase 45: raden du nettopp endret */
+.subs tr.row-flash td { animation: row-flash 1.6s ease-out; }
+@keyframes row-flash { from { background: color-mix(in srgb, var(--accent) 22%, transparent); } to { background: transparent; } }
+body.no-anim .subs tr.row-flash td { animation: none; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .checklist { list-style: none; padding: 0; margin: 0 0 12px; font-size: 14px; }
 .checklist li { padding: 3px 0; }
 .spark { width: 100%; display: block; margin: 10px 0; }
