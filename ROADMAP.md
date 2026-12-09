@@ -814,12 +814,19 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - `state.salesDays` (7 dager: kontant, kreditt, varekjøp), `Engine.avgSales`/`salesForecast`. Kredittsalget regnes med først etter fakturering og kredittid. Både grafen og «Kassa om 30 dager» bruker det
 
 ## Fase 42 – Drift: innføring og småting
-- [ ] Innføringen: å trykke ▶ går videre fra tips 2, og tips som peker på noe utenfor skjermen ruller dit og står ved siden av målet (tips 3 dekker nå Kontantstrøm)
-- [ ] Statuslinjen sier ikke «Stø kurs – fortsett slik!» på dag 1, før du har gjort noe
-- [ ] «▬ mot dagen før» blir «som dagen før»
-- [ ] «Hopp til»-raden i Drift følger høyre kolonne og markerer feil kort; vurder å fjerne den på PC, der kortene nesten får plass
-- [ ] Høyre kolonne i Drift slutter tidlig og etterlater et stort tomt felt
-- [ ] Garasjebildet tar mye plass før prisen på mobil; gjør det lavere på smal skjerm
+- [x] Innføringen: å trykke ▶ går videre fra tips 2, og tips som peker på noe utenfor skjermen ruller dit og står ved siden av målet (tips 3 dekker nå Kontantstrøm)
+  - Målet rulles fram én gang per tips. På PC står tipset ved siden av oppsettet hvis det er plass, ellers nederst i samme kolonne som målet (`placeCoach`)
+- [x] Statuslinjen sier ikke «Stø kurs – fortsett slik!» på dag 1, før du har gjort noe
+  - Dag 1: «Første dag: sett prisen og hvor mye du vil lage, og trykk ▶ for å åpne.»
+- [x] «▬ mot dagen før» blir «som dagen før»
+  - `UIKit.trendNote(tr, 'dagen før')`, også brukt for «mot måneden før» i Oversikt og månedsrapporten
+- [x] «Hopp til»-raden i Drift følger høyre kolonne og markerer feil kort; vurder å fjerne den på PC, der kortene nesten får plass
+  - Skjult i Drift fra 1000 px (men ikke i den samlede fanen). Markeringen velger nå kortet som sist rullet forbi linjen, ikke det siste i rekkefølgen
+- [x] Høyre kolonne i Drift slutter tidlig og etterlater et stort tomt felt
+  - Grafen (Kassa/Måneder/Markedsandel) står nå i høyre kolonne under Kontantstrøm
+- [x] Garasjebildet tar mye plass før prisen på mobil; gjør det lavere på smal skjerm
+  - 64 px høyt under 720 px; himmelen kuttes, bakken og bygningene står (`preserveAspectRatio`)
+  - I tillegg: kassaprognosen fra fase 41 venter til det finnes 7 dager med tall (det store første innkjøpet ga et skjevt snitt)
 
 ## Fase 43 – Marked: tydeligere valg
 - [ ] Advarsel når du starter en kampanje uten varer til flere kunder («Du har ikke varer til flere kunder nå») – nå går pengene til kunder som går tomhendt og trekker ned tilfredsheten
@@ -838,8 +845,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Likere kort: rollevelgeren i spillets stil, «Lys ut stilling» like stor som de andre knappene, og søkerens rolle merket som noe som kan byttes etter ansettelsen
 - [ ] Angre-varsler slås sammen («3 ansatt · Angre») i stedet for én boks per handling som dekker fanene og kassa
 
+## Fase 45 – Konsern: tryggere valg og bedre plass
+- [ ] Konserntabellen holder rekkefølgen etter et klikk (til du bytter fane eller måneden er over), og raden som ble endret, markeres et øyeblikk – nå hopper raden fra toppen til bunnen, og neste selskaps «Ansett direktør» havner under musa
+- [ ] «Utvid» viser hva du får igjen («≈ +X kr/mnd · tilbake på Y måneder»), ikke bare prisen
+- [ ] Selskaper til salgs viser resultat både uten leder og med direktør («uten leder −8 k · med direktør ca. +X k») – nå ser et godt kjøp ut som et dårlig
+- [ ] Kravet «Ingen forfalte regninger» i Børs får en knapp («Betal nå» eller «Til regningene»)
+- [ ] Mindre tomrom i «Børs og vekst» på PC: Rangering og Oppkjøp har ulik høyde, og Patenter skjules (eller blir én linje) til noe kan patenteres
+- [ ] Navnene på megaprosjektene kuttes ikke («Eget logistikkse…», «Landemerke i se…»): to linjer eller kortere navn
+- [ ] Datterselskapene heter ikke «Kaffebaren Bank London» osv.: eget konsernnavn som kan endres, eller bare bransje og by
+- [ ] Sjekk om kartet i «Verden»-visning kutter noe øverst (oransje form over Sverige – muligens Nord-Norge)
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 44. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 45. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
