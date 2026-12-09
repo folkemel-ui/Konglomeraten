@@ -64,6 +64,25 @@ var Society = (function () {
     Engine.inArea('privat', function () { Engine.log(state, 'info', 'Du gikk av som ' + role(id).short + '.'); });
     return true;
   }
+  // Fase 59: hvordan du kommer til et låst verv: hva som mangler, og når innflytelsen er nok med vervene du har.
+  function path(state, id) {
+    ensure(state);
+    var r = role(id), p = person(state);
+    if (!r || holds(state, id)) return null;
+    if (r.needs && !holds(state, r.needs)) return null;   // problem() sier allerede hvilket verv som trengs først
+    var need = (r.influence || 0) - p.influence;
+    if (need <= 0) return null;
+    var gainers = active(state).filter(function (x) { return x.influence_gain; });
+    var per = gainers.reduce(function (s, x) { return s + x.influence_gain; }, 0);
+    if (!per) {
+      var first = cfg().roles.find(function (x) { return !x.influence && !x.needs && x.influence_gain; });
+      return first ? 'Ta et verv som gir innflytelse – ' + first.short + ' gir +' + first.influence_gain + ' i måneden' : 'Krever ' + r.influence + ' i innflytelse';
+    }
+    var who = gainers.length === 1 ? cap(gainers[0].short) + ' gir' : 'Vervene dine gir';
+    return who + ' +' + per + ' i måneden → om ca. ' + Math.ceil(need / per) + ' mnd';
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
   // Sjansen for å bli valgt: omdømmet ditt og innflytelsen.
   function electionChance(state, id) {
     var r = role(id), p = person(state);
@@ -106,5 +125,5 @@ var Society = (function () {
   }
 
   return { role: role, holds: holds, active: active, hours: hours, stress: stress, perk: perk, prestige: prestige, problem: problem, take: take, quit: quit,
-    electionChance: electionChance, tick: tick, ensure: ensure };
+    electionChance: electionChance, tick: tick, ensure: ensure, path: path };
 })();

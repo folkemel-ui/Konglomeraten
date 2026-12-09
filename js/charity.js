@@ -25,13 +25,28 @@ var Charity = (function () {
     return g;
   }
 
-  // Valgene for en gave: andeler av den private formuen.
-  function options(state) {
-    return cfg().shares.map(function (s) {
-      var amount = Math.round(state.personalWealth * s / 1000) * 1000;
-      return { share: s, amount: amount, ok: amount >= cfg().minGift };
-    });
+  // Fase 59: pene beløp (1, 2 eller 5 ganger en tierpotens), det nærmeste under.
+  function nice(x) {
+    if (!(x > 0)) return 0;
+    var p = Math.pow(10, Math.floor(Math.log10(x))), best = p;
+    [1, 2, 5, 10].forEach(function (m) { if (m * p <= x * 1.0000001) best = m * p; });
+    return best;
   }
+  // Valgene for en gave: omtrent andeler av den private formuen, rundet til pene tall (ingen like).
+  function options(state) {
+    var w = state.personalWealth, seen = {};
+    return cfg().shares.map(function (s) {
+      var amount = Math.max(cfg().minGift, nice(w * s));
+      return { share: s, amount: amount, pct: w > 0 ? amount / w : 0, ok: amount >= cfg().minGift && amount <= w };
+    }).filter(function (o) { if (seen[o.amount]) return false; seen[o.amount] = true; return true; });
+  }
+  // Fase 59: hva en gave gir (omdømme til deg og selskapet), før du gir den.
+  function giftEffect(state, id, amount) {
+    var c = cause(id), g = gain(state, amount);
+    return { leader: g * c.leader, company: g * c.company, stress: g * (c.stress || 0), half: cooldownLeft(state) > 0 };
+  }
+  // Dager til neste gave gir full effekt (0 = full effekt nå).
+  function cooldownLeft(state) { return Math.max(0, cfg().cooldownDays - (state.day - ensure(state).lastDay)); }
 
   function effect(state, c, g) {
     Personal.changeRep(state, g * c.leader);
@@ -133,6 +148,6 @@ var Charity = (function () {
     return (ch.given || 0) * cfg().legacyWeight + (f ? f.capital : 0);
   }
 
-  return { ensure: ensure, cause: cause, gain: gain, options: options, give: give, fund: fund, foundation: foundation,
+  return { ensure: ensure, cause: cause, gain: gain, options: options, nice: nice, giftEffect: giftEffect, cooldownLeft: cooldownLeft, give: give, fund: fund, foundation: foundation,
     foundationName: foundationName, setCause: setCause, monthly: monthly, legacy: legacy };
 })();
