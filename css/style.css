@@ -2124,6 +2124,13 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .fb-why { font-size: 12px; }
 .meta.fb-why.bad { color: var(--bad); }
 .fb-fx-str.good, .fb-fx-str.bad { font-weight: 600; }
+/* Fase 58: investeringene – tallene og grunnene står synlig på kortet */
+.vc-note { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.vc-note.bad { color: var(--bad); }
+.vc-note.muted { color: var(--muted); }
+.vc-gain, .vc-net { margin: 2px 0 0; }
+.pick-chip-sub { font-size: 11px; font-variant-numeric: tabular-nums; }
+.buy-row .vc-note { flex-basis: 100%; }
 @media (max-width: 720px) {
   .space-svg.program { max-height: 440px; width: auto; max-width: 100%; }
 }

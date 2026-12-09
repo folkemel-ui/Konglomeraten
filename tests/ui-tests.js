@@ -247,6 +247,9 @@
       var inv = w.document.getElementById('investments');
       var dep = inv.querySelector('[data-iaction="deposit"]:not([disabled])');
       if (dep) dep.click();
+      // Fase 58: innskudd i fond gir et varsel med «Angre»
+      var undo58 = Array.prototype.filter.call(w.document.querySelectorAll('#toasts .undo-toast'), function (t) { return /Satt inn .+ i /.test(t.textContent); });
+      report('Fase 58: innskudd i fond kan angres', !dep || undo58.length === 1, undo58.map(function (t) { return t.textContent; }).join(' | '));
       report('Investeringer vises og kan brukes', inv.querySelectorAll('.vcard').length === w.Config.investments.funds.length && w.__errors.length === 0,
         text(w, 'investments-summary'));
       report('Hvert fond har en minigraf', inv.querySelectorAll('.vcard svg.sparkline').length === w.Config.investments.funds.length);
@@ -262,6 +265,18 @@
       inv.querySelector('[data-iaction="pick-type"][data-arg="feriebolig"]').click();
       inv.querySelector('[data-iaction="pick-market"][data-arg="japan"]').click();
       report('Valgt boligtype og land huskes', /feriebolig i Japan/.test(inv.querySelector('[data-iaction="buyProperty"]').textContent));
+      // Fase 58: tallene står synlig på boligkortet, lån og salg er egne knapper, og landene viser prisnivå og valuta
+      var tag58 = inv.querySelector('[data-iaction="pick-market"][data-arg="japan"] .pick-chip-sub');
+      report('Fase 58: landene viser prisnivå og valuta', !!tag58 && /^[+−±]\d+ % · [A-Z]{3}$/.test(tag58.textContent), tag58 ? tag58.textContent : 'mangler');
+      var home58 = inv.querySelector('.vcard.property');
+      report('Fase 58: boligen viser gevinst med salgskostnad og netto per måned', !!home58 &&
+        /i verdi · −.+ ved salg nå/.test(home58.querySelector('.vc-gain').textContent) &&
+        /^Netto ca\. .+\/mnd etter tomgang og vedlikehold.* \(≈ .+ %\/år\)$/.test(home58.querySelector('.vc-net').textContent),
+        home58 ? home58.querySelector('.vc-extra').textContent : 'mangler');
+      report('Fase 58: lån og salg står som egne knapper', !!home58 && !home58.querySelector('details.more-menu') &&
+        !!home58.querySelector('.vc-actions > [data-iaction="sellProperty"]') && !!home58.querySelector('.vc-actions > [data-iaction="borrow"], .vc-actions > [data-iaction="repay"]'));
+      report('Fase 58: oppussingen sier hva den gir (eller hvorfor ikke)', !!home58 && /Pusse opp \(.+\) → ≈ \+.+ i verdi|Oppussing: /.test(home58.querySelector('.vc-note').textContent),
+        home58 ? home58.querySelector('.vc-note').textContent : '');
       // Fase 18: utbygging, samling, markedet og utbytte
       var plots = inv.querySelectorAll('[data-iaction="buyPlot"]');
       report('Bygg selv viser prosjekttypene', plots.length === w.Config.investments.projects.length, plots.length + ' typer');
@@ -273,6 +288,7 @@
       inv.querySelector('[data-inv-tab="samling"]').click();
       var lots = inv.querySelectorAll('[data-iaction="buyLot"]');
       report('Samling viser månedens auksjon', lots.length === w.Config.investments.lotsPerMonth, lots.length + ' objekter');
+      report('Fase 58: auksjonen sier at verdien kommer etter kjøpet', Array.prototype.some.call(inv.querySelectorAll('.vc-note'), function (n) { return /Verdien ser du først etter kjøpet|privat formue/i.test(n.textContent); }));
       var lot = inv.querySelector('[data-iaction="buyLot"]:not([disabled])');
       if (lot) lot.click();
       report('Samleobjekt kan kjøpes', inv.querySelectorAll('.vcard.collectible').length === 1 && !!inv.querySelector('[data-iaction="sellCollectible"]'));
