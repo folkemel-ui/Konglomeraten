@@ -2,13 +2,15 @@
 var T = require('./run');
 var test = T.test, assert = T.assert;
 
-test('Oversikt: låses opp etter første måned', function () {
+test('Oversikt: låses opp etter to måneder (fase 51)', function () {
   var w = T.world();
   var s = w.Engine.newGame('kaffebar');
   assert.ok(!s.ui.unlocked.oversikt, 'ikke fra start');
-  T.run(w, s, 31);
-  w.Advisor.unlockTabs(s);
-  assert.ok(s.ui.unlocked.oversikt, 'etter en måned');
+  for (var d = 0; d < 61; d++) { T.run(w, s, 1); w.Advisor.unlockTabs(s); }
+  assert.ok(s.ui.unlocked.oversikt, 'etter to måneder');
+  assert.ok(s.ui.unlocked.oversikt > 60, 'ikke før: dag ' + s.ui.unlocked.oversikt);
+  var days = ['marked', 'ansatte', 'oversikt'].map(function (t) { return s.ui.unlocked[t]; }).filter(Boolean);
+  assert.equal(days.length, new Set(days).size, 'ulike dager: ' + days);
 });
 
 test('Oversikt: gjør nå gir maks tre, det som haster først, ett per emne', function () {

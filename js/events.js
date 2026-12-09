@@ -425,7 +425,7 @@ var Events = (function () {
           title: 'Tilbud fra leverandør',
           text: 'En ny leverandør tilbyr 25 % lavere priser på råvarer i 60 dager hvis du betaler ' + fmt(8000) + ' på forskudd.',
           choices: [
-            { id: 'accept', label: 'Betal ' + fmt(8000), hint: '−25 % varekostnad i 60 dager' },
+            { id: 'accept', label: 'Betal ' + fmt(8000), hint: '−25 % varekostnad i 60 dager · ' + dealEstimate(state, 0.25, 60, 8000) },
             { id: 'decline', label: 'Nei takk' }
           ],
           data: {}
@@ -465,6 +465,15 @@ var Events = (function () {
       }
     }
   ];
+
+  // Fase 51: hva en rabatt på varekostnaden gir, med produksjonen du har nå (dager × daglig bruk × enhetspris × rabatt).
+  function dealSaving(state, cut, days) {
+    return Math.round(Supply.dailyUse(state) * Supply.unitCost(state) * cut * days / 100) * 100;
+  }
+  function dealEstimate(state, cut, days, cost) {
+    var save = dealSaving(state, cut, days);
+    return 'sparer ca. ' + fmt(save) + (save > cost ? ' (' + fmt(save - cost) + ' mer enn du betaler)' : ' – mindre enn du betaler');
+  }
 
   function byId(id) { return EVENTS.find(function (e) { return e.id === id; }); }
 
@@ -527,6 +536,6 @@ var Events = (function () {
     if (ev) ev.run(state, rand || Math.random);
   }
 
-  return { tick: tick, demandMult: demandMult, costMult: costMult, resolve: resolve, trigger: trigger, EVENTS: EVENTS,
+  return { tick: tick, demandMult: demandMult, costMult: costMult, dealSaving: dealSaving, resolve: resolve, trigger: trigger, EVENTS: EVENTS,
     addModifier: addModifier, schedule: schedule, FOLLOWUPS: FOLLOWUPS };
 })();

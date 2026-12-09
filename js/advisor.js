@@ -287,16 +287,17 @@ var Advisor = (function () {
   }
 
   // Faner som låses opp ved milepæler (Drift, Finansiering og Logg er åpne fra start).
+  // Fase 51: rekkefølgen her er rekkefølgen fanene kommer i (Marked først, Oversikt etter to måneder).
   var TAB_MILESTONES = [
-    { tab: 'oversikt', label: 'Oversikt',
-      reason: 'Nå er det mer å holde styr på. Oversikten samler kassa, resultat, det viktigste å gjøre og ett tall fra hver fane.',
-      check: function (s) { return s.monthHistory.length >= 1; } },
     { tab: 'marked', label: 'Marked og forsyning',
       reason: 'Du har drevet en hel måned. Nå kan du velge leverandører, følge med på konkurrentene og markedsføre deg.',
       check: function (s) { return s.monthHistory.length >= 1; } },
     { tab: 'ansatte', label: 'Ansatte',
       reason: 'Du har gått med overskudd en hel måned. Nå kan du ansette folk.',
       check: function (s) { return s.employees.length > 0 || s.monthHistory.some(function (m) { return m.profit > 0; }); } },
+    { tab: 'oversikt', label: 'Oversikt',
+      reason: 'Nå er det mer å holde styr på. Oversikten samler kassa, resultat, det viktigste å gjøre og ett tall fra hver fane.',
+      check: function (s) { return s.monthHistory.length >= 2; } },
     { tab: 'konsern', label: 'Konsern og børs',
       reason: 'Du har 250 000 kr i kassa. Nå kan du utvide med datterselskaper og oppkjøp.',
       check: function (s) { return s.money >= 250000 || s.subsidiaries.length > 0; } },
@@ -305,18 +306,25 @@ var Advisor = (function () {
       check: function (s) { return s.day > 180 || s.personalWealth > 0 || !!s.person.partner; } }
   ];
 
-  // Låser opp faner som har nådd milepælen. Returnerer de nye.
+  // Låser opp en fane som har nådd milepælen. Returnerer de nye (høyst én).
+  // Fase 51: én fane om gangen, med minst UNLOCK_GAP dager mellom, så den første måneden ikke ender i fire varsler.
+  var UNLOCK_GAP = 5;
+  function lastUnlock(state) {
+    return TAB_MILESTONES.reduce(function (d, m) { return Math.max(d, state.ui.unlocked[m.tab] || 0); }, 0);
+  }
   function unlockTabs(state) {
-    var fresh = [];
-    TAB_MILESTONES.forEach(function (m) {
+    var last = lastUnlock(state);
+    if (last && state.day - last < UNLOCK_GAP) return [];
+    for (var i = 0; i < TAB_MILESTONES.length; i++) {
+      var m = TAB_MILESTONES[i];
       if (!state.ui.unlocked[m.tab] && m.check(state)) {
         state.ui.unlocked[m.tab] = state.day;
         state.ui.newTabs[m.tab] = true;
         Engine.log(state, 'good', 'Ny fane: «' + m.label + '». ' + m.reason);
-        fresh.push(m.tab);
+        return [m.tab];
       }
-    });
-    return fresh;
+    }
+    return [];
   }
 
   // ---------- Råd for hver fane ----------
@@ -748,7 +756,7 @@ var Advisor = (function () {
   todo = cached('todo', todo);
   tabCounts = cached('tabCounts', tabCounts);
 
-  return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs,
+  return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs, UNLOCK_GAP: UNLOCK_GAP,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
     tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, homeBalance: homeBalance, snooze: snooze, snoozed: snoozed, snoozeUntil: snoozeUntil, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();

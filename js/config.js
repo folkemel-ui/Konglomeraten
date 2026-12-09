@@ -9,6 +9,7 @@ var Config = {
       label: 'Kaffebar', icon: '☕',
       defaultName: 'Kaffebaren',
       tagline: 'Mange kunder, lav margin',
+      difficulty: 'lett', recommended: true,   // fase 51: vises på startskjermen
       description: 'Jevn strøm av kunder som betaler med en gang. Lav margin, og kaffe som ikke selges må kastes.',
       pros: ['Kundene betaler kontant', 'Mange kunder i helgen'],
       cons: ['Usolgt kaffe kastes', 'Høy husleie'],
@@ -63,6 +64,7 @@ var Config = {
       label: 'Klesmerke', icon: '👕',
       defaultName: 'Sømfabrikken',
       tagline: 'Høy margin, treg betaling',
+      difficulty: 'middels',   // fase 51: vises på startskjermen
       description: 'Høy fortjeneste per plagg og ingenting blir dårlig. Men butikkene betaler først etter 30 dager, og stoffet kjøpes på kreditt.',
       pros: ['Høy margin', 'Lageret holder seg', 'Stoff på 14 dagers kreditt'],
       cons: ['Butikker betaler etter 30 dager', 'Få, men dyre salg', 'Mye papirarbeid'],
@@ -115,6 +117,7 @@ var Config = {
       label: 'App-utvikling', icon: '📱',
       defaultName: 'Kodeloftet',
       tagline: 'Nesten ingen varekostnad',
+      difficulty: 'krevende',   // fase 51: vises på startskjermen
       description: 'Du lager en app som bedrifter betaler lisens for. Nesten ingenting koster noe per salg, men kundene er bedrifter som betaler etter 30 dager og ikke handler i helgene.',
       pros: ['Svært høy margin', 'Ingenting blir dårlig', 'Lav husleie'],
       cons: ['Bedrifter betaler etter 30 dager', 'Stille i helgene', 'Få kunder i starten'],
@@ -165,6 +168,7 @@ var Config = {
       label: 'Matbil', icon: '🚚',
       defaultName: 'Gatekjøkkenet',
       tagline: 'Billig start, sommerjobb',
+      difficulty: 'middels',   // fase 51: vises på startskjermen
       description: 'Billig å starte og lav leie, og kundene betaler med en gang. Men det er kø om sommeren og stille om vinteren, og maten som ikke selges må kastes.',
       pros: ['Svært lav leie', 'Kundene betaler kontant', 'Fullt om sommeren og i helgene'],
       cons: ['Stille om vinteren', 'Usolgt mat kastes', 'Været betyr mye'],
@@ -215,6 +219,7 @@ var Config = {
       label: 'Bilverksted', icon: '🔧',
       defaultName: 'Mekkeriet',
       tagline: 'Få, men gode jobber',
+      difficulty: 'krevende',   // fase 51: vises på startskjermen
       description: 'Få kunder, men hver reparasjon gir godt betalt, og det er travelt i dekksesongen. Bildelene er dyre, og firmabiler betales etter 14 dager.',
       pros: ['God fortjeneste per jobb', 'Faste kunder vår og høst', 'Deler på 30 dagers kreditt'],
       cons: ['Få kunder per dag', 'Dyre deler', 'Stille i helgene'],
@@ -266,6 +271,7 @@ var Config = {
       label: 'Bakeri', icon: '🥐',
       defaultName: 'Steinovnen',
       tagline: 'Ferskt hver morgen, fullt før jul',
+      difficulty: 'middels',   // fase 51: vises på startskjermen
       description: 'Ferskt brød hver morgen, travle lørdager og kø før jul. Det som ikke blir solgt, selges billig på slutten av dagen – litt får du igjen, resten kastes.',
       pros: ['Kundene betaler kontant', 'Rester selges billig i stedet for å kastes', 'Fullt i desember og i helgene'],
       cons: ['Mye svinn hvis du baker for mye', 'Stille om sommeren'],

@@ -78,10 +78,14 @@ test('Faner: Marked etter første måned, Ansatte etter en måned med overskudd'
   T.run(w, s, 1);
   var fresh = w.Advisor.unlockTabs(s);
   assert.ok(s.ui.unlocked.marked);
-  assert.equal(s.lastMonthProfit > 0, !!s.ui.unlocked.ansatte, 'Ansatte følger overskuddet');
-  assert.ok(fresh.indexOf('marked') >= 0);
+  assert.equal(fresh.join(), 'marked', 'fase 51: én fane om gangen');
   assert.ok(s.ui.newTabs.marked, 'merket «Ny!»');
+  assert.ok(!s.ui.unlocked.ansatte && !s.ui.unlocked.oversikt, 'ikke samme dag');
   assert.equal(w.Advisor.unlockTabs(s).length, 0, 'låses bare opp én gang');
+  T.run(w, s, w.Advisor.UNLOCK_GAP);
+  w.Advisor.unlockTabs(s);
+  assert.equal(s.monthHistory.some(function (m) { return m.profit > 0; }) || s.employees.length > 0, !!s.ui.unlocked.ansatte, 'Ansatte følger overskuddet');
+  assert.ok(!s.ui.unlocked.oversikt, 'Oversikt først etter to måneder');
 });
 
 test('Faner: Konsern ved 250 000 kr, Privatliv etter et halvt år', function () {
