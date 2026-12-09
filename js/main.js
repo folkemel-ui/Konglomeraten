@@ -64,8 +64,9 @@
 
   // Fase 25: små handlinger kan angres samme dag. Tilstanden tas vare på før handlingen,
   // og «Angre» i varselet legger den tilbake hvis dagen ikke er over.
-  function undoable(fn, area, label) {
-    var run = act(fn, area);
+  var undoGroups = 0;
+  function undoable(fn, area, label, many) {
+    var run = act(fn, area), group = 'u' + (++undoGroups);   // fase 44: like handlinger på rad slås sammen i ett varsel
     return function () {
       if (!state || state.gameOver) return run.apply(null, arguments);
       var before = state, snap = JSON.stringify(state), day = state.day;
@@ -78,7 +79,7 @@
         render();
         persist();
         return true;
-      });
+      }, { group: group, many: many });
     };
   }
   function staffName(id) {
@@ -123,16 +124,21 @@
     hedge: act(function (id, on) { if (on) World.hedge(state, id); else World.unhedge(state, id); }, 'konsern'),
     role: act(function (action, id) { if (action === 'quit') Society.quit(state, id); else Society.take(state, id); Achievements.check(state); }, 'privat'),
     investor: act(function (yes) { if (yes) Engine.acceptInvestor(state); else Engine.declineInvestor(state); }),
-    hire: undoable(function (id) { Staff.hire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er ansatt'; }),
-    fire: undoable(function (id) { Staff.fire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sagt opp'; }),
-    raise: undoable(function (id) { Staff.giveRaise(state, id); }, 'ansatte', function (id) { return staffName(id) + ' fikk lønnsøkning'; }),
+    hire: undoable(function (id) { Staff.hire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er ansatt'; },
+      function (n) { return n + ' ansatt'; }),
+    fire: undoable(function (id) { Staff.fire(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sagt opp'; },
+      function (n) { return n + ' sagt opp'; }),
+    raise: undoable(function (id) { Staff.giveRaise(state, id); }, 'ansatte', function (id) { return staffName(id) + ' fikk lønnsøkning'; },
+      function (n) { return n + ' lønnsøkninger'; }),
     raiseAll: undoable(function () { Staff.giveRaiseAll(state); }, 'ansatte', 'Alle ansatte fikk lønnsøkning'),
-    train: undoable(function (id) { Staff.train(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sendt på kurs'; }),
+    train: undoable(function (id) { Staff.train(state, id); }, 'ansatte', function (id) { return staffName(id) + ' er sendt på kurs'; },
+      function (n) { return n + ' sendt på kurs'; }),
     setRole: act(function (id, role) { Staff.setRole(state, id, role); }, 'ansatte'),
     postJob: act(function () { Staff.postJob(state); }, 'ansatte'),
     startCampaign: undoable(function (id) { Marketing.start(state, id); }, 'drift', 'Kampanjen er startet'),
     setProgram: undoable(function (id, on) { Marketing.setProgram(state, id, on); }, 'drift', function (id, on) { return on ? 'Programmet er startet' : 'Programmet er stoppet'; }),
-    order: undoable(function (id, qty) { Supply.order(state, id, qty, false); }, 'drift', function (id, qty) { return 'Bestilt ' + qty; }),
+    order: undoable(function (id, qty) { Supply.order(state, id, qty, false); }, 'drift', function (id, qty) { return 'Bestilt ' + qty; },
+      function (n) { return n + ' bestillinger'; }),
     setSupplier: act(function (id) { Supply.setSupplier(state, id); }),
     signContract: undoable(function (id) { Supply.signContract(state, id); }, 'drift', 'Avtalen er signert'),
     buySupplier: act(function (id) { Supply.buy(state, id); }),

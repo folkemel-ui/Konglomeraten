@@ -366,15 +366,34 @@ var UI = (function () {
   }
 
   // Fase 25: lite varsel med «Angre». onUndo returnerer false hvis det er for sent.
-  function undoToast(text, onUndo) {
+  // Fase 44: flere like handlinger på rad blir ett varsel («3 ansatt · Angre»). Angre legger da tilbake alle sammen
+  // (tilstanden fra før den første). opts = { group, many(n) }.
+  var lastUndo = null;
+  function undoToast(text, onUndo, opts) {
     var box = $('toasts');
     if (!box) return;
+    opts = opts || {};
+    if (lastUndo && opts.group && lastUndo.group === opts.group && !lastUndo.done && lastUndo.el.isConnected) {
+      var u = lastUndo;
+      u.count += 1;
+      var many = opts.many ? opts.many(u.count) : u.count + '× ' + text;
+      u.el.firstChild.textContent = many;
+      u.btn.setAttribute('aria-label', 'Angre: ' + many);
+      u.arm();
+      return;
+    }
     var btn = h('button', { class: 'small', text: 'Angre', 'aria-label': 'Angre: ' + text });
     var t = h('div', { class: 'toast undo-toast', role: 'status' }, [h('span', { text: text }), btn]);
-    var done = false;
+    var rec = { group: opts.group, el: t, btn: btn, count: 1, done: false, timers: [] };
+    rec.arm = function () {   // varselet står i 6 sekunder etter siste handling
+      rec.timers.forEach(clearTimeout);
+      t.classList.remove('leaving');
+      rec.timers = [setTimeout(function () { rec.done = true; t.classList.add('leaving'); }, 6000), setTimeout(function () { t.remove(); }, 6500)];
+    };
     btn.addEventListener('click', function () {
-      if (done) return;
-      done = true;
+      if (rec.done) return;
+      rec.done = true;
+      rec.timers.forEach(clearTimeout);
       var ok = onUndo();
       t.firstChild.textContent = ok === false ? 'For sent å angre – dagen er over' : 'Angret';
       btn.remove();
@@ -383,8 +402,8 @@ var UI = (function () {
     });
     box.appendChild(t);
     while (box.children.length > 4) box.removeChild(box.firstChild);
-    setTimeout(function () { done = true; t.classList.add('leaving'); }, 6000);
-    setTimeout(function () { t.remove(); }, 6500);
+    rec.arm();
+    lastUndo = rec;
   }
 
   // «Mens du spolte»: oppsummering når farten settes ned etter rask spoling (Advisor.catchUp).

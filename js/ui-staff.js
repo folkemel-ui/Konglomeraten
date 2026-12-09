@@ -50,8 +50,9 @@ var UIStaff = (function () {
       ? 'Personalledere tar seg av ' + Staff.ledCount(state) + ' av ' + others + ' ansatte: halvparten så mye papirarbeid og mer motiverte.'
       : others >= 6 ? 'Tips: gjør en erfaren ansatt til personalleder. En leder tar seg av ' + Config.staff.leaderSpan +
         ' ansatte, som da gir halvparten så mye papirarbeid og blir mer motivert.' : '';
-    var raiseAll = h('button', { class: 'small', 'data-raise-all': '1', text: 'Lønnsøkning til alle',
-      title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn til alle ansatte' });
+    var allCost = Staff.raiseAllCost(state);   // fase 44: hva det koster
+    var raiseAll = h('button', { class: 'small', 'data-raise-all': '1', text: 'Lønnsøkning til alle (+' + fmt(allCost) + '/mnd)',
+      title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn til alle ansatte: ' + fmt(allCost) + ' mer i måneden' });
     return h('div', { class: 'staff-summary' }, [
       h('p', { class: 'small', text: text }), hint ? h('p', { class: 'muted small', text: hint }) : null,
       h('div', { class: 'buttons' }, [raiseAll])
@@ -64,8 +65,8 @@ var UIStaff = (function () {
     var ini = name.split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
     return h('span', { class: 'emp-avatar tone-' + TONES[id % TONES.length], 'aria-hidden': 'true', text: ini });
   }
-  function meter(label, value, cls) {
-    return h('div', { class: 'emp-meter' }, [
+  function meter(label, value, cls, title) {
+    return h('div', { class: 'emp-meter', title: title || '' }, [
       h('span', { class: 'muted', text: label }),
       bar(value, cls, label + ' ' + Math.round(value) + ' av 100'),
       h('span', { class: 'emp-meter-v', text: String(Math.round(value)) })
@@ -73,7 +74,7 @@ var UIStaff = (function () {
   }
 
   function personRow(state, e) {
-    var select = h('select', { 'data-role': e.id, 'aria-label': 'Rolle for ' + e.name });
+    var select = h('select', { class: 'role-select', 'data-role': e.id, 'aria-label': 'Rolle for ' + e.name });   // fase 44: i spillets stil
     Object.keys(Staff.ROLES).forEach(function (r) {
       var o = h('option', { value: r, text: Staff.ROLES[r] });
       if (r === e.role) o.selected = true;
@@ -88,7 +89,8 @@ var UIStaff = (function () {
     var tags = [];
     if (e.sickDays > 0) tags.push(K.pill('Syk ' + e.sickDays + ' d', 'bad'));
     if (e.trainingDays > 0) tags.push(K.pill('På kurs ' + e.trainingDays + ' d', 'warn'));
-    if (e.salary < market) tags.push(K.pill('Under markedslønn', 'warn'));
+    if (Staff.underpaid(e)) tags.push(K.pill('Under markedslønn', 'warn'));   // fase 44: ikke når de har lønnen de ba om
+    var isNew = state.day - (e.hiredDay || 0) < NEW_DAYS;
     return h('li', { class: 'emp-card' + (e.motivation < 40 ? ' low' : '') }, [
       h('div', { class: 'emp-head' }, [
         avatar(e.name, e.id),
@@ -101,18 +103,39 @@ var UIStaff = (function () {
       tags.length ? h('div', { class: 'vc-tags' }, tags) : null,
       h('div', { class: 'emp-meters' }, [
         meter('Motivasjon', e.motivation, e.motivation < 40 ? 'bad' : e.motivation < 60 ? 'warn' : 'good'),
-        meter('Lojalitet', e.loyalty, e.loyalty < 40 ? 'bad' : '')
+        // Fase 44: nyansatte starter lavt – det er ikke et problem de første ukene
+        isNew ? meter('Lojalitet (ny)', e.loyalty, '', 'Nyansatte starter med lav lojalitet. Den vokser for hver dag de er hos deg.')
+          : meter('Lojalitet', e.loyalty, e.loyalty < 40 ? 'bad' : '')
       ]),
       h('div', { class: 'emp-role' }, [
         select,
         h('span', { class: 'muted small', text: e.role === 'leader' ? 'leder ' + Config.staff.leaderSpan + ' ansatte' : 'bidrar ' + round1(effHours) + ' t/dag' })
       ]),
       h('div', { class: 'actions' }, [
-        h('button', { class: 'small', 'data-raise': e.id, text: 'Lønnsøkning', title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn, mer motivert og lojal' }),
+        h('button', { class: 'small', 'data-raise': e.id, text: 'Lønnsøkning +' + fmt(Staff.raiseCost(e)) + '/mnd',
+          title: '+' + Math.round(Config.staff.raise * 100) + ' % lønn (' + fmt(Staff.raisedSalary(e)) + '/mnd), mer motivert og lojal' }),
         trainBtn,
         UIKit.moreMenu('staff-' + e.id, [h('button', { class: 'small secondary danger', 'data-fire': e.id, 'data-name': e.name, text: 'Si opp' })])
       ])
     ]);
+  }
+
+  // Fase 44: hva hver rolle trenger og har (dine timer, de ansatte og daglig leder).
+  var NEW_DAYS = 60;
+  function roleOverview(state) {
+    var box = h('div', { class: 'role-overview', id: 'staff-roles' });
+    Staff.roleBalance(state).forEach(function (r) {
+      var have = round1(r.have) + ' t', txt, cls = '';
+      if (r.need === null) txt = 'har ' + have + ' · salgseffekt ' + Math.round(Engine.salesMultiplier(Engine.effectiveSalesHours(state)) * 100) + ' %';
+      else {
+        txt = 'trenger ' + round1(r.need) + ' t, har ' + have;
+        if (r.have < r.need * 0.95) { cls = 'bad'; txt += ' – for lite'; }
+        else if (r.people >= 1) { cls = 'warn'; txt += ' – ca. ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + fmt(r.cost) + '/mnd)'; }
+        else cls = 'good';
+      }
+      box.appendChild(h('div', { class: 'role-line ' + cls }, [h('strong', { text: r.label }), h('span', { text: txt })]));
+    });
+    return box;
   }
 
   function renderStaff(state) {
@@ -123,6 +146,7 @@ var UIStaff = (function () {
         el.employees.appendChild(h('p', { class: 'muted small', text: 'Ingen ansatte ennå. Hver ansatt jobber 7,5 timer om dagen, men gir også mer papirarbeid (+' +
           String(Config.staff.adminPerEmployee).replace('.', ',') + ' t/dag) og lønn hver måned.' }));
       } else {
+        el.employees.appendChild(roleOverview(state));
         el.employees.appendChild(staffSummary(state));
         // Gruppert etter rolle, så listen er lett å lese også med mange ansatte.
         Object.keys(Staff.ROLES).forEach(function (role) {
@@ -156,9 +180,10 @@ var UIStaff = (function () {
           ]),
           h('div', { class: 'emp-pay' }, [h('strong', { text: short(c.salary) }), h('span', { class: 'muted small', text: '/mnd' })])
         ]),
-        h('div', { class: 'vc-tags' }, [K.pill(Staff.ROLES[c.role], 'muted'),
+        h('div', { class: 'vc-tags' }, [h('span', { class: 'pill muted', title: 'Rollen kan byttes etter ansettelsen', text: Staff.ROLES[c.role] + ' · kan byttes' }),
           c.salary > market * 1.05 ? K.pill('Dyr', 'warn') : c.salary < market * 0.95 ? K.pill('Rimelig', 'good') : null]),
-        h('span', { class: 'muted small', text: 'Ca. ' + round1(Config.staff.hoursPerEmployee * c.skill / 3) + ' t/dag · markedslønn ' + short(market) }),
+        h('span', { class: 'muted small', title: 'Motivasjonen starter på ' + Config.staff.startMotivation + ', så timene stiger når de trives',
+          text: 'Ca. ' + round1(Staff.startHours(c.skill)) + ' t/dag · markedslønn ' + short(market) }),   // fase 44: det de faktisk gir fra start
         h('div', { class: 'actions' }, [h('button', { class: 'small' + (c.id === bestId ? ' primary' : ''), 'data-hire': c.id, text: 'Ansett',
           title: c.id === bestId ? 'Mest ferdighet for pengene' : '' })])
       ]));
@@ -167,7 +192,7 @@ var UIStaff = (function () {
     el.candidates.appendChild(clist);
 
     el['job-post'].innerHTML = '';
-    var post = h('button', { 'data-post': '1', text: 'Lys ut stilling (' + fmt(Config.staff.hiringCost) + ')' });
+    var post = h('button', { class: 'small', 'data-post': '1', text: 'Lys ut stilling (' + fmt(Config.staff.hiringCost) + ')' });   // fase 44: like stor som de andre
     if (state.money < Config.staff.hiringCost) post.disabled = true;
     el['job-post'].appendChild(post);
     el['job-post'].appendChild(h('span', { class: 'muted small', text: 'Nye søkere kommer av seg selv om ' + Math.max(0, state.candidatesNextDay - state.day) + ' dager.' }));

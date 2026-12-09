@@ -766,6 +766,28 @@
       report('Fase 43: produktutvikling viser hva som mangler', /mangler/.test(text(w, 'products')));
       report('Fase 43: leverandørmerkene er ikoner med tegnforklaring', w.document.querySelectorAll('#suppliers .sup-name .sup-badge').length >= 3 &&
         !!w.document.querySelector('#suppliers .sup-legend') && !w.document.querySelector('#suppliers .sup-name .pill:not([class*="bad"])'));
+      // Fase 44: Ansatte – timer per rolle, nyansatte, søkernes timer, lønnsøkning med pris og samlede angre-varsler
+      var g44 = w.Engine.newGame('kaffebar', 'Firma44', 'Ola 44');
+      g44.ui.unlocked.ansatte = 1;
+      for (var i44 = 0; i44 < 3; i44++) {
+        g44.candidates.push({ id: g44.nextId++, name: 'Adm ' + i44, role: 'admin', skill: 3, salary: 30000 });
+        w.Staff.hire(g44, g44.nextId - 1);
+      }
+      w.UI.render(g44, 0); w.UI.showTab('ansatte'); w.UI.render(g44, 0);
+      report('Fase 44: Ansatte vises', w.document.querySelector('[data-tab-button][aria-selected="true"]').dataset.tabButton === 'ansatte');
+      report('Fase 44: timer per rolle, med for mange i administrasjon', /Administrasjon\s*trenger .* for mye/.test(text(w, 'staff-roles')), text(w, 'staff-roles'));
+      report('Fase 44: «Nå bør du» sier at administrasjon har for mange', /Administrasjon har .* mer enn bedriften trenger/.test(text(w, 'status-ansatte')), text(w, 'status-ansatte').slice(0, 120));
+      report('Fase 44: nyansatte har nøytral lojalitet, og ingen «Under markedslønn» for lønnen de ba om',
+        /Lojalitet \(ny\)/.test(text(w, 'employees')) && !/Under markedslønn/.test(text(w, 'employees')));
+      report('Fase 44: lønnsøkning viser hva den koster', /Lønnsøkning \+.* kr\/mnd/.test(text(w, 'employees')) && /til alle \(\+/.test(text(w, 'employees')));
+      var cand44 = g44.candidates[0];
+      report('Fase 44: søkeren viser timene den gir fra start, og at rollen kan byttes', !cand44 ||
+        (text(w, 'candidates').indexOf(w.UIKit.round1(w.Staff.startHours(cand44.skill)) + ' t/dag') >= 0 && /kan byttes/.test(text(w, 'candidates'))));
+      w.UI.undoToast('A er ansatt', function () { return true; }, { group: 'test44', many: function (n) { return n + ' ansatt'; } });
+      w.UI.undoToast('B er ansatt', function () { return true; }, { group: 'test44', many: function (n) { return n + ' ansatt'; } });
+      w.UI.undoToast('C er ansatt', function () { return true; }, { group: 'test44', many: function (n) { return n + ' ansatt'; } });
+      var undo44 = Array.prototype.filter.call(w.document.querySelectorAll('#toasts .undo-toast'), function (t) { return /ansatt/.test(t.textContent); });
+      report('Fase 44: like angre-varsler slås sammen', undo44.length === 1 && /3 ansatt/.test(undo44[0].textContent), undo44.map(function (t) { return t.textContent; }).join(' | '));
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);
