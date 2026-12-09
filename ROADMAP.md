@@ -792,10 +792,14 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Varsler og råd har `go` (knappetekst) og `focus`. Timeradene har id `hours-row-<rolle>`; `UI.goTo` lyser opp raden og setter fokus på glideren
 
 ## Fase 40 – Mobil og tilgjengelighet
-- [ ] Kompakt toppfelt på mobil: én linje med dato, kasse, ▶ og bjelle; resten vises når du trykker (nå tar toppfeltet omtrent en fjerdedel av skjermen)
-- [ ] Statistikktabellen i Logg vises som kort på mobil (`labelCells`); nå er kolonnen «Ansatte» kuttet
-- [ ] Raden «Gen. 1» under Generasjoner har større skrift enn resten av kortet
-- [ ] Stress-feltet i toppfeltet er en knapp med «i»-knappen inni seg (ugyldig HTML). Gjør det ytre feltet om til en `div`
+- [x] Kompakt toppfelt på mobil: én linje med dato, kasse, ▶ og bjelle; resten vises når du trykker (nå tar toppfeltet omtrent en fjerdedel av skjermen)
+  - Knappen «▾» (`#topbar-more`, bare under 720 px) viser nøkkeltallene, hastigheten og innstillingene (`body.topbar-open`, visningsvalg som ikke lagres)
+- [x] Statistikktabellen i Logg vises som kort på mobil (`labelCells`); nå er kolonnen «Ansatte» kuttet
+  - Året øverst, tallene i et rutenett med navn, lederen nederst
+- [x] Raden «Gen. 1» under Generasjoner har større skrift enn resten av kortet
+  - Generasjonene har nå samme skrift som tabellen (13 px)
+- [x] Stress-feltet i toppfeltet er en knapp med «i»-knappen inni seg (ugyldig HTML). Gjør det ytre feltet om til en `div`
+  - Måleren er knappen til Privat (`.stress-go`, med stressnivået i `aria-label`); den er avslått til Privat er låst opp
 
 ## Fase 41 – Drift: feil og styring
 - [ ] Feil: timeglideren blir stående der du slapp (f.eks. 9 t mens tallet viser 3 t) når spillet står på pause. Kortet tegnes ikke mens du drar (`UIKit.setRange`) og heller ikke etterpå når tiden står. Tegn kortet på nytt når glideren slippes
