@@ -943,13 +943,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Hold inne ▶ (et halvt sekund) for neste hastighet, også på PC. På mobil står hastigheten med små tall på knappen
 
 ## Fase 51 – Innføring og start: roligere første måned
-- [ ] Fanene låses opp én om gangen: Oversikt og Marked har samme krav (én måned i `TAB_MILESTONES`), så 1. februar kom Oversikt, Marked og Ansatte samtidig med fire varsler – spre dem (f.eks. Marked etter 1 mnd, Oversikt etter 2, Ansatte ved første overskudd) eller vis én kort velkomst per fane første gang den åpnes
-- [ ] Tipsene kommer ikke mens tiden går: pause når et nytt tips vises, eller rull fram målet bare når spillet står stille (tips 3 rullet siden ned på dag 3 mens spillet gikk)
-- [ ] Tipset dekker ikke det det forklarer: pil mot målet og plass over/under kortet (tips 1 står over Produksjon, tips 3 dekker «10 av 10 timer brukt», tips 2 står i hjørnet langt fra ▶)
-- [ ] Valg med penger viser et anslag: f.eks. leverandørtilbudet på dag 11 («Betal 8 000 kr, −25 % varekostnad i 60 dager») sier «sparer ca. X kr»
-- [ ] Startskjermen viser hvilken bransje som passer første gang («Anbefalt første gang», gjerne lett/middels/krevende på de andre)
-- [ ] Startskjermen på mobil: menyen nederst skjules (den legger seg over dialogen nå), og «Start bedriften» synlig uten å rulle (dialogen er 912 px på 812 px skjerm)
-- [ ] «Har du en lagring? Hent den inn» på startskjermen, så en ny enhet ikke må starte et spill først
+- [x] Fanene låses opp én om gangen: Oversikt og Marked har samme krav (én måned i `TAB_MILESTONES`), så 1. februar kom Oversikt, Marked og Ansatte samtidig med fire varsler – spre dem (f.eks. Marked etter 1 mnd, Oversikt etter 2, Ansatte ved første overskudd) eller vis én kort velkomst per fane første gang den åpnes
+  - Marked etter 1 måned, Ansatte ved første overskudd, Oversikt etter 2 måneder – høyst én fane om gangen, med minst 5 dager mellom (`Advisor.UNLOCK_GAP`)
+- [x] Tipsene kommer ikke mens tiden går: pause når et nytt tips vises, eller rull fram målet bare når spillet står stille (tips 3 rullet siden ned på dag 3 mens spillet gikk)
+  - Begge deler: et nytt tips setter spillet på pause (ikke tips 2, som ber deg trykke ▶), og siden rulles bare når tiden står
+- [x] Tipset dekker ikke det det forklarer: pil mot målet og plass over/under kortet (tips 1 står over Produksjon, tips 3 dekker «10 av 10 timer brukt», tips 2 står i hjørnet langt fra ▶)
+  - Tipset står utenfor kortene, i den andre kolonnen på høyde med målet, eller under/over det, med en pil mot målet. Tips 2 står under ▶. På mobil står det nederst når det ikke er plass
+- [x] Valg med penger viser et anslag: f.eks. leverandørtilbudet på dag 11 («Betal 8 000 kr, −25 % varekostnad i 60 dager») sier «sparer ca. X kr»
+  - Leverandørtilbudet regner med produksjonen og råvareprisen du har nå (`Events.dealSaving`), og sier om du sparer mer enn du betaler
+- [x] Startskjermen viser hvilken bransje som passer første gang («Anbefalt første gang», gjerne lett/middels/krevende på de andre)
+  - Kaffebar er anbefalt; de andre er Middels eller Krevende (`difficulty`/`recommended` i `Config.industries`)
+- [x] Startskjermen på mobil: menyen nederst skjules (den legger seg over dialogen nå), og «Start bedriften» synlig uten å rulle (dialogen er 912 px på 812 px skjerm)
+  - Menyen skjules (`body.on-start`), og «Start bedriften» står fast nederst i dialogen
+- [x] «Har du en lagring? Hent den inn» på startskjermen, så en ny enhet ikke må starte et spill først
+  - Fil eller lagringslenke/kode, rett fra startskjermen (spør ikke, det finnes ikke noe spill å erstatte)
 
 ## Fase 52 – Dialoger og månedsrapport: tryggere og tydeligere
 - [ ] Valgdialogen (`#decision`) virker med tastatur og skjermleser: `role="dialog"`/`aria-modal`, fokus på første valg når den åpnes (nå blir fokus liggende på siden), som `UIKit.ask` gjør
@@ -1003,8 +1010,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Cupkamp før trekningen: «?» som motstander på resultattavla og «Cupen, 1. runde» over (nå «Cupen, 1. r…» på motstanderens plass)
 - [ ] Lagstyrken under spillerbudsjettet som en liten oversikt (budsjett, trener, akademi, stjerner, skader) og én linje om at endringer kommer gradvis, ikke én lang tekstblokk
 
+## Fase 58 – Investeringene: synlige tall uten tooltips
+- [ ] Det viktigste står under knappen, ikke bare som `title` (virker ikke på mobil): hva oppussing gir («Pusse opp (300 k) → ≈ +450 k i verdi, høyere leie»), renta på boliglån, «verdien ser du først etter kjøpet» på auksjonen og grunnen til grå knapper
+- [ ] Gevinsten på boligen tar med salgskostnaden: «+0 kr i verdi · −100 k ved salg nå» (nå «▲ +0 kr» mens salg gir ca. 2,9 mill. for en bolig til 3 mill.)
+- [ ] Boliglån og salg ut av ⋯-menyen: «Ta opp lån» som egen knapp, og lånet og renta på kortet når du har lån
+- [ ] Landene for boligkjøp viser prisnivå og valuta («+15 % · USD») før du velger, ikke bare kode og navn
+- [ ] Innskudd og uttak i fond gir et lite varsel med «Angre», som boligkjøpet
+- [ ] Boligkortet viser hva du faktisk tjener: «Netto ca. 9 k/mnd etter tomgang og vedlikehold (≈ 3,6 %/år)», så det kan sammenlignes med fondene
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 57. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 58. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
