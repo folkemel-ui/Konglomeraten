@@ -897,14 +897,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] Lenker der teksten sier hvor du skal: Fast sparing («Sett opp lønna i «Deg»») og samfunnsroller som krever ledige timer (→ timene i Drift)
 
 ## Fase 48 – Logg: hendelsene først og riktig sortert
-- [ ] Selve loggen øverst i fanen (nå kort nr. 5 av 6, etter statistikk, historie, rekorder og memoarer) – eller underfaner som i Konsern/Privat, f.eks. «Hendelser» og «Historie»
-- [ ] Private valg logges under Privat: valg som løses via `Engine.resolveDecision` (partner, barn osv.) havner nå under Drift (🏪), f.eks. «Du og Oda er et par» (personal.js:378) – pakk dem i `inArea('privat')`
-- [ ] Prestasjonsvarslene vises bare én gang: `checkAchievementToasts` (ui.js) teller og sorterer på dag, så flere prestasjoner samme dag gir dobbelt varsel («Første million» ×2, «Sekssifret» ×2)
-- [ ] Ikke dobbelt ikon på logglinjene («🏪 ❤️ Du og Oda …»): vis området med farge eller en tynn stripe, eller dropp ikonet når teksten har sitt eget
-- [ ] Lettere å finne eldre linjer: velg måned, eller lenke fra datoene i tidslinjen til loggen den dagen (nå 50 linjer + «Vis flere», maks 200)
-- [ ] Tomme rekorder samlet på én linje («Ikke satt ennå: beste måned, …») i stedet for tomme rader like store som de fylte
-- [ ] Tidslinjen på smal skjerm: datoen under teksten, så teksten ikke brytes etter to–tre ord (ca. 360 px)
-- [ ] Statistikken måned for måned til det finnes minst tre år (nå to punkter og en flat linje i år 2)
+- [x] Selve loggen øverst i fanen (nå kort nr. 5 av 6, etter statistikk, historie, rekorder og memoarer) – eller underfaner som i Konsern/Privat, f.eks. «Hendelser» og «Historie»
+  - Begge deler: underfanene «Hendelser» (loggen og prestasjonene) og «Historie» (statistikk, tidslinjen, rekordene og memoarene).
+- [x] Private valg logges under Privat: valg som løses via `Engine.resolveDecision` (partner, barn osv.) havner nå under Drift (🏪), f.eks. «Du og Oda er et par» (personal.js:378) – pakk dem i `inArea('privat')`
+  - Også direktørvalg og aksjonærer under Konsern, og hodejakt under Ansatte.
+- [x] Prestasjonsvarslene vises bare én gang: `checkAchievementToasts` (ui.js) teller og sorterer på dag, så flere prestasjoner samme dag gir dobbelt varsel («Første million» ×2, «Sekssifret» ×2)
+- [x] Ikke dobbelt ikon på logglinjene («🏪 ❤️ Du og Oda …»): vis området med farge eller en tynn stripe, eller dropp ikonet når teksten har sitt eget
+  - Stripe i fanens farge. Området står i verktøytipset og leses opp for skjermlesere.
+- [x] Lettere å finne eldre linjer: velg måned, eller lenke fra datoene i tidslinjen til loggen den dagen (nå 50 linjer + «Vis flere», maks 200)
+  - Begge deler. Datoene er lenker så lenge loggen har linjer fra den dagen (loggen tar vare på 200 linjer).
+- [x] Tomme rekorder samlet på én linje («Ikke satt ennå: beste måned, …») i stedet for tomme rader like store som de fylte
+- [x] Tidslinjen på smal skjerm: datoen under teksten, så teksten ikke brytes etter to–tre ord (ca. 360 px)
+- [x] Statistikken måned for måned til det finnes minst tre år (nå to punkter og en flat linje i år 2)
 
 ## Fase 49 – Oversikt: riktige tall og bedre plass
 - [ ] Nøkkeltallene brytes ikke på mobil: minigrafen under tallet eller skjult på smal skjerm (nå «892 / k» og «▼ mot / måneden / før» over flere linjer)
@@ -940,8 +944,17 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Rådet i månedsrapporten passer til måneden og har en knapp som i «Gjør nå»: forfalte/kommende regninger går foran «Stø kurs – fortsett slik!» (januar: vannrør til 4 000 kr om 7 dager)
 - [ ] Nytt denne måneden øverst i rapporten: nye faner med lenker («Oversikt, Marked og Ansatte»), ikke gjemt bak «Vis alle»
 
+## Fase 53 – Årsrapport og sluttskjerm: trygg avslutning og riktige høydepunkter
+- [ ] «Start på nytt» på sluttskjermen spør først (`UIKit.ask`) – nå kalles `Save.clear()` med en gang – og en knapp «Se tilbake på spillet» lukker sluttskjermen så fanene kan ses uten å spille videre (gjerne også «Last ned lagring»)
+- [ ] Valg som avslutter spillet viser poengene: «≈ X poeng» per valg i «Tid for å gi stafettpinnen videre?», og valg som avslutter får samme bekreftelse som andre farlige handlinger
+- [ ] Prestasjonene står én gang i årets høydepunkter: behold sammendraget («7 nye prestasjoner: …»), ikke i tillegg hver «Prestasjon låst opp: …»
+- [ ] Høydepunktene tar ikke med kalenderpåminnelser («📅 17. mai: flere kunder enn vanlig … Har du nok på lager?», julehandelen) – bare tidslinjen, rekorder og store hendelser
+- [ ] Søylene for resultat per måned bruker hele høyden: nullinja øverst når alle måneder er negative (nederst når alle er positive), og verdier på aksen
+- [ ] Samme tallformat i årsrapporten («Beste måned: februar (−7 960 kr). Svakeste: desember (−37 k)»), og «minst tap» når beste måned er negativ
+- [ ] Statuslinjen og varslene skjules når spillet er over (bak sluttskjermen sto «Husleie er forfalt – betal innen 13 d, ellers konkurs»)
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 52. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 53. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
