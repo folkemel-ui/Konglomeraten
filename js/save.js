@@ -68,6 +68,12 @@ var Save = (function () {
     return out;
   }
 
+  // Fase 54: første tomme plass (null hvis alle er i bruk) – forslaget når en lagring hentes inn.
+  function firstFree() {
+    for (var i = 1; i <= SLOTS; i++) if (!parse(get(key(i)))) return i;
+    return null;
+  }
+
   // Eksport: tekst som kan lagres som fil. Import: gir tilbake state, eller null hvis filen ikke er gyldig.
   function exportText(state) { return wrap(state); }
   function importText(text) {
@@ -150,7 +156,7 @@ var Save = (function () {
   return {
     hall: hall, addToHall: addToHall, clearHall: clearHall, compact: compact, toCode: toCode, fromCode: fromCode,
     VERSION: VERSION, SLOTS: SLOTS, save: save, load: load, clear: clear,
-    activeSlot: activeSlot, setActive: setActive, listSlots: listSlots,
+    activeSlot: activeSlot, setActive: setActive, listSlots: listSlots, firstFree: firstFree,
     exportText: exportText, importText: importText, wrap: wrap
   };
 })();

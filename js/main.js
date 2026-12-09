@@ -10,6 +10,8 @@
   var resumeAfterDecision = false;
   var speedAfterReport = 0;
   var catchStart = null;     // «Mens du spolte»: tilstanden da farten ble satt til 5x eller mer
+  var pendingSlot = null;    // fase 54: tom plass et nytt spill skal startes på (blir aktiv først ved «Start bedriften»)
+  var saveWarned = false;    // fase 54: varselet om at lagringen feilet, vises én gang til den virker igjen
 
   function render() {
     if (!state || state.gameOver) UI.hideCatchUp();   // oppsummeringen hører til spillet som kjører
@@ -19,7 +21,10 @@
   function persist() {
     if (!state) return;
     idleSave = 0;
-    UI.setSaveStatus(Save.save(state) ? 'Lagret dag ' + state.day : 'Kunne ikke lagre i denne nettleseren');
+    var ok = Save.save(state);
+    UI.setSaveStatus(ok ? 'Lagret dag ' + state.day : 'Kunne ikke lagre i denne nettleseren');
+    if (!ok && !saveWarned) UI.saveFailed();
+    saveWarned = !ok;
   }
 
   // Fase 31: autolagringen mens tiden går, venter til nettleseren har ledig tid (høyst 2 s),
@@ -256,6 +261,7 @@
       }
     },
     startGame: function (industryId, name, playerName) {
+      if (pendingSlot) { Save.setActive(pendingSlot); pendingSlot = null; }   // fase 54
       state = Engine.newGame(industryId, name, playerName);
       catchStart = null;
       UI.showStart(false);
@@ -263,6 +269,7 @@
       persist();
     },
     newGame: function () {
+      pendingSlot = null;
       Save.clear();
       state = null;
       catchStart = null;
@@ -290,11 +297,28 @@
         UI.showStart(true);
       }
     },
+    // Fase 54: «Start nytt spill her» på en tom plass. Spillet du har, blir aktivt til du trykker «Start bedriften».
+    startInSlot: function (slot) {
+      if (state) persist();
+      setSpeed(0);
+      UI.hideCatchUp();
+      pendingSlot = slot;
+      UI.showStart(true, { back: state ? state.business.name : null, slot: slot });
+    },
+    backFromStart: function () {
+      if (!state) return;
+      pendingSlot = null;
+      UI.showStart(false);
+      render();
+    },
     deleteSlot: function (slot) {
       if (slot === Save.activeSlot()) { this.newGame(); return; }
       Save.clear(slot);
     },
-    importState: function (imported) {
+    importState: function (imported, slot) {
+      if (state && slot && slot !== Save.activeSlot()) persist();   // fase 54: spillet du har, blir liggende på sin plass
+      if (slot || pendingSlot) Save.setActive(slot || pendingSlot);
+      pendingSlot = null;
       catchStart = null;
       setSpeed(0);
       state = Engine.ensureFields(imported);
