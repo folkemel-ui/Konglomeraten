@@ -1529,6 +1529,14 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
   body:not(.topbar-open) .topbar .speed { margin-left: auto; flex: none; }
 }
 
+/* Fase 41: produksjonstimene i Produksjon-kortet */
+.prod-hours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.prod-hours .name { font-weight: 600; font-size: 14px; }
+.prod-hours .stepper { display: inline-flex; align-items: center; gap: 6px; }
+.prod-hours .value { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.prod-hours .effect { flex: 1 1 160px; color: var(--muted); font-size: 13px; }
+.prod-hours [data-goto-hours] { margin-left: auto; }
+
 /* Fase 40: generasjonene i Logg i samme størrelse som tabellen over */
 #dynasty-list li { font-size: 13px; }
 

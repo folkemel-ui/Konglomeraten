@@ -61,6 +61,8 @@ var UI = (function () {
     $('speed-select').addEventListener('change', function () {
       handlers.setSpeed(Number($('speed-select').value));
     });
+    // Fase 41: tegn på nytt når en glider slippes, ellers blir den stående der du slapp mens tiden står.
+    window.addEventListener('konglomerat-slide-end', function () { if (lastState) render(lastState, lastSpeed); });
     // Fase 40: på mobil viser toppfeltet bare dato, kasse, ▶ og bjelle. «▾» viser resten (visningsvalg, ikke i state).
     $('topbar-more').addEventListener('click', function () {
       var open = document.body.classList.toggle('topbar-open');

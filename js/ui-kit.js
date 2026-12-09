@@ -608,8 +608,14 @@ var UIKit = (function () {
   var slidingNow = false;
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('pointerdown', function (e) { if (e.target && e.target.type === 'range') slidingNow = true; }, true);
-    window.addEventListener('pointerup', function () { slidingNow = false; }, true);
-    window.addEventListener('pointercancel', function () { slidingNow = false; }, true);
+    // Fase 41: når glideren slippes, tegnes kortet på nytt (også når tiden står), så glideren hopper til verdien som gjelder.
+    var slideEnd = function () {
+      if (!slidingNow) return;
+      slidingNow = false;
+      window.dispatchEvent(new Event('konglomerat-slide-end'));
+    };
+    window.addEventListener('pointerup', slideEnd, true);
+    window.addEventListener('pointercancel', slideEnd, true);
   }
   function sliding() { return slidingNow; }
   function range(opts) {

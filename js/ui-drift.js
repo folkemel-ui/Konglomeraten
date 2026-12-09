@@ -60,6 +60,11 @@ var UIDrift = (function () {
       var b = e.target.closest('[data-hours]');
       if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
     });
+    $('prod-hours').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hours]');
+      if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
+      if (e.target.closest('[data-goto-hours]')) UI.goTo('drift', 'hours-row-production');
+    });
     el.cashflow.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pay]');
       if (b) handlers.payBill(Number(b.dataset.pay));
@@ -289,9 +294,11 @@ var UIDrift = (function () {
     var margin = biz.price > 0 ? Math.round((biz.price - uc) / biz.price * 100) : 0;
     var demand = Engine.expectedDemand(state);
     // Det viktigste står synlig: fortjeneste per salg og kunder. Resten ligger bak «Vis mer».
-    var priceParts = [
-      'Fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %) · ≈ ' + Math.round(demand) + ' kunder i dag'
-    ];
+    // Fase 41: under kostnaden står det i klartekst (ikke «−1400 %»).
+    var priceParts = biz.price < uc
+      ? [{ cls: 'bad', text: '⚠ Du taper ' + fmt(uc - biz.price) + ' på hvert salg – kostnaden er ' + fmt(uc) + ' per ' + (b.unitSingular || b.unit) },
+         '≈ ' + Math.round(demand) + ' kunder i dag']
+      : ['Fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %) · ≈ ' + Math.round(demand) + ' kunder i dag'];
     var priceMore = ['Kostnad per ' + (b.unitSingular || b.unit) + ': ' + fmt(uc)];
     if (isUnlocked(state, 'marked') && state.competitors.length) {
       var avg = state.competitors.reduce(function (s, c) { return s + c.price; }, 0) / state.competitors.length;
@@ -303,7 +310,9 @@ var UIDrift = (function () {
     el.price.disabled = !!mgr;
     document.querySelectorAll('[data-step="price"]').forEach(function (bt) { bt.disabled = !!mgr; });
     el['price-hint'].innerHTML = '';
-    priceParts.forEach(function (t) { el['price-hint'].appendChild(h('div', { text: t })); });
+    priceParts.forEach(function (t) {
+      el['price-hint'].appendChild(typeof t === 'string' ? h('div', { text: t }) : h('div', { class: t.cls, text: t.text }));
+    });
     $('price-detail').innerHTML = '';
     priceMore.forEach(function (t) { $('price-detail').appendChild(h('div', { text: t })); });
 
@@ -316,11 +325,12 @@ var UIDrift = (function () {
     if (auto) el.production.value = Engine.autoProductionTarget(state);
     document.querySelectorAll('[data-step="production"]').forEach(function (bt) { bt.disabled = auto; });
     var pMax = Math.max(Math.round(uc * 3), Math.round(biz.price * 1.5), 10);
-    K.setRange($('price-range'), Math.max(1, Math.floor(uc * 0.8)), pMax, biz.price, !!mgr);
+    K.setRange($('price-range'), 1, pMax, biz.price, !!mgr);   // fase 41: samme nedre grense som tallfeltet (min=1)
     var prodNow = auto ? Engine.autoProductionTarget(state) : biz.production;
     K.setRange($('production-range'), 0, Math.max(10, Math.round(Engine.capacity(state) * 1.5), Math.round(demand * 2), prodNow + 5), prodNow, auto);
 
     renderBalance(state, b, biz, demand);
+    renderProdHours(state, b);
 
     var rows = [];
     var season = Engine.seasonFactor(state), special = Engine.calendarDay(state);
@@ -483,6 +493,7 @@ var UIDrift = (function () {
     rows.forEach(function (r) {
       var row = el.hours.querySelector('[data-hours-row="' + r.key + '"]');
       row.querySelector('.value').textContent = hrs[r.key] + ' t';
+      plusState(row.querySelector('[data-delta="1"]'), state, r.key, r.name);
       K.setRange(row.querySelector('.range'), 0, maxH, hrs[r.key]);
       var eff = row.querySelector('.effect');
       eff.className = 'effect' + (r.key === 'admin' && adminDiff < 0 ? ' warn' : '');
@@ -499,7 +510,38 @@ var UIDrift = (function () {
     var manual = Group.manualCount(state) * Group.manualHours(state);
     free = Engine.freeHours(state);
     el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
-      (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '');
+      (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '') +
+      (free <= 0 ? ' · Alle timene er brukt – ta en time fra en annen oppgave for å gi mer' : '');
+  }
+
+  // Fase 41: «+» er grå når alle timene er brukt, og sier hvorfor.
+  function plusState(btn, state, key, name) {
+    if (!btn) return;
+    var full = state.hours[key] >= Engine.hoursRoom(state, key);
+    btn.disabled = full;
+    var label = full ? name + ': alle timene er brukt – ta en time fra en annen oppgave først' : name + ': én time mer';
+    if (btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); btn.title = full ? 'Alle timene er brukt' : ''; }
+  }
+
+  // Fase 41: produksjonstimene rett i Produksjon-kortet (samme timer som i Din tid).
+  function renderProdHours(state, b) {
+    var box = $('prod-hours');
+    if (!box.firstChild) {
+      box.appendChild(h('span', { class: 'name', text: 'Dine timer til produksjon' }));
+      box.appendChild(h('span', { class: 'stepper' }, [
+        h('button', { class: 'small', 'data-hours': 'production', 'data-delta': '-1', text: '−', 'aria-label': 'Produksjon: én time mindre' }),
+        h('span', { class: 'value' }),
+        h('button', { class: 'small', 'data-hours': 'production', 'data-delta': '1', text: '+', 'aria-label': 'Produksjon: én time mer' })
+      ]));
+      box.appendChild(h('span', { class: 'effect' }));
+      box.appendChild(h('button', { type: 'button', class: 'small ghost', 'data-goto-hours': '1', text: 'Alle timene →' }));
+    }
+    box.querySelector('.value').textContent = state.hours.production + ' t';
+    plusState(box.querySelector('[data-delta="1"]'), state, 'production', 'Produksjon');
+    box.querySelector('[data-delta="-1"]').disabled = state.hours.production <= 0;
+    var free = Engine.freeHours(state);
+    box.querySelector('.effect').textContent = 'Kapasitet ' + Engine.capacity(state) + ' ' + b.unit + ' per dag' +
+      (free > 0 ? ' · ' + free + ' t fri' : ' · ingen ledige timer');
   }
 
   // Fase 34: de seks første radene, resten bak «Vis alle». Flere forfalte regninger kan betales med én knapp.
@@ -539,12 +581,17 @@ var UIDrift = (function () {
       el.cashflow.appendChild(h('li', { class: 'flow-action' }, [h('button', { class: 'small secondary', 'data-flow-all': '1', 'aria-expanded': String(flowAll),
         text: flowAll ? 'Vis færre' : 'Vis alle ' + items.length }) ]));
     }
-    var after = state.money + sumIn - sumOut;
-    setList(el['cash-summary'], [
+    // Fase 41: med vanlig salg (snittet av de siste 7 dagene), så prognosen ikke stuper ved husleia.
+    var sales = Engine.salesForecast(state, 30).reduce(function (a, v) { return a + v; }, 0);
+    var avg = Engine.avgSales(state);
+    var after = state.money + sumIn - sumOut + sales;
+    var rows = [
       ['Kommer inn', '+' + fmt(sumIn), 'good'],
-      ['Skal betales', '−' + fmt(sumOut), 'bad'],
-      ['Kassa etter (uten nytt salg)', fmt(after), (after >= 0 ? 'good' : 'bad') + ' total']
-    ]);
+      ['Skal betales', '−' + fmt(sumOut), 'bad']
+    ];
+    if (avg) rows.push(['Salg minus varekjøp (snitt ' + avg.days + ' d)', (sales >= 0 ? '+' : '−') + fmt(Math.abs(sales)), sales >= 0 ? 'good' : 'bad']);
+    rows.push([avg ? 'Kassa om 30 dager' : 'Kassa etter (uten nytt salg)', fmt(after), (after >= 0 ? 'good' : 'bad') + ' total']);
+    setList(el['cash-summary'], rows);
   }
 
   // ---------- Graf med verdier ----------
@@ -631,7 +678,7 @@ var UIDrift = (function () {
       };
     } else {
       title.textContent = 'Kassa siste dager og neste 30';
-      UIKit.setHint(note, 'Heltrukket linje er kassa, stiplet er forventet kassa de neste 30 dagene uten nytt salg. ' +
+      UIKit.setHint(note, 'Heltrukket linje er kassa, stiplet er forventet kassa de neste 30 dagene med vanlig salg (snittet av de siste 7 dagene). ' +
         'Store prikker er hendelser (grønn bra, rød dårlig). På den stiplede linjen er røde prikker kjente regninger og grønne innbetalinger. ' +
         'Hold musa over grafen for detaljer.');
       var hist = state.history;
@@ -643,7 +690,8 @@ var UIDrift = (function () {
         var d = Math.max(1, Math.min(AHEAD, it.day - state.day + 1));
         (projDay[d] = projDay[d] || []).push(it);
       });
-      for (var d = 1; d <= AHEAD; d++) proj.push(proj[d - 1] + (projDay[d] || []).reduce(function (s2, it) { return s2 + it.amount; }, 0));
+      var salesAhead = Engine.salesForecast(state, AHEAD);   // fase 41
+      for (var d = 1; d <= AHEAD; d++) proj.push(proj[d - 1] + salesAhead[d - 1] + (projDay[d] || []).reduce(function (s2, it) { return s2 + it.amount; }, 0));
       var projDots = Object.keys(projDay).map(function (k) {
         var sum = projDay[k].reduce(function (s2, it) { return s2 + it.amount; }, 0);
         return { i: Number(k), cls: sum >= 0 ? 'good' : 'bad' };

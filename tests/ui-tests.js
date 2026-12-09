@@ -726,6 +726,20 @@
       report('Fase 40: generasjonene har samme skrift som tabellen', !!gen40 && w.getComputedStyle(gen40).fontSize === w.getComputedStyle(td40).fontSize);
       w.UI.showTab('drift');
 
+      // Fase 41: pris under kostnaden, «+» når timene er brukt, produksjonstimer i Produksjon, kassaprognose med salg
+      var g41 = w.Engine.newGame('kaffebar', 'Firma41', 'Ola 41');
+      g41.business.price = 1;
+      g41.hours.production = 4; g41.hours.sales = 3; g41.hours.admin = w.Config.hoursPerDay - 7;
+      g41.salesDays = [{ cash: 1000, credit: 0, ordered: 200 }];
+      w.UI.render(g41, 0);
+      report('Fase 41: pris under kostnaden gir en tydelig advarsel', /Du taper .* på hvert salg/.test(text(w, 'price-hint')) &&
+        !/−\d+ %/.test(text(w, 'price-hint')) && w.document.getElementById('price-range').min === '1', text(w, 'price-hint'));
+      report('Fase 41: «+» er grå når alle timene er brukt', w.document.querySelector('#hours-row-production [data-delta="1"]').disabled &&
+        /Alle timene er brukt/.test(text(w, 'hours-total')));
+      report('Fase 41: produksjonstimene står i Produksjon-kortet', /Dine timer til produksjon/.test(text(w, 'prod-hours')) && /4 t/.test(text(w, 'prod-hours')));
+      report('Fase 41: kassaprognosen tar med vanlig salg', /Salg minus varekjøp/.test(text(w, 'cash-summary')) && /Kassa om 30 dager/.test(text(w, 'cash-summary')));
+      w.UI.render(g37, 0);
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);
