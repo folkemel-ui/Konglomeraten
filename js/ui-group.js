@@ -55,8 +55,9 @@ var UIGroup = (function () {
       if (!b) return;
       showSub(b.dataset.subBtn);
       try { localStorage.setItem('konglomerat-konsern-sub', b.dataset.subBtn); } catch (err) { /* ignorer */ }
-      var top = $('konsern-subtabs').getBoundingClientRect().top;
-      if (top < 0) $('konsern-subtabs').scrollIntoView({ block: 'start' });
+      // Fase 39: raden står fast øverst – har du rullt ned, går du til toppen av den nye underfanen.
+      var nav = $('konsern-subtabs').closest('.subnav') || $('konsern-subtabs');
+      if (nav.getBoundingClientRect().top <= (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0) + 1) window.scrollTo(0, 0);
       if (lastState) render(lastState);
     });
 

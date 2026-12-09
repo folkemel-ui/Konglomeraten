@@ -31,6 +31,14 @@ var UI = (function () {
       if (e.target.closest('[data-alert-more]') && lastState) { alertPanelOpen = !alertPanelOpen; renderAlerts(lastState); return; }
       var go = e.target.closest('[data-alert-go]');
       if (go) { alertPanelOpen = false; goTo(go.dataset.alertGo, go.dataset.alertFocus); if (lastState) renderAlerts(lastState); }
+      var later = e.target.closest('[data-alert-snooze]');   // fase 39: utsett til neste måned
+      if (later && lastState) {
+        Advisor.snooze(lastState, later.dataset.alertSnooze);
+        renderAlerts(lastState);
+        renderTabHead(lastState, activeTab);
+        toast('Varselet er utsatt til ' + Engine.dateText(Advisor.snoozeUntil(lastState)) + '. Det står fortsatt i bjella.', 'info');
+        return;
+      }
       var close = e.target.closest('[data-alert-dismiss]');
       if (close && lastState) {
         lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
@@ -687,10 +695,23 @@ var UI = (function () {
         if (card.hidden) chip.hidden = true;   // fase 32: skjult til kortet låses opp (også før første tegning)
         nav.appendChild(chip);
       });
+      // Fase 39: underfanene (Konsern og Privat) står først i samme rad, så det er én rad som blir stående.
+      var subtabs = layout.querySelector('.subtabs[data-tab="' + tab + '"]');
+      if (subtabs) {
+        // Snarveiene får en egen rullbar del, så underfanene alltid synes (to linjer på mobil).
+        var chips = h('div', { class: 'subnav-chips' });
+        while (nav.firstChild) chips.appendChild(nav.firstChild);
+        nav.classList.add('has-subtabs');
+        nav.appendChild(subtabs);
+        nav.appendChild(h('span', { class: 'subnav-sep', 'aria-hidden': 'true' }));
+        nav.appendChild(chips);
+        subtabs.removeAttribute('data-tab');   // raden (nav) viser og skjuler den sammen med fanen
+        subtabs.hidden = false;
+      }
       // Etter innføring og statusfelt, før første kort
       var first = Array.prototype.find.call(layout.children, function (c) {
         return c.dataset.tab === tab && !c.classList.contains('tab-intro') && !c.classList.contains('status-strip') &&
-          !c.classList.contains('subtabs') && !c.classList.contains('konsern-kpis');
+          !c.classList.contains('konsern-kpis');
       });
       layout.insertBefore(nav, first || null);
     });
@@ -733,9 +754,10 @@ var UI = (function () {
       if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     // Fase 34: på smal skjerm ruller menyen så valget du er på, synes.
-    if (current && current !== was && nav.scrollWidth > nav.clientWidth) {
-      var nr = nav.getBoundingClientRect(), cr = current.getBoundingClientRect();
-      if (cr.left < nr.left || cr.right > nr.right) nav.scrollLeft += cr.left - nr.left - 16;
+    var strip = nav.querySelector('.subnav-chips') || nav;   // fase 39: snarveiene ruller for seg når underfanene står først
+    if (current && current !== was && strip.scrollWidth > strip.clientWidth) {
+      var nr = strip.getBoundingClientRect(), cr = current.getBoundingClientRect();
+      if (cr.left < nr.left || cr.right > nr.right) strip.scrollLeft += cr.left - nr.left - 16;
     }
   }
 
@@ -756,9 +778,11 @@ var UI = (function () {
     box.className = 'wide status-strip tone-' + tone;
     box.innerHTML = '';
     function alertBits(a) {
-      var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
+      // Fase 39: knappen går rett til det som løser problemet (også i samme fane), og varselet kan utsettes.
+      var canGo = isUnlocked(state, a.tab) && (a.tab !== activeTab || a.focus);
       return [
-        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: 'Vis' }) : null,
+        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: (a.go || 'Vis') + ' →' }) : null,
+        a.everywhere ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til neste måned (det står fortsatt i bjella)', text: 'Utsett' }),
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
       ];
     }
@@ -783,11 +807,13 @@ var UI = (function () {
         ])
       ].concat(alertBits(alert))));
     }
-    if (it) {
-      box.appendChild(h('details', { class: 'strip-intro', open: '' }, [
-        h('summary', { text: 'Nytt: ' + it.title }),
-        h('ul', null, it.points.map(function (pt) { return h('li', { text: pt }); })),
-        h('button', { class: 'small secondary', 'data-intro-done': it.id, text: 'Skjønner' })
+    if (it) {   // fase 39: én linje som kan foldes ut
+      box.appendChild(h('div', { class: 'strip-intro' }, [
+        h('details', null, [
+          h('summary', { text: 'Nytt: ' + it.title }),
+          h('ul', null, it.points.map(function (pt) { return h('li', { text: pt }); }))
+        ]),
+        h('button', { class: 'small ghost', 'data-intro-done': it.id, text: 'Skjønner' })
       ]));
     }
   }
@@ -802,10 +828,13 @@ var UI = (function () {
     if (card.dataset.sub && card.dataset.tab === 'privat' && window.UIPersonal) UIPersonal.showSub(card.dataset.sub);   // fase 34
     else if (card.dataset.sub && window.UIGroup) UIGroup.showSub(card.dataset.sub);   // fase 29: riktig underfane
     K.revealPane(target);   // fase 34: riktig fane inne i kortet
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.add('flash-target');
-    setTimeout(function () { card.classList.remove('flash-target'); }, 1600);
-    if (target.tagName === 'INPUT' && !target.disabled) target.focus({ preventScroll: true });
+    // Fase 39: peker målet på en glider eller en rad med glider, blinker den (ikke hele kortet) og får fokus.
+    var ctl = /^(INPUT|SELECT)$/.test(target.tagName) ? target : target.querySelector('input[type="range"]:not([disabled]), input:not([disabled])');
+    var spot = target !== card && ctl ? (target.tagName === 'INPUT' ? (target.closest('.row, .field, .control') || target) : target) : card;
+    spot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    spot.classList.add('flash-target');
+    setTimeout(function () { spot.classList.remove('flash-target'); }, 1600);
+    if (ctl && !ctl.disabled) ctl.focus({ preventScroll: true });
   }
 
   // Fase 34: statuslinjen i fanen samler råd («Nå bør du»), det viktigste varselet og innføringen.
@@ -813,7 +842,7 @@ var UI = (function () {
   function renderTabHead(state, tab) {
     var box = $(tab === 'drift' ? 'status-strip' : 'status-' + tab);
     if (!box) return;
-    var line = Advisor.alertLine(state, tab);
+    var line = Advisor.alertLine(state, tab, tab === 'drift' && merged(state) ? Object.keys(MERGED_TABS) : null);   // fase 39: bare fanens egne varsler
     var it = Advisor.intro(state, tab);
     shownIntro = it ? { tab: tab, id: it.id } : null;
     statusStrip(box, Advisor.headStatus(state, tab), state, { alert: line[0] || null, intro: it });
@@ -996,7 +1025,7 @@ var UI = (function () {
     var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
     // Linjen viser ikke det «Nå bør du» i fanen allerede sier (én kanal for råd og varsler). Bjella har alt.
     var mods = state.modifiers;
-    var key = shown.map(function (a) { return a.id + a.text; }).join('|') +
+    var key = shown.map(function (a) { return a.id + a.text + (Advisor.snoozed(state, a) ? 'z' : ''); }).join('|') +
       '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') + '#' + alertPanelOpen + activeTab;
     if (el.alerts.dataset.key === key) return;
     el.alerts.dataset.key = key;
@@ -1008,10 +1037,14 @@ var UI = (function () {
       return h('div', { class: 'alert ' + a.cls + (compact ? ' compact' : ''), role: compact ? (a.cls === 'bad' ? 'alert' : 'status') : 'group' }, [
         h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
         h('span', { class: 'alert-text', text: a.text, title: a.text }),
-        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: 'Vis' }) : null,
+        canGo || a.focus ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: a.go || 'Vis' }) : null,
+        a.everywhere || Advisor.snoozed(state, a) ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, text: 'Utsett' }),
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
       ]);
     }
+    // Fase 39: utsatte varsler står nederst i bjella og telles ikke.
+    var later = shown.filter(function (a) { return Advisor.snoozed(state, a); });
+    shown = shown.filter(function (a) { return !Advisor.snoozed(state, a); });
     var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'quiet';
     var count = shown.length + mods.length;
     // Står varselet allerede i «Nå bør du», vises bare bjella (og eventuelle effekter).
@@ -1024,7 +1057,7 @@ var UI = (function () {
       ]) : null,
       h('button', { class: 'bell ' + worst, id: 'alert-bell', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
         'aria-controls': 'alert-panel', title: 'Alle varsler og effekter', 'aria-label': count + ' varsler og effekter' }, [
-        h('span', { 'aria-hidden': 'true', text: '🔔' }), h('span', { class: 'bell-count', text: String(count) })
+        h('span', { 'aria-hidden': 'true', text: '🔔' }), count ? h('span', { class: 'bell-count', text: String(count) }) : null
       ])
     ]);
     el.alerts.appendChild(bar);
@@ -1033,6 +1066,10 @@ var UI = (function () {
     if (shown.length) {
       panel.appendChild(h('h3', { class: 'section-title', text: 'Varsler' }));
       shown.forEach(function (a) { panel.appendChild(alertRow(a, false)); });
+    }
+    if (later.length) {
+      panel.appendChild(h('h3', { class: 'section-title', text: 'Utsatt til ' + Engine.dateText(Advisor.snoozeUntil(state)) }));
+      later.forEach(function (a) { panel.appendChild(alertRow(a, false)); });
     }
     if (mods.length) {
       panel.appendChild(h('h3', { class: 'section-title', text: 'Aktive effekter' }));

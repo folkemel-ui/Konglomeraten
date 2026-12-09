@@ -701,6 +701,19 @@
         !!pic38.querySelector('.rk-v7 .k-habitat'));
       w.UI.showTab('drift');
 
+      // Fase 39: underfaner og snarveier på én rad, Nytt som én linje, timeradene kan pekes på
+      w.UI.showTab('privat'); w.UI.render(g37, 0);
+      var nav39 = w.document.querySelector('.subnav.has-subtabs #privat-subtabs');
+      report('Fase 39: underfanene i Privat står i raden med snarveiene', !!nav39 && !nav39.hidden &&
+        !!nav39.closest('.subnav').querySelector('.subnav-chips'));
+      w.UI.showTab('konsern'); w.UI.render(g37, 0);
+      report('Fase 39: underfanene i Konsern står i raden med snarveiene', !!w.document.querySelector('.subnav.has-subtabs #konsern-subtabs'));
+      w.UI.showTab('drift'); w.UI.render(g37, 0);
+      report('Fase 39: hver timerad har en id varslene kan peke på', !!w.document.getElementById('hours-row-production') &&
+        !!w.document.getElementById('hours-row-admin'));
+      var intro39 = w.document.querySelector('.strip-intro details');
+      report('Fase 39: Nytt-boksen er én lukket linje', !intro39 || !intro39.open);
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

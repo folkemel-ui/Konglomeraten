@@ -362,14 +362,14 @@ var UIDrift = (function () {
     });
     detail.appendChild(grid);
 
-    // Konklusjonen (med tegn, så det ikke bare er fargen som forteller).
-    var effective = Math.min(want, cap) + biz.stock;
+    // Konklusjonen (med tegn, så det ikke bare er fargen som forteller). Fase 39: samme regnestykke som statuslinjen.
+    var hb = Advisor.homeBalance(state);
     var msg, cls;
-    if (cap < demand * 0.95 && want >= cap) {
-      msg = '▼ Kapasiteten er for liten – rundt ' + Math.round(demand - cap - biz.stock) + ' kunder går tomhendt. Sett av flere timer til produksjon.'; cls = 'bad';
-    } else if (effective < demand * 0.95) {
-      msg = '▼ Du lager for lite – rundt ' + Math.max(1, Math.round(demand - effective)) + ' kunder går tomhendt.'; cls = 'warn';
-    } else if (effective > demand * 1.2) {
+    if (hb.kind === 'capacity') {
+      msg = '▼ Kapasiteten er for liten – rundt ' + hb.lost + ' kunder går tomhendt. Sett av flere timer til produksjon.'; cls = 'bad';
+    } else if (hb.kind === 'short') {
+      msg = '▼ Du lager for lite – rundt ' + hb.lost + ' kunder går tomhendt.'; cls = 'warn';
+    } else if (hb.kind === 'over') {
       msg = b.spoilRate > 0
         ? (b.leftover ? '▲ Du lager mer enn kundene vil ha – resten selges billig eller kastes.' : '▲ Du lager mer enn kundene vil ha – det som ikke selges, kastes.')
         : '▲ Du lager mer enn kundene vil ha – resten havner på lageret.';
@@ -467,7 +467,7 @@ var UIDrift = (function () {
     if (!el.hours.querySelector('[data-hours-row]')) {
       el.hours.innerHTML = '';
       rows.forEach(function (r) {
-        el.hours.appendChild(h('div', { class: 'row', 'data-hours-row': r.key }, [
+        el.hours.appendChild(h('div', { class: 'row', 'data-hours-row': r.key, id: 'hours-row-' + r.key }, [   // fase 39: varsler peker hit
           h('span', { class: 'name', text: r.name }),
           h('span', { class: 'stepper' }, [
             h('button', { class: 'small', 'data-hours': r.key, 'data-delta': '-1', text: '−', 'aria-label': r.name + ': én time mindre' }),

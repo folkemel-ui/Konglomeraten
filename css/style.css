@@ -251,7 +251,9 @@ button.kpi:not([data-kpi-tab]) { cursor: default; }
 .status-strip .strip-alert.bad .alert-icon { color: var(--bad); }
 .status-strip .strip-alert.warn .alert-icon { color: var(--warn); }
 .status-strip .strip-main .alert-close { margin-left: -4px; }
-.status-strip .strip-intro { padding-top: 8px; border-top: 1px solid var(--border); font-size: 14px; }
+.status-strip .strip-intro { padding-top: 8px; border-top: 1px solid var(--border); font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
+.status-strip .strip-intro details { flex: 1; min-width: 0; }
+.status-strip .strip-intro > button { flex: none; }
 .status-strip .strip-intro summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .status-strip .strip-intro ul { margin: 6px 0 8px; padding-left: 18px; }
 .status-strip .strip-intro li { margin: 2px 0; }
@@ -1085,6 +1087,22 @@ body.no-anim .money-float { display: none; }
   border-bottom: 1px solid var(--border);
 }
 .subnav::-webkit-scrollbar { display: none; }
+/* Fase 39: underfanene står først i «Hopp til»-raden */
+.subnav.has-subtabs { align-items: center; }
+.subnav .subtabs { flex: none; padding: 2px; border-radius: 999px; gap: 2px; }
+.subnav .subtabs button { flex: none; padding: 4px 12px; font-size: 13px; border-radius: 999px; white-space: nowrap; }
+.subnav .subnav-sep { flex: none; width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
+.subnav .subnav-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.subnav .subnav-chips::-webkit-scrollbar { display: none; }
+@media (max-width: 720px) {
+  .subnav.has-subtabs { flex-wrap: wrap; row-gap: 6px; }
+  .subnav.has-subtabs .subtabs { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; }
+  .subnav.has-subtabs .subtabs button { flex: 1 0 auto; }
+  .subnav.has-subtabs .subnav-sep { display: none; }
+  .subnav.has-subtabs .subnav-chips { flex: 1 1 100%; }
+}
+.button-ghost, button.ghost { background: transparent; border: 1px solid transparent; color: var(--muted); }
+button.ghost:hover { color: var(--text); border-color: var(--border); }
 .subnav .chip {
   flex: none; font-size: 13px; padding: 4px 12px; border-radius: 999px;
   background: var(--panel); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;

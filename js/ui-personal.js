@@ -31,8 +31,9 @@ var UIPersonal = (function () {
       if (!b) return;
       showSub(b.dataset.psubBtn);
       try { localStorage.setItem('konglomerat-privat-sub', b.dataset.psubBtn); } catch (err) { /* ignorer */ }
-      var top = $('privat-subtabs').getBoundingClientRect().top;
-      if (top < 0) $('privat-subtabs').scrollIntoView({ block: 'start' });
+      // Fase 39: raden står fast øverst – har du rullt ned, går du til toppen av den nye underfanen.
+      var nav = $('privat-subtabs').closest('.subnav') || $('privat-subtabs');
+      if (nav.getBoundingClientRect().top <= (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0) + 1) window.scrollTo(0, 0);
       if (lastState) render(lastState);
     });
     document.querySelectorAll('.personal-panel').forEach(function (panel) {
