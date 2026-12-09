@@ -1537,6 +1537,15 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
 .prod-hours .effect { flex: 1 1 160px; color: var(--muted); font-size: 13px; }
 .prod-hours [data-goto-hours] { margin-left: auto; }
 
+/* Fase 42: «Hopp til» i Drift trengs ikke på PC, der kortene nesten får plass (men i den samlede fanen) */
+@media (min-width: 1000px) {
+  body:not([data-merged-view]) .subnav[data-tab="drift"] { display: none; }
+}
+/* Fase 42: bedriftsbildet er lavere på smal skjerm, så prisen kommer fortere */
+@media (max-width: 720px) {
+  #biz-scene.biz-scene svg { height: 64px; max-height: none; }
+}
+
 /* Fase 40: generasjonene i Logg i samme størrelse som tabellen over */
 #dynasty-list li { font-size: 13px; }
 

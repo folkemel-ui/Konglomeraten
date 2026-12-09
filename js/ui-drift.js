@@ -211,6 +211,7 @@ var UIDrift = (function () {
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');   // fase 42: lavere på mobil – himmelen kuttes, ikke bakken
     function el2(tag, attrs, text) {
       var n = document.createElementNS(NS, tag);
       Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
@@ -418,7 +419,7 @@ var UIDrift = (function () {
       cards.appendChild(h('div', { class: 'kpi-card' }, [
         h('span', { class: 'kpi-label', text: k.label }),
         h('span', { class: 'kpi-big ' + (k.valueCls || ''), text: k.value }),
-        tr.sign ? h('span', { class: 'kpi-trend ' + tr.cls, text: tr.sign + ' mot dagen før', 'aria-label': tr.cls === 'good' ? 'opp fra dagen før' : tr.cls === 'bad' ? 'ned fra dagen før' : 'uendret' }) : null
+        tr.sign ? h('span', { class: 'kpi-trend ' + tr.cls, text: K.trendNote(tr, 'dagen før'), 'aria-label': tr.cls === 'good' ? 'opp fra dagen før' : tr.cls === 'bad' ? 'ned fra dagen før' : 'uendret' }) : null
       ]));
     });
     var rows = [

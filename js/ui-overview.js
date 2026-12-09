@@ -33,7 +33,7 @@ var UIOverview = (function () {
     var tr = K.trend(p, prev);
     list.push({ key: 'profit', label: 'Resultat ' + (state.day > Config.monthLength ? K.monthShort(state.day - Config.monthLength) : 'forrige måned'),
       raw: p, format: signed, cls: p >= 0 ? 'good' : 'bad', spark: hist(state, 'profit'),
-      note: tr.sign ? tr.sign + ' mot måneden før' : '', noteCls: tr.cls, title: 'Inntekter minus kostnader forrige måned: ' + Engine.formatMoney(p) });
+      note: UIKit.trendNote(tr, 'måneden før'), noteCls: tr.cls, title: 'Inntekter minus kostnader forrige måned: ' + Engine.formatMoney(p) });
     var val = Engine.valuation(state);
     list.push({ key: 'value', label: 'Selskapets verdi', raw: val, format: short, spark: hist(state, 'valuation'),
       note: state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', title: 'Verdi: ' + Engine.formatMoney(val) });

@@ -730,7 +730,7 @@
       var g41 = w.Engine.newGame('kaffebar', 'Firma41', 'Ola 41');
       g41.business.price = 1;
       g41.hours.production = 4; g41.hours.sales = 3; g41.hours.admin = w.Config.hoursPerDay - 7;
-      g41.salesDays = [{ cash: 1000, credit: 0, ordered: 200 }];
+      g41.salesDays = [1, 2, 3, 4, 5, 6, 7].map(function () { return { cash: 1000, credit: 0, ordered: 200 }; });   // fase 42: snittet krever 7 dager
       w.UI.render(g41, 0);
       report('Fase 41: pris under kostnaden gir en tydelig advarsel', /Du taper .* på hvert salg/.test(text(w, 'price-hint')) &&
         !/−\d+ %/.test(text(w, 'price-hint')) && w.document.getElementById('price-range').min === '1', text(w, 'price-hint'));
@@ -738,6 +738,18 @@
         /Alle timene er brukt/.test(text(w, 'hours-total')));
       report('Fase 41: produksjonstimene står i Produksjon-kortet', /Dine timer til produksjon/.test(text(w, 'prod-hours')) && /4 t/.test(text(w, 'prod-hours')));
       report('Fase 41: kassaprognosen tar med vanlig salg', /Salg minus varekjøp/.test(text(w, 'cash-summary')) && /Kassa om 30 dager/.test(text(w, 'cash-summary')));
+
+      // Fase 42: første dag, «som dagen før», grafen i høyre kolonne, ▶ går videre i innføringen, «Hopp til» skjult på PC
+      report('Fase 42: statuslinjen sier ikke «Stø kurs» på dag 1', !/Stø kurs/.test(text(w, 'status-strip')) && /Første dag/.test(text(w, 'status-strip')), text(w, 'status-strip'));
+      report('Fase 42: likt tall gir «som dagen før»', w.UIKit.trendNote({ sign: '▬', cls: 'muted' }, 'dagen før') === 'som dagen før' &&
+        w.UIKit.trendNote({ sign: '▲', cls: 'good' }, 'dagen før') === '▲ mot dagen før');
+      report('Fase 42: grafen står i høyre kolonne i Drift', !!w.document.getElementById('chart').closest('.drift-col'));
+      g41.ui.hintStep = 1;
+      w.UI.render(g41, 1);
+      report('Fase 42: ▶ går videre fra tips 2', g41.ui.hintStep === 2);
+      w.UI.render(g41, 0);
+      var dnav = w.document.querySelector('.subnav[data-tab="drift"]');
+      report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);
 
       // 7c. Toast og animasjonsinnstilling

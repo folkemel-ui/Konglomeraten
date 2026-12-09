@@ -200,6 +200,25 @@
           <ul class="flow" id="cashflow"></ul>
           <dl class="facts" id="cash-summary"></dl>
         </section>
+
+        <!-- Fase 42: grafen står i høyre kolonne, så den ikke slutter tidlig -->
+    <section data-tab="drift" class="card" id="chart-card">
+          <div class="card-head">
+            <h2 id="chart-title">Kassa siste dager</h2>
+            <div class="segmented" role="group" aria-label="Velg graf" id="chart-modes">
+              <button data-chart="cash" aria-pressed="true">Kassa</button>
+              <button data-chart="months" aria-pressed="false">Måneder</button>
+              <button data-chart="share" aria-pressed="false">Markedsandel</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart" height="200" aria-describedby="chart-summary"></canvas>
+            <div class="chart-dot" id="chart-dot" hidden></div>
+            <div class="chart-tip" id="chart-tip" hidden></div>
+          </div>
+          <p class="chart-summary" id="chart-summary"></p>
+          <p class="hint" id="chart-note"></p>
+        </section>
       </div>
     </div>
 
@@ -429,23 +448,6 @@
       <p class="hint">Sikringen låser valutakursen i ett år mot en premie av omsetningen i landet. Faller kursen, beholder du den gamle – stiger den, går du glipp av gevinsten. Avtalen fornyes av seg selv til dagens kurs til du stopper den.</p>
     </section>
 
-    <section data-tab="drift" class="card wide">
-      <div class="card-head">
-        <h2 id="chart-title">Kassa siste dager</h2>
-        <div class="segmented" role="group" aria-label="Velg graf" id="chart-modes">
-          <button data-chart="cash" aria-pressed="true">Kassa</button>
-          <button data-chart="months" aria-pressed="false">Måneder</button>
-          <button data-chart="share" aria-pressed="false">Markedsandel</button>
-        </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="chart" height="200" aria-describedby="chart-summary"></canvas>
-        <div class="chart-dot" id="chart-dot" hidden></div>
-        <div class="chart-tip" id="chart-tip" hidden></div>
-      </div>
-      <p class="chart-summary" id="chart-summary"></p>
-      <p class="hint" id="chart-note"></p>
-    </section>
 
     <!-- Fase 34: underfaner i Privat -->
     <div class="subtabs wide" data-tab="privat" id="privat-subtabs" role="tablist" aria-label="Deler av Privat">

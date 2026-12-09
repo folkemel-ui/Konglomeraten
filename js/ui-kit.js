@@ -34,6 +34,12 @@ var UIKit = (function () {
     return { sign: '▬', cls: 'muted' };
   }
 
+  // Fase 42: «▲ mot dagen før», men «som dagen før» når tallet er likt.
+  function trendNote(tr, before) {
+    if (!tr || !tr.sign) return '';
+    return tr.cls === 'muted' ? 'som ' + before : tr.sign + ' mot ' + before;
+  }
+
   function round1(n) { return Engine.num((Math.round(n * 10) / 10)); }
 
   function pct(mult) {
@@ -782,7 +788,7 @@ var UIKit = (function () {
 
   return {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
-    $: $, h: h, fmt: fmt, short: short, trend: trend, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
+    $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
     moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };

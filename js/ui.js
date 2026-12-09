@@ -748,12 +748,14 @@ var UI = (function () {
     var nav = document.querySelector('.subnav[data-tab="' + activeTab + '"]');
     if (!nav) return;
     var limit = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0) + nav.offsetHeight + 24;
-    var current = null;
+    var current = null, currentTop = -Infinity;
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var card = $(b.dataset.subnav);
       var gone = !!(card && card.hidden);   // fase 32: kort som ikke er låst opp ennå (Franchise)
       if (b.hidden !== gone) b.hidden = gone;
-      if (card && card.offsetParent && card.getBoundingClientRect().top <= limit) current = b;
+      // Fase 42: kortet som sist rullet forbi linjen (i to kolonner er det ikke det siste i rekkefølgen)
+      var top = card && card.offsetParent ? card.getBoundingClientRect().top : null;
+      if (top !== null && top <= limit && top > currentTop) { current = b; currentTop = top; }
     });
     if (!current) current = nav.querySelector('[data-subnav]');
     var was = nav.querySelector('.active');
@@ -1135,9 +1137,12 @@ var UI = (function () {
       text: 'Nye faner låses opp etter hvert som bedriften vokser. Se etter «Ny!»-merket. Lykke til!' }
   ];
 
+  var coachScrolled = null;   // fase 42: steget vi allerede har rullet fram målet for
   function renderHint(state) {
     var box = $('coach');
     document.querySelectorAll('.coach-target').forEach(function (n) { n.classList.remove('coach-target'); });
+    // Fase 42: ▶ er svaret på tips 2 – da går innføringen videre av seg selv.
+    if (state.ui.hintStep === 1 && lastSpeed > 0) state.ui.hintStep = 2;
     var step = state.ui.hintStep;
     var hint = step >= 0 ? HINTS[step] : null;
     if (!hint || !hint.when(state) || state.gameOver || state.decisions.length) {
@@ -1156,7 +1161,38 @@ var UI = (function () {
       ]));
     }
     var target = (!hint.tab || hint.tab === activeTab) && document.querySelector(hint.target);
-    if (target) (target.closest('.card') || target).classList.add('coach-target');
+    var card = target ? (target.closest('.card') || target) : null;
+    if (card) card.classList.add('coach-target');
+    // Fase 42: målet rulles fram (én gang per tips), og tipset står ved siden av det – ikke over et annet kort.
+    if (card && card.closest('#layout') && coachScrolled !== step) {
+      coachScrolled = step;
+      var r0 = card.getBoundingClientRect(), topH = topbarHeight();
+      if (r0.top < topH || r0.top > window.innerHeight * 0.5) card.scrollIntoView({ block: 'start', behavior: window.UISettings && !UISettings.animations() ? 'auto' : 'smooth' });
+    }
+    coachCard = card && card.closest('#layout') ? card : null;
+    placeCoach(box, coachCard);
+  }
+  var coachCard = null;
+  if (typeof window !== 'undefined') {
+    var replace = function () { var b = $('coach'); if (b && !b.hidden) placeCoach(b, coachCard); };
+    window.addEventListener('scroll', replace, { passive: true });
+    window.addEventListener('resize', replace);
+  }
+  function topbarHeight() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0; }
+  function placeCoach(box, card) {
+    var st = box.style;
+    if (!card || window.innerWidth < 1000) { st.left = st.top = st.right = st.bottom = ''; return; }
+    var r = card.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, gap = 16;
+    var lay = $('layout').getBoundingClientRect();   // plassen utenfor kortene, ikke over nabokolonnen
+    var top = Math.max(topbarHeight() + 8, Math.min(r.top, window.innerHeight - bh - 20));
+    if (window.innerWidth - lay.right >= bw + gap && r.right > lay.left + lay.width / 2) { st.left = (lay.right + gap / 2) + 'px'; st.top = top + 'px'; }
+    else if (lay.left >= bw + gap && r.left < lay.left + lay.width / 2) { st.left = (lay.left - bw - gap / 2) + 'px'; st.top = top + 'px'; }
+    else {
+      // Ikke plass ved siden av: nederst i samme kolonne som målet
+      st.left = Math.max(gap, Math.min(r.right - bw, window.innerWidth - bw - gap)) + 'px';
+      st.top = (window.innerHeight - bh - 20) + 'px';
+    }
+    st.right = st.bottom = 'auto';
   }
 
   function coachClick(e) {
@@ -1182,7 +1218,7 @@ var UI = (function () {
       { label: 'Inntekt', value: short(r.revenue), cls: 'good' },
       { label: 'Kostnader', value: '−' + short(r.cost), cls: 'bad' },
       { label: 'Resultat', value: (r.profit >= 0 ? '+' : '') + short(r.profit), cls: r.profit >= 0 ? 'good' : 'bad',
-        note: tr.sign ? tr.sign + ' mot måneden før' : '', noteCls: tr.cls },
+        note: K.trendNote(tr, 'måneden før'), noteCls: tr.cls },
       { label: 'Kassa nå', value: short(r.cash), note: (r.cashChange >= 0 ? '▲ +' : '▼ ') + short(r.cashChange) + ' denne måneden', noteCls: r.cashChange >= 0 ? 'good' : 'bad' }
     ].forEach(function (k) {
       cards.appendChild(h('div', { class: 'kpi-card' }, [
