@@ -845,12 +845,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - 💰 billigst, ⭐ best kvalitet, ⚡ raskest, 🛡️ mest pålitelig (verktøytips og tegnforklaring under tabellen). «Din egen» og «Stengt» er fortsatt merker
 
 ## Fase 44 – Ansatte: riktig folk på riktig sted
-- [ ] Oversikt per rolle i Ansatte («Produksjon: trenger 6 t, har 3 t · Administrasjon: trenger 3,5 t, har 19,8 t»), og varsel når en rolle har mye mer enn den trenger – nå kan du ansette tre til administrasjon (16 t/dag ubrukt, 38 800 kr/mnd) mens statuslinjen sier «Stø kurs»
-- [ ] Nyansatte ser ikke ut som et problem: lojaliteten vises nøytralt de første ukene (med forklaring om at den vokser), og «Under markedslønn» vises ikke når lønnen er den de selv ba om
-- [ ] Søkerkortet viser samme timer som den ansatte faktisk gir (nå «Ca. 7,5 t/dag» før og «bidrar 6,6 t/dag» etter, fordi motivasjonen starter på 70)
-- [ ] Lønnsøkning viser hva den koster («Lønnsøkning +650 kr/mnd»), og «Lønnsøkning til alle» viser totalen
-- [ ] Likere kort: rollevelgeren i spillets stil, «Lys ut stilling» like stor som de andre knappene, og søkerens rolle merket som noe som kan byttes etter ansettelsen
-- [ ] Angre-varsler slås sammen («3 ansatt · Angre») i stedet for én boks per handling som dekker fanene og kassa
+- [x] Oversikt per rolle i Ansatte («Produksjon: trenger 6 t, har 3 t · Administrasjon: trenger 3,5 t, har 19,8 t»), og varsel når en rolle har mye mer enn den trenger – nå kan du ansette tre til administrasjon (16 t/dag ubrukt, 38 800 kr/mnd) mens statuslinjen sier «Stø kurs»
+  - `Staff.roleBalance` (behov og timer per rolle; salg har ikke noe fast behov) og `Staff.idleRole`. Råd i Ansatte og varsel i bjella: «Administrasjon har 16 t/dag mer enn bedriften trenger – omtrent 2 ansatte (60 000 kr/mnd) gjør lite»
+- [x] Nyansatte ser ikke ut som et problem: lojaliteten vises nøytralt de første ukene (med forklaring om at den vokser), og «Under markedslønn» vises ikke når lønnen er den de selv ba om
+  - «Lojalitet (ny)» uten rødt de første 60 dagene. De ansatte husker lønnen de ba om (`asked`, `askedSkill`); `Staff.fairPay`/`underpaid` måler mot den til de har tatt kurs. Motivasjonen måles mot det samme (balansetesten er innenfor grensene)
+- [x] Søkerkortet viser samme timer som den ansatte faktisk gir (nå «Ca. 7,5 t/dag» før og «bidrar 6,6 t/dag» etter, fordi motivasjonen starter på 70)
+  - `Staff.startHours(ferdighet)`, med forklaring om at timene stiger når motivasjonen gjør det
+- [x] Lønnsøkning viser hva den koster («Lønnsøkning +650 kr/mnd»), og «Lønnsøkning til alle» viser totalen
+  - `Staff.raiseCost`, `raiseAllCost`, `raisedSalary`
+- [x] Likere kort: rollevelgeren i spillets stil, «Lys ut stilling» like stor som de andre knappene, og søkerens rolle merket som noe som kan byttes etter ansettelsen
+  - `.role-select`, «Lys ut stilling» som liten knapp, søkerens rolle som «Salg · kan byttes»
+- [x] Angre-varsler slås sammen («3 ansatt · Angre») i stedet for én boks per handling som dekker fanene og kassa
+  - Like handlinger rett etter hverandre blir ett varsel (`UI.undoToast(tekst, angre, { group, many })`). «Angre» legger tilbake alle sammen, og varselet står i 6 sekunder etter den siste
 
 ## Fase 45 – Konsern: tryggere valg og bedre plass
 - [ ] Konserntabellen holder rekkefølgen etter et klikk (til du bytter fane eller måneden er over), og raden som ble endret, markeres et øyeblikk – nå hopper raden fra toppen til bunnen, og neste selskaps «Ansett direktør» havner under musa
@@ -878,8 +884,28 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] «Hopp til»-raden skjules når den bare har ett valg (Klubben → «Fotballklubb», Veldedighet → «Veldedighet»)
 - [ ] Lenker der teksten sier hvor du skal: Fast sparing («Sett opp lønna i «Deg»») og samfunnsroller som krever ledige timer (→ timene i Drift)
 
+## Fase 48 – Logg: hendelsene først og riktig sortert
+- [ ] Selve loggen øverst i fanen (nå kort nr. 5 av 6, etter statistikk, historie, rekorder og memoarer) – eller underfaner som i Konsern/Privat, f.eks. «Hendelser» og «Historie»
+- [ ] Private valg logges under Privat: valg som løses via `Engine.resolveDecision` (partner, barn osv.) havner nå under Drift (🏪), f.eks. «Du og Oda er et par» (personal.js:378) – pakk dem i `inArea('privat')`
+- [ ] Prestasjonsvarslene vises bare én gang: `checkAchievementToasts` (ui.js) teller og sorterer på dag, så flere prestasjoner samme dag gir dobbelt varsel («Første million» ×2, «Sekssifret» ×2)
+- [ ] Ikke dobbelt ikon på logglinjene («🏪 ❤️ Du og Oda …»): vis området med farge eller en tynn stripe, eller dropp ikonet når teksten har sitt eget
+- [ ] Lettere å finne eldre linjer: velg måned, eller lenke fra datoene i tidslinjen til loggen den dagen (nå 50 linjer + «Vis flere», maks 200)
+- [ ] Tomme rekorder samlet på én linje («Ikke satt ennå: beste måned, …») i stedet for tomme rader like store som de fylte
+- [ ] Tidslinjen på smal skjerm: datoen under teksten, så teksten ikke brytes etter to–tre ord (ca. 360 px)
+- [ ] Statistikken måned for måned til det finnes minst tre år (nå to punkter og en flat linje i år 2)
+
+## Fase 49 – Oversikt: riktige tall og bedre plass
+- [ ] Nøkkeltallene brytes ikke på mobil: minigrafen under tallet eller skjult på smal skjerm (nå «892 / k» og «▼ mot / måneden / før» over flere linjer)
+- [ ] Kassa i toppfeltet dekkes ikke av ▶ på mobil: kort format (892 k) under 720 px eller fast plass til feltet
+- [ ] Ikke samme råd to ganger: fanerutene skjuler rådet når «Gjør nå» har samme emne (`topic`), ikke bare samme tekst (nå «2 datterselskaper mangler leder» og «2 selskaper uten leder (av 2)» side om side)
+- [ ] Resultatkortet viser hvor mye: «▼ 12 k mot mars» i stedet for bare «▼ mot måneden før»
+- [ ] Kassa den 1. i måneden: vis forrige måned til det har gått noen dager, ikke «▲ +0 kr denne måneden» i grønt
+- [ ] Mindre tomrom på PC: kartet opp under «Gjør nå» i venstre kolonne, eller fanelisten som rutenett over hele bredden (nå ca. 250 px tomt under rådene)
+- [ ] «Fanene» på mobil gjentar ikke menyen nederst: kompakt liste med bare ruter som har «!», eller kortet nederst
+- [ ] Råvarer i Marked-ruten forklares: «levering i dag» / «levering forsinket» ved siden av «råvarer for 1 d»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 47. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 49. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
