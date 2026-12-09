@@ -66,6 +66,7 @@ var Group = (function () {
     f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
     f *= Football.subFactor(state, sub);   // fase 33: reklame på drakta
     f *= Patents.subFactor(state, sub);   // fase 36: eksklusive patenter fra felles forskning
+    f *= Frontier.subFactor(state, sub);   // fase 38: satellittene og romteknologien
     return f;
   }
 
@@ -74,7 +75,8 @@ var Group = (function () {
 
   // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
   function varCostRate(state, sub) {
-    return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost');
+    return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost') *
+      Frontier.costFactor(state, sub);   // fase 38: solkraft fra rommet
   }
 
   function fixedPerDay(state, sub) {

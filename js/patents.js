@@ -23,6 +23,7 @@ var Patents = (function () {
           fee: round(Math.max(k.minFee, s.setup * k.rdFee * lv)), income: round(s.setup * k.rdIncome * lv) });
       }
     });
+    if (typeof Frontier !== 'undefined' && state.space && Space.founded(state)) out = Frontier.patentCandidates(state).concat(out);   // fase 38
     return out;
   }
   function round(n) { return Math.round(n / 1000) * 1000; }
@@ -32,7 +33,7 @@ var Patents = (function () {
     if (!c || state.money < c.fee) return false;
     state.money -= c.fee;
     Engine.addCost(state, c.fee, 'utvikling');
-    list(state).push({ key: c.key, kind: c.kind, sector: c.sector || null, icon: c.icon, label: c.label, income: c.income,
+    list(state).push({ key: c.key, kind: c.kind, sector: c.sector || null, sectors: c.sectors || null, icon: c.icon, label: c.label, income: c.income,
       filed: state.day, until: state.day + cfg().years * 360, mode: 'lisens', earned: 0 });
     Engine.log(state, 'good', '📜 Patent på ' + c.label.toLowerCase() + ' er godkjent (' + fmt(c.fee) + '). Lisensen gir ca. ' + fmt(c.income) + '/mnd.');
     return true;
@@ -40,6 +41,7 @@ var Patents = (function () {
   function setMode(state, key, mode) {
     var p = list(state).find(function (x) { return x.key === key; });
     if (!p || (mode !== 'lisens' && mode !== 'eksklusiv') || p.mode === mode) return false;
+    if (mode === 'eksklusiv' && p.kind === 'space' && !(p.sectors && p.sectors.length)) return false;   // fase 38: medisin kan bare lisensieres
     p.mode = mode;
     return true;
   }
@@ -55,7 +57,9 @@ var Patents = (function () {
   }
   function subFactor(state, sub) {
     if (!state.patents || !state.patents.length) return 1;
-    var n = state.patents.filter(function (p) { return p.mode === 'eksklusiv' && p.kind === 'rd' && p.sector === sub.sector; }).length;
+    var n = state.patents.filter(function (p) {
+      return p.mode === 'eksklusiv' && ((p.kind === 'rd' && p.sector === sub.sector) || (p.kind === 'space' && p.sectors && p.sectors.indexOf(sub.sector) >= 0));
+    }).length;
     return 1 + n * cfg().exclusive;
   }
 

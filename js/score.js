@@ -23,10 +23,12 @@ var Score = (function () {
       parts.push({ id: 'charity', label: 'Veldedighet', detail: Engine.formatMoney(state.charity.given) + ' gitt bort' + (f ? ' · ' + f.name : ''),
         points: Math.round(legacy / c.krPerPoint) });
     }
-    var spaceDone = Space.founded(state) ? state.space.version : 0;
+    var spaceDone = Space.founded(state) ? Space.doneVersions(state).length : 0;   // fase 38: en Mars-ferd teller når den er fram
     var moon = spaceDone && SpaceBiz.baseDone(state);   // fase 22: månebasen teller som en versjon til
-    if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' + (moon ? ' · månebase' : ''),
-      points: (spaceDone + (moon ? 1 : 0)) * (c.perSpaceVersion || 0) });
+    var town = spaceDone && Frontier.cityDone(state);   // fase 38: månebyen teller som en til
+    if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' +
+      (town ? ' · månebyen ' + state.space.frontier.city.name : moon ? ' · månebase' : ''),
+      points: (spaceDone + (moon ? 1 : 0) + (town ? 1 : 0)) * (c.perSpaceVersion || 0) });
     var base = parts.reduce(function (s, p) { return s + p.points; }, 0);
     var mult = state.gameOver ? (c.endMultiplier[state.gameOverKind] || 1) : 1;
     if (mult !== 1) {

@@ -10,7 +10,8 @@ var Records = (function () {
     { key: 'biggestSale', icon: '🤝', label: 'Største salg', kind: 'money' },
     { key: 'maxSubs', icon: '🏢', label: 'Flest datterselskaper', kind: 'count' },
     { key: 'maxEmployees', icon: '👥', label: 'Flest ansatte', kind: 'count' },
-    { key: 'growth', icon: '🚀', label: 'Raskeste vekst (selskapsverdi på ett år)', kind: 'pct' }
+    { key: 'growth', icon: '🚀', label: 'Raskeste vekst (selskapsverdi på ett år)', kind: 'pct' },
+    { key: 'asteroid', icon: '☄️', label: 'Største last fra en asteroide', kind: 'money', optional: true }   // fase 38: vises bare når den finnes
   ];
 
   function ensure(state) {
@@ -71,7 +72,7 @@ var Records = (function () {
         row.value = b[r.key].value; row.day = b[r.key].day; row.text = b[r.key].text || null;
       }
       return row;
-    });
+    }).filter(function (row, i) { return !ROWS[i].optional || row.value > 0; });
   }
 
   return { ensure: ensure, note: note, daily: daily, monthly: monthly, deal: deal, sale: sale, growth: growth, list: list, ROWS: ROWS };

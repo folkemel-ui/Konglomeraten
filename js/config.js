@@ -1090,8 +1090,43 @@ var Config = {
           { id: 'varme', icon: '🛡️', label: 'Varmeskjold for hjemreisen', cost: 150000000, days: 120 },
           { id: 'motor', icon: '🔥', label: 'Supertung motor', cost: 400000000, days: 180 }
         ],
-        build: { cost: 500000000, days: 120 } }
+        build: { cost: 500000000, days: 120 } },
+      // Fase 38: Mars. window = kan bare skytes opp i oppskytingsvinduet, travel = dager før ferden kommer fram
+      // (inntekt og verdi gjelder først da). tech = romteknologi tilbake til konsernet (Frontier).
+      { id: 'v6', icon: '🤖', label: 'Marsrobot', the: 'marsraketten', risk: 0.12, income: 20000000, value: 0.08, rep: 10,
+        window: true, travel: 200, tech: 2,
+        text: 'En robot kjører rundt på Mars og sender hjem bilder og prøver.',
+        parts: [
+          { id: 'rover', icon: '🚙', label: 'Marsbil', cost: 250000000, days: 140 },
+          { id: 'landing', icon: '🪂', label: 'Landing med fallskjerm', cost: 200000000, days: 130 },
+          { id: 'styring', icon: '🧭', label: 'Selvstyring på lang avstand', cost: 220000000, days: 140 },
+          { id: 'motor', icon: '🔥', label: 'Motor for lang reise', cost: 450000000, days: 170 }
+        ],
+        build: { cost: 600000000, days: 120 } },
+      { id: 'v7', icon: '👩‍🚀', label: 'Mannskap til Mars', the: 'marsskipet', risk: 0.15, income: 40000000, value: 0.1, rep: 20,
+        window: true, travel: 210, tech: 2,
+        text: 'De første menneskene på Mars – hele verden følger med.',
+        parts: [
+          { id: 'kapsel', icon: '🛏️', label: 'Boligskip for lang reise', cost: 500000000, days: 170 },
+          { id: 'livsstotte', icon: '🫁', label: 'Livsstøtte i to år', cost: 400000000, days: 160 },
+          { id: 'skjerming', icon: '☢️', label: 'Strålingsskjold', cost: 350000000, days: 150 },
+          { id: 'lander', icon: '🛬', label: 'Marslander', cost: 500000000, days: 170 },
+          { id: 'motor', icon: '🔥', label: 'Supertung motor', cost: 600000000, days: 190 }
+        ],
+        build: { cost: 1000000000, days: 140 } },
+      { id: 'v8', icon: '🏙️', label: 'Koloni på Mars', the: 'kolonien', risk: 0.15, income: 100000000, value: 0.15, rep: 25,
+        window: true, travel: 220, tech: 3,
+        text: 'Folk bor fast på Mars, dyrker mat i drivhus og lager drivstoff av lufta.',
+        parts: [
+          { id: 'habitat', icon: '🏠', label: 'Boliger på Mars', cost: 800000000, days: 190 },
+          { id: 'drivhus', icon: '🌱', label: 'Drivhus', cost: 500000000, days: 170 },
+          { id: 'fabrikk', icon: '🏭', label: 'Drivstoffabrikk', cost: 700000000, days: 180 },
+          { id: 'motor', icon: '🔥', label: 'Fraktskip', cost: 900000000, days: 200 }
+        ],
+        build: { cost: 1500000000, days: 150 } }
     ],
+    // Fase 38: oppskytingsvindu til Mars hvert annet år (dag 541–630, 1261–1350 osv.)
+    mars: { every: 720, offset: 540, open: 90 },
     // Fase 22: virksomheter etter rakettene (js/spacebiz.js). needs = versjonen som må være skutt opp.
     ventures: {
       satellites: { needs: 'v2', cost: 15000000, income: 900000, network: 0.03, max: 24, lossChance: 0.01 },
@@ -1107,6 +1142,44 @@ var Config = {
           { label: 'Boligmoduler', icon: '🏠', cost: 600000000, days: 150 },
           { label: 'Gruvedrift', icon: '⛏️', cost: 800000000, days: 180 }
         ] }
+    },
+    // Fase 38: videre ut i rommet (js/frontier.js).
+    frontier: {
+      // Satellittene får en oppgave og hjelper hver sin sektor (per satellitt, med tak).
+      roles: {
+        kom: { icon: '📡', label: 'Kommunikasjon', sectors: ['app', 'media'], per: 0.004, max: 0.06, text: 'Raskere nett for app og media.' },
+        obs: { icon: '🌍', label: 'Jordobservasjon', sectors: ['dagligvare', 'eiendom'], per: 0.004, max: 0.06, text: 'Avlinger og tomter sett fra rommet.' },
+        nav: { icon: '🧭', label: 'Navigasjon', sectors: ['rederi', 'matbil'], per: 0.004, max: 0.06, text: 'Kortere ruter for skip og biler.' }
+      },
+      asteroids: { needs: 'v3',
+        probe: { cost: 60000000, days: 90, find: 0.6, max: 2 },
+        ship: { cost: 250000000, days: 240, max: 2, loss: 0.08 },
+        size: [40, 300],          // tonn metall i en asteroide
+        yield: [0.5, 1.3],        // hvor mye av det som kommer hjem
+        unitPrice: 3000000,       // kr per tonn når prisen er normal
+        impact: 0.0015,           // prisen faller så mye per tonn du selger
+        recover: 0.08,            // og henter inn så mye av avstanden hver måned
+        minPrice: 0.3,
+        names: ['Bjørnstjerne', 'Ymer', 'Kvasir', 'Mjølner', 'Gjallar', 'Idunn', 'Brage', 'Skade', 'Tyr', 'Ullr', 'Vidar', 'Embla'] },
+      solar: { needs: 'v4', cost: 300000000, days: 120, max: 5, income: 6000000,
+        sectors: ['energi'], costCut: 0.05 },      // energiselskapene: 5 % lavere varekostnad per kraftverk
+      city: { extras: [
+          { id: 'lab', icon: '🔬', label: 'Forskningslab', cost: 500000000, days: 150, quality: 0.05, tech: 2,
+            text: 'Bedre deler til rakettene og mer romteknologi til konsernet.' },
+          { id: 'helium', icon: '⚛️', label: 'Helium-3-gruve', cost: 1200000000, days: 200, income: 90000000,
+            text: 'Drivstoff til fremtidens fusjonskraft.' },
+          { id: 'turist', icon: '🎡', label: 'Turistsenter', cost: 700000000, days: 160, income: 40000000,
+            text: 'Hotell med utsikt mot jorda.' }
+        ],
+        value: 0.1, rep: 10 },
+      // Romteknologi tilbake til konsernet: poeng fra oppskytinger, Mars og laben.
+      tech: { per: 3, maxLevel: 4, step: 0.02,
+        areas: [
+          { id: 'materialer', icon: '🧱', label: 'Materialer', sectors: ['verksted', 'eiendom', 'klesmerke'] },
+          { id: 'energi', icon: '⚡', label: 'Energi', sectors: ['energi', 'rederi'] },
+          { id: 'medisin', icon: '💊', label: 'Medisin', sectors: [], licenseBoost: 2 }
+        ],
+        patentFee: 20000000, patentIncome: 1500000 }
     }
   },
 

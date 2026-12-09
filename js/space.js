@@ -4,6 +4,7 @@
 //   parts    = { delId: { q } (ferdig) | { daysLeft, q? , retest? } (i arbeid) }
 //   rocket   = null | { daysLeft } (bygges) | { ready: true }
 //   launches = [{ day, version, success, chance }]
+//   voyage   = null | { id, daysLeft } – fase 38: en Mars-ferd som er på vei (versjonen teller først når den er fram)
 var Space = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
   function cfg() { return Config.space; }
@@ -14,13 +15,34 @@ var Space = (function () {
   function versions() { return cfg().versions; }
   function finished(state) { return sp(state).version >= versions().length; }
   function current(state) { return finished(state) ? null : versions()[sp(state).version]; }
-  function doneVersions(state) { return versions().slice(0, founded(state) ? sp(state).version : 0); }
+  function doneVersions(state) {
+    var vy = founded(state) && sp(state).voyage;
+    return versions().slice(0, founded(state) ? sp(state).version : 0).filter(function (v) { return !vy || v.id !== vy.id; });
+  }
+  // Er versjonen skutt opp (og kommet fram)?
+  function reached(state, id) { return doneVersions(state).some(function (v) { return v.id === id; }); }
+
+  // ---------- Fase 38: oppskytingsvindu til Mars ----------
+  function windowOpen(day) {
+    var m = cfg().mars, x = (day - 1) % m.every;
+    return x >= m.offset && x < m.offset + m.open;
+  }
+  // Dager til vinduet åpner (0 når det er åpent), og dager til det lukkes.
+  function windowIn(day) {
+    var m = cfg().mars, x = (day - 1) % m.every;
+    if (x >= m.offset && x < m.offset + m.open) return 0;
+    return x < m.offset ? m.offset - x : m.every - x + m.offset;
+  }
+  function windowLeft(day) {
+    var m = cfg().mars, x = (day - 1) % m.every;
+    return windowOpen(day) ? m.offset + m.open - x : 0;
+  }
   function partDef(state, id) {
     var v = current(state);
     return v ? v.parts.find(function (p) { return p.id === id; }) : null;
   }
 
-  function newState() { return { founded: null, version: 0, parts: {}, rocket: null, launches: [] }; }
+  function newState() { return { founded: null, version: 0, parts: {}, rocket: null, launches: [], voyage: null }; }
 
   // ---------- Tilstand for delene ----------
   function partStatus(state, id) {
@@ -76,6 +98,9 @@ var Space = (function () {
     }
     if (action === 'launch') {
       if (!sp(state).rocket || !sp(state).rocket.ready) return 'Raketten er ikke klar.';
+      if (sp(state).voyage) return 'Vent til ' + the(versionById(sp(state).voyage.id)) + ' er kommet fram (' + sp(state).voyage.daysLeft + ' dager).';
+      if (v.window && !windowOpen(state.day)) return 'Mars kan bare nås i oppskytingsvinduet. Det åpner om ' + windowIn(state.day) + ' dager (' +
+        Engine.dateText(state.day + windowIn(state.day)) + ').';
       return null;
     }
     return 'Ukjent handling.';
@@ -144,7 +169,15 @@ var Space = (function () {
     var success = rand() < ch;
     s.launches.push({ day: state.day, version: v.id, success: success, chance: Math.round(ch * 100) / 100 });
     s.rocket = null;
-    if (success) {
+    if (success && v.travel) {
+      // Fase 38: lang reise – versjonen teller først når den er fram.
+      s.version += 1;
+      s.parts = {};
+      s.voyage = { id: v.id, daysLeft: v.travel };
+      Marketing.changeReputation(state, Math.round(v.rep / 2));
+      Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp mot Mars.', { key: 'launch:' + v.id, big: true });
+      Engine.log(state, 'good', '🎉 ' + v.icon + ' ' + cap(the(v)) + ' er på vei mot Mars! Reisen tar ' + v.travel + ' dager.');
+    } else if (success) {
       s.version += 1;
       s.parts = {};
       Marketing.changeReputation(state, v.rep);
@@ -174,12 +207,12 @@ var Space = (function () {
     return doneVersions(state).reduce(function (sum, v) { return sum + v.income; }, 0);
   }
   function valuationFactor(state) {
-    return 1 + doneVersions(state).reduce(function (sum, v) { return sum + v.value; }, 0) + SpaceBiz.valueBonus(state);
+    return 1 + doneVersions(state).reduce(function (sum, v) { return sum + v.value; }, 0) + SpaceBiz.valueBonus(state) + Frontier.valueBonus(state);
   }
 
   function rollQuality(state, rand) {
     var c = cfg();
-    var bonus = Projects.has(state, 'forskning') ? c.researchBonus : 0;
+    var bonus = (Projects.has(state, 'forskning') ? c.researchBonus : 0) + Frontier.qualityBonus(state);   // fase 38: laben på månen
     return Math.min(1, c.qualityMin + rand() * (c.qualityMax - c.qualityMin) + bonus);
   }
 
@@ -212,6 +245,17 @@ var Space = (function () {
         }
       }
     }
+    if (s.voyage && s.voyage.daysLeft > 0) {
+      s.voyage.daysLeft -= 1;
+      if (s.voyage.daysLeft <= 0) {
+        var arrived = versionById(s.voyage.id);
+        s.voyage = null;
+        Marketing.changeReputation(state, arrived.rep - Math.round(arrived.rep / 2));
+        Personal.changeRep(state, Math.round(arrived.rep / 2));
+        Timeline.add(state, arrived.icon, arrived.label + ': fram på Mars.', { key: 'arrive:' + arrived.id, big: true });
+        Engine.log(state, 'good', '🔴 ' + cap(the(arrived)) + ' er fram på Mars! ' + arrived.text + ' (' + fmt(arrived.income) + ' i måneden)');
+      }
+    }
     SpaceBiz.tick(state);   // fase 22: satellitter, romturisme og månebase
     var income = monthlyIncome(state) / Config.monthLength;
     if (income > 0) {
@@ -231,11 +275,13 @@ var Space = (function () {
   function pct(q) { return Math.round(q * 100) + ' %'; }
   // Bestemt form: «bæreraketten», «den gjenbrukbare raketten».
   function the(v) { return v.the || v.label.toLowerCase() + 'en'; }
+  function versionById(id) { return versions().find(function (v) { return v.id === id; }); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
   return {
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,
-    doneVersions: doneVersions, partStatus: partStatus, activeCount: activeCount, allPartsDone: allPartsDone,
+    doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
+    windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, activeCount: activeCount, allPartsDone: allPartsDone,
     retestCost: retestCost, retestDays: retestDays, problem: problem,
     found: found, develop: develop, retest: retest, build: build, chance: chance, launch: launch,
     monthlyCost: monthlyCost, monthlyIncome: monthlyIncome, valuationFactor: valuationFactor, tick: tick

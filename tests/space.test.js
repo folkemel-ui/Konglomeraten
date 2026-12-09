@@ -115,6 +115,8 @@ test('Romselskap: alle versjonene til månen, i et helt spill uten feil', functi
   var s = rich(w);
   s.money = 1e11;
   assert.ok(w.Space.found(s));
+  // Fase 38: Mars tar mange år – hold helsa oppe, så spillet ikke slutter underveis.
+  function run(days) { s.person.health = 100; s.person.stress = 10; T.run(w, s, days); }
   var n = w.Space.versions().length;
   for (var k = 0; k < n; k++) {
     var v = w.Space.current(s);
@@ -122,16 +124,21 @@ test('Romselskap: alle versjonene til månen, i et helt spill uten feil', functi
     for (var d = 0; d < 1000 && !(s.space.rocket && s.space.rocket.ready); d++) {
       v.parts.forEach(function (p) { w.Space.develop(s, p.id); });
       if (w.Space.allPartsDone(s) && !s.space.rocket) assert.ok(w.Space.build(s));
-      T.run(w, s, 1);
+      run(1);
       s.decisions = [];
     }
     var guard = 0;
     while (s.space.version === k && guard++ < 50) {
-      if (!w.Space.launch(s)) { w.Space.build(s); for (var j = 0; j < 200 && !s.space.rocket.ready; j++) T.run(w, s, 1); }
+      // Fase 38: Mars venter på oppskytingsvinduet og på at forrige ferd er fram.
+      for (var q = 0; q < 900 && s.space.rocket && s.space.rocket.ready && w.Space.problem(s, 'launch'); q++) { run(1); s.decisions = []; }
+      if (!w.Space.launch(s)) {
+        w.Space.build(s); for (var j = 0; j < 200 && !s.space.rocket.ready; j++) run(1); }
     }
     assert.equal(s.space.version, k + 1, 'versjon ' + v.id);
   }
   assert.ok(w.Space.finished(s));
+  for (var r = 0; r < 300 && s.space.voyage; r++) run(1);
+  assert.equal(w.Space.doneVersions(s).length, n, 'alle er fram');
   w.Achievements.check(s);
   assert.ok(s.achievements['space-moon'], 'prestasjon');
   assert.ok(w.Space.problem(s, 'develop', 'motor'));

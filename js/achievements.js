@@ -35,7 +35,7 @@ var Achievements = (function () {
     { id: 'megaproject', title: 'Byggherre', text: 'Fullfør et megaprosjekt.', check: function (s) { return Object.keys(s.megaprojects || {}).length >= 1; } },
     { id: 'space-founded', title: 'Romalderen', text: 'Grunnlegg et romselskap.', check: function (s) { return Space.founded(s); } },
     { id: 'space-launch', title: 'Løftet av', text: 'Skyt opp din første rakett med hell.', check: function (s) { return Space.founded(s) && s.space.version >= 1; } },
-    { id: 'space-moon', title: 'Ett lite steg', text: 'Fullfør måneferden.', check: function (s) { return Space.founded(s) && Space.finished(s); } },
+    { id: 'space-moon', title: 'Ett lite steg', text: 'Fullfør måneferden.', check: function (s) { return Space.founded(s) && Space.reached(s, 'v5'); } },
     { id: 'space-sats', title: 'Eget nettverk', text: 'Ha 10 satellitter i bane.', check: function (s) { return Space.founded(s) && SpaceBiz.state(s).sats >= 10; } },
     { id: 'space-base', title: 'Månebyen', text: 'Bygg ferdig månebasen.', check: function (s) { return Space.founded(s) && SpaceBiz.baseDone(s); } },
     // Fase 33: fotballklubben

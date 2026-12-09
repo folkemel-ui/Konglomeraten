@@ -8,6 +8,8 @@ var SpaceBiz = (function () {
   function v(state) {
     var s = state.space;
     if (!s.ventures) s.ventures = { sats: 0, satsLost: 0, tourism: 0, paused: 0, base: { stage: 0, daysLeft: 0 } };
+    // Fase 38: hver satellitt har en oppgave. Gamle satellitter regnes som kommunikasjon.
+    if (!s.ventures.roles) s.ventures.roles = { kom: s.ventures.sats, obs: 0, nav: 0 };
     return s.ventures;
   }
 
@@ -79,13 +81,16 @@ var SpaceBiz = (function () {
     Engine.addCost(state, amount, 'utvikling');
   }
 
-  function act(state, action) {
+  function act(state, action, role) {
     if (problem(state, action)) return false;
     var c = cfg(), x = v(state);
     if (action === 'satellite') {
+      var roleDef = Config.space.frontier.roles[role] ? role : 'kom';
       pay(state, c.satellites.cost);
       x.sats += 1;
-      Engine.log(state, 'good', '🛰️ Satellitt nummer ' + x.sats + ' er i bane. Nettverket gir nå ' + fmt(satIncome(state)) + ' i måneden.');
+      x.roles[roleDef] = (x.roles[roleDef] || 0) + 1;
+      Engine.log(state, 'good', '🛰️ Satellitt nummer ' + x.sats + ' er i bane (' + Config.space.frontier.roles[roleDef].label.toLowerCase() +
+        '). Nettverket gir nå ' + fmt(satIncome(state)) + ' i måneden.');
     } else if (action === 'tourism') {
       var nt = nextTourism(state);
       pay(state, nt.cost);
@@ -120,6 +125,7 @@ var SpaceBiz = (function () {
       state.totals.revenue += income;
     }
     if (state.day % Config.monthLength === 0) monthly(state);
+    Frontier.tick(state);   // fase 38: asteroider, solkraft og månebyen
   }
 
   function monthly(state) {
@@ -132,6 +138,8 @@ var SpaceBiz = (function () {
     if (x.sats > 0 && n() < c.satellites.lossChance * x.sats) {
       x.sats -= 1;
       x.satsLost += 1;
+      var most = Object.keys(x.roles).sort(function (a, b) { return x.roles[b] - x.roles[a]; })[0];   // fase 38
+      if (x.roles[most] > 0) x.roles[most] -= 1;
       Engine.log(state, 'bad', '💥 En satellitt ble truffet av romskrot og er tapt. Du har ' + x.sats + ' igjen.');
     }
     // Ulykker i romturismen
