@@ -970,13 +970,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - `monthReport().newTabs` (fra `state.ui.unlocked`), og «Ny fane»-linjene er tatt ut av hendelsene
 
 ## Fase 53 – Årsrapport og sluttskjerm: trygg avslutning og riktige høydepunkter
-- [ ] «Start på nytt» på sluttskjermen spør først (`UIKit.ask`) – nå kalles `Save.clear()` med en gang – og en knapp «Se tilbake på spillet» lukker sluttskjermen så fanene kan ses uten å spille videre (gjerne også «Last ned lagring»)
-- [ ] Valg som avslutter spillet viser poengene: «≈ X poeng» per valg i «Tid for å gi stafettpinnen videre?», og valg som avslutter får samme bekreftelse som andre farlige handlinger
-- [ ] Prestasjonene står én gang i årets høydepunkter: behold sammendraget («7 nye prestasjoner: …»), ikke i tillegg hver «Prestasjon låst opp: …»
-- [ ] Høydepunktene tar ikke med kalenderpåminnelser («📅 17. mai: flere kunder enn vanlig … Har du nok på lager?», julehandelen) – bare tidslinjen, rekorder og store hendelser
-- [ ] Søylene for resultat per måned bruker hele høyden: nullinja øverst når alle måneder er negative (nederst når alle er positive), og verdier på aksen
-- [ ] Samme tallformat i årsrapporten («Beste måned: februar (−7 960 kr). Svakeste: desember (−37 k)»), og «minst tap» når beste måned er negativ
-- [ ] Statuslinjen og varslene skjules når spillet er over (bak sluttskjermen sto «Husleie er forfalt – betal innen 13 d, ellers konkurs»)
+- [x] «Start på nytt» på sluttskjermen spør først (`UIKit.ask`) – nå kalles `Save.clear()` med en gang – og en knapp «Se tilbake på spillet» lukker sluttskjermen så fanene kan ses uten å spille videre (gjerne også «Last ned lagring»)
+  - Spørsmålet starter på «Avbryt». «Se tilbake på spillet» lukker skjermen (en linje nederst viser den igjen), og «Last ned lagring» bruker `UISettings.exportSave`
+- [x] Valg som avslutter spillet viser poengene: «≈ X poeng» per valg i «Tid for å gi stafettpinnen videre?», og valg som avslutter får samme bekreftelse som andre farlige handlinger
+  - `Score.endPreview(state, kind, ekstra)`; valgene har `ends` (arvefølgen og det fiendtlige oppkjøpet), og et klikk spør først
+- [x] Prestasjonene står én gang i årets høydepunkter: behold sammendraget («7 nye prestasjoner: …»), ikke i tillegg hver «Prestasjon låst opp: …»
+- [x] Høydepunktene tar ikke med kalenderpåminnelser («📅 17. mai: flere kunder enn vanlig … Har du nok på lager?», julehandelen) – bare tidslinjen, rekorder og store hendelser
+- [x] Søylene for resultat per måned bruker hele høyden: nullinja øverst når alle måneder er negative (nederst når alle er positive), og verdier på aksen
+  - Skalaen går fra laveste til høyeste verdi (med null); aksen viser topp og bunn når de ikke står oppå nullen
+- [x] Samme tallformat i årsrapporten («Beste måned: februar (−7 960 kr). Svakeste: desember (−37 k)»), og «minst tap» når beste måned er negativ
+  - «Minst tap / Størst tap» når alle er negative, «Svakeste» blir «Størst tap» når den er negativ, og sammendraget sier «Minst tap var i …»
+- [x] Statuslinjen og varslene skjules når spillet er over (bak sluttskjermen sto «Husleie er forfalt – betal innen 13 d, ellers konkurs»)
+  - `body.game-ended` skjuler statuslinjene og bjella
 
 ## Fase 54 – Innstillinger og lagring: ingen blindveier
 - [ ] «Start nytt spill her» på en tom plass stenger deg ikke ute: startskjermen får «Tilbake til [spillet]» når du kommer fra en annen plass, og plassen blir aktiv først ved «Start bedriften» (nå dekker startskjermen tannhjulet, Esc virker ikke, og ny lasting åpner den tomme plassen)
@@ -1031,8 +1036,30 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Stiftelsen kan opprettes og fylles på med eget beløp, og det doble punktumet i «Krever minst 1 mill..» fjernes
 - [ ] Låste verv sier hvordan du kommer dit: «Næringsforeningen gir +1 i måneden → om ca. 3 mnd»
 
+## Fase 60 – Romselskapet: mer realistiske raketter
+- [ ] Slankere raketter: 12–20 ganger så høye som brede (smalere `w` i `UISpace.LAYOUTS`), og de største vokser mest i høyden
+- [ ] Lasten (marsbil, drivhus, boligmodul, solpaneler, landingsben) ligger inne i en glatt nesekappe under oppskytingen, eventuelt vist i et utsnitt mens den bygges, og i full størrelse i rommet eller på månen etterpå
+- [ ] Rakettene har trinn med smal overgang mellom: v1 ett trinn, v2–v4 to trinn, v5/v7/v8 to trinn med to–fire sideraketter
+- [ ] Finner bare på v1; v3 har gitterfinner og landingsben foldet inntil, de store rakettene styrer med motorene
+- [ ] Volum og skygge: svak gradient fra side til side, mørkere motorklokker med metallskinn, isolasjonsfelter på tankene og navn eller logo nedover siden
+- [ ] Motorene tegnes riktig: klokker nesten like brede som kroppen, 1 motor på v1, 3–9 tett i mønster på de store, med skjørtekant over
+- [ ] Mars-skipene (v6–v8) får egen form: store drivstofftanker, solid strålingsskjerm (ikke gule varselstriper) og et romskip i toppen med mørk varmeskjoldside
+- [ ] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+
+## Fase 61 – Romselskapet: rampen, himmelen og romsenteret
+- [ ] Oppskytingstårnet får armer inn til raketten (mannskapsbro, slanger), vanntårn, lynavledere, flammegrøft under rampen og kald damp når raketten er klar
+- [ ] Tårnet står tett inntil raketten i stedet for et stykke unna
+- [ ] Oppskytingen: stor flamme med lys kjerne, damp og røyk som sprer seg langs bakken, raketten går sakte og så raskere, bøyer av mot øst, og trinn og sideraketter faller av
+- [ ] Riktig skala på himmelen: Mars som en liten rød prikk med navn, ikke en skive nesten like stor som månen, og månen mindre
+- [ ] Skille mellom bakken og rommet (dis eller skylag), romstasjonen mindre og høyere opp, og satellittene som små lysprikker uten linjer mellom
+- [ ] Ingen stjerner i den lyse delen av dagshimmelen (de toner ut om dagen)
+- [ ] Romstasjonen med lang bjelke, store solpaneler i par, kjøleplater, moduler i kors og et dokket romskip; hotellet kan bli en ring eller en oppblåsbar modul
+- [ ] Romsenteret: stor monteringshall med høye dører og flagg, lavt kontrollbygg med lysende skjermer, drivstofftanker (kuler) ved rampen og en stripe med hav
+- [ ] Om natta lyses raketten opp nedenfra med flomlys (lyskjegler) fra rampen
+- [ ] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 59. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 61. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
