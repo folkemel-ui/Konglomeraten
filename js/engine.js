@@ -776,7 +776,7 @@ var Engine = (function () {
   var SALES_DAYS = 7;
   function avgSales(state) {
     var list = state.salesDays || [];
-    if (!list.length) return null;
+    if (list.length < SALES_DAYS) return null;   // fase 42: de første dagene (med det store første innkjøpet) gir et skjevt snitt
     var sum = { cash: 0, credit: 0, ordered: 0 };
     list.forEach(function (d) { sum.cash += d.cash; sum.credit += d.credit; sum.ordered += d.ordered; });
     return { cash: sum.cash / list.length, credit: sum.credit / list.length, ordered: sum.ordered / list.length, days: list.length };

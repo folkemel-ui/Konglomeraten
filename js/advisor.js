@@ -63,6 +63,9 @@ var Advisor = (function () {
   ];
 
   var STEADY = { tone: 'neutral', text: 'Stø kurs – fortsett slik!', action: null };
+  // Fase 42: første dag har du ikke gjort noe ennå – da er det ingen kurs å holde.
+  var FIRST_DAY = { tone: 'neutral', text: 'Første dag: sett prisen og hvor mye du vil lage, og trykk ▶ for å åpne.', action: null };
+  function steady(state) { return state.day <= 1 ? FIRST_DAY : STEADY; }
 
   // Fase 39: balansen mellom kunder, produksjon og kapasitet (brukes av Produksjon-kortet og statuslinjen i Drift).
   // kind: capacity (kapasiteten er for liten), short (lager for lite), over (lager for mye), ok.
@@ -82,7 +85,7 @@ var Advisor = (function () {
       var r = RULES[i](state);
       if (r) return r;
     }
-    return STEADY;
+    return steady(state);
   }
 
   // Bare teksten (brukes i månedsrapporten).
@@ -534,7 +537,7 @@ var Advisor = (function () {
       var r = RULES[i](state);
       if (r && (!r.action || r.action.tab === 'drift')) return r;
     }
-    return STEADY;
+    return steady(state);
   }
 
   // Varslene som skal stå i varsellinjen når fanen vises: de som ikke er lukket eller utsatt, og ikke det
