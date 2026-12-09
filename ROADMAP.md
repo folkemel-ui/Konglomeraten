@@ -1046,12 +1046,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Små brikker (budsjett, trener, akademi, trening, stjerner, styreleder, skader, mål) og én linje om at laget nærmer seg målet uke for uke
 
 ## Fase 58 – Investeringene: synlige tall uten tooltips
-- [ ] Det viktigste står under knappen, ikke bare som `title` (virker ikke på mobil): hva oppussing gir («Pusse opp (300 k) → ≈ +450 k i verdi, høyere leie»), renta på boliglån, «verdien ser du først etter kjøpet» på auksjonen og grunnen til grå knapper
-- [ ] Gevinsten på boligen tar med salgskostnaden: «+0 kr i verdi · −100 k ved salg nå» (nå «▲ +0 kr» mens salg gir ca. 2,9 mill. for en bolig til 3 mill.)
-- [ ] Boliglån og salg ut av ⋯-menyen: «Ta opp lån» som egen knapp, og lånet og renta på kortet når du har lån
-- [ ] Landene for boligkjøp viser prisnivå og valuta («+15 % · USD») før du velger, ikke bare kode og navn
-- [ ] Innskudd og uttak i fond gir et lite varsel med «Angre», som boligkjøpet
-- [ ] Boligkortet viser hva du faktisk tjener: «Netto ca. 9 k/mnd etter tomgang og vedlikehold (≈ 3,6 %/år)», så det kan sammenlignes med fondene
+- [x] Det viktigste står under knappen, ikke bare som `title` (virker ikke på mobil): hva oppussing gir («Pusse opp (300 k) → ≈ +450 k i verdi, høyere leie»), renta på boliglån, «verdien ser du først etter kjøpet» på auksjonen og grunnen til grå knapper
+  - Ny linje `note` i valgkortet (`vcard`): oppussing («→ ≈ +X i verdi, ca. +Y/mnd i leie»), boliglånsrenta, «Verdien ser du først etter kjøpet» og grunnen til grå knapper (bolig, tomt, bygging, auksjon, oppstart, fond)
+- [x] Gevinsten på boligen tar med salgskostnaden: «+0 kr i verdi · −100 k ved salg nå» (nå «▲ +0 kr» mens salg gir ca. 2,9 mill. for en bolig til 3 mill.)
+  - `Investments.sellNow`: «+0 kr i verdi · −150 k ved salg nå», og salgsknappen viser det du faktisk får
+- [x] Boliglån og salg ut av ⋯-menyen: «Ta opp lån» som egen knapp, og lånet og renta på kortet når du har lån
+  - Pusse opp, Ta opp lån / Betal ned lån og Selg står som egne knapper; lånelinja viser rente og kroner per måned
+- [x] Landene for boligkjøp viser prisnivå og valuta («+15 % · USD») før du velger, ikke bare kode og navn
+  - `Investments.marketLevel`: «+15 % · USD» under navnet (for valgt boligtype)
+- [x] Innskudd og uttak i fond gir et lite varsel med «Angre», som boligkjøpet
+  - Går via `personalUndo` med teksten «Satt inn X i …» / «Tatt ut X fra …»
+- [x] Boligkortet viser hva du faktisk tjener: «Netto ca. 9 k/mnd etter tomgang og vedlikehold (≈ 3,6 %/år)», så det kan sammenlignes med fondene
+  - `Investments.propertyNet`: leie etter tomgang, minus snittskader og renter, og %/år
 
 ## Fase 59 – Samfunnsroller og veldedighet: på ett sted, med synlige effekter
 - [ ] Samfunnsrollene flyttes fra «Liv og familie» til den fjerde underfanen (`data-sub="engasjement"`), som får navnet «🤝 Samfunn» eller «Engasjement» i stedet for «Veldedighet»
@@ -1117,8 +1123,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Prosjekter som bare gjelder noen selskaper sier hvor mange («gjelder 3 av 5 datterselskaper»: akademiet med direktør, havna utenfor Norge), og grås litt ut når de ikke gjelder noen ennå
 - [ ] Ferdige prosjekter viser hva de har gitt («har spart 2,3 mill. til nå») eller den faktiske effekten i dag, ikke bare «✓ Bygget»
 
+## Fase 66 – Datterselskapene: forklarte tall og en side per selskap
+- [ ] Når forrige måned og forventet resultat spriker, står grunnen under tallet («nytt selskap, bygger opp kunder», «engangskostnad i februar»)
+- [ ] «Problemer først» viser problemet på raden som en kort merkelapp («ingen leder», «taper 3 mnd på rad», «svak valuta»)
+- [ ] En side per selskap (skuff eller dialog, som landskuffen): historikk, hendelser, direktørens stjerner og personlighet, verdi, hvorfor resultatet går opp og ned, og plass til knappene som nå ligger i ⋯
+- [ ] «Deg selv (2 t/dag)» viser ledige timer og hvor mange du leder selv («du har 3 t ledig»), og grås ut når du ikke har tid
+- [ ] Mindre tette rader: «Ansett direktør» som ikon når massehandlingen finnes, og tilbakebetalingen som `title` på PC (under knappen bare på mobil)
+
+## Fase 67 – Romselskapet: angre, riktige tall og neste steg ved delene
+- [ ] «Utvikle (8 mill. kr)» kan angres samme dag (`undoable`), som andre kjøp – nå starter og betaler den med en gang
+- [ ] Prosent og dager stemmer rett etter start: ikke «Utvikles 4 % · 50 d igjen» for en del som tar 50 dager (rund prosenten eller dagene ned)
+- [ ] Rakettraden («Rakett: Testrakett · Bygg (15 mill. kr)») står oppe ved delene ved bildet, ikke nederst i kortet under versjonslappene og nøkkeltallene
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 65. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 67. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
