@@ -32,6 +32,7 @@
   --sp-heat: #2a2d33; --sp-foil: #d9a93e; --sp-panel: #2f5aa8; --sp-glass: #7fc8ff; --sp-lit: #ffd36b; --sp-moon: #c9cbd2;
   --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff;
   --sp-steel: #9aa4b2; --sp-rust: #9a5a2c; --sp-patch: #b8a27a; --sp-sign: #1f2a3a;
+  --sp-mars: #c1553a; --sp-mars-dark: #8a3622; --sp-rock: #8b7f73; --sp-green: #5fbf6a;   /* fase 38 */
 }
 
 /* Lyst tema: når systemet er lyst (og du ikke har valgt mørkt), eller når du har valgt lyst */
@@ -2133,6 +2134,38 @@ body[data-merged-view] #layout > [data-tab="ansatte"] { order: 2; }
 .space-svg .rk-heat { fill: var(--sp-heat); }
 .space-svg .rk-sphere { fill: var(--sp-steel); stroke: var(--sp-hull-line); stroke-width: .5; }
 .space-svg .rk-panel-line { stroke: var(--sp-glass); stroke-width: .5; }
+/* ---------- Fase 38: Mars, asteroider, solkraft og månebyen ---------- */
+.space-svg .rk-mars { fill: var(--sp-mars); }
+.space-svg .rk-chute { fill: var(--sp-stripe); opacity: .85; }
+.space-svg .rk-rover { fill: var(--sp-foil); }
+.space-svg .rk-wheel { fill: var(--sp-heat); }
+.space-svg .rk-hazard { fill: var(--sp-lit); opacity: .8; }
+.space-svg .rk-pipe { stroke: var(--sp-steel); stroke-width: 2; }
+.space-svg .rk-glass { fill: var(--sp-glass); opacity: .55; stroke: var(--sp-hull-line); stroke-width: .8; }
+.space-svg .rk-plant { fill: none; stroke: var(--sp-green); stroke-width: 1.2; }
+.space-svg .rk-seg.none .rk-glass { fill: transparent; stroke: var(--sp-hull); stroke-dasharray: 3 3; opacity: .55; }
+.space-svg .mars { fill: var(--sp-mars); opacity: .55; }
+.space-svg .mars-g.reached .mars { opacity: .95; }
+.space-svg .mars-band { fill: none; stroke: var(--sp-mars-dark); stroke-width: 2; opacity: .6; }
+.space-svg .mars-crater { fill: var(--sp-mars-dark); opacity: .6; }
+.space-svg .rover-track { fill: none; stroke: var(--sp-mars-dark); stroke-width: 1; stroke-dasharray: 1 1.5; }
+.space-svg .voyage-path { fill: none; stroke: var(--sp-mars); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+.space-svg .voyage-ship circle { fill: var(--sp-lit); stroke: var(--sp-mars); stroke-width: 1; }
+.space-svg .rock { fill: var(--sp-rock); }
+.space-svg .rock.found { fill: var(--sp-foil); filter: drop-shadow(0 0 3px var(--sp-lit)); }
+.space-svg .miner { fill: var(--sp-lit); }
+.space-svg .probe { fill: var(--sp-glass); }
+.space-svg .plant { fill: var(--sp-panel); stroke: var(--sp-glass); stroke-width: .5; }
+.space-svg .plant.wip { fill: transparent; stroke-dasharray: 2 2; }
+.space-svg .beam { stroke: var(--sp-lit); stroke-width: 1.4; opacity: .25; }
+.space-svg .sat.role-obs { fill: var(--sp-green); }
+.space-svg .sat.role-nav { fill: var(--sp-lit); }
+.space-svg .dome.lab { fill: var(--sp-glass); }
+.space-svg .helium { fill: none; stroke: var(--sp-green); stroke-width: 1.2; }
+.space-svg .wheel { fill: none; stroke: var(--sp-lit); stroke-width: 1; }
+.space-svg .wip { opacity: .5; stroke-dasharray: 2 2; }
+.space-svg .city-name { fill: var(--sp-hull); font-size: 10px; font-weight: 700; font-family: system-ui, sans-serif; paint-order: stroke; stroke: var(--sp-space); stroke-width: 3px; }
+.sat-roles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .space-svg .rk-ring { fill: none; stroke: var(--sp-steel); stroke-width: 1.5; }
 .space-svg .rk-foil { fill: var(--sp-foil); }
 .space-svg .rk-nose { fill: var(--sp-stripe); stroke: none; stroke-dasharray: none; }

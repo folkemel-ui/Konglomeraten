@@ -114,7 +114,8 @@
       if (action === 'retest') Space.retest(state, id);
       if (action === 'build') Space.build(state);
       if (action === 'launch') Space.launch(state, Math.random);
-      if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action);
+      if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action, id);
+      if (action === 'probe' || action === 'mine' || action === 'solar' || action === 'city') Frontier.act(state, action, id);   // fase 38
       Achievements.check(state);
     }),
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30

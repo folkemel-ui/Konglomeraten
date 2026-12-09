@@ -679,6 +679,28 @@
       report('Fase 37: raketten på rampa vises i Oversikt', !w.document.getElementById('ov-space-card').hidden && /klar på rampa/.test(text(w, 'ov-space')), text(w, 'ov-space'));
       w.UI.showTab('drift');
 
+      // Fase 38: Mars, asteroider, solkraft, månebyen og satellittoppgaver
+      g37.space.version = 6; g37.space.parts = {}; g37.space.rocket = null;
+      g37.space.voyage = { id: 'v6', daysLeft: 60 };
+      vx.base = { stage: 3, daysLeft: 0 }; vx.roles = { kom: 2, obs: 2, nav: 2 };
+      var f38 = w.Frontier.state(g37);
+      f38.asteroids.targets = [{ id: 1, name: 'Ymer', size: 120 }];
+      f38.solar = { plants: 1, daysLeft: 0 };
+      f38.city.built = { lab: 1, helium: 1, turist: 1 }; f38.city.name = 'Nye Rom';
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst');
+      w.UI.render(g37, 0);
+      var pic38 = w.document.querySelector('#space-scene svg.program');
+      report('Fase 38: Mars med ferden på vei, asteroider, solkraft og månebyen i bildet', !!pic38.querySelector('.mars-g') && !!pic38.querySelector('.voyage-ship') &&
+        !!pic38.querySelector('.asteroids .rock.found') && !!pic38.querySelector('.solar-plants .plant') && /Nye Rom/.test((pic38.querySelector('.city-name') || {}).textContent || ''));
+      report('Fase 38: satellittene har egne farger og knapper for hver oppgave', pic38.querySelectorAll('.sat.role-obs').length === 2 &&
+        w.document.querySelectorAll('#space [data-action="space-satellite"]').length === 3);
+      report('Fase 38: kortene for asteroider, solkraft, månebyen og romteknologi', /Gruvedrift på asteroider/.test(text(w, 'space')) && /Solkraft fra rommet/.test(text(w, 'space')) &&
+        /Månebyen Nye Rom/.test(text(w, 'space')) && /Romteknologi i konsernet/.test(text(w, 'space')) && !!w.document.querySelector('#space [data-action="space-mine"]'));
+      report('Fase 38: Mars-ferden vises med dager igjen', /på vei til Mars/.test(text(w, 'space')) && /60 d igjen/.test(text(w, 'space')));
+      report('Fase 38: rakettene til Mars har eget bilde', ['v6', 'v7', 'v8'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }) &&
+        !!pic38.querySelector('.rk-v7 .k-habitat'));
+      w.UI.showTab('drift');
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

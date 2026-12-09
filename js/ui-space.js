@@ -49,7 +49,17 @@ var UISpace = (function () {
       { part: 'moduler', kind: 'modules', h: 54, w: 28 }, { part: 'sol', kind: 'solar', h: 26, w: 22 }, { part: 'dokking', kind: 'dock', h: 14, w: 18 }] },
     v5: { w: 40, nose: 0, fins: 'big', layers: [
       { part: 'motor', kind: 'motor5', h: 28 }, { part: null, kind: 'body', h: 96 }, { part: 'lander', kind: 'lander', h: 28, w: 34 },
-      { part: 'varme', kind: 'heat', h: 8, w: 30 }, { part: 'kapsel', kind: 'capsule', h: 30, w: 30 }] }
+      { part: 'varme', kind: 'heat', h: 8, w: 30 }, { part: 'kapsel', kind: 'capsule', h: 30, w: 30 }] },
+    // Fase 38: Mars – robot, mannskap og koloni
+    v6: { w: 30, nose: 22, fins: 'small', layers: [
+      { part: 'motor', kind: 'motor', h: 22 }, { part: null, kind: 'body', h: 56 }, { part: 'styring', kind: 'styring', h: 18 },
+      { part: 'landing', kind: 'chute', h: 12 }, { part: 'rover', kind: 'rover', h: 24, w: 34 }] },
+    v7: { w: 38, nose: 0, fins: 'big', layers: [
+      { part: 'motor', kind: 'motor5', h: 28 }, { part: null, kind: 'body', h: 80 }, { part: 'skjerming', kind: 'shield', h: 14 },
+      { part: 'livsstotte', kind: 'life', h: 18 }, { part: 'kapsel', kind: 'habitat', h: 36, w: 32 }, { part: 'lander', kind: 'lander', h: 24, w: 30 }] },
+    v8: { w: 42, nose: 20, fins: 'big', layers: [
+      { part: 'motor', kind: 'motor5', h: 30 }, { part: null, kind: 'body', h: 88 }, { part: 'fabrikk', kind: 'factory', h: 22 },
+      { part: 'drivhus', kind: 'greenhouse', h: 22, w: 36 }, { part: 'habitat', kind: 'habitat', h: 32, w: 34 }] }
   };
   function layout(vid) { return LAYOUTS[vid] || LAYOUTS.v1; }
   function rocketHeight(vid) {
@@ -137,7 +147,8 @@ var UISpace = (function () {
       case 'body':
         rect(g, x, y, w, h, 'rk-outline');
         for (var j = 1; j < 3; j++) add(g, 'line', { x1: r1(x + w * j / 3), y1: r1(y + 3), x2: r1(x + w * j / 3), y2: r1(y + h - 3), class: 'rk-line' });
-        if (kind === 'body' && vid === 'v5') { rect(g, x, y + h * 0.48, w, 4, 'rk-stripe'); }
+        if (kind === 'body' && (vid === 'v5' || vid === 'v7')) { rect(g, x, y + h * 0.48, w, 4, 'rk-stripe'); }
+        if (kind === 'body' && (vid === 'v6' || vid === 'v8')) { rect(g, x, y + h * 0.3, w, 3, 'rk-mars'); rect(g, x, y + h * 0.7, w, 3, 'rk-mars'); }
         break;
       case 'styring':
         rect(g, x, y, w, h, 'rk-outline');
@@ -190,6 +201,36 @@ var UISpace = (function () {
         add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y + h) + 'L' + r1(cx - 4) + ' ' + r1(y) + 'H' + r1(cx + 4) + 'L' + r1(x + w) + ' ' + r1(y + h) + 'z', class: 'rk-outline' });
         add(g, 'circle', { cx: r1(cx), cy: r1(y + h * 0.58), r: 3, class: 'rk-window' });
         add(g, 'line', { x1: r1(cx), y1: r1(y), x2: r1(cx), y2: r1(y - 12), class: 'rk-antenna' });
+        break;
+      // Fase 38: delene til Mars
+      case 'chute':    // fallskjermboks med snorer
+        rect(g, x, y, w, h, 'rk-outline');
+        add(g, 'path', { d: 'M' + r1(cx - 8) + ' ' + r1(y + h - 2) + 'Q' + r1(cx) + ' ' + r1(y - 2) + ' ' + r1(cx + 8) + ' ' + r1(y + h - 2) + 'z', class: 'rk-chute' });
+        break;
+      case 'rover':    // marsbilen under en kappe, med hjul
+        add(g, 'path', { d: 'M' + r1(x + 2) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.4) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.3) + ' ' + r1(x + w - 2) + ' ' + r1(y + h * 0.4) + 'V' + r1(y + h) + 'z', class: 'rk-outline' });
+        rect(g, cx - 9, y + h * 0.42, 18, 6, 'rk-rover', { rx: 1 });
+        [-6, 0, 6].forEach(function (d) { add(g, 'circle', { cx: r1(cx + d), cy: r1(y + h * 0.42 + 8), r: 2, class: 'rk-wheel' }); });
+        add(g, 'line', { x1: r1(cx + 6), y1: r1(y + h * 0.42), x2: r1(cx + 6), y2: r1(y + h * 0.42 - 5), class: 'rk-antenna' });
+        break;
+      case 'shield':   // strålingsskjold med varselstriper
+        rect(g, x, y, w, h, 'rk-outline');
+        for (var sx = 0; sx < w; sx += 8) add(g, 'path', { d: 'M' + r1(x + sx) + ' ' + r1(y + h) + 'l4 -' + r1(h) + 'h4l-4 ' + r1(h) + 'z', class: 'rk-hazard' });
+        break;
+      case 'habitat':  // boligmodul med vinduer i to etasjer
+        rect(g, x, y, w, h, 'rk-outline', { rx: 4 });
+        [0.3, 0.7].forEach(function (fy) {
+          [0.25, 0.5, 0.75].forEach(function (fx) { rect(g, x + w * fx - 2, y + h * fy - 2, 4, 4, 'rk-window'); });
+        });
+        break;
+      case 'factory':  // drivstoffabrikk: rør og tanker
+        rect(g, x, y, w, h, 'rk-outline');
+        add(g, 'circle', { cx: r1(x + w * 0.28), cy: r1(y + h / 2), r: r1(h * 0.3), class: 'rk-sphere' });
+        add(g, 'path', { d: 'M' + r1(x + w * 0.45) + ' ' + r1(y + h * 0.3) + 'H' + r1(x + w * 0.85) + 'M' + r1(x + w * 0.45) + ' ' + r1(y + h * 0.7) + 'H' + r1(x + w * 0.85), class: 'rk-pipe' });
+        break;
+      case 'greenhouse':   // drivhus av glass med planter
+        add(g, 'path', { d: 'M' + r1(x) + ' ' + r1(y + h) + 'V' + r1(y + h * 0.4) + 'Q' + r1(cx) + ' ' + r1(y - h * 0.2) + ' ' + r1(x + w) + ' ' + r1(y + h * 0.4) + 'V' + r1(y + h) + 'z', class: 'rk-glass' });
+        [0.25, 0.5, 0.75].forEach(function (fx) { add(g, 'path', { d: 'M' + r1(x + w * fx) + ' ' + r1(y + h - 2) + 'v-6m0 3l-3 -2m3 0l3 -2', class: 'rk-plant' }); });
         break;
       default:
         rect(g, x, y, w, h, 'rk-outline');
@@ -246,7 +287,10 @@ var UISpace = (function () {
     }
 
     drawMoon(root, state);
+    drawMars(root, state);       // fase 38
+    drawAsteroids(root, state);  // fase 38
     drawOrbit(root, state, defs);
+    drawSolar(root, state);      // fase 38
     drawGround(root, state, sk);
 
     // Raketten og byggeplassen
@@ -259,15 +303,16 @@ var UISpace = (function () {
         noseDone: !!(building || ready || Space.allPartsDone(state)), flame: ready ? 'idle' : null
       });
       var doneN = v.parts.filter(function (p) { return Space.partStatus(state, p.id) === 'done'; }).length;
-      label = building ? 'Raketten bygges: ' + Math.round((1 - s.rocket.daysLeft / v.build.days) * 100) + ' %' :
+      if (ready && Space.problem(state, 'launch')) label = s.voyage ? 'Venter på at ferden er fram' : 'Venter på vinduet: ' + Space.windowIn(state.day) + ' d';
+      else label = building ? 'Raketten bygges: ' + Math.round((1 - s.rocket.daysLeft / v.build.days) * 100) + ' %' :
         ready ? 'Klar til oppskyting · ' + Math.round(Space.chance(state) * 100) + ' % sjanse' :
         doneN + ' av ' + v.parts.length + ' deler ferdige';
       var tt = add(root, 'text', { x: 10, y: GROUND - 150, class: 'rk-title' }, v.icon + ' ' + v.label);
       add(root, 'text', { x: 10, y: GROUND - 134, class: 'rk-status ' + (ready ? 'good' : building ? 'warn' : '') }, label);
       void tt;
     } else {
-      label = 'Alle rakettene er skutt opp';
-      add(root, 'text', { x: 10, y: GROUND - 134, class: 'rk-status good' }, '🌕 ' + label);
+      label = s.voyage ? 'Siste ferd er på vei til Mars' : 'Alle rakettene er skutt opp';
+      add(root, 'text', { x: 10, y: GROUND - 134, class: 'rk-status good' }, (s.voyage ? '🔴 ' : '🌕 ') + label);
     }
     var last = s.launches[s.launches.length - 1];
     if (last) add(root, 'text', { x: 10, y: GROUND - 118, class: 'rk-status ' + (last.success ? 'good' : 'bad') },
@@ -279,7 +324,7 @@ var UISpace = (function () {
   // Månen øverst, med basen trinn for trinn (punkt 10)
   function drawMoon(root, state) {
     var x = SpaceBiz.state(state), stage = x.base.stage, building = x.base.daysLeft > 0;
-    var landed = state.space.version >= Space.versions().length;
+    var landed = Space.reached(state, 'v5');
     var mx = 278, my = 84, r = 46;
     var g = add(root, 'g', { class: 'moon-g' + (landed ? ' reached' : '') });
     add(g, 'circle', { cx: mx, cy: my, r: r, class: 'moon' });
@@ -309,6 +354,92 @@ var UISpace = (function () {
       add(g, 'path', { d: 'M' + (mx + 22) + ' ' + (top + 16) + 'l4 -16l4 16M' + (mx + 23) + ' ' + (top + 8) + 'h6', class: 'mine ' + mine });
       add(g, 'line', { x1: mx + 30, y1: top + 14, x2: mx + 40, y2: top + 20, class: 'mine ' + mine });
     }
+    // Fase 38: månebyen – lab, helium-3-gruve og turistsenter, og navnet når byen er ferdig
+    if (!SpaceBiz.baseDone(state)) return;
+    var city = Frontier.state(state).city;
+    function cs(id) { return city.built[id] ? 'built' : city.building && city.building.id === id ? 'wip' : null; }
+    var lab = cs('lab'), he = cs('helium'), tur = cs('turist');
+    if (lab) {
+      add(g, 'path', { d: 'M' + (mx - 30) + ' ' + (top + 14) + 'a6 6 0 0 1 12 0z', class: 'dome lab ' + lab });
+      if (lab === 'built') add(g, 'circle', { cx: mx - 24, cy: top + 11, r: 1.2, class: 'window-lit' });
+    }
+    if (he) add(g, 'path', { d: 'M' + (mx + 34) + ' ' + (top + 18) + 'v-10h6v10M' + (mx + 37) + ' ' + (top + 8) + 'v-4', class: 'helium ' + he });
+    if (tur) {
+      add(g, 'circle', { cx: mx + 10, cy: top + 3, r: 6, class: 'wheel ' + tur });
+      add(g, 'path', { d: 'M' + (mx + 10) + ' ' + (top - 3) + 'v12M' + (mx + 4) + ' ' + (top + 3) + 'h12', class: 'wheel ' + tur });
+    }
+    var tg = g.parentNode;
+    if (city.name) add(tg, 'text', { x: mx, y: my + r + 14, 'text-anchor': 'middle', class: 'city-name' }, '🏙️ ' + city.name);
+  }
+
+  // Fase 38: Mars øverst til venstre, med ferden på vei og basen etter hvert
+  function drawMars(root, state) {
+    var vers = Space.versions(), idx = vers.findIndex(function (v) { return v.window; });
+    if (idx < 0 || state.space.version < idx) return;   // vises når marsprogrammet har begynt
+    var mx = 58, my = 62, r = 22, s = state.space;
+    var g = add(root, 'g', { class: 'mars-g' + (Space.reached(state, 'v6') ? ' reached' : '') });
+    add(g, 'circle', { cx: mx, cy: my, r: r, class: 'mars' });
+    add(g, 'path', { d: 'M' + (mx - 18) + ' ' + (my - 4) + 'q10 -6 22 2t14 -2', class: 'mars-band' });
+    add(g, 'circle', { cx: mx + 7, cy: my + 9, r: 4, class: 'mars-crater' });
+    var top = my - r;
+    if (Space.reached(state, 'v6')) {   // marsbilen og sporene
+      add(g, 'path', { d: 'M' + (mx - 14) + ' ' + (top + 9) + 'q6 -3 12 0', class: 'rover-track' });
+      rect(g, mx - 3, top + 2, 6, 3, 'rk-rover');
+    }
+    if (Space.reached(state, 'v7')) add(g, 'path', { d: 'M' + (mx + 6) + ' ' + (top + 6) + 'a4 4 0 0 1 8 0z', class: 'dome' });
+    if (Space.reached(state, 'v8')) {
+      [[-12, 5], [-4, 6]].forEach(function (d) { add(g, 'path', { d: 'M' + (mx + d[0] - d[1]) + ' ' + (top + 10) + 'a' + d[1] + ' ' + d[1] + ' 0 0 1 ' + (d[1] * 2) + ' 0z', class: 'dome mars-dome' }); });
+      rect(g, mx - 13, top + 6, 2, 2, 'window-lit');
+      rect(g, mx - 5, top + 5, 2, 2, 'window-lit');
+    }
+    var title = 'Mars' + (Space.reached(state, 'v8') ? ': kolonien' : Space.reached(state, 'v7') ? ': mannskap på overflaten' : Space.reached(state, 'v6') ? ': marsroboten kjører rundt' : '');
+    // Ferden på vei: en stiplet bane fra jorda og et lite skip
+    if (s.voyage) {
+      var v = Space.versionById(s.voyage.id), p = 1 - s.voyage.daysLeft / (v.travel || 1);
+      var x0 = 250, y0 = 262, x1 = mx + r, y1 = my + r * 0.6;   // fra banen rundt jorda
+      add(root, 'path', { d: 'M' + x0 + ' ' + y0 + 'Q' + 150 + ' ' + 120 + ' ' + r1(x1) + ' ' + r1(y1), class: 'voyage-path' });
+      var t = p, qx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * 150 + t * t * x1, qy = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * 120 + t * t * y1;
+      var ship = add(root, 'g', { class: 'voyage-ship' });
+      add(ship, 'circle', { cx: r1(qx), cy: r1(qy), r: 3 });
+      add(ship, 'title', {}, v.label + ' på vei til Mars: ' + s.voyage.daysLeft + ' dager igjen');
+      title += ' – ' + v.label.toLowerCase() + ' er på vei';
+    }
+    add(g, 'title', {}, title);
+  }
+
+  // Fase 38: asteroidene (oppe i midten), med funn som lyser og gruveskip på vei
+  function drawAsteroids(root, state) {
+    if (!Frontier.unlocked(state, 'asteroids')) return;
+    var a = Frontier.state(state).asteroids;
+    var g = add(root, 'g', { class: 'asteroids' });
+    for (var i = 0; i < 9; i++) {
+      var ax = 120 + i * 13 + (i % 3) * 3, ay = 22 + (i * 7) % 18;
+      add(g, 'circle', { cx: ax, cy: ay, r: i % 3 === 0 ? 2.6 : 1.6, class: 'rock' });
+    }
+    a.targets.slice(0, 4).forEach(function (t, k) { add(g, 'circle', { cx: 128 + k * 26, cy: 34, r: 3.4, class: 'rock found' }); });
+    a.ships.forEach(function (sh, k) {
+      var p = 1 - sh.daysLeft / Config.space.frontier.asteroids.ship.days;
+      var y = p < 0.5 ? 250 - p * 2 * 200 : 50 + (p - 0.5) * 2 * 200;   // ut og hjem igjen
+      add(g, 'path', { d: 'M' + (180 + k * 20) + ' ' + r1(y) + 'l4 7h-8z', class: 'miner' });
+    });
+    a.probes.forEach(function (pr, k) { add(g, 'circle', { cx: 230 + k * 10, cy: 60 + (pr.daysLeft % 40), r: 1.4, class: 'probe' }); });
+    add(g, 'title', {}, 'Asteroidene: ' + a.targets.length + ' funnet, ' + a.ships.length + ' gruveskip og ' + a.probes.length + ' sonder ute');
+  }
+
+  // Fase 38: solkraftverk i bane, med en svak stråle ned mot jorda
+  function drawSolar(root, state) {
+    if (!Frontier.unlocked(state, 'solar')) return;
+    var f = Frontier.state(state).solar, n = f.plants + (f.daysLeft > 0 ? 1 : 0);
+    if (!n) return;
+    var g = add(root, 'g', { class: 'solar-plants' });
+    for (var i = 0; i < n; i++) {
+      var wip = i >= f.plants, x = 196 + i * 30, y = 236 - (i % 2) * 10;
+      if (!wip) add(g, 'line', { x1: x + 11, y1: y + 6, x2: x + 5, y2: y + 46, class: 'beam' });   // strømmen sendes ned mot jorda
+      rect(g, x, y, 22, 6, 'plant' + (wip ? ' wip' : ''));
+      add(g, 'line', { x1: x + 7, y1: y, x2: x + 7, y2: y + 6, class: 'rk-panel-line' });
+      add(g, 'line', { x1: x + 15, y1: y, x2: x + 15, y2: y + 6, class: 'rk-panel-line' });
+    }
+    add(g, 'title', {}, f.plants + ' solkraftverk i bane' + (f.daysLeft > 0 ? ', ett til bygges' : ''));
   }
 
   // Banen: jordkrumning, satellitter med nettverk og romstasjonen (punkt 8 og 9)
@@ -328,12 +459,15 @@ var UISpace = (function () {
       var net = add(root, 'g', { class: 'sat-net' });
       for (var j = 1; j < pts.length; j++) add(net, 'line', { x1: r1(pts[j - 1].x), y1: r1(pts[j - 1].y), x2: r1(pts[j].x), y2: r1(pts[j].y) });
       var sg = add(root, 'g', { class: 'sats' });
+      var roleOf = [], rs = x.roles || {};
+      ['kom', 'obs', 'nav'].forEach(function (id) { for (var q = 0; q < (rs[id] || 0); q++) roleOf.push(id); });
       pts.forEach(function (p, k) {
-        add(sg, 'rect', { x: r1(p.x - 1.6), y: r1(p.y - 1.6), width: 3.2, height: 3.2, class: 'sat' });
+        add(sg, 'rect', { x: r1(p.x - 1.6), y: r1(p.y - 1.6), width: 3.2, height: 3.2, class: 'sat role-' + (roleOf[k] || 'kom') });
         add(sg, 'line', { x1: r1(p.x - 5), y1: r1(p.y), x2: r1(p.x + 5), y2: r1(p.y), class: 'sat-wing' });
         if (k % 4 === 0) add(sg, 'circle', { cx: r1(p.x), cy: r1(p.y), r: 1, class: 'sat-blink', style: 'animation-delay:' + (k * 0.3).toFixed(1) + 's' });
       });
-      add(sg, 'title', {}, n + (n === 1 ? ' satellitt' : ' satellitter') + ' i bane');
+      add(sg, 'title', {}, n + (n === 1 ? ' satellitt' : ' satellitter') + ' i bane (' + ['kom', 'obs', 'nav'].map(function (id) {
+        return Config.space.frontier.roles[id].label.toLowerCase() + ' ' + (rs[id] || 0); }).join(', ') + ')');
     }
     if (ver >= 4) {   // romstasjonen (v4 er skutt opp), og hotellet som vokser modul for modul
       var tl = x.tourism, sx = 96, sy = 196, mods = 2 + tl;
@@ -509,13 +643,25 @@ var UISpace = (function () {
   }
   // Versjonen som et øyeblikk i tidslinjen gjelder (for feiringsskjermen), eller null.
   function versionFor(e) {
-    var v = Config.space.versions.find(function (x) { return e.text === x.label + ' ble skutt opp.'; });
+    var v = Config.space.versions.find(function (x) {
+      return e.text === x.label + ' ble skutt opp.' || e.text === x.label + ' ble skutt opp mot Mars.' || e.text === x.label + ': fram på Mars.';
+    });
     return v ? v.id : null;
   }
   // Raketten i Oversikt: når den er klar på rampa eller snart ferdig bygget.
   function overviewNote(state) {
-    if (!Space.founded(state) || Space.finished(state)) return null;
+    if (!Space.founded(state)) return null;
     var s = state.space, v = Space.current(state);
+    // Fase 38: en Mars-ferd på vei, eller en rakett som venter på vinduet
+    if (s.voyage && s.voyage.daysLeft <= 14) {
+      var vv = Space.versionById(s.voyage.id);
+      return { vid: vv.id, ready: false, text: vv.label + ' er fram på Mars om ' + s.voyage.daysLeft + (s.voyage.daysLeft === 1 ? ' dag' : ' dager') };
+    }
+    if (!v) return null;
+    if (s.rocket && s.rocket.ready && v.window && !Space.windowOpen(state.day)) {
+      var wi = Space.windowIn(state.day);
+      return wi <= 14 ? { vid: v.id, ready: false, text: 'Vinduet til Mars åpner om ' + wi + (wi === 1 ? ' dag' : ' dager') } : null;
+    }
     if (s.rocket && s.rocket.ready) return { vid: v.id, ready: true, text: v.label + ' står klar på rampa · ' + Math.round(Space.chance(state) * 100) + ' % sjanse' };
     if (s.rocket && s.rocket.daysLeft > 0 && s.rocket.daysLeft <= 14) return { vid: v.id, ready: false, text: v.label + ' er ferdig bygget om ' + s.rocket.daysLeft + (s.rocket.daysLeft === 1 ? ' dag' : ' dager') };
     return null;

@@ -80,6 +80,12 @@ var UIGroup = (function () {
         if (a.indexOf('space-') === 0) {
           var sa = a.slice(6);
           if (sa === 'found') { UIKit.ask('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Romselskap', ok: 'Start' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
+          if (sa === 'mine' || sa === 'solar' || sa === 'city') {   // fase 38: store beløp – spør først
+            var fc = Config.space.frontier, cost38 = sa === 'mine' ? fc.asteroids.ship.cost : sa === 'solar' ? fc.solar.cost : Frontier.extra(b.dataset.arg).cost;
+            var what = sa === 'mine' ? 'Sende et gruveskip' : sa === 'solar' ? 'Bygge et solkraftverk i bane' : 'Bygge ' + Frontier.extra(b.dataset.arg).label.toLowerCase() + ' på månen';
+            UIKit.ask(what + ' for ' + H.fmt(cost38) + '?', { title: 'Romselskapet', ok: 'Ja' }, function () { handlers.space(sa, b.dataset.arg); });
+            return;
+          }
           if (sa === 'launch') { UIKit.ask('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.', { title: 'Oppskyting', ok: 'Skyt opp' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
           handlers.space(sa, b.dataset.arg);
           return;
@@ -1427,9 +1433,12 @@ var UIGroup = (function () {
     own.forEach(function (p) {
       var years = Math.max(1, Math.ceil((p.until - state.day) / 360));
       var seg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Bruk av patentet på ' + p.label }, [['lisens', 'Lisens'], ['eksklusiv', 'Eksklusivt']].map(function (o) {
-        return h('button', { 'data-action': 'patent-mode', 'data-arg': p.key, 'data-arg2': o[0], 'aria-pressed': String(p.mode === o[0]), text: o[1] });
+        var pb = h('button', { 'data-action': 'patent-mode', 'data-arg': p.key, 'data-arg2': o[0], 'aria-pressed': String(p.mode === o[0]), text: o[1] });
+        if (o[0] === 'eksklusiv' && p.kind === 'space' && !(p.sectors && p.sectors.length)) { pb.disabled = true; pb.title = 'Medisin kan bare lisensieres'; }   // fase 38
+        return pb;
       }));
-      var what = p.mode === 'lisens' ? 'Lisens: ' + fmt(p.income) + '/mnd' : 'Eksklusivt: +' + pctX + ' % kunder ' + (p.kind === 'product' ? 'hjemme' : 'i bransjen');
+      var what = p.mode === 'lisens' ? 'Lisens: ' + fmt(p.income) + '/mnd' : 'Eksklusivt: +' + pctX + ' % kunder ' + (p.kind === 'product' ? 'hjemme' :
+        p.kind === 'space' ? 'for ' + (p.sectors || []).map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') : 'i bransjen');
       box.appendChild(h('div', { class: 'insure-row opt-row on' }, [
         h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: p.icon || '📜' }),
         h('span', { class: 'insure-main' }, [h('strong', { text: p.label }),
@@ -1664,10 +1673,24 @@ var UIGroup = (function () {
       if (btn && why) { btn.disabled = true; btn.title = why; }
       list.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [UIKit.titled(title, icon), btn || h('span'), h('span', { class: 'meta', text: meta })]));
     }
-    // Satellitter
-    card('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️', 'satellite', x.sats < c.satellites.max ? 'Skyt opp (' + fmt(c.satellites.cost) + ')' : null,
-      (x.sats ? 'Gir ' + fmt(SpaceBiz.satIncome(state)) + '/mnd. ' : '') + 'Hver satellitt gir ' + fmt(c.satellites.income) + '/mnd, og nettverket blir ' +
-      Math.round(c.satellites.network * 100) + ' % mer verdt per satellitt. Romskrot kan treffe dem.' + (x.satsLost ? ' Tapt så langt: ' + x.satsLost + '.' : ''), x.sats > 0);
+    // Satellitter – fase 38: hver satellitt får en oppgave som hjelper en sektor i konsernet
+    var roles = Config.space.frontier.roles, satWhy = SpaceBiz.problem(state, 'satellite');
+    var satBtns = x.sats < c.satellites.max ? h('div', { class: 'sat-roles' }, Object.keys(roles).map(function (id) {
+      var r = roles[id], b = h('button', { class: 'small secondary', 'data-action': 'space-satellite', 'data-arg': id,
+        title: r.text + ' (' + r.sectors.map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') + ')', text: r.icon + ' ' + r.label });
+      if (satWhy) { b.disabled = true; b.title = satWhy; }
+      return b;
+    })) : h('span');
+    var roleText = Object.keys(roles).map(function (id) {
+      var n = x.roles[id] || 0, r = roles[id];
+      return r.icon + ' ' + n + (n ? ' (+' + (Math.round(Frontier.roleBonus(state, id) * 1000) / 10) + ' % for ' + r.sectors.map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(' og ') + ')' : '');
+    }).join(' · ');
+    list.appendChild(h('div', { class: 'channel' + (x.sats > 0 ? ' running' : '') }, [
+      UIKit.titled('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️'), satBtns,
+      h('span', { class: 'meta', text: (x.sats ? 'Gir ' + fmt(SpaceBiz.satIncome(state)) + '/mnd. ' + roleText + '. ' : '') + 'Hver satellitt koster ' + fmt(c.satellites.cost) +
+        ', gir ' + fmt(c.satellites.income) + '/mnd og hjelper sektoren for oppgaven sin. Nettverket blir ' +
+        Math.round(c.satellites.network * 100) + ' % mer verdt per satellitt. Romskrot kan treffe dem.' + (x.satsLost ? ' Tapt så langt: ' + x.satsLost + '.' : '') })
+    ]));
     // Romturisme
     if (SpaceBiz.unlocked(state, 'tourism')) {
       var lv = SpaceBiz.tourismLevel(state), nt = SpaceBiz.nextTourism(state);
@@ -1688,6 +1711,73 @@ var UIGroup = (function () {
       card('Månebase', '🌕', 'base', null, 'Låses opp når måneferden er fullført.');
     }
     box.appendChild(list);
+    renderFrontier(state, box);
+  }
+
+  // Fase 38: lenger ut – asteroider, solkraft, månebyen og romteknologien.
+  function renderFrontier(state, box) {
+    if (!Frontier.unlocked(state, 'asteroids')) return;
+    var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.frontier, f = Frontier.state(state);
+    box.appendChild(h('h3', { text: 'Lenger ut i rommet' }));
+    var list = h('div', { class: 'channels' });
+    function btn(action, arg, label, cls) {
+      var b = h('button', { class: 'small' + (cls ? ' ' + cls : ''), 'data-action': 'space-' + action, 'data-arg': arg === null ? null : String(arg), text: label });
+      var why = Frontier.problem(state, action, arg);
+      if (why) { b.disabled = true; b.title = why; }
+      return b;
+    }
+    function row(title, icon, action, meta, running) {
+      list.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [UIKit.titled(title, icon), action || h('span'), h('span', { class: 'meta', text: meta })]));
+    }
+    // Asteroider
+    var a = f.asteroids, ac = c.asteroids;
+    var aBtns = h('div', { class: 'sat-roles' }, [btn('probe', null, 'Send sonde (' + fmt(ac.probe.cost) + ')')].concat(a.targets.map(function (t) {
+      return btn('mine', t.id, '⛏️ ' + t.name + ' (' + t.size + ' t)', 'secondary');
+    })));
+    var going = [];
+    a.probes.forEach(function (p) { going.push('sonde ' + p.daysLeft + ' d'); });
+    a.ships.forEach(function (s) { going.push('gruveskip fra ' + s.target.name + ' ' + s.daysLeft + ' d'); });
+    row('Gruvedrift på asteroider', '☄️', aBtns,
+      (going.length ? 'Ute nå: ' + going.join(', ') + '. ' : '') +
+      'Metallprisen er ' + Math.round(a.price * 100) + ' % av normalt' + (a.earned ? ', og du har tjent ' + fmt(a.earned) + ' på ' + a.mined + ' tonn' : '') + '. ' +
+      'En sonde (' + ac.probe.days + ' d) finner en asteroide ca. ' + Math.round(ac.probe.find * 100) + ' % av gangene. Et gruveskip (' + fmt(ac.ship.cost) + ', ' + ac.ship.days +
+      ' d) henter metallet, men lasten kan bli mindre enn ventet, og skipet kan gå tapt. Prisen faller når du selger mye.' + (a.lost ? ' Tapte skip: ' + a.lost + '.' : ''),
+      a.ships.length > 0 || a.earned > 0);
+    // Solkraft
+    if (Frontier.unlocked(state, 'solar')) {
+      var sc = c.solar, sol = f.solar;
+      row('Solkraft fra rommet (' + sol.plants + ' av ' + sc.max + ')', '☀️', sol.plants < sc.max && !(sol.daysLeft > 0) ? btn('solar', null, 'Bygg kraftverk (' + fmt(sc.cost) + ')') :
+        sol.daysLeft > 0 ? UIKit.pill(sol.daysLeft + ' d igjen', 'warn') : null,
+        (sol.plants ? 'Gir ' + fmt(Frontier.solarIncome(state)) + '/mnd, og energiselskapene i konsernet har ' + Math.round((1 - Frontier.costFactor(state, { sector: 'energi' })) * 100) + ' % lavere varekostnad. ' : '') +
+        'Hvert kraftverk gir ' + fmt(sc.income) + '/mnd og ' + Math.round(sc.costCut * 100) + ' % billigere drift for energiselskapene.', sol.plants > 0);
+    } else {
+      row('Solkraft fra rommet', '☀️', null, Frontier.needsText('solar'));
+    }
+    // Månebyen
+    if (Frontier.unlocked(state, 'city')) {
+      var cityBtns = h('div', { class: 'sat-roles' }, c.city.extras.filter(function (e) { return !f.city.built[e.id] && !(f.city.building && f.city.building.id === e.id); }).map(function (e) {
+        return btn('city', e.id, e.icon + ' ' + e.label + ' (' + fmt(e.cost) + ')', 'secondary');
+      }));
+      var parts = c.city.extras.map(function (e) {
+        return (f.city.built[e.id] ? '✓ ' : f.city.building && f.city.building.id === e.id ? '⏳ ' + f.city.building.daysLeft + ' d ' : '') + e.label.toLowerCase() +
+          (e.income ? ' (' + fmt(e.income) + '/mnd)' : '');
+      }).join(', ');
+      row(f.city.name ? 'Månebyen ' + f.city.name : 'Månebasen vokser', '🏙️', cityBtns.childNodes.length ? cityBtns : null,
+        parts + '. Laben gir bedre deler til rakettene og mer romteknologi. ' +
+        (f.city.name ? 'Byen gjør selskapet ' + Math.round(c.city.value * 100) + ' % mer verdt.' : 'Med alle tre blir basen en egen by med navn (+' + Math.round(c.city.value * 100) + ' % selskapsverdi).'),
+        !!f.city.name);
+    } else {
+      row('Månebasen vokser', '🏙️', null, Frontier.needsText('city'));
+    }
+    // Romteknologi tilbake til konsernet
+    var tc = c.tech, lv = Frontier.techLevel(state), pts = Frontier.techPoints(state);
+    row('Romteknologi i konsernet (nivå ' + lv + ' av ' + tc.maxLevel + ')', '🧪', null,
+      (lv ? tc.areas.filter(function (x) { return x.sectors.length; }).map(function (x) {
+        return x.label.toLowerCase() + ' (' + x.sectors.map(function (s) { return Config.sectors[s].label.toLowerCase(); }).join(', ') + ')';
+      }).join(' og ') + ' får +' + Math.round(lv * tc.step * 100) + ' % omsetning. ' : '') +
+      'Hver oppskyting gir romteknologi, og laben på månen gir mer. Du har ' + pts + ' poeng, og hvert ' + tc.per + '. poeng gir et nytt nivå. ' +
+      (lv ? 'Du kan søke patent på materialer, energi og medisin under Patenter i Børs og vekst.' : 'Fra nivå 1 kan du søke patent på den.'), lv > 0);
+    box.appendChild(list);
   }
 
   function renderSpace(state) {
@@ -1697,13 +1787,15 @@ var UIGroup = (function () {
     var spaceCard = sum.closest('.card');
     if (spaceCard) spaceCard.classList.toggle('strip', !Space.founded(state));
     if (!Space.founded(state)) sum.textContent = 'Ikke startet · koster ' + fmtS(c.foundCost);
-    else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state)) + '/mnd';
+    else if (Space.finished(state)) sum.textContent = 'Alle ' + Space.versions().length + ' versjoner er skutt opp' + (s.voyage ? ' (den siste er på vei)' : '') +
+      ' · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state) + Frontier.monthlyIncome(state)) + '/mnd';
     else sum.textContent = 'Versjon ' + (s.version + 1) + ' av ' + Space.versions().length + ': ' + Space.current(state).label +
-      ' · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state)) + '/mnd · drift ' + fmtS(Space.monthlyCost(state)) + '/mnd';
+      ' · inntekt ' + fmtS(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state) + Frontier.monthlyIncome(state)) + '/mnd · drift ' + fmtS(Space.monthlyCost(state)) + '/mnd';
     var afford = Space.founded(state) ? ['develop', 'retest'].map(function (a) {
       var v = Space.current(state);
       return v ? v.parts.map(function (p) { return Space.problem(state, a, p.id) ? 0 : 1; }).join('') : '';
-    }).join() + (Space.problem(state, 'build') ? 0 : 1) + ['satellite', 'tourism', 'base'].map(function (a) { return SpaceBiz.problem(state, a) ? 0 : 1; }).join('')
+    }).join() + (Space.problem(state, 'build') ? 0 : 1) + (Space.problem(state, 'launch') ? 0 : 1) + ['satellite', 'tourism', 'base'].map(function (a) { return SpaceBiz.problem(state, a) ? 0 : 1; }).join('') +
+      ['probe', 'solar'].map(function (a) { return Frontier.problem(state, a) ? 0 : 1; }).join('') + Math.floor(state.money / 1e8)
       : (Space.problem(state, 'found') ? 0 : 1);
     // Fase 37: bildet følger også klokka (døgn) og måneden (årstid).
     var sky = Space.founded(state) ? UISpace.sky(state) : {};
@@ -1727,7 +1819,7 @@ var UIGroup = (function () {
       if (why) fb.disabled = true;
       box.appendChild(h('div', { class: 'channels' }, [h('div', { class: 'channel' }, [
         UIKit.titled('Start ' + Space.name(state), '🚀'), fb,
-        h('span', { class: 'meta', text: 'Fem versjoner: ' + Space.versions().map(function (v) { return v.label.toLowerCase(); }).join(', ') +
+        h('span', { class: 'meta', text: Space.versions().length + ' versjoner: ' + Space.versions().map(function (v) { return v.label.toLowerCase(); }).join(', ') +
           '. Drift ' + fmt(c.monthlyBase) + ' i måneden. Hver vellykket oppskyting gjør selskapet mer verdt, og fra bæreraketten gir romselskapet inntekter.' +
           (why ? ' ' + why : '') })
       ])]));
@@ -1737,19 +1829,29 @@ var UIGroup = (function () {
     // Versjonene som en rekke med lapper
     var steps = h('div', { class: 'space-steps' });
     Space.versions().forEach(function (v, i) {
-      var tone = i < s.version ? 'good' : i === s.version ? 'warn' : 'muted';
-      steps.appendChild(UIKit.pill((i < s.version ? '✓ ' : '') + v.icon + ' ' + v.label, tone));
+      var away = s.voyage && s.voyage.id === v.id;   // fase 38: på vei til Mars
+      var tone = away ? 'warn' : i < s.version ? 'good' : i === s.version ? 'warn' : 'muted';
+      steps.appendChild(UIKit.pill((away ? '🚀 ' : i < s.version ? '✓ ' : '') + v.icon + ' ' + v.label + (away ? ' (på vei)' : ''), tone));
     });
     box.appendChild(steps);
     var ok = s.launches.filter(function (l) { return l.success; }).length;
     var dl = h('dl', { class: 'facts' });
     UIKit.setList(dl, [
-      ['Inntekt per måned', fmt(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state))],
+      ['Inntekt per måned', fmt(Space.monthlyIncome(state) + SpaceBiz.monthlyIncome(state) + Frontier.monthlyIncome(state))],
       ['Drift per måned', fmt(Space.monthlyCost(state))],
       ['Selskapet blir verdt', '+' + Math.round((Space.valuationFactor(state) - 1) * 100) + ' %'],
       ['Oppskytinger', ok + ' vellykket av ' + s.launches.length]
     ]);
     box.appendChild(dl);
+    // Fase 38: ferden til Mars
+    if (s.voyage) {
+      var vy = Space.versionById(s.voyage.id), vp = Math.round(100 * (1 - s.voyage.daysLeft / vy.travel));
+      box.appendChild(h('div', { class: 'channels' }, [h('div', { class: 'channel running' }, [
+        UIKit.titled(vy.label + ' på vei til Mars', '🔴'), UIKit.pill(s.voyage.daysLeft + ' d igjen', 'warn'),
+        h('span', { class: 'meta', text: 'Når ferden er fram, gir den ' + fmt(vy.income) + '/mnd og gjør selskapet ' + Math.round(vy.value * 100) + ' % mer verdt.' }),
+        UIKit.bar(vp, 'warn', 'Ferden er ' + vp + ' % fram')
+      ])]));
+    }
     renderVentures(state, box);
 
     var v = Space.current(state);
@@ -1804,9 +1906,17 @@ var UIGroup = (function () {
       ra = UIKit.pill(s.rocket.daysLeft + ' d igjen', 'warn');
       rmeta = 'Raketten bygges.';
     } else {
-      var ch = Math.round(Space.chance(state) * 100) + ' %';
+      var ch = Math.round(Space.chance(state) * 100) + ' %', lp = Space.problem(state, 'launch');
       ra = h('button', { class: 'small', 'data-action': 'space-launch', 'data-value': ch, text: 'Skyt opp' });
-      rmeta = 'Klar på rampa. Sjanse for å lykkes: ' + ch + '. Mislykkes det, må raketten bygges på nytt.';
+      if (lp) { ra.disabled = true; ra.title = lp; }
+      rmeta = (lp ? lp + ' ' : 'Klar på rampa. ') + 'Sjanse for å lykkes: ' + ch + '. Mislykkes det, må raketten bygges på nytt.';
+    }
+    // Fase 38: Mars-versjonene skytes opp i vinduet hvert annet år og bruker lang tid på reisen.
+    if (v.window) {
+      var wi = Space.windowIn(state.day);
+      rmeta += ' ' + (wi === 0 ? 'Oppskytingsvinduet til Mars er åpent i ' + Space.windowLeft(state.day) + ' dager til.' :
+        'Neste oppskytingsvindu til Mars: om ' + wi + ' dager (' + Engine.dateText(state.day + wi) + '), og så hvert annet år.') +
+        ' Reisen tar ' + v.travel + ' dager.';
     }
     var rk = [UIKit.titled('Rakett: ' + v.label, '🚀'), ra, h('span', { class: 'meta', text: rmeta })];
     if (s.rocket && !s.rocket.ready) rk.push(UIKit.bar(100 * (1 - s.rocket.daysLeft / v.build.days)));
