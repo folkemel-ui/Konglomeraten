@@ -1060,13 +1060,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - `Investments.propertyNet`: leie etter tomgang, minus snittskader og renter, og %/år
 
 ## Fase 59 – Samfunnsroller og veldedighet: på ett sted, med synlige effekter
-- [ ] Samfunnsrollene flyttes fra «Liv og familie» til den fjerde underfanen (`data-sub="engasjement"`), som får navnet «🤝 Samfunn» eller «Engasjement» i stedet for «Veldedighet»
-- [ ] Gavene sier hva de gir: «≈ +X omdømme» (til deg eller selskapet) på eller under knappen, og et varsel med resultatet etter gaven (nå står effekten bare i loggen)
-- [ ] «Halv effekt» rett etter en gave står på kortet («Neste gave gir full effekt om X dager»), ikke bare som `title`
-- [ ] Valgsjansen vises før du betaler: «Still til valg (200 k) · ca. 45 % sjanse» (`Society.electionChance`), ikke først når valgkampen er i gang
-- [ ] Gavebeløpene er pene tall (100 k, 500 k, 1 mill.) med prosenten av formuen i teksten, ikke «Gi 99 k · 495 k · 990 k»
-- [ ] Stiftelsen kan opprettes og fylles på med eget beløp, og det doble punktumet i «Krever minst 1 mill..» fjernes
-- [ ] Låste verv sier hvordan du kommer dit: «Næringsforeningen gir +1 i måneden → om ca. 3 mnd»
+- [x] Samfunnsrollene flyttes fra «Liv og familie» til den fjerde underfanen (`data-sub="engasjement"`), som får navnet «🤝 Samfunn» eller «Engasjement» i stedet for «Veldedighet»
+  - Kortet står først under «🤝 Samfunn», før Veldedighet
+- [x] Gavene sier hva de gir: «≈ +X omdømme» (til deg eller selskapet) på eller under knappen, og et varsel med resultatet etter gaven (nå står effekten bare i loggen)
+  - `Charity.giftEffect`: «Gi 100 k: ≈ +2 omdømme til deg, +1 til selskapet» på hvert formål og i spørsmålet; etter gaven et varsel «Takk! …»
+- [x] «Halv effekt» rett etter en gave står på kortet («Neste gave gir full effekt om X dager»), ikke bare som `title`
+  - `Charity.cooldownLeft`: «⏳ Neste gave gir full effekt om 22 dager – nå gir den halv effekt.» øverst i kortet
+- [x] Valgsjansen vises før du betaler: «Still til valg (200 k) · ca. 45 % sjanse» (`Society.electionChance`), ikke først når valgkampen er i gang
+  - «Still til valg (200 k) · ca. 61 % sjanse» på knappen og i spørsmålet
+- [x] Gavebeløpene er pene tall (100 k, 500 k, 1 mill.) med prosenten av formuen i teksten, ikke «Gi 99 k · 495 k · 990 k»
+  - `Charity.nice`/`options`: 1, 2 eller 5 ganger en tierpotens, «Gi 100 k (3 %)», uten like beløp
+- [x] Stiftelsen kan opprettes og fylles på med eget beløp, og det doble punktumet i «Krever minst 1 mill..» fjernes
+  - Felt for eget beløp (opprett og fyll på), og «Krever minst 1 mill.» med ett punktum
+- [x] Låste verv sier hvordan du kommer dit: «Næringsforeningen gir +1 i måneden → om ca. 3 mnd»
+  - `Society.path`: «→ Leder i næringsforeningen gir +1 i måneden → om ca. 3 mnd», eller hvilket verv som gir innflytelse
 
 ## Fase 60 – Romselskapet: mer realistiske raketter
 - [ ] Slankere raketter: 12–20 ganger så høye som brede (smalere `w` i `UISpace.LAYOUTS`), og de største vokser mest i høyden
