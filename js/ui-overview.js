@@ -20,20 +20,42 @@ var UIOverview = (function () {
 
   function signed(n) { return (n >= 0 ? '+' : '−') + short(Math.abs(n)); }
 
+  function monthName(day) { return Config.monthNames[Engine.calendar(day).month]; }
+
+  // Fase 49: de første dagene i måneden viser kassa hvordan forrige måned gikk (ikke «▲ +0 kr» i grønt).
+  var FRESH_DAYS = 3;
+  function cashNote(state) {
+    var mh = state.monthHistory, last = mh[mh.length - 1];
+    var delta = state.money - state.month.startCash;
+    if (Engine.calendar(state.day).dayOfMonth <= FRESH_DAYS && last) {
+      var c = last.cashChange || 0;
+      return { note: (c > 0 ? '▲ ' : c < 0 ? '▼ ' : '▬ ') + signed(c) + ' i ' + K.monthShort(last.endDay), noteCls: c > 0 ? 'good' : c < 0 ? 'bad' : 'muted' };
+    }
+    // «i feb.» i stedet for «denne måneden»: kortere, så teksten står på én linje på mobil
+    var now = 'i ' + K.monthShort(state.day);
+    if (Math.abs(delta) < 1) return { note: '▬ uendret ' + now, noteCls: 'muted' };
+    return { note: (delta > 0 ? '▲ ' : '▼ ') + signed(delta) + ' ' + now, noteCls: delta > 0 ? 'good' : 'bad' };
+  }
+
   function renderKpis(state) {
     // Fase 25: kortene oppdateres på stedet – tallene teller og blinker, og minigrafen viser de siste 12 månedene.
     var box = $('ov-kpis');
     var hist = K.history;
-    var cashDelta = state.money - state.month.startCash;
-    var list = [{ key: 'cash', label: 'Kassa', raw: state.money, format: short, spark: hist(state, 'cash'),
-      note: (cashDelta >= 0 ? '▲ ' : '▼ ') + signed(cashDelta) + ' denne måneden', noteCls: cashDelta >= 0 ? 'good' : 'bad',
-      title: 'Kassa: ' + Engine.formatMoney(state.money) }];
-    var mh = state.monthHistory, prev = mh.length > 1 ? mh[mh.length - 2].profit : null;
+    var mh = state.monthHistory;
+    var list = [Object.assign({ key: 'cash', label: 'Kassa', raw: state.money, format: short, spark: hist(state, 'cash'),
+      title: 'Kassa: ' + Engine.formatMoney(state.money) }, cashNote(state))];
+    var prev = mh.length > 1 ? mh[mh.length - 2] : null;
     var p = state.lastMonthProfit;
-    var tr = K.trend(p, prev);
+    var tr = K.trend(p, prev ? prev.profit : null), note = '';
+    // Fase 49: hvor mye bedre eller dårligere enn måneden før, og hvilken måned det er
+    if (prev) {
+      var prevName = K.monthShort(prev.endDay);
+      note = tr.cls === 'muted' ? 'som ' + prevName : tr.sign + ' ' + short(Math.abs(p - prev.profit)) + ' mot ' + prevName;
+    }
     list.push({ key: 'profit', label: 'Resultat ' + (state.day > Config.monthLength ? K.monthShort(state.day - Config.monthLength) : 'forrige måned'),
       raw: p, format: signed, cls: p >= 0 ? 'good' : 'bad', spark: hist(state, 'profit'),
-      note: UIKit.trendNote(tr, 'måneden før'), noteCls: tr.cls, title: 'Inntekter minus kostnader forrige måned: ' + Engine.formatMoney(p) });
+      note: note, noteCls: tr.cls, title: 'Inntekter minus kostnader forrige måned: ' + Engine.formatMoney(p) +
+        (prev ? ' (' + monthName(prev.endDay) + ': ' + Engine.formatMoney(prev.profit) + ')' : '') });
     var val = Engine.valuation(state);
     list.push({ key: 'value', label: 'Selskapets verdi', raw: val, format: short, spark: hist(state, 'valuation'),
       note: state.subsidiaries.length ? state.subsidiaries.length + ' datterselskaper' : '', title: 'Verdi: ' + Engine.formatMoney(val) });
@@ -75,10 +97,16 @@ var UIOverview = (function () {
 
   function renderTabs(state) {
     // Rådet står allerede i «Gjør nå»? Da viser fanelisten bare tegnet, ikke teksten en gang til.
-    var inTodo = Advisor.todo(state, 3).map(function (it) { return it.text; });
+    // Fase 49: samme emne (topic) teller, ikke bare samme tekst.
+    var todo = Advisor.todo(state, 3);
+    var same = function (f) {
+      return todo.some(function (it) { return it.text === f.hint || (f.topic && it.topic === f.topic); });
+    };
     var figs = Advisor.tabFigures(state).map(function (f) {
-      return inTodo.indexOf(f.hint) >= 0 ? Object.assign({}, f, { hint: '' , shownAbove: true }) : f;
+      return f.hint && same(f) ? Object.assign({}, f, { hint: '', shownAbove: true }) : f;
     });
+    // Fase 49: på mobil står fanene i menyen nederst – kortet viser bare rutene med «!» (og skjules uten).
+    $('ov-tabs-card').classList.toggle('calm', !figs.some(function (f) { return f.tone !== 'neutral'; }));
     var key = JSON.stringify(figs);
     if (key === tabsKey) return;
     tabsKey = key;
@@ -116,6 +144,8 @@ var UIOverview = (function () {
     renderNews(state);
     renderMap(state);
     renderSpace(state);
+    // Fase 49: kartet står under «Gjør nå», så avisen får hele bredden – med mindre romselskapet står ved siden av.
+    $('ov-news-card').classList.toggle('wide', $('ov-space-card').hidden);
   }
 
   // Fase 37: et lite bilde av raketten når den står klar på rampa eller snart er ferdig bygget.
@@ -139,8 +169,8 @@ var UIOverview = (function () {
     var card = $('ov-map-card');
     var show = state.subsidiaries.length > 0 && UI.isUnlocked(state, 'konsern');
     card.hidden = !show;
-    // Fase 34: kartet og avisen står side om side, så kartet ikke står alene i venstre halvdel.
-    $('ov-news-card').classList.toggle('wide', !show);
+    // Fase 49: fanelisten går over to rader, så kartet fyller plassen under «Gjør nå».
+    $('ov-tabs-card').classList.toggle('tall', show);
     if (!show) return;
     UIGroup.miniMap($('ov-map'), state);
     var counts = World.marketCounts(state), lands = Object.keys(counts).filter(function (id) { return id !== 'norge'; }).length;

@@ -124,8 +124,14 @@
       report('Oversikten har ikoner for fanene', w.document.querySelectorAll('#ov-tabs svg use').length >= 7);
       // Fase 34: kartet og avisen side om side, og avisen viser tre saker før «Hele avisen»
       w.document.querySelector('[data-tab-button="oversikt"]').click();
-      report('Kartet og avisen står side om side', !w.document.getElementById('ov-map-card').hidden &&
-        !w.document.getElementById('ov-news-card').classList.contains('wide'));
+      // Fase 49: kartet står under «Gjør nå» (fanelisten går over to rader), avisen får hele bredden
+      var mapCard49 = w.document.getElementById('ov-map-card'), todoCard49 = w.document.getElementById('ov-todo').closest('.card');
+      report('Fase 49: kartet står under «Gjør nå»', !mapCard49.hidden && w.document.getElementById('ov-tabs-card').classList.contains('tall') &&
+        (w.innerWidth <= 720 || (Math.abs(mapCard49.getBoundingClientRect().left - todoCard49.getBoundingClientRect().left) < 2 &&
+          mapCard49.getBoundingClientRect().top > todoCard49.getBoundingClientRect().top)),
+        Math.round(mapCard49.getBoundingClientRect().left) + ' / ' + Math.round(todoCard49.getBoundingClientRect().left));
+      report('Fase 49: avisen får hele bredden når romselskapet ikke vises', !w.document.getElementById('ov-space-card').hidden ||
+        w.document.getElementById('ov-news-card').classList.contains('wide'));
       report('Avisen viser høyst tre saker under hovedsaken', w.document.querySelectorAll('#ov-news > .paper-list li').length <= 3);
       // Fase 34: Din tid og Vekst er faner i samme kort
       w.document.querySelector('[data-tab-button="drift"]').click();
@@ -927,6 +933,26 @@
       var toasts48 = Array.prototype.map.call(w.document.querySelectorAll('#toasts .toast'), function (t) { return t.textContent; })
         .filter(function (t) { return /Prestasjon/.test(t); });
       report('Fase 48: to prestasjoner samme dag gir ett varsel hver', toasts48.length === 2 && toasts48.some(function (t) { return t.indexOf(a48[1].title) >= 0; }), toasts48.join(' | '));
+
+      // Fase 49: Oversikt – kassa den 1., resultatet med beløp og måned, ikke samme råd to ganger, kort kasse på mobil
+      var g49 = w.Engine.newGame('kaffebar', 'Firma49', 'Ola 49');
+      ['oversikt', 'drift', 'marked', 'ansatte', 'privat', 'logg'].forEach(function (k) { g49.ui.unlocked[k] = 1; });
+      g49.day = 61;
+      g49.monthHistory = [{ endDay: 30, profit: 3000, cashChange: 1000, cash: 11000 }, { endDay: 60, profit: 1000, cashChange: 2500, cash: 13500 }];
+      g49.lastMonthProfit = 1000;
+      g49.money = 13500; g49.month.startCash = 13500;
+      g49.person.stress = 95;
+      w.UI.render(g49, 0); w.UI.showTab('oversikt'); w.UI.render(g49, 0);
+      var kpi49 = function (key) { var c = w.document.querySelector('#ov-kpis [data-kpi="' + key + '"] .kpi-trend'); return c ? c.textContent + '|' + c.className : ''; };
+      report('Fase 49: kassa den 1. viser forrige måned', /▲ \+.* i feb\.\|.*good/.test(kpi49('cash')), kpi49('cash'));
+      report('Fase 49: resultatet sier hvor mye og mot hvilken måned', /^▼ .*2.*mot jan\.\|/.test(kpi49('profit')), kpi49('profit'));
+      g49.day = 66; w.UI.render(g49, 0);
+      report('Fase 49: uendret kasse midt i måneden er ikke grønn', /uendret.*\|.*muted/.test(kpi49('cash')), kpi49('cash'));
+      var todo49 = w.Advisor.todo(g49, 3), fig49 = w.Advisor.tabFigures(g49).filter(function (f) { return f.tab === 'privat'; })[0];
+      var tile49 = w.document.querySelector('#ov-tabs [data-ov-goto="privat"]');
+      report('Fase 49: fanen gjentar ikke rådet med samme emne', todo49.some(function (t) { return t.topic === 'stress'; }) && fig49.topic === 'stress' &&
+        !!tile49 && !tile49.querySelector('.ov-hint') && tile49.classList.contains('tone-' + fig49.tone), fig49.hint);
+      report('Fase 49: kassa i toppfeltet er kort på smal skjerm', w.innerWidth > 720 ? / kr$/.test(text(w, 'money')) || /mill/.test(text(w, 'money')) : !/ kr$/.test(text(w, 'money')), text(w, 'money'));
 
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');

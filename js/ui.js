@@ -546,12 +546,19 @@ var UI = (function () {
 
   // Tall som teller seg fram til ny verdi (pengene i toppfeltet).
   var counter = { shown: null, from: 0, to: 0, start: 0, raf: 0 };
+  // Fase 49: under 720 px står kassa kort (892 k), så ▶ ikke dekker tallet.
+  var narrowTop = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 720px)') : null;
+  function moneyText(v) { return narrowTop && narrowTop.matches ? short(v) : fmt(v); }
+  if (narrowTop) {
+    var onNarrow = function () { if (counter.shown !== null) el.money.textContent = moneyText(counter.shown); };
+    if (narrowTop.addEventListener) narrowTop.addEventListener('change', onNarrow); else if (narrowTop.addListener) narrowTop.addListener(onNarrow);
+  }
   function countMoney(value) {
     var c = counter;
     if (c.shown === null || !animationsOn() || Math.abs(value - c.shown) < 500) {
       if (c.raf) cancelAnimationFrame(c.raf);
       c.raf = 0; c.shown = value; c.to = value;
-      el.money.textContent = fmt(value);
+      el.money.textContent = moneyText(value);
       el.money.title = 'Kasse: ' + Engine.formatMoney(value);
       return;
     }
@@ -562,7 +569,7 @@ var UI = (function () {
       var t = Math.min(1, (now - c.start) / 450);
       var eased = 1 - Math.pow(1 - t, 3);
       c.shown = t >= 1 ? c.to : c.from + (c.to - c.from) * eased;
-      el.money.textContent = fmt(c.shown);
+      el.money.textContent = moneyText(c.shown);
       if (t >= 1) el.money.title = 'Kasse: ' + Engine.formatMoney(c.to);
       c.raf = t < 1 ? requestAnimationFrame(step) : 0;
     };

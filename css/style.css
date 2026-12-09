@@ -1559,6 +1559,16 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
   body:not(.topbar-open) .topbar .speed { margin-left: auto; flex: none; }
 }
 
+/* Fase 49: Oversikt – fanelisten over to rader (kartet under «Gjør nå»), og ingen brutte nøkkeltall på mobil */
+@media (min-width: 721px) {
+  .ov-tabs-card.tall { grid-row: span 2; }
+}
+@media (max-width: 720px) {
+  .ov-tabs-card .ov-tab.tone-neutral { display: none; }
+  .ov-tabs-card.calm { display: none; }
+  body:not(.topbar-open) .topbar .money-wrap { flex: none; }
+}
+
 /* Fase 41: produksjonstimene i Produksjon-kortet */
 .prod-hours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
 .prod-hours .name { font-weight: 600; font-size: 14px; }
@@ -1622,6 +1632,11 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .kpi-card.has-spark > .sparkline { grid-column: 2; grid-row: 1 / span 3; width: 72px; height: 30px; align-self: center; }
 .kpi-card > [hidden] { display: none; }
 .kpi-card .kpi-extra { grid-column: 1 / -1; margin-top: 4px; }
+/* Fase 49: på mobil står minigrafen under tallet, så tallet og teksten får hele bredden */
+@media (max-width: 720px) {
+  .kpi-card.has-spark { display: flex; flex-direction: column; }
+  .kpi-card.has-spark > .sparkline { order: 9; width: 100%; height: 22px; margin-top: 4px; }
+}
 
 /* 7 Felles rutenett: to kolonner på PC, like kort side om side */
 .layout { grid-auto-flow: dense; }
