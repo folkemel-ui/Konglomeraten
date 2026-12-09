@@ -959,11 +959,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Fil eller lagringslenke/kode, rett fra startskjermen (spør ikke, det finnes ikke noe spill å erstatte)
 
 ## Fase 52 – Dialoger og månedsrapport: tryggere og tydeligere
-- [ ] Valgdialogen (`#decision`) virker med tastatur og skjermleser: `role="dialog"`/`aria-modal`, fokus på første valg når den åpnes (nå blir fokus liggende på siden), som `UIKit.ask` gjør
-- [ ] Bekreftelsen setter fokus på «Avbryt» når `danger: true` (nå alltid på OK, så Enter rett etter åpning sletter eller starter på nytt)
-- [ ] Like hendelser i månedsrapporten slås sammen («×2»): i april sto «En sur kunde skrev en slakt …» to ganger på rad
-- [ ] Rådet i månedsrapporten passer til måneden og har en knapp som i «Gjør nå»: forfalte/kommende regninger går foran «Stø kurs – fortsett slik!» (januar: vannrør til 4 000 kr om 7 dager)
-- [ ] Nytt denne måneden øverst i rapporten: nye faner med lenker («Oversikt, Marked og Ansatte»), ikke gjemt bak «Vis alle»
+- [x] Valgdialogen (`#decision`) virker med tastatur og skjermleser: `role="dialog"`/`aria-modal`, fokus på første valg når den åpnes (nå blir fokus liggende på siden), som `UIKit.ask` gjør
+  - Tab går rundt mellom valgene, hurtigtastene stoppes mens den er åpen (mellomrom trykker valget), og fokus går tilbake når den lukkes
+- [x] Bekreftelsen setter fokus på «Avbryt» når `danger: true` (nå alltid på OK, så Enter rett etter åpning sletter eller starter på nytt)
+- [x] Like hendelser i månedsrapporten slås sammen («×2»): i april sto «En sur kunde skrev en slakt …» to ganger på rad
+  - Samme tekst i samme område blir én linje med `count` (`groupEvents` i advisor.js)
+- [x] Rådet i månedsrapporten passer til måneden og har en knapp som i «Gjør nå»: forfalte/kommende regninger går foran «Stø kurs – fortsett slik!» (januar: vannrør til 4 000 kr om 7 dager)
+  - `Advisor.reportAdvice`: det øverste i «Gjør nå», ellers en regning som forfaller innen 10 dager, ellers vanlig råd. Rødt/gult etter tonen
+- [x] Nytt denne måneden øverst i rapporten: nye faner med lenker («Oversikt, Marked og Ansatte»), ikke gjemt bak «Vis alle»
+  - `monthReport().newTabs` (fra `state.ui.unlocked`), og «Ny fane»-linjene er tatt ut av hendelsene
 
 ## Fase 53 – Årsrapport og sluttskjerm: trygg avslutning og riktige høydepunkter
 - [ ] «Start på nytt» på sluttskjermen spør først (`UIKit.ask`) – nå kalles `Save.clear()` med en gang – og en knapp «Se tilbake på spillet» lukker sluttskjermen så fanene kan ses uten å spille videre (gjerne også «Last ned lagring»)
@@ -1018,8 +1022,17 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Innskudd og uttak i fond gir et lite varsel med «Angre», som boligkjøpet
 - [ ] Boligkortet viser hva du faktisk tjener: «Netto ca. 9 k/mnd etter tomgang og vedlikehold (≈ 3,6 %/år)», så det kan sammenlignes med fondene
 
+## Fase 59 – Samfunnsroller og veldedighet: på ett sted, med synlige effekter
+- [ ] Samfunnsrollene flyttes fra «Liv og familie» til den fjerde underfanen (`data-sub="engasjement"`), som får navnet «🤝 Samfunn» eller «Engasjement» i stedet for «Veldedighet»
+- [ ] Gavene sier hva de gir: «≈ +X omdømme» (til deg eller selskapet) på eller under knappen, og et varsel med resultatet etter gaven (nå står effekten bare i loggen)
+- [ ] «Halv effekt» rett etter en gave står på kortet («Neste gave gir full effekt om X dager»), ikke bare som `title`
+- [ ] Valgsjansen vises før du betaler: «Still til valg (200 k) · ca. 45 % sjanse» (`Society.electionChance`), ikke først når valgkampen er i gang
+- [ ] Gavebeløpene er pene tall (100 k, 500 k, 1 mill.) med prosenten av formuen i teksten, ikke «Gi 99 k · 495 k · 990 k»
+- [ ] Stiftelsen kan opprettes og fylles på med eget beløp, og det doble punktumet i «Krever minst 1 mill..» fjernes
+- [ ] Låste verv sier hvordan du kommer dit: «Næringsforeningen gir +1 i måneden → om ca. 3 mnd»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 58. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 59. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
