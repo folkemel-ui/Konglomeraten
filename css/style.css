@@ -2115,6 +2115,15 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .space-plan { margin: 2px 0 6px; }
 .lg-more { font-size: 12px; }
 .lg-more > summary { cursor: pointer; color: var(--muted); }
+/* Fase 57: fotballklubben – lagstyrken som oversikt, og grå knapper som sier hvorfor */
+.fb-str-box { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.fb-str-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.fb-str-parts li { display: inline-flex; gap: 5px; align-items: baseline; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fb-str-parts li.bad strong { color: var(--bad); }
+.fb-str-parts li.sum { border-color: var(--area); }
+.fb-why { font-size: 12px; }
+.meta.fb-why.bad { color: var(--bad); }
+.fb-fx-str.good, .fb-fx-str.bad { font-weight: 600; }
 @media (max-width: 720px) {
   .space-svg.program { max-height: 440px; width: auto; max-width: 100%; }
 }

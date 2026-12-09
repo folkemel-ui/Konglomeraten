@@ -639,6 +639,46 @@
       var dots = w.document.querySelectorAll('#football-main .form-dot');
       report('Fotball: formen vises som prikker', dots.length >= 1 && dots.length <= 5 &&
         Array.prototype.every.call(dots, function (d) { return /form-[vut]/.test(d.className); }), dots.length + ' prikker');
+      // Fase 57: trygge overganger og tydelige tall
+      var g57 = w.Engine.newGame('kaffebar', 'Ball AS', 'Bo Ball');
+      w.Engine.ensureFields(g57);
+      g57.personalWealth = 5e7; g57.day = 5;
+      w.Football.buy(g57, 'sentrum');
+      var c57 = g57.football;
+      c57.stars.push({ id: 7001, name: 'Testa Stjerne', boost: 4, wage: 20000, age: 25, retire: 33, goals: 0 });
+      w.UIPersonal.render(g57);
+      report('Fase 57: markedet er fylt når klubben kjøpes i vinduet', w.document.querySelectorAll('#football-team [data-fb="buyStar"]').length === c57.market.length &&
+        c57.market.length > 0 && !/Ingen spillere/.test(text(w, 'football-team')), c57.market.length + ' spillere');
+      report('Fase 57: lagstyrken viser «mål», ikke «mot»', /mål \d+/.test(text(w, 'football-kpis')) && !/mot \d+/.test(text(w, 'football-kpis')), text(w, 'football-kpis'));
+      report('Fase 57: lagstyrken som liten oversikt', w.document.querySelectorAll('#football-team .fb-str-parts li').length >= 3 &&
+        !!w.document.querySelector('#football-team .fb-str-parts li.sum') && /nærmer seg målet uke for uke/.test(text(w, 'football-team')));
+      var fx57 = w.document.querySelector('#football-main .fb-fx-str');
+      report('Fase 57: kampprogrammet viser «styrke N» med farge', !!fx57 && /^styrke \d+$/.test(fx57.textContent) && /good|bad|muted/.test(fx57.className), fx57 ? fx57.textContent : 'mangler');
+      var sell57 = w.document.querySelector('#football-team [data-fb="sellStar"]');
+      sell57.click();
+      var conf57 = w.document.getElementById('confirm');
+      report('Fase 57: salg av stjerne spør først', !conf57.classList.contains('hidden') && /Testa Stjerne/.test(text(w, 'confirm-text')), text(w, 'confirm-text'));
+      w.document.getElementById('confirm-cancel').click();
+      report('Fase 57: «Avbryt» lar spilleren bli', conf57.classList.contains('hidden') && c57.stars.length === 1);
+      c57.account = 0;
+      w.UIPersonal.render(g57);
+      var buy57 = w.document.querySelector('#football-team [data-fb="buyStar"]');
+      report('Fase 57: grå kjøpsknapp sier hvorfor', buy57.disabled && /For lite på klubbkontoen/.test(buy57.title) &&
+        !!w.document.querySelector('#football-team .fb-why.bad'), buy57.title);
+      c57.fans = 50000; c57.account = 1e8;
+      w.UIPersonal.render(g57);
+      w.document.querySelector('[data-fac-pick="stadium"]').click();
+      report('Fase 57: stadion viser hva neste trinn gir', /≈ \+.+ per hjemmekamp og betaler seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
+      g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
+      w.UIPersonal.render(g57);
+      var brd57 = w.document.querySelector('#football-board .fb-board');
+      report('Fase 57: cupkamp før trekningen har «?» og runden over', /Cupen, 1\. runde/.test(brd57.querySelector('.fb-board-head').textContent) &&
+        brd57.querySelector('.fb-team.away').textContent === '?', brd57.textContent.slice(0, 100));
+      report('Fase 57: vinduet stengt – salgsknappen er grå og sier hvorfor', (function () {
+        var b = w.document.querySelector('#football-team [data-fb="sellStar"]');
+        return !!b && b.disabled && /stengt.*juli/.test(b.title) && /Nye spillere kommer i juli/.test(text(w, 'football-team'));
+      })(), text(w, 'football-team').slice(-200));
+      w.UIPersonal.render(fbs);
       // Fase 34: underfaner i Privat (skjules med CSS, så sjekk at elementet faktisk tegnes)
       var shown = function (id) { var n = w.document.getElementById(id); return !!n && !!n.offsetParent; };
       w.document.querySelector('[data-psub-btn="penger"]').click();

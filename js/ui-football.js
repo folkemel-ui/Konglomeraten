@@ -40,11 +40,19 @@ var UIFootball = (function () {
             function () { handlers.football('fire'); });
           return;
         }
+        // Fase 57: salg av stjerner spør først; kjøp av stjerner og trenerbytte kan angres.
+        if (a === 'sellStar') {
+          UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '? Lagstyrken går ned med ' + b.dataset.boost + ', og pengene går til klubbkontoen.',
+            { title: 'Selg spilleren', ok: 'Selg', danger: true }, function () { handlers.football('sellStar', b.dataset.arg); });
+          return;
+        }
+        if (a === 'buyStar' && handlers.footballBuyStar) { handlers.footballBuyStar(b.dataset.arg); return; }
+        if (a === 'hire' && handlers.footballHire) { handlers.footballHire(b.dataset.arg); return; }
         handlers.football(a, b.dataset.arg);
       });
       panel.addEventListener('change', function (e) {
         var t = e.target;
-        if (t.matches('[data-fbudget]')) handlers.football('budget', BUDGETS[Number(t.value)]);
+        if (t.matches('[data-fbudget]')) (handlers.footballBudget || function (v) { handlers.football('budget', v); })(BUDGETS[Number(t.value)]);
         if (t.matches('[data-fshirt]')) handlers.football('shirt', t.value);
         if (t.matches('[data-fnaming]')) handlers.football('naming', t.value);
         if (t.matches('[data-fchair]')) handlers.football('chair', t.value);
@@ -80,6 +88,13 @@ var UIFootball = (function () {
     if (disabled) b.disabled = true;
     return b;
   }
+  // Fase 57: salgsknappen bærer navn, pris og styrke til spørsmålet, og sier hvorfor den er grå.
+  function sellButton(state, x, v) {
+    var why = Football.sellStarProblem(state), b = fbButton('sellStar', x.id, 'Selg · ' + fmt(v), !!why, 'secondary');
+    b.dataset.name = x.name; b.dataset.value = fmt(v); b.dataset.boost = String(x.boost);
+    if (why) b.title = why;
+    return b;
+  }
   function round1(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
   function divLabel(c) { return Config.football.divisions[c.div].label; }
 
@@ -93,7 +108,8 @@ var UIFootball = (function () {
         cls: pos && s.round ? (pos <= Config.football.up ? 'good' : pos > Config.football.teams - Config.football.down ? 'bad' : '') : '',
         spark: hist.length > 1 ? hist.map(function (x) { return -(x.pos || 14); }) : null, title: 'Grafen: plassering ved hvert månedsskifte (høyere er bedre)' },
       { key: 'str', label: 'Lagstyrke', raw: Math.round(Football.strength(state)), format: function (v) { return String(Math.round(v)); },
-        note: 'mot ' + Math.round(parts.total) + (loss ? ' · skader −' + round1(loss) : ''), noteCls: loss ? 'bad' : 'muted',
+        note: strNote(state, parts) + (loss ? ' · skader −' + round1(loss) : ''), noteCls: loss ? 'bad' : 'muted',
+        title: 'Laget nærmer seg målet uke for uke. Målet er summen av budsjett, trener, akademi, trening og stjerner.',
         spark: hist.length > 1 ? hist.map(function (x) { return x.str; }) : null },
       { key: 'fans', label: 'Supportere', raw: Math.round(c.fans), format: function (v) { return Engine.num(Math.round(v)); },
         note: c.supporters && c.supporters.members >= 1 ? Engine.num(Math.round(c.supporters.members)) + ' medlemmer' : '',
@@ -103,6 +119,12 @@ var UIFootball = (function () {
         noteCls: c.lastMonth ? (c.lastMonth.net >= 0 ? 'good' : 'bad') : 'muted',
         spark: hist.length > 1 ? hist.map(function (x) { return x.account; }) : null }
     ]);
+  }
+
+  // Fase 57: «mål 27 ↗» (laget går mot målet), ikke «mot 27», som ligner motstanderens styrke.
+  function strNote(state, parts) {
+    var now = Math.round(Football.strength(state)), goal = Math.round(parts.total);
+    return 'mål ' + goal + (goal > now ? ' ↗' : goal < now ? ' ↘' : '');
   }
 
   // ---------- V4: resultattavle (kampdag minutt for minutt, ellers neste kamp) ----------
@@ -150,9 +172,11 @@ var UIFootball = (function () {
     box.innerHTML = '';
     if (fx) {
       var str = Math.round(Football.strength(state));
+      // Fase 57: cup og Europa før trekningen: «?» som motstander og runden i overskriften.
+      var what = fx.kind === 'serie' ? 'Neste kamp' : (fx.kind === 'cup' ? 'Cupen, ' : 'Europa, ') + fx.label.toLowerCase();
       box.appendChild(board(c, {
-        head: kindIcon(fx.kind) + ' Neste kamp · ' + weekday(fx.day) + ' ' + Engine.dateText(fx.day, true) + (fx.derby ? ' · 🔥 Derby' : ''), derby: fx.derby,
-        home: fx.kind === 'serie' ? fx.home : null, opp: fx.kind === 'serie' ? fx.opp : fx.kind === 'cup' ? 'Cupen, ' + fx.label.toLowerCase() : 'Europa, ' + fx.label.toLowerCase(),
+        head: kindIcon(fx.kind) + ' ' + what + ' · ' + weekday(fx.day) + ' ' + Engine.dateText(fx.day, true) + (fx.derby ? ' · 🔥 Derby' : ''), derby: fx.derby,
+        home: fx.kind === 'serie' ? fx.home : null, opp: fx.kind === 'serie' ? fx.opp : '?',
         score: '–', sub: fx.kind === 'serie' ? 'Motstanderen har styrke ' + fx.strength + ', dere ' + str : 'Motstanderen trekkes på kampdagen',
         last: m ? lastLine(m) : ''
       }));
@@ -195,7 +219,7 @@ var UIFootball = (function () {
   function renderMain(state, c) {
     var s = c.season, pos = Football.position(state), plan = Football.monthlyPlan(state);
     var fx = Football.fixtures(state, 5);
-    var key = ['own', c.name, c.div, s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played : '', fx.map(function (f) { return f.day; }).join(),
+    var key = ['own', c.name, c.div, Math.round(Football.strength(state)), s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played : '', fx.map(function (f) { return f.day; }).join(),
       Math.round(c.account / 1000), plan.net, c.trophies.length, c.form.join(''), Math.round(c.fans / 100), c.covered || 0].join('|');
     if (!changed('main', key)) return;
     $('football-summary').textContent = c.name + ' · ' + Config.football.divisions[s.div].label + ' · ' +
@@ -205,7 +229,7 @@ var UIFootball = (function () {
     box.innerHTML = '';
     var row = h('div', { class: 'fb-main-row' });
     // Kampprogram
-    var list = h('ul', { class: 'fb-fixtures', 'aria-label': 'De neste kampene' });
+    var list = h('ul', { class: 'fb-fixtures', 'aria-label': 'De neste kampene' }), myStr = Math.round(Football.strength(state));
     fx.forEach(function (f) {
       var what = f.kind === 'serie' ? (f.home ? 'Hjemme mot ' : 'Borte mot ') + f.opp : f.kind === 'cup' ? 'Cupen, ' + f.label.toLowerCase() + (f.maybe ? ' (hvis dere går videre)' : '') : 'Europa, ' + f.label.toLowerCase();
       list.appendChild(h('li', { class: 'fb-fixture ' + f.kind + (f.derby ? ' derby' : '') + (f.maybe ? ' maybe' : '') }, [
@@ -213,7 +237,8 @@ var UIFootball = (function () {
         h('span', { class: 'fb-fx-date', text: weekday(f.day) + ' ' + Engine.dateText(f.day, true).replace(/ år \d+$/, '') }),
         h('span', { class: 'fb-fx-what', text: what }),
         f.derby ? h('span', { class: 'fb-fx-derby', title: 'Derby mot rivalen', text: '🔥' }) : null,
-        f.kind === 'serie' ? h('span', { class: 'fb-fx-str muted', title: 'Motstanderens styrke', text: String(f.strength) }) : null
+        f.kind === 'serie' ? h('span', { class: 'fb-fx-str ' + (f.strength > myStr + 2 ? 'bad' : f.strength < myStr - 2 ? 'good' : 'muted'),
+          title: 'Motstanderens styrke (dere har ' + myStr + ')', text: 'styrke ' + f.strength }) : null
       ]));
     });
     if (!fx.length) list.appendChild(h('li', { class: 'muted small', text: s.done ? 'Sesongen er over. Ny sesong starter i april.' : 'Ingen kamper de neste ukene.' }));
@@ -320,11 +345,7 @@ var UIFootball = (function () {
       K.titled('Spillerbudsjett', '👟'), h('span'),
       h('span', { class: 'meta', id: 'football-budget-value', text: fmt(c.budget) + '/mnd → lagstyrke ca. ' + Math.round(parts.budget) + ' fra budsjettet' }),
       r,
-      h('span', { class: 'meta', text: 'Lagstyrke ' + Math.round(parts.total) + ' = budsjett ' + Math.round(parts.budget) + (parts.coach ? ' + trener ' + round1(parts.coach) : '') +
-        (parts.academy ? ' + akademi ' + round1(parts.academy) : '') + (parts.training ? ' + trening ' + round1(parts.training) : '') +
-        (parts.stars ? ' + stjerner ' + parts.stars : '') + (parts.chair ? ' + styreleder ' + parts.chair : '') +
-        (parts.injuries ? '. Skader og karantener trekker fra ' + round1(-parts.injuries) + ' nå' : '') +
-        '. Endringer slår inn gradvis, uke for uke. Motstanderne i ' + k.divisions[c.div].label + ' har styrke ' + k.divisions[c.div].opp.join('–') + '.' })
+      strengthParts(state, c, parts)
     ]));
 
     // Trener (punkt 6)
@@ -364,12 +385,13 @@ var UIFootball = (function () {
           h('td', { class: x.out ? 'bad' : 'good', text: status }),
           h('td', { text: left <= 0 ? 'etter sesongen' : 'om ' + left + (left === 1 ? ' sesong' : ' sesonger') }),
           h('td', { text: fmt(x.wage) + '/mnd' }),
-          h('td', {}, [fbButton('sellStar', x.id, 'Selg · ' + fmt(v), !open, 'secondary')])
+          h('td', {}, [sellButton(state, x, v)])
         ]));
       });
       t.appendChild(body);
       K.labelCells(t);
       box.appendChild(t);
+      if (!open) box.appendChild(h('p', { class: 'muted small fb-why', text: 'Salg: ' + Football.sellStarProblem(state).replace(/^Overgangsvinduet/, 'overgangsvinduet') + '.' }));
     } else {
       box.appendChild(h('p', { class: 'muted small', text: 'Ingen stjerner i troppen. Kjøp i overgangsvinduet, eller bygg ut akademiet.' }));
     }
@@ -383,14 +405,31 @@ var UIFootball = (function () {
     box.appendChild(h('h3', { text: 'Overganger ' + (open ? '– vinduet er åpent' : '– vinduet åpner i januar og juli') }));
     var tr = h('div', { class: 'channels' });
     c.market.forEach(function (x) {
+      var why = Football.buyStarProblem(state, x.id), b = fbButton('buyStar', x.id, fmt(x.price), !!why);
+      if (why) b.title = why;
       tr.appendChild(h('div', { class: 'channel' }, [
-        h('strong', { text: x.name + (x.age ? ', ' + x.age + ' år' : '') }),
-        fbButton('buyStar', x.id, fmt(x.price), !open || c.account < x.price || c.stars.length >= k.transfers.maxStars),
-        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' + (x.retire ? ' · legger opp om ca. ' + Football.seasonsLeft(x) + ' sesonger' : '') })
+        h('strong', { text: x.name + (x.age ? ', ' + x.age + ' år' : '') }), b,
+        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' + (x.retire ? ' · legger opp om ca. ' + Football.seasonsLeft(x) + ' sesonger' : '') }),
+        why ? h('span', { class: 'meta fb-why bad', text: why + '.' }) : null
       ]));
     });
-    if (!c.market.length) tr.appendChild(h('p', { class: 'muted small', text: open ? 'Ingen spillere til salgs akkurat nå.' : 'Spillere til salgs vises når vinduet åpner.' }));
+    if (!c.market.length) tr.appendChild(h('p', { class: 'muted small', text: Football.marketNote(state) }));
     box.appendChild(tr);
+  }
+
+  // Fase 57: lagstyrken som en liten oversikt (delene, målet og hvor laget står nå), og én linje om at det tar tid.
+  function strengthParts(state, c, parts) {
+    var k = Config.football, now = Math.round(Football.strength(state));
+    var rows = [['Budsjett', Math.round(parts.budget)], ['Trener', parts.coach], ['Akademi', parts.academy], ['Trening', parts.training],
+      ['Stjerner', parts.stars], ['Styreleder', parts.chair], ['Skader', parts.injuries]].filter(function (x, i) { return i === 0 || x[1]; });
+    var list = h('ul', { class: 'fb-str-parts', 'aria-label': 'Lagstyrken' });
+    rows.forEach(function (x, i) {
+      var v = x[1], txt = i === 0 ? String(v) : (v > 0 ? '+' : '−') + round1(Math.abs(v));
+      list.appendChild(h('li', { class: v < 0 ? 'bad' : '' }, [h('span', { class: 'muted', text: x[0] }), h('strong', { text: txt })]));
+    });
+    list.appendChild(h('li', { class: 'sum' }, [h('span', { class: 'muted', text: 'Mål' }), h('strong', { text: String(Math.round(parts.total)) })]));
+    return h('div', { class: 'fb-str-box' }, [list,
+      h('span', { class: 'meta', text: 'Laget er ' + now + ' nå og nærmer seg målet uke for uke. Motstanderne i ' + k.divisions[c.div].label + ' har styrke ' + k.divisions[c.div].opp.join('–') + '.' })]);
   }
 
   // ---------- Anlegg: stadion (V10), tribunen (V11) og rutene (V9) ----------
@@ -402,7 +441,7 @@ var UIFootball = (function () {
       var sc = Football.stadiumCost(c), b = c.building;
       return { icon: '🏟️', label: 'Stadion', level: c.stadium, max: k.stadium.levels, cost: sc, building: b, days: Football.stadiumDays(c), action: 'stadium', arg: '',
         text: Engine.num(Football.capacity(c)) + ' plasser' + (sc && !b ? ' → ' + Engine.num(Football.capacityAt(c.stadium + 1)) + ' etter neste trinn' : '') +
-          '. Fulle tribuner gir mer billettinntekt. Vedlikehold ' + fmt(Math.round(Football.capacity(c) * k.stadium.upkeep)) + '/mnd.' };
+          '. ' + gainText(state) + ' Vedlikehold ' + fmt(Math.round(Football.capacity(c) * k.stadium.upkeep)) + '/mnd.' };
     }
     if (id === 'academy') {
       var ac = Football.academyCost(c);
@@ -415,6 +454,13 @@ var UIFootball = (function () {
       action: 'facility', arg: id, blocked: c.facBuild && !fb ? 'Ett anlegg om gangen – ' + k.facilities[c.facBuild.id].label.toLowerCase() + ' bygges nå' : '',
       text: f.text + ' Koster ' + fmt(f.monthly) + '/mnd per nivå.' +
         (id === 'training' ? ' Nå: +' + round1(c.fac.training * f.strength) + ' lagstyrke.' : ' Nå: ' + Math.round(c.fac.medical * f.chance * 100) + ' % færre skader.') };
+  }
+  // Fase 57: hva neste stadiontrinn gir i billetter.
+  function gainText(state) {
+    var g = Football.stadiumGain(state);
+    if (!g) return 'Fulle tribuner gir mer billettinntekt.';
+    if (!g.full) return 'Tribunen er ikke full på en vanlig hjemmekamp, så flere plasser gir ikke flere billetter nå.';
+    return 'Tribunen er full: neste trinn gir ≈ +' + fmt(g.perMatch) + ' per hjemmekamp' + (g.months ? ' og betaler seg på ca. ' + g.months + ' måneder.' : '.');
   }
   function progress(state, b, days) {
     if (!b) return 0;
