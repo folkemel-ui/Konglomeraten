@@ -802,11 +802,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Måleren er knappen til Privat (`.stress-go`, med stressnivået i `aria-label`); den er avslått til Privat er låst opp
 
 ## Fase 41 – Drift: feil og styring
-- [ ] Feil: timeglideren blir stående der du slapp (f.eks. 9 t mens tallet viser 3 t) når spillet står på pause. Kortet tegnes ikke mens du drar (`UIKit.setRange`) og heller ikke etterpå når tiden står. Tegn kortet på nytt når glideren slippes
-- [ ] Feil: «+» på timer gjør ingenting når alle timene er brukt (`Engine.setHours` stopper uten beskjed). Grå ut knappen med «Alle timene er brukt», eller la «+» ta en time fra en annen rolle
-- [ ] Advarsel når prisen er under kostnaden («taper penger på hvert salg» i stedet for «−1400 %»). Prisglideren og tallfeltet bør ha samme nedre grense
-- [ ] Pris, produksjon og timer henger sammen: vis produksjonstimer med −/+ rett i Produksjon-kortet, eller la «Tid og vekst» alltid åpne på «Din tid»
-- [ ] Kassaprognosen bruker snittsalget de siste 7 dagene i stedet for «uten nytt salg», så den ikke stuper ved husleia (henger sammen med kontantstrømprognosen i Pakke 1 under Senere)
+- [x] Feil: timeglideren blir stående der du slapp (f.eks. 9 t mens tallet viser 3 t) når spillet står på pause. Kortet tegnes ikke mens du drar (`UIKit.setRange`) og heller ikke etterpå når tiden står. Tegn kortet på nytt når glideren slippes
+  - UIKit sender `konglomerat-slide-end` når en glider slippes, og ui.js tegner alt på nytt. Gjelder alle glidere
+- [x] Feil: «+» på timer gjør ingenting når alle timene er brukt (`Engine.setHours` stopper uten beskjed). Grå ut knappen med «Alle timene er brukt», eller la «+» ta en time fra en annen rolle
+  - «+» er grå (med forklaring) når `Engine.hoursRoom` er brukt opp, og linjen under timene sier «Alle timene er brukt – ta en time fra en annen oppgave»
+- [x] Advarsel når prisen er under kostnaden («taper penger på hvert salg» i stedet for «−1400 %»). Prisglideren og tallfeltet bør ha samme nedre grense
+  - Rød linje «⚠ Du taper X kr på hvert salg – kostnaden er Y». Glideren starter nå på 1 kr, som tallfeltet
+- [x] Pris, produksjon og timer henger sammen: vis produksjonstimer med −/+ rett i Produksjon-kortet, eller la «Tid og vekst» alltid åpne på «Din tid»
+  - «Dine timer til produksjon» med −/+, kapasiteten og ledige timer i Produksjon-kortet (`#prod-hours`), og «Alle timene →» til Din tid
+- [x] Kassaprognosen bruker snittsalget de siste 7 dagene i stedet for «uten nytt salg», så den ikke stuper ved husleia (henger sammen med kontantstrømprognosen i Pakke 1 under Senere)
+  - `state.salesDays` (7 dager: kontant, kreditt, varekjøp), `Engine.avgSales`/`salesForecast`. Kredittsalget regnes med først etter fakturering og kredittid. Både grafen og «Kassa om 30 dager» bruker det
 
 ## Fase 42 – Drift: innføring og småting
 - [ ] Innføringen: å trykke ▶ går videre fra tips 2, og tips som peker på noe utenfor skjermen ruller dit og står ved siden av målet (tips 3 dekker nå Kontantstrøm)
@@ -825,8 +830,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Konkurrentkortene: «Størrelse 1» erstattes av ord (Liten/Middels/Stor) eller antall utsalgssteder, rivaliseringsstolpen får tall og forklaring, og kortene fyller bredden når det er få konkurrenter
 - [ ] Leverandørtabellen: merkene (Best kvalitet, Raskest, Mest pålitelig) blir ikoner med forklaring, så raden ikke blir høy
 
+## Fase 44 – Ansatte: riktig folk på riktig sted
+- [ ] Oversikt per rolle i Ansatte («Produksjon: trenger 6 t, har 3 t · Administrasjon: trenger 3,5 t, har 19,8 t»), og varsel når en rolle har mye mer enn den trenger – nå kan du ansette tre til administrasjon (16 t/dag ubrukt, 38 800 kr/mnd) mens statuslinjen sier «Stø kurs»
+- [ ] Nyansatte ser ikke ut som et problem: lojaliteten vises nøytralt de første ukene (med forklaring om at den vokser), og «Under markedslønn» vises ikke når lønnen er den de selv ba om
+- [ ] Søkerkortet viser samme timer som den ansatte faktisk gir (nå «Ca. 7,5 t/dag» før og «bidrar 6,6 t/dag» etter, fordi motivasjonen starter på 70)
+- [ ] Lønnsøkning viser hva den koster («Lønnsøkning +650 kr/mnd»), og «Lønnsøkning til alle» viser totalen
+- [ ] Likere kort: rollevelgeren i spillets stil, «Lys ut stilling» like stor som de andre knappene, og søkerens rolle merket som noe som kan byttes etter ansettelsen
+- [ ] Angre-varsler slås sammen («3 ansatt · Angre») i stedet for én boks per handling som dekker fanene og kassa
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 43. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 44. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
