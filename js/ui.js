@@ -54,7 +54,11 @@ var UI = (function () {
     });
 
     // Tid: én spill/pause-knapp og en hastighetsvelger.
-    $('play').addEventListener('click', togglePlay);
+    $('play').addEventListener('click', function () {
+      if (pressCycled) { pressCycled = false; return; }   // langt trykk byttet hastighet
+      togglePlay();
+    });
+    initPressSpeed();
     $('report-continue').addEventListener('click', closeMonthReport);
     $('catchup').addEventListener('click', function (e) { if (e.target.closest('[data-catchup-close]')) hideCatchUp(); });
     $('coach').addEventListener('click', coachClick);
@@ -103,6 +107,11 @@ var UI = (function () {
         if (lastSpeed > 0) handlers.setSpeed(Number(sel.value));
       }
       if (!typing && e.key === '?') { e.preventDefault(); toggleShortcuts(); return; }
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'i' || e.key === 'I') && $('settings').classList.contains('hidden')) {
+        e.preventDefault();
+        $('open-settings').click();
+        return;
+      }
       if (!typing && !e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V') && $('alert-bell')) {
         e.preventDefault();
         $('alert-bell').click();
@@ -357,14 +366,29 @@ var UI = (function () {
 
   // ---------- Små varsler (toasts) og animerte tall ----------
 
-  function toast(text, type) {
+  // Fase 50: opts = { group, item, many(liste) } – varsler i samme gruppe mens det første står, blir ett («3 nye prestasjoner»).
+  var toastGroups = {};
+  function toast(text, type, opts) {
     var box = $('toasts');
     if (!box) return;
+    opts = opts || {};
+    var g = opts.group && toastGroups[opts.group];
+    if (g && g.el.isConnected && !g.el.classList.contains('leaving')) {
+      g.items.push(opts.item || text);
+      g.el.textContent = opts.many ? opts.many(g.items) : g.items.length + ' varsler';
+      g.arm();
+      return;
+    }
     var t = h('div', { class: 'toast ' + (type || ''), role: 'status', text: text });
+    var rec = { el: t, items: [opts.item || text], timers: [] };
+    rec.arm = function () {
+      rec.timers.forEach(clearTimeout);
+      rec.timers = [setTimeout(function () { t.classList.add('leaving'); }, 3200), setTimeout(function () { t.remove(); }, 3700)];
+    };
+    if (opts.group) toastGroups[opts.group] = rec;
     box.appendChild(t);
     while (box.children.length > 4) box.removeChild(box.firstChild);
-    setTimeout(function () { t.classList.add('leaving'); }, 3200);
-    setTimeout(function () { t.remove(); }, 3700);
+    rec.arm();
   }
 
   // Fase 25: lite varsel med «Angre». onUndo returnerer false hvis det er for sent.
@@ -460,9 +484,12 @@ var UI = (function () {
     var fresh = ids.filter(function (id) { return !knownAchievements[id]; });
     fresh.forEach(function (id) { knownAchievements[id] = true; });
     if (!fresh.length || state.gameOver) return;
+    // Fase 50: flere prestasjoner på rad blir ett varsel, så de ikke dekker menyen
     fresh.forEach(function (id) {
       var a = Achievements.LIST.find(function (x) { return x.id === id; });
-      if (a) toast('🏆 Prestasjon: ' + a.title, 'good');
+      if (a) toast('🏆 Prestasjon: ' + a.title, 'good', { group: 'achievement', item: a.title, many: function (list) {
+        return '🏆 ' + list.length + ' nye prestasjoner: ' + list.join(', ');
+      } });
     });
   }
 
@@ -677,6 +704,13 @@ var UI = (function () {
     renderGameOver(state);
   }
 
+  // Fase 50: «1. april» (kort: «1. apr.») – dagen et utsatt varsel kommer tilbake
+  function snoozeDate(state, brief) {
+    var day = Advisor.snoozeUntil(state);
+    var c = Engine.calendar(day);
+    return c.dayOfMonth + '. ' + (brief ? K.monthShort(day) : Config.monthNames[c.month]);
+  }
+
   // ---------- Hurtigtaster ----------
 
   var SHORTCUTS = [
@@ -686,8 +720,9 @@ var UI = (function () {
     ['← og →', 'Neste eller forrige fane, når en fane har fokus'],
     ['V', 'Vis alle varsler'],
     ['Esc', 'Lukk vinduer, varsler og forklaringer'],
+    ['I', 'Innstillinger'],
     ['F9', 'Utviklerpanelet'],
-    ['?', 'Denne oversikten']
+    ['?', 'Denne hjelpen']
   ];
 
   function toggleShortcuts() {
@@ -699,9 +734,31 @@ var UI = (function () {
       dl.appendChild(h('dd', { text: sc[1] }));
     });
     var close = h('button', { class: 'primary', text: 'Lukk' });
-    var overlay = h('div', { class: 'overlay', id: 'shortcuts', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shortcuts-title' }, [
-      h('div', { class: 'dialog' }, [h('h2', { id: 'shortcuts-title', text: 'Hurtigtaster' }), dl, h('div', { class: 'buttons' }, [close])])
+    // Fase 50: hjelpen gir også innføringen på nytt og ordlisten
+    var again = h('button', { class: 'secondary', id: 'help-coach', text: 'Vis innføringen igjen' });
+    var words = h('details', { class: 'more help-glossary' }, [
+      h('summary', { text: 'Ordliste (' + K.GLOSSARY.length + ' ord)' }),
+      h('dl', { class: 'help-words' }, K.GLOSSARY.reduce(function (out, g) {
+        return out.concat([h('dt', { text: g[0] }), h('dd', { text: g[1] })]);
+      }, []))
     ]);
+    var overlay = h('div', { class: 'overlay', id: 'shortcuts', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shortcuts-title' }, [
+      h('div', { class: 'dialog help' }, [h('h2', { id: 'shortcuts-title', text: 'Hjelp' }),
+        h('h3', { text: 'Hurtigtaster' }), dl,
+        h('h3', { text: 'Innføringen' }),
+        h('p', { class: 'muted small', text: 'De fem tipsene fra starten av spillet, ett om gangen.' }),
+        h('div', { class: 'buttons' }, [again]),
+        words, h('div', { class: 'buttons' }, [close])])
+    ]);
+    again.disabled = !lastState || lastState.gameOver;
+    again.addEventListener('click', function () {
+      if (!lastState) return;
+      lastState.ui.hintStep = 0;
+      coachScrolled = null;
+      done();
+      showTab('drift');
+      renderHint(lastState);
+    });
     function done() { overlay.remove(); document.removeEventListener('keydown', onKey); }
     function onKey(e) { if (e.key === 'Escape') done(); }
     close.addEventListener('click', done);
@@ -819,7 +876,7 @@ var UI = (function () {
     more = more || {};
     var alert = more.alert || null, it = more.intro || null;
     if (!st && !alert && !it) { if (box.dataset.key) { box.dataset.key = ''; box.innerHTML = ''; } return; }
-    var key = (st ? st.tone + '|' + st.text : '') + '#' + (alert ? alert.id + '|' + alert.text + '|' + activeTab : '') + '#' + (it ? it.id : '');
+    var key = (st ? st.tone + '|' + st.text : '') + '#' + (alert ? alert.id + '|' + alert.text + '|' + activeTab + '|' + snoozeDate(state) : '') + '#' + (it ? it.id : '');
     if (box.dataset.key === key) return; // ikke tegn på nytt (og les opp igjen) uten endring
     box.dataset.key = key;
     var tone = st ? st.tone : alert ? (alert.cls === 'bad' ? 'bad' : 'warn') : 'neutral';
@@ -830,8 +887,8 @@ var UI = (function () {
       var canGo = isUnlocked(state, a.tab) && (a.tab !== activeTab || a.focus);
       return [
         canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: (a.go || 'Vis') + ' →' }) : null,
-        a.everywhere ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til neste måned (det står fortsatt i bjella)', text: 'Utsett' }),
-        h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
+        a.everywhere ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til ' + snoozeDate(state) + ' (det står fortsatt i bjella)', text: 'Utsett til ' + snoozeDate(state, true) }),
+        h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Skjul til det er løst', title: 'Skjul til det er løst', text: '×' })
       ];
     }
     if (st) {
@@ -995,6 +1052,7 @@ var UI = (function () {
     setAttr(play, 'aria-label', speed > 0 ? 'Pause' : 'Start');
     play.classList.toggle('active', speed > 0);
     if (speed > 0) $('speed-select').value = String(speed);
+    markPlaySpeed();
 
     // Nøkkeltallene bygges én gang og oppdateres, slik at resultatet kan telle og blinke (fase 25).
     var kp = $('kpis');
@@ -1061,6 +1119,34 @@ var UI = (function () {
     }
   }
 
+  // Fase 50: hold inne ▶ for å bytte hastighet (på mobil er velgeren skjult bak «▾»).
+  var pressCycled = false;
+  function cycleSpeed() {
+    var sel = $('speed-select');
+    sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+    if (lastSpeed > 0) handlers.setSpeed(Number(sel.value));   // står tiden, gjelder den nye hastigheten når du trykker ▶
+    markPlaySpeed();
+    toast('Hastighet ' + sel.value + 'x', 'info', { group: 'speed', many: function (l) { return 'Hastighet ' + sel.value + 'x'; } });
+  }
+  function markPlaySpeed() {
+    var play = $('play'), v = $('speed-select').value + 'x';
+    if (play.dataset.speed !== v) play.dataset.speed = v;
+  }
+  function initPressSpeed() {
+    var play = $('play'), timer = null;
+    var stop = function () { clearTimeout(timer); timer = null; };
+    play.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      pressCycled = false;
+      stop();
+      timer = setTimeout(function () { timer = null; pressCycled = true; cycleSpeed(); }, 500);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { play.addEventListener(n, stop); });
+    play.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    play.title = 'Start / pause (mellomrom). Hold inne for å bytte hastighet';
+    markPlaySpeed();
+  }
+
   function togglePlay() {
     if (reportOpen) { closeMonthReport(); return; }
     if (window.UIYear && UIYear.isOpen()) { UIYear.close(); return; }
@@ -1082,7 +1168,7 @@ var UI = (function () {
     // Linjen viser ikke det «Nå bør du» i fanen allerede sier (én kanal for råd og varsler). Bjella har alt.
     var mods = state.modifiers;
     var key = shown.map(function (a) { return a.id + a.text + (Advisor.snoozed(state, a) ? 'z' : ''); }).join('|') +
-      '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') + '#' + alertPanelOpen + activeTab;
+      '#' + mods.map(function (m) { return m.label + m.daysLeft; }).join('|') + '#' + alertPanelOpen + activeTab + snoozeDate(state);
     if (el.alerts.dataset.key === key) return;
     el.alerts.dataset.key = key;
     el.alerts.innerHTML = '';
@@ -1094,8 +1180,10 @@ var UI = (function () {
         h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
         h('span', { class: 'alert-text', text: a.text, title: a.text }),
         canGo || a.focus ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: a.go || 'Vis' }) : null,
-        a.everywhere || Advisor.snoozed(state, a) ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, text: 'Utsett' }),
-        h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Lukk varselet', title: 'Lukk', text: '×' })
+        a.everywhere || Advisor.snoozed(state, a) ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til ' + snoozeDate(state) + ' (det står fortsatt i bjella)', text: 'Utsett til ' + snoozeDate(state, true) }),
+        // Fase 50: i bjella står det med ord hva knappen gjør
+        compact ? h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Skjul til det er løst', title: 'Skjul til det er løst', text: '×' })
+          : h('button', { class: 'small ghost', 'data-alert-dismiss': a.id, title: 'Varselet kommer tilbake hvis det skjer igjen', text: 'Skjul til det er løst' })
       ]);
     }
     // Fase 39: utsatte varsler står nederst i bjella og telles ikke.

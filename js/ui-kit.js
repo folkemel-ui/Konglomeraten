@@ -743,7 +743,7 @@ var UIKit = (function () {
   function showPane(paneId) {
     var pane = document.getElementById(paneId);
     if (!pane) return;
-    var card = pane.closest('.card');
+    var card = pane.closest('.card, .dialog');   // fase 50: også i dialoger (innstillingene)
     card.querySelectorAll('.pane').forEach(function (p) { p.hidden = p !== pane; });
     card.querySelectorAll('[data-pane-btn]').forEach(function (b) {
       var on = b.dataset.paneBtn === paneId;
@@ -754,7 +754,7 @@ var UIKit = (function () {
   }
   function initPanes() {
     document.querySelectorAll('.pane-tabs').forEach(function (tabs) {
-      var card = tabs.closest('.card');
+      var card = tabs.closest('.card, .dialog');
       var saved = null;
       try { saved = localStorage.getItem('konglomerat-pane-' + card.id); } catch (e) { /* ignorer */ }
       var first = tabs.querySelector('[data-pane-btn]').dataset.paneBtn;

@@ -642,95 +642,106 @@
   <aside class="catchup" id="catchup" hidden aria-labelledby="catchup-title" aria-live="polite"></aside>
 
   <div class="overlay hidden" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="dialog settings">
+    <div class="dialog settings" id="settings-dialog">
       <div class="card-head">
         <h2 id="settings-title">Innstillinger</h2>
         <button class="alert-close" id="close-settings" aria-label="Lukk innstillingene" title="Lukk (Esc)">×</button>
       </div>
 
-      <h3>Lagringsplasser</h3>
-      <p class="muted small">Spillet lagres automatisk på den aktive plassen.</p>
-      <div id="slots"></div>
-
-      <h3>Eksport og import</h3>
-      <p class="muted small">Ta en sikkerhetskopi av spillet som fil, eller hent inn en fil du har lagret før. Importen erstatter spillet på den aktive plassen.</p>
-      <div class="buttons">
-        <button id="export-save">Last ned lagring</button>
-        <label class="button-like" for="import-file">Hent inn lagring…</label>
-        <input type="file" id="import-file" accept=".json,application/json" class="sr-only">
+      <!-- Fase 50: innstillingene i tre faner, det du endrer oftest først -->
+      <div class="pane-tabs" role="tablist" aria-label="Innstillinger">
+        <button type="button" role="tab" data-pane-btn="settings-game">Spill</button>
+        <button type="button" role="tab" data-pane-btn="settings-save">Lagring</button>
+        <button type="button" role="tab" data-pane-btn="settings-advanced">Avansert</button>
       </div>
-      <p class="hint" id="import-status" role="status"></p>
-
-      <h3>Flytt til en annen enhet</h3>
-      <p class="muted small">Lag en lagringslenke og åpne den på mobilen eller en annen PC (for eksempel ved å sende den til deg selv). Lenken inneholder hele spillet, men bare de siste 30 hendelsene i loggen. Du kan også lime inn en kode eller lenke her.</p>
-      <div class="buttons">
-        <button id="copy-save-link">Kopier lagringslenke</button>
-      </div>
-      <textarea id="save-code" rows="3" placeholder="Lim inn lagringslenke eller kode" aria-label="Lagringslenke eller kode"></textarea>
-      <div class="buttons">
-        <button id="load-save-code">Hent inn fra kode</button>
-      </div>
-      <p class="hint" id="code-status" role="status"></p>
-
-      <h3>Installer som app</h3>
-      <p class="muted small">Legg Konglomerat på hjemskjermen eller skrivebordet. Da åpnes spillet i eget vindu og virker uten nett.</p>
-      <div class="buttons">
-        <button id="install-app" hidden>Installer Konglomerat</button>
-      </div>
-      <p class="hint" id="install-status" role="status"></p>
-
-      <h3>Spill</h3>
-      <div class="setting-row">
-        <label for="default-speed">Standardhastighet</label>
-        <select id="default-speed">
-          <option value="1">1x</option>
-          <option value="2">2x</option>
-          <option value="5">5x</option>
-          <option value="10">10x</option>
-          <option value="20">20x</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <label for="sound-toggle">Lydeffekter</label>
-        <input type="checkbox" id="sound-toggle">
-      </div>
-      <div class="setting-row">
-        <label for="music-toggle">Musikk</label>
-        <input type="checkbox" id="music-toggle">
-      </div>
-      <div class="setting-row">
-        <label for="volume-range">Volum</label>
-        <input type="range" id="volume-range" min="0" max="100" step="5">
-      </div>
-      <p class="hint">Musikken følger spillet: lysere i gode tider og mørkere i kriser. Egne lyder for salg, månedsslutt, rekorder og kriser.</p>
-      <div class="setting-row">
-        <label for="anim-toggle">Animasjoner</label>
-        <input type="checkbox" id="anim-toggle">
-      </div>
-      <div class="setting-row">
-        <label for="report-setting">Månedsrapport</label>
-        <select id="report-setting">
-          <option value="dialog">Pause og vis rapporten</option>
-          <option value="toast">Lite varsel med «Åpne»</option>
-          <option value="off">Av</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <span id="theme-label">Utseende</span>
-        <div class="segmented" role="radiogroup" aria-labelledby="theme-label" id="theme-choice">
-          <button data-theme-choice="system" aria-pressed="true">System</button>
-          <button data-theme-choice="dark" aria-pressed="false">Mørk</button>
-          <button data-theme-choice="light" aria-pressed="false">Lys</button>
+      <div class="pane" id="settings-game" role="tabpanel">
+        <div class="setting-row">
+          <label for="default-speed">Standardhastighet</label>
+          <select id="default-speed">
+            <option value="1">1x</option>
+            <option value="2">2x</option>
+            <option value="5">5x</option>
+            <option value="10">10x</option>
+            <option value="20">20x</option>
+          </select>
         </div>
+        <div class="setting-row">
+          <label for="sound-toggle">Lydeffekter</label>
+          <input type="checkbox" id="sound-toggle">
+        </div>
+        <div class="setting-row">
+          <label for="music-toggle">Musikk</label>
+          <input type="checkbox" id="music-toggle">
+        </div>
+        <div class="setting-row">
+          <label for="volume-range">Volum</label>
+          <input type="range" id="volume-range" min="0" max="100" step="5">
+        </div>
+        <p class="hint">Musikken følger spillet: lysere i gode tider og mørkere i kriser. Egne lyder for salg, månedsslutt, rekorder og kriser.</p>
+        <div class="setting-row">
+          <label for="anim-toggle">Animasjoner</label>
+          <input type="checkbox" id="anim-toggle">
+        </div>
+        <div class="setting-row">
+          <label for="report-setting">Månedsrapport</label>
+          <select id="report-setting">
+            <option value="dialog">Pause og vis rapporten</option>
+            <option value="toast">Lite varsel med «Åpne»</option>
+            <option value="off">Av</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <span id="theme-label">Utseende</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="theme-label" id="theme-choice">
+            <button data-theme-choice="system" aria-pressed="true">System</button>
+            <button data-theme-choice="dark" aria-pressed="false">Mørk</button>
+            <button data-theme-choice="light" aria-pressed="false">Lys</button>
+          </div>
+        </div>
+
       </div>
+      <div class="pane" id="settings-save" role="tabpanel" hidden>
+        <h3>Lagringsplasser</h3>
+        <p class="muted small">Spillet lagres automatisk på den aktive plassen.</p>
+        <div id="slots"></div>
 
-      <h3>Utviklerverktøy</h3>
-      <p class="muted small">Spol fram i tid, gi deg selv penger og utløs hendelser for å teste spillet. Kan også åpnes med F9.</p>
-      <button id="open-dev">Åpne utviklerpanel</button>
+        <h3>Eksport og import</h3>
+        <p class="muted small">Ta en sikkerhetskopi av spillet som fil, eller hent inn en fil du har lagret før. Importen erstatter spillet på den aktive plassen.</p>
+        <div class="buttons">
+          <button id="export-save">Last ned lagring</button>
+          <label class="button-like" for="import-file">Hent inn lagring…</label>
+          <input type="file" id="import-file" accept=".json,application/json" class="sr-only">
+        </div>
+        <p class="hint" id="import-status" role="status"></p>
 
-      <h3>Start på nytt</h3>
-      <p class="muted small">Sletter spillet på den aktive plassen og starter et nytt.</p>
-      <button class="danger" id="restart-game">Start på nytt</button>
+        <h3>Flytt til en annen enhet</h3>
+        <p class="muted small">Lag en lagringslenke og åpne den på mobilen eller en annen PC (for eksempel ved å sende den til deg selv). Lenken inneholder hele spillet, men bare de siste 30 hendelsene i loggen. Du kan også lime inn en kode eller lenke her.</p>
+        <div class="buttons">
+          <button id="copy-save-link">Kopier lagringslenke</button>
+        </div>
+        <textarea id="save-code" rows="3" placeholder="Lim inn lagringslenke eller kode" aria-label="Lagringslenke eller kode"></textarea>
+        <div class="buttons">
+          <button id="load-save-code">Hent inn fra kode</button>
+        </div>
+        <p class="hint" id="code-status" role="status"></p>
+
+      </div>
+      <div class="pane" id="settings-advanced" role="tabpanel" hidden>
+        <h3>Installer som app</h3>
+        <p class="muted small">Legg Konglomerat på hjemskjermen eller skrivebordet. Da åpnes spillet i eget vindu og virker uten nett.</p>
+        <div class="buttons">
+          <button id="install-app" hidden>Installer Konglomerat</button>
+        </div>
+        <p class="hint" id="install-status" role="status"></p>
+
+        <h3>Utviklerverktøy</h3>
+        <p class="muted small">Spol fram i tid, gi deg selv penger og utløs hendelser for å teste spillet. Kan også åpnes med F9.</p>
+        <button id="open-dev">Åpne utviklerpanel</button>
+
+        <h3>Start på nytt</h3>
+        <p class="muted small">Sletter spillet på den aktive plassen og starter et nytt.</p>
+        <button class="danger" id="restart-game">Start på nytt</button>
+      </div>
     </div>
   </div>
 

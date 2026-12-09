@@ -931,8 +931,10 @@
       g48.achievements[a48[0].id] = g48.day; w.UI.render(g48, 0);
       g48.achievements[a48[1].id] = g48.day; w.UI.render(g48, 0);
       var toasts48 = Array.prototype.map.call(w.document.querySelectorAll('#toasts .toast'), function (t) { return t.textContent; })
-        .filter(function (t) { return /Prestasjon/.test(t); });
-      report('Fase 48: to prestasjoner samme dag gir ett varsel hver', toasts48.length === 2 && toasts48.some(function (t) { return t.indexOf(a48[1].title) >= 0; }), toasts48.join(' | '));
+        .filter(function (t) { return /restasjon/.test(t); });
+      // Fase 50: flere prestasjoner på rad blir ett varsel (men begge nevnes)
+      report('Fase 50: to prestasjoner samme dag blir ett varsel med begge', toasts48.length === 1 && /2 nye prestasjoner/.test(toasts48[0]) &&
+        toasts48[0].indexOf(a48[0].title) >= 0 && toasts48[0].indexOf(a48[1].title) >= 0, toasts48.join(' | '));
 
       // Fase 49: Oversikt – kassa den 1., resultatet med beløp og måned, ikke samme råd to ganger, kort kasse på mobil
       var g49 = w.Engine.newGame('kaffebar', 'Firma49', 'Ola 49');
@@ -953,6 +955,49 @@
       report('Fase 49: fanen gjentar ikke rådet med samme emne', todo49.some(function (t) { return t.topic === 'stress'; }) && fig49.topic === 'stress' &&
         !!tile49 && !tile49.querySelector('.ov-hint') && tile49.classList.contains('tone-' + fig49.tone), fig49.hint);
       report('Fase 49: kassa i toppfeltet er kort på smal skjerm', w.innerWidth > 720 ? / kr$/.test(text(w, 'money')) || /mill/.test(text(w, 'money')) : !/ kr$/.test(text(w, 'money')), text(w, 'money'));
+
+      // Fase 50: varsler nede, knapper som sier hva de gjør, hjelpen, innstillinger i faner og hastighet med langt trykk
+      report('Fase 50: små varsler står nederst, ikke over menyen', parseFloat(w.getComputedStyle(w.document.getElementById('toasts')).bottom) < w.innerHeight / 2,
+        w.getComputedStyle(w.document.getElementById('toasts')).bottom);
+      w.UI.showTab('privat'); w.UI.render(g49, 0);
+      w.document.getElementById('alert-bell').click();
+      var panel50 = w.document.getElementById('alert-panel');
+      var snooze50 = panel50 && panel50.querySelector('[data-alert-snooze]'), hide50 = panel50 && panel50.querySelector('[data-alert-dismiss]');
+      report('Fase 50: «Utsett» sier til når', !!snooze50 && /^Utsett til 1\. apr/.test(snooze50.textContent), snooze50 ? snooze50.textContent : 'ingen knapp');
+      report('Fase 50: «Skjul til det er løst» i bjella', !!hide50 && hide50.textContent === 'Skjul til det er løst', hide50 ? hide50.textContent : 'ingen knapp');
+      w.document.getElementById('alert-bell').click();
+      var x50 = w.document.querySelector('.status-strip .alert-close[data-alert-dismiss]');
+      report('Fase 50: × i statuslinjen forklarer seg', !x50 || x50.getAttribute('aria-label') === 'Skjul til det er løst');
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '?', bubbles: true }));
+      var help50 = w.document.getElementById('shortcuts');
+      var dd50 = help50 && help50.querySelector('.shortcuts-list dd');
+      report('Fase 50: «?» gir innføringen og ordlisten', !!help50 && !!w.document.getElementById('help-coach') &&
+        help50.querySelectorAll('.help-words dt').length === w.UIKit.GLOSSARY.length);
+      report('Fase 50: forklaringen står rett ved tasten', !!dd50 && w.getComputedStyle(dd50).textAlign !== 'right' &&
+        dd50.getBoundingClientRect().left - help50.querySelector('.shortcuts-list dt').getBoundingClientRect().right < 120);
+      report('Fase 50: tasten I står i listen', /Innstillinger/.test(help50 ? help50.textContent : ''));
+      g49.ui.hintStep = -1;
+      w.document.getElementById('help-coach').click();
+      report('Fase 50: innføringen kan vises igjen', g49.ui.hintStep === 0 && !w.document.getElementById('shortcuts') && !w.document.getElementById('coach').hidden);
+      g49.ui.hintStep = -1; w.UI.render(g49, 0);
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'i', bubbles: true }));
+      report('Fase 50: tasten I åpner innstillingene', visible(w, 'settings'));
+      w.UIKit.showPane('settings-game');
+      report('Fase 50: innstillingene har fanene Spill, Lagring og Avansert', w.document.querySelectorAll('#settings [data-pane-btn]').length === 3 &&
+        !w.document.getElementById('settings-game').hidden && w.document.getElementById('settings-save').hidden &&
+        w.document.getElementById('settings-game').contains(w.document.getElementById('sound-toggle')));
+      w.document.querySelector('[data-pane-btn="settings-save"]').click();
+      report('Fase 50: Lagring viser lagringsplassene', !w.document.getElementById('settings-save').hidden && w.document.getElementById('settings-game').hidden);
+      w.UIKit.showPane('settings-game');
+      w.document.getElementById('close-settings').click();
+      var sel50 = w.document.getElementById('speed-select'), play50 = w.document.getElementById('play'), before50 = sel50.selectedIndex;
+      play50.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      await wait(650);
+      play50.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true }));
+      play50.click();
+      report('Fase 50: langt trykk på ▶ bytter hastighet (og starter ikke tiden)', sel50.selectedIndex === (before50 + 1) % sel50.options.length &&
+        play50.dataset.speed === sel50.value + 'x' && play50.textContent === '▶', sel50.value + ' / ' + play50.textContent);
+      sel50.selectedIndex = before50;
 
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
