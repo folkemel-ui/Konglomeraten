@@ -365,6 +365,13 @@ var Advisor = (function () {
       }
     ],
     ansatte: [
+      // Fase 44: en rolle med mye mer folk enn den trenger koster lønn uten å gi noe
+      function (s) {
+        var r = Staff.idleRole(s);
+        if (r) return { topic: 'idle-staff', tone: 'warn', text: r.label + ' har ' + String(Math.round(r.surplus * 10) / 10).replace('.', ',') +
+          ' t/dag mer enn bedriften trenger – omtrent ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' (' + Engine.formatMoney(r.cost) +
+          '/mnd) gjør lite. Flytt noen til en annen rolle, eller si opp.', action: { label: 'Til rollene', tab: 'ansatte', focus: 'staff-roles' } };
+      },
       function (s) {
         var prod = Engine.totalHours(s, 'production'), room = Engine.productionRoom(s);
         if (prod > room * 1.1) return { tone: 'warn', text: 'Lokalet har bare plass til ' + room + ' produksjonstimer om dagen, men du har ' +
@@ -382,7 +389,7 @@ var Advisor = (function () {
           action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
       },
       function (s) {
-        var under = s.employees.filter(function (e) { return e.role !== 'leader' && e.salary < Staff.marketSalary(e.skill) * 0.9; });
+        var under = s.employees.filter(function (e) { return Staff.underpaid(e, 0.9); });   // fase 44: ikke de som har lønnen de ba om
         if (under.length) return { tone: 'warn', text: under.length + (under.length === 1 ? ' ansatt tjener' : ' ansatte tjener') +
           ' godt under markedslønn. De blir mindre motivert og lettere å lokke bort.',
           action: { label: 'Til de ansatte', tab: 'ansatte', focus: 'employees' } };
@@ -484,6 +491,12 @@ var Advisor = (function () {
     }
     if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 1 && !s.supply.orders.length) {
       list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
+    }
+    // Fase 44: ansatte som ikke har noe å gjøre
+    var idle = unlocked(s, 'ansatte') ? Staff.idleRole(s) : null;
+    if (idle) {
+      list.push({ id: 'idle-' + idle.role + '-' + idle.people, topic: 'idle-staff', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'staff-roles', go: 'Til rollene',
+        text: idle.label + ' har ca. ' + idle.people + (idle.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + Engine.formatMoney(idle.cost) + '/mnd).' });
     }
     var leaderless = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
     if (leaderless) {

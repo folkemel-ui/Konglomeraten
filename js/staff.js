@@ -32,6 +32,55 @@ var Staff = (function () {
 
   function motivationFactor(e) { return 0.6 + 0.4 * e.motivation / 100; }
 
+  // Fase 44: lønnen en ansatt med rette kan forvente. Har de ikke tatt kurs siden ansettelsen, er det lønnen de selv ba om
+  // (eller markedslønnen, hvis den er lavere) – da er «under markedslønn» ikke noe problem.
+  function fairPay(e) {
+    var market = marketSalary(e.skill);
+    if (e.asked && e.askedSkill === e.skill) return Math.min(market, e.asked);
+    return market;
+  }
+  function underpaid(e, share) { return e.role !== 'leader' && e.salary < fairPay(e) * (share || 1) - 1; }
+
+  // Fase 44: timene en søker faktisk gir de første ukene (motivasjonen starter på startMotivation).
+  function startHours(skill) {
+    return Config.staff.hoursPerEmployee * skill / 3 * motivationFactor({ motivation: Config.staff.startMotivation });
+  }
+
+  // Fase 44: hva en lønnsøkning koster per måned.
+  function raisedSalary(e) { return Math.round(e.salary * (1 + Config.staff.raise) / 100) * 100; }
+  function raiseCost(e) { return raisedSalary(e) - e.salary; }
+  function raiseAllCost(state) { return state.employees.reduce(function (s, e) { return s + raiseCost(e); }, 0); }
+
+  // Fase 44: timer per rolle – hva bedriften trenger og hva den har (dine timer, de ansatte og daglig leder).
+  // Salg har ikke noe fast behov; der vises bare timene. surplus = timer ut over behovet, people/cost = omtrent så mange ansatte.
+  function roleBalance(state) {
+    var b = Engine.industry(state), perHour = b.unitsPerHour * state.upgrades.productivity * Engine.premises(state).productivity;
+    var list = [
+      { role: 'production', have: Engine.totalHours(state, 'production'), need: perHour > 0 ? Engine.expectedDemand(state) / perHour : 0 },
+      { role: 'sales', have: Engine.totalHours(state, 'sales'), need: null },
+      { role: 'admin', have: Engine.totalHours(state, 'admin'), need: Engine.adminNeeded(state) }
+    ];
+    list.forEach(function (r) {
+      r.label = ROLES[r.role];
+      var staff = state.employees.filter(function (e) { return e.role === r.role && !(e.sickDays > 0) && !(e.trainingDays > 0); });
+      r.staff = staff.length;
+      r.surplus = r.need === null ? 0 : r.have - r.need;
+      r.people = 0; r.cost = 0;
+      if (staff.length && r.surplus > Config.staff.hoursPerEmployee) {
+        var avgH = hours(state, r.role) / staff.length, avgPay = staff.reduce(function (s, e) { return s + e.salary; }, 0) / staff.length;
+        r.people = Math.min(staff.length, Math.floor(r.surplus / Math.max(1, avgH)));
+        r.cost = Math.round(r.people * avgPay);
+      }
+    });
+    return list;
+  }
+  // Den rollen som har flest ansatte for mye (eller null).
+  function idleRole(state) {
+    var best = null;
+    roleBalance(state).forEach(function (r) { if (r.people >= 1 && (!best || r.cost > best.cost)) best = r; });
+    return best;
+  }
+
   // Effektive timer de ansatte bidrar med i en rolle.
   function hours(state, role) {
     return state.employees.reduce(function (sum, e) {
@@ -85,7 +134,7 @@ var Staff = (function () {
   function giveRaiseAll(state) {
     if (!state.employees.length) return false;
     state.employees.forEach(function (e) {
-      e.salary = Math.round(e.salary * (1 + Config.staff.raise) / 100) * 100;
+      e.salary = raisedSalary(e);
       e.motivation = Math.min(100, e.motivation + 10);
       e.loyalty = Math.min(100, e.loyalty + 10);
     });
@@ -105,7 +154,8 @@ var Staff = (function () {
     var first = state.employees.length === 0;
     state.employees.push({
       id: c.id, name: c.name, role: c.role, skill: c.skill, salary: c.salary,
-      motivation: Config.staff.startMotivation, loyalty: 20, hiredDay: state.day, sickDays: 0
+      motivation: Config.staff.startMotivation, loyalty: 20, hiredDay: state.day, sickDays: 0,
+      asked: c.salary, askedSkill: c.skill   // fase 44: lønnen de selv ba om
     });
     Engine.log(state, 'good', 'Du ansatte ' + c.name + ' (' + ROLES[c.role].toLowerCase() + ') for ' + Engine.formatMoney(c.salary) + ' i måneden.');
     if (first) Engine.log(state, 'good', 'Garasjefasen er over – du har din første ansatte!');
@@ -130,7 +180,7 @@ var Staff = (function () {
   function giveRaise(state, id) {
     var e = state.employees.find(function (x) { return x.id === id; });
     if (!e) return false;
-    e.salary = Math.round(e.salary * (1 + Config.staff.raise) / 100) * 100;
+    e.salary = raisedSalary(e);
     e.motivation = Math.min(100, e.motivation + 10);
     e.loyalty = Math.min(100, e.loyalty + 10);
     Engine.log(state, 'info', e.name + ' fikk lønnsøkning til ' + Engine.formatMoney(e.salary) + ' i måneden.');
@@ -179,7 +229,7 @@ var Staff = (function () {
             Engine.formatMoney(marketSalary(e.skill)) + '.');
         }
       }
-      var payGap = e.salary / marketSalary(e.skill) - 1;
+      var payGap = e.salary / fairPay(e) - 1;   // fase 44: målt mot lønnen de ba om, til de har tatt kurs
       var target = 60 + Math.max(-40, Math.min(30, payGap * 150)) + (state.reputation - 50) * 0.2 + (e.role === 'leader' ? 0 : leadBonus);
       e.motivation += (target - e.motivation) * 0.05;
       e.motivation = Math.max(0, Math.min(100, e.motivation));
@@ -224,7 +274,8 @@ var Staff = (function () {
     WORK_ROLES: WORK_ROLES,
     leaders: leaders, ledCount: ledCount, ledShare: ledShare, adminLoad: adminLoad,
     trainingCost: trainingCost, canTrain: canTrain, train: train, giveRaiseAll: giveRaiseAll,
-    marketSalary: marketSalary,
+    marketSalary: marketSalary, fairPay: fairPay, underpaid: underpaid, startHours: startHours,
+    raisedSalary: raisedSalary, raiseCost: raiseCost, raiseAllCost: raiseAllCost, roleBalance: roleBalance, idleRole: idleRole,
     refreshCandidates: refreshCandidates,
     hours: hours,
     motivationFactor: motivationFactor,
