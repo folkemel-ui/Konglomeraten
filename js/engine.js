@@ -65,6 +65,7 @@ var Engine = (function () {
       dynasty: [],
       // Fase 6: historikk til grafer og nøkkeltall, og visningsvalg som lagres med spillet
       prevToday: null, prevMonthProfit: 0, monthHistory: [], shareHistory: [],
+      salesDays: [],   // fase 41: salg og innkjøp de siste dagene, til kassaprognosen
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
         unlocked: (state.day || 1) > 1
@@ -712,6 +713,8 @@ var Engine = (function () {
 
     t.ordered = state.supply.orderedTotal - orderedBefore;
     t.cashChange = state.money - startMoney;
+    state.salesDays.push({ cash: Math.round(t.revenue - t.creditSales), credit: t.creditSales, ordered: Math.round(t.ordered) });
+    if (state.salesDays.length > SALES_DAYS) state.salesDays.shift();
     if (!state.gameOver) Records.daily(state, t);   // fase 36
     state.prevToday = state.today;
     state.today = t;
@@ -760,9 +763,33 @@ var Engine = (function () {
 
   // Setter timer for én oppgave. Kan ikke bruke mer enn timene i døgnet.
   function setHours(state, key, value) {
+    state.hours[key] = clamp(Math.round(value), 0, hoursRoom(state, key));
+  }
+  // Fase 41: det meste en oppgave kan få, med timene du har gitt til de andre.
+  function hoursRoom(state, key) {
     var others = hoursUsed(state) - state.hours[key];
     var available = Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - Society.hours(state);
-    state.hours[key] = clamp(Math.round(value), 0, Math.max(0, available - others));
+    return Math.max(0, available - others);
+  }
+
+  // Fase 41: snittet av de siste 7 dagene (kontantsalg, kredittsalg og innkjøp av varer).
+  var SALES_DAYS = 7;
+  function avgSales(state) {
+    var list = state.salesDays || [];
+    if (!list.length) return null;
+    var sum = { cash: 0, credit: 0, ordered: 0 };
+    list.forEach(function (d) { sum.cash += d.cash; sum.credit += d.credit; sum.ordered += d.ordered; });
+    return { cash: sum.cash / list.length, credit: sum.credit / list.length, ordered: sum.ordered / list.length, days: list.length };
+  }
+  // Forventet salg dag for dag de neste dagene: kontantsalget minus innkjøpene hver dag, og kredittsalget
+  // når fakturaen betales (etter faktureringen og kredittiden). Brukes av kassaprognosen i Drift.
+  function salesForecast(state, days) {
+    var avg = avgSales(state), out = [];
+    var lag = Config.invoiceEveryDays + (industry(state).creditDays || 0);
+    for (var d = 1; d <= days; d++) {
+      out.push(avg ? avg.cash - avg.ordered + (d > lag ? avg.credit : 0) : 0);
+    }
+    return out;
   }
 
   function payBill(state, id) {
@@ -931,7 +958,8 @@ var Engine = (function () {
     setProduction: setProduction,
     setAutoProduction: setAutoProduction,
     autoProductionTarget: autoProductionTarget,
-    setHours: setHours,
+    setHours: setHours, hoursRoom: hoursRoom,
+    avgSales: avgSales, salesForecast: salesForecast,
     payBill: payBill, payOverdue: payOverdue,
     takeLoan: takeLoan,
     canTakeLoan: canTakeLoan,
