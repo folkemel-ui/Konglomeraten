@@ -27,4 +27,4 @@ Merk: lagringene ligger i hver spillers egen nettleser, så de følger ikke med 
 
 ## For utviklere
 
-Se `CLAUDE.md` (struktur og regler) og `ROADMAP.md` (plan). Tester: `node tests/run.js`, `node tests/balance.js`, `node tests/perf.js`, og `tests/ui.html` i nettleseren.
+Se `ROADMAP.md` (plan). Tester: `node tests/run.js`, `node tests/balance.js`, `node tests/perf.js`, og `tests/ui.html` i nettleseren.
