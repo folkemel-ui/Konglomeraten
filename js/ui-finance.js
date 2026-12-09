@@ -32,9 +32,21 @@ var UIFinance = (function () {
       var b = e.target.closest('[data-hedge]');
       if (b && !b.disabled) handlers.hedge(b.dataset.hedge, b.dataset.on === '1');
     });
+    // Fase 46: å gi bort en del av selskapet kan ikke angres – spør først.
     el.investor.addEventListener('click', function (e) {
       var b = e.target.closest('[data-investor]');
-      if (b) handlers.investor(b.dataset.investor === 'yes');
+      if (!b) return;
+      if (b.dataset.investor !== 'yes') { handlers.investor(false); return; }
+      var offer = lastState && Engine.investorOffer(lastState);
+      if (!offer) return;
+      UIKit.ask('Gi bort ' + Math.round(offer.share * 100) + ' % av selskapet for ' + Engine.formatMoney(offer.amount) + '? Det kan ikke angres: du eier ' +
+        Engine.formatPercent(lastState.ownership * (1 - offer.share)) + ' etterpå.', { title: 'Investor', ok: 'Ta imot', cancel: 'Avbryt' }, function () { handlers.investor(true); });
+    });
+    // Fase 46: betal ned lån før tiden
+    el.loans.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-repay]');
+      if (!b || b.disabled) return;
+      handlers.repayLoan(Number(b.dataset.repay), b.dataset.amount ? Number(b.dataset.amount) : undefined);
     });
   }
 
@@ -183,6 +195,12 @@ var UIFinance = (function () {
 
   function lastMonth(state) { return state.monthHistory[state.monthHistory.length - 1] || null; }
 
+  // Fase 46: minigrafen for gjeld vises bare når det har vært gjeld (ellers er den en flat strek).
+  function debtSpark(state, debt) {
+    var hist = K.history(state, 'debt');
+    return debt > 0 || (hist || []).some(function (v) { return v > 0; }) ? hist : null;
+  }
+
   // Nøkkeltall øverst (fase 20): gjeld mot taket, renter, avdrag per måned og eierandel.
   function renderKpis(state, debt) {
     var max = Engine.maxDebt(state), m = lastMonth(state);
@@ -195,7 +213,7 @@ var UIFinance = (function () {
     var use = max > 0 ? debt / max : 0;
     // Fase 25: kortene oppdateres på stedet, med minigraf og stolpe farget etter nivå.
     K.kpiCards(box, [
-      { key: 'debt', label: 'Gjeld', value: debt ? short(debt) : 'Ingen', cls: debt ? '' : 'good', note: 'av maks ' + short(max), spark: K.history(state, 'debt'),
+      { key: 'debt', label: 'Gjeld', value: debt ? short(debt) : 'Ingen', cls: debt ? '' : 'good', note: 'av maks ' + short(max), spark: debtSpark(state, debt),
         title: 'Gjeld: ' + Engine.formatMoney(debt) + ' av maks ' + Engine.formatMoney(max),
         extra: K.levelBar(use * 100, { warn: 50, bad: 80, title: Math.round(use * 100) + ' % av det du kan låne',
           note: use > 0.8 ? 'Nær taket – lite rom for nye lån' : use > 0.5 ? 'Over halvparten av taket' : debt ? 'God avstand til taket' : '' }) },
@@ -208,7 +226,7 @@ var UIFinance = (function () {
 
   // Ett kort per lån (fase 20): restgjeld, rente, måneder igjen og hvor mye som er nedbetalt.
   function renderLoans(state) {
-    var key = JSON.stringify(state.loans.map(function (l) { return [l.id, Math.round(l.remaining), l.paymentsLeft]; }));
+    var key = JSON.stringify(state.loans.map(function (l) { return [l.id, Math.round(l.remaining), l.paymentsLeft, state.money >= Engine.repayStep(l), state.money >= l.remaining]; }));
     if (key === loansKey) return;
     loansKey = key;
     var box = el.loans;
@@ -236,9 +254,26 @@ var UIFinance = (function () {
           ])
         ]),
         bar(paid * 100, 'good', Math.round(paid * 100) + ' % nedbetalt'),
-        h('span', { class: 'muted small', text: Math.round(paid * 100) + ' % nedbetalt' })
+        h('span', { class: 'muted small', text: Math.round(paid * 100) + ' % nedbetalt' }),
+        repayButtons(state, loan)
       ]));
     });
+  }
+
+  // Fase 46: «Betal ned» (en fjerdedel av lånet) og «Innfri alt» på hvert lånekort.
+  function repayButtons(state, loan) {
+    var step = Engine.repayStep(loan), row = h('div', { class: 'buttons loan-repay' });
+    if (step < loan.remaining) {
+      var part = h('button', { class: 'small secondary', 'data-repay': loan.id, 'data-amount': step, text: 'Betal ned ' + short(step) });
+      part.disabled = state.money < step;
+      if (part.disabled) part.title = 'Du har ikke nok i kassa';
+      row.appendChild(part);
+    }
+    var all = h('button', { class: 'small secondary', 'data-repay': loan.id, text: 'Innfri alt (' + short(loan.remaining) + ')' });
+    all.disabled = state.money < loan.remaining;
+    if (all.disabled) all.title = 'Du har ikke nok i kassa';
+    row.appendChild(all);
+    return row;
   }
 
   // Eierskapet som ring (fase 20): din andel mot investorer og aksjonærer.
@@ -284,35 +319,38 @@ var UIFinance = (function () {
     var all = state.monthHistory.filter(function (m) { return m.cash !== undefined; });
     var withDebt = all.filter(function (m) { return m.debt !== undefined; });
     var hist = (withDebt.length ? withDebt : all).slice(-24);
-    var key = hist.length + '|' + (hist.length ? hist[hist.length - 1].endDay : 0) + '|' + el['debt-chart'].clientWidth;
+    // Fase 46: et «nå»-punkt til slutt, så grafen stemmer med kortene over (ikke bare slutten av forrige måned).
+    if (hist.length) hist = hist.concat([{ cash: Math.round(state.money), debt: Math.round(Engine.debt(state)), endDay: state.day, now: true }]);
+    var key = hist.length + '|' + (hist.length ? hist[hist.length - 2].endDay : 0) + '|' + el['debt-chart'].clientWidth + '|' +
+      Math.round(state.money / 1000) + '|' + Math.round(Engine.debt(state) / 1000);
     if (key === chartKey) return;
     chartKey = key;
     var cash = hist.map(function (m) { return m.cash || 0; });
     var debt = hist.map(function (m) { return m.debt || 0; });
     var has = hist.some(function (m) { return m.debt !== undefined; });
     chartGeom = K.lineChart(el['debt-chart'], cash, { fmtY: short, minZero: true, color: 'good', height: 200,
-      extra: has ? [{ data: debt, color: 'bad' }] : [], legend: has ? [{ label: 'Kassa', color: 'good' }, { label: 'Banklån', color: 'bad' }] : null,
+      extra: has ? [{ data: debt, color: 'bad' }] : [], legend: has ? [{ label: 'Kassa', color: 'good' }, { label: 'Lån', color: 'bad' }] : null,
       empty: 'Grafen fylles ut når den første måneden er over.' });
     if (chartGeom) {
       chartGeom.tip = function (i) {
         var m = hist[i], cal = Engine.calendar(m.endDay || 1);
-        var lines = [Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year, 'Kassa: ' + short(m.cash || 0)];
-        if (m.debt !== undefined) lines.push('Banklån: ' + short(m.debt));
+        var lines = [m.now ? 'Nå (' + Engine.dateText(state.day) + ')' : Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year, 'Kassa: ' + short(m.cash || 0)];
+        if (m.debt !== undefined) lines.push('Lån: ' + short(m.debt));
         if (m.costs) lines.push('Renter: ' + short(m.costs.renter || 0));
         return lines;
       };
     }
-    var withInt = hist.filter(function (m) { return m.costs; });
+    var withInt = hist.filter(function (m) { return m.costs && !m.now; });
     var sumInt = withInt.reduce(function (s2, m) { return s2 + (m.costs.renter || 0); }, 0);
     el['debt-summary'].textContent = hist.length
-      ? 'Kassa ' + short(cash[cash.length - 1]) + (has ? ' · banklån ' + short(debt[debt.length - 1]) : '') +
+      ? 'Nå: kassa ' + short(cash[cash.length - 1]) + (has ? ' · lån ' + short(debt[debt.length - 1]) : '') +
         (withInt.length ? ' · renter siste ' + withInt.length + ' mnd: ' + short(sumInt) : '')
       : 'Ingen måneder ennå.';
   }
 
   function renderFinance(state) {
     var debt = Engine.debt(state);
-    $('finance-summary').textContent = (debt > 0 ? 'Gjeld ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) : 'Ingen banklån · du kan låne inntil ' +
+    $('finance-summary').textContent = (debt > 0 ? 'Gjeld ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) : 'Ingen lån · du kan låne inntil ' +
       fmt(Engine.maxDebt(state))) + ' · du eier ' + Math.round(state.ownership) + ' % av selskapet';
     var t = Engine.loanType(loanTypeId);
     if (Engine.loanTypeBlocked(state, t.id)) { loanTypeId = 'bank'; t = Engine.loanType('bank'); }
@@ -332,8 +370,9 @@ var UIFinance = (function () {
     Config.loan.options.forEach(function (amount) {
       if (amount > Engine.maxDebt(state)) return;
       if (t.maxTotal && amount > t.maxTotal) return;
-      var b = h('button', { 'data-loan': amount, text: 'Lån ' + fmt(amount),
-        title: fmt(Engine.loanPayment(amount, t.id, myRate)) + ' i måneden' });
+      var pay = Engine.loanPayment(amount, t.id, myRate);   // fase 46: hva lånet koster i måneden står på knappen
+      var b = h('button', { 'data-loan': amount, text: 'Lån ' + fmt(amount) + ' · ' + Engine.num(pay) + ' kr/mnd',
+        title: Engine.formatMoney(pay) + ' i måneden i ' + t.months + ' måneder' });
       if (!Engine.canTakeLoan(state, amount, t.id)) b.disabled = true;
       el['loan-buttons'].appendChild(b);
     });
@@ -344,11 +383,17 @@ var UIFinance = (function () {
     var offer = Engine.investorOffer(state);
     if (offer) {
       el.investor.appendChild(h('div', { class: 'offer' }, [
-        h('p', { text: 'En investor tilbyr ' + fmt(offer.amount) + ' for ' + Math.round(offer.share * 100) +
-          ' % av selskapet. Det betyr at investoren verdsetter bedriften til ' + fmt(offer.valuation) + '.' }),
-        h('p', { class: 'muted small', text: 'Pengene trenger ikke betales tilbake, men du eier en mindre del av alt du bygger.' }),
+        h('p', { text: 'En investor tilbyr ' + Engine.formatMoney(offer.amount) + ' for ' + Math.round(offer.share * 100) + ' % av selskapet.' }),
+        // Fase 46: hele tall, og investorens verdi mot din egen
+        h('ul', { class: 'offer-compare' }, [
+          h('li', { text: 'Investoren verdsetter selskapet til ' + Engine.formatMoney(offer.valuation) + ' · din verdi nå: ' + Engine.formatMoney(Engine.valuation(state)) }),
+          h('li', { text: 'Du eier ' + Engine.formatPercent(state.ownership) + ' nå, verdt ' + Engine.formatMoney(offer.valuation * state.ownership / 100) }),
+          h('li', { text: 'Etterpå eier du ' + Engine.formatPercent(state.ownership * (1 - offer.share)) + ', verdt ' +
+            Engine.formatMoney((offer.valuation + offer.amount) * state.ownership * (1 - offer.share) / 100) + ' med pengene i selskapet' })
+        ]),
+        h('p', { class: 'muted small', text: 'Pengene trenger ikke betales tilbake, men du eier en mindre del av alt du bygger. Det kan ikke angres.' }),
         h('div', { class: 'buttons' }, [
-          h('button', { class: 'primary', 'data-investor': 'yes', text: 'Ta imot' }),
+          h('button', { class: 'secondary', 'data-investor': 'yes', text: 'Ta imot …' }),
           h('button', { 'data-investor': 'no', text: 'Nei takk' })
         ])
       ]));

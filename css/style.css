@@ -683,6 +683,10 @@ canvas { width: 100%; display: block; }
 .emp-meter-v { text-align: right; font-variant-numeric: tabular-nums; }
 .emp-meter .bar { grid-column: auto; background: var(--panel); }
 .loan-card .bar { background: var(--panel); }
+/* Fase 46: nedbetaling og investortilbudet */
+.loan-repay { margin-top: 2px; }
+.offer-compare { margin: 6px 0; padding-left: 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.offer-compare li { margin: 2px 0; }
 .bar.good > div { background: var(--good); }
 .emp-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .emp-card .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }

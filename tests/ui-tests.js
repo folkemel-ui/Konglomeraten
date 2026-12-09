@@ -829,6 +829,27 @@
       w.UIGroup.showSub('konsern'); w.UI.render(g45, 0);
       report('Fase 45: murverket slippes i underfanen Konsern', rank45.style.gridRowEnd === '' && w.document.getElementById('subsidiaries').closest('.card').style.gridRowEnd === '');
 
+      // Fase 46: Finans – investortilbudet spør først, lån med pris i måneden, nedbetaling, «nå» i grafen
+      var g46 = w.Engine.newGame('kaffebar', 'Firma46', 'Ola 46');
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g46.ui.unlocked[k] = 1; });
+      g46.investorNextDay = g46.day;
+      g46.monthHistory = [{ cash: 20000, debt: 0, endDay: 30 }, { cash: 30000, debt: 0, endDay: 60 }];
+      w.UI.render(g46, 0); w.UI.showTab('finans'); w.UI.render(g46, 0);
+      report('Fase 46: gjeldskortet har ingen flat minigraf uten lån', !w.document.querySelector('#finance-kpis [data-kpi="debt"] .sparkline'));
+      report('Fase 46: lånknappene viser hva lånet koster i måneden', /Lån .* · .* kr\/mnd/.test(text(w, 'loan-buttons')), text(w, 'loan-buttons'));
+      var inv46 = w.document.querySelector('#investor [data-investor="yes"]');
+      report('Fase 46: investortilbudet viser hele tall og sammenligner med din verdi', !!inv46 && !inv46.classList.contains('primary') &&
+        /Investoren verdsetter selskapet til .* kr · din verdi nå: .* kr/.test(text(w, 'investor')) && /Etterpå eier du 75 %/.test(text(w, 'investor')), text(w, 'investor'));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      if (inv46) inv46.click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 46: «Ta imot» spør før du gir bort en del av selskapet', /^Gi bort 25 % av selskapet for/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.Engine.takeLoan(g46, 50000, 'bank');
+      w.UI.render(g46, 0);
+      report('Fase 46: lånekortet har «Betal ned» og «Innfri alt»', !!w.document.querySelector('#loans [data-repay][data-amount]') && /Innfri alt/.test(text(w, 'loans')));
+      report('Fase 46: grafen ender i «nå» og sier «lån»', /^Nå: kassa .* · lån /.test(text(w, 'debt-summary')), text(w, 'debt-summary'));
+
       w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);
