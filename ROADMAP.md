@@ -1012,13 +1012,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Faste id-er per emne og `level`; `Advisor.dismiss`/`isDismissed` (`state.ui.dismissLevel`). Eldre lukkinger uten nivå gjelder til det er løst
 
 ## Fase 56 – Kart og romselskap: kortere og lettere å planlegge
-- [ ] Forklaringen under romselskapet stemmer: «fra testrakett til måneferd» → til kolonien på Mars (8 versjoner siden fase 38)
-- [ ] Delene står ikke to ganger: bildet viser allerede status for hver del, så lista under har bare knappene (eller motsatt) – kortet ble ca. 1560 px høyt
-- [ ] Rombildet lavere på mobil (ca. 700 px på 375 px bredde, øverste halvdel tom himmel), eller mulig å brette sammen
-- [ ] Kø for deler i romselskapet: neste del starter av seg selv når en av de 2 plassene blir ledig
-- [ ] Totalen for raketten øverst: «Testrakett: ca. 38 mill. kr og ca. 95 dager (2 deler om gangen)»
-- [ ] Bransjene i landskuffen sortert etter «passer», eller den som passer best valgt som standard (nå står Kaffebar 120 % først og Rederi/Energi 130 % langt nede)
-- [ ] Kortere tegnforklaring på kartet: bare det som gjelder kartmodusen som er valgt, resten bak «Mer»
+- [x] Forklaringen under romselskapet stemmer: «fra testrakett til måneferd» → til kolonien på Mars (8 versjoner siden fase 38)
+  - «… fra testraketten til kolonien på Mars.»
+- [x] Delene står ikke to ganger: bildet viser allerede status for hver del, så lista under har bare knappene (eller motsatt) – kortet ble ca. 1560 px høyt
+  - Lista under bildet er borte; knappen (Utvikle / Sett i kø / Test på nytt) står i raden ved bildet, med dager igjen
+- [x] Rombildet lavere på mobil (ca. 700 px på 375 px bredde, øverste halvdel tom himmel), eller mulig å brette sammen
+  - Høyst 440 px på mobil (ca. 340 px på 375 px), og «Skjul bildet» bretter det sammen (huskes i nettleseren)
+- [x] Kø for deler i romselskapet: neste del starter av seg selv når en av de 2 plassene blir ledig
+  - «Sett i kø» / «Ta ut av køen»; delen starter (og betales) når en plass blir ledig, venter hvis kassa ikke rekker
+- [x] Totalen for raketten øverst: «Testrakett: ca. 38 mill. kr og ca. 95 dager (2 deler om gangen)»
+  - `Space.plan`: deler + bygging, «Igjen av …» når noe er i gang
+- [x] Bransjene i landskuffen sortert etter «passer», eller den som passer best valgt som standard (nå står Kaffebar 120 % først og Rederi/Energi 130 % langt nede)
+  - Sortert, og den beste står først med ★ (er valgt som standard)
+- [x] Kortere tegnforklaring på kartet: bare det som gjelder kartmodusen som er valgt, resten bak «Mer»
+  - Modusraden først, så hovedkontor, selskaper og tap; resten bak «Mer»
 
 ## Fase 57 – Fotballklubben: trygge overganger og tydelige tall
 - [ ] Salg av stjerner spør først (`UIKit.ask`), og kjøp av stjerner, trenerbytte (med sluttpakke) og spillerbudsjett kan angres (`undoable`) – nå skjer de med ett klikk, mens kjøp/salg av klubben og sparking spør
@@ -1084,8 +1091,26 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Grå kjøpsknapper sier hvorfor: «Mangler 120 000 kr», og for konkurrenter som er «For stor til å kjøpes», hva som må til
 - [ ] «Som datterselskap» for konkurrenter får en kort forklaring (resultat, ledelse, konkurrenten blir værende), som fusjonen har
 
+## Fase 64 – Børsen: store valg med tydelige følger
+- [ ] Børsnoteringen spør først med en oppsummering: hva du får, eierandelen etterpå, kravet om 5 % vekst per kvartal, og at du kan bli sparket etter 3 bom på rad om du eier under 50 % (nå skjer den med ett klikk, mens spin-off av et datterselskap spør)
+- [ ] Emisjon og tilbakekjøp spør med tallene («Du får ca. X, eierandelen synker fra 80 % til 72,7 %»), og utbytte kan angres; emisjonsknappen viser hvor mye du får
+- [ ] Aksjonærpresset sier hva det fører til, på kortet og ikke bare i «i»: «3 bom på rad → styret krever tiltak. Eier du under 50 %, kan du bli sparket», med eierandelen og 50 %-grensen tydelig
+- [ ] Utbytteknappen viser hva du får privat: «Betal utbytte 89 000 kr → du får ca. 71 000 kr privat»
+- [ ] Kvartalsmålet som fremdriftsstolpe («62 % av målet, 40 dager igjen»), farget etter om du ligger an til å nå det
+- [ ] Runde tall på børsknappene (`short`): «ca. 560 k», ikke «ca. 560 501 kr»
+- [ ] Kursgrafen rett etter noteringen viser «Kursgrafen fylles ut fra i morgen» i stedet for en flat linje med tre etiketter
+
+## Fase 65 – Megaprosjektene: nytten i kroner
+- [ ] Gevinsten regnes ut i kroner med dagens tall («≈ +4 mill. i verdi · +180 k/mnd»), ikke bare i prosent, så prosjektene kan sammenlignes
+- [ ] Rutene viser nytten i kortform («+10 % verdi», «+10 % omsetning datter») eller tilbakebetalingstiden («betaler seg på ca. 4 år»), ikke bare prisen
+- [ ] Bekreftelsen tar med nytten og kassa etterpå: «Kassa går fra 100 mill. til 75 mill. Effekten kommer først når bygget står ferdig om 60 dager»
+- [ ] Grå «Bygg» sier hvorfor: «Mangler 15 mill.» (`Projects.canBuild`)
+- [ ] Rutene sorteres etter pris eller etter hva som passer konsernet, ikke i rekkefølgen fra `Config.megaprojects` (25, 40, 60, 75, 100, 30, 50, 120, 250 mill.)
+- [ ] Prosjekter som bare gjelder noen selskaper sier hvor mange («gjelder 3 av 5 datterselskaper»: akademiet med direktør, havna utenfor Norge), og grås litt ut når de ikke gjelder noen ennå
+- [ ] Ferdige prosjekter viser hva de har gitt («har spart 2,3 mill. til nå») eller den faktiske effekten i dag, ikke bare «✓ Bygget»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 63. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 65. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
