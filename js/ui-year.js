@@ -56,18 +56,21 @@ var UIYear = (function () {
   }
 
   // Resultat per måned som søyler (SVG, farger fra temaet).
+  // Fase 53: søylene bruker hele høyden – nullinja står øverst når alle måneder er negative – og aksen har verdier.
   function monthBars(months, best) {
-    var NS = 'http://www.w3.org/2000/svg', W = 360, H = 120, pad = 14;
+    var NS = 'http://www.w3.org/2000/svg', W = 360, H = 120, pad = 14, left = 34, top = 6;
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.setAttribute('class', 'year-bars');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Resultat per måned. ' + months.map(function (m) { return m.label + ' ' + short(m.profit); }).join(', '));
-    var max = Math.max(1, Math.max.apply(null, months.map(function (m) { return Math.abs(m.profit); })));
-    var hasNeg = months.some(function (m) { return m.profit < 0; });
-    var zero = hasNeg ? (H - pad) / 2 : H - pad;
-    var scale = (hasNeg ? (H - pad) / 2 - 4 : H - pad - 4) / max;
-    var slot = W / 12, bw = slot * 0.62;
+    var profits = months.map(function (m) { return m.profit; });
+    var hi = Math.max(0, Math.max.apply(null, profits)), lo = Math.min(0, Math.min.apply(null, profits));
+    if (hi - lo < 1) hi = 1;
+    var plot = H - pad - top;
+    var scale = plot / (hi - lo);
+    var zero = top + hi * scale;
+    var slot = (W - left) / 12, bw = slot * 0.62;
     function el(tag, attrs, text) {
       var e = document.createElementNS(NS, tag);
       Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
@@ -75,18 +78,33 @@ var UIYear = (function () {
       svg.appendChild(e);
       return e;
     }
-    el('line', { x1: 0, x2: W, y1: zero, y2: zero, class: 'year-zero' });
+    // Aksen: øverste og nederste verdi, og null.
+    var ticks = [{ v: 0, y: zero }];
+    if (hi > 0 && zero - top > 10) ticks.push({ v: hi, y: top });   // ikke oppå nullen
+    if (lo < 0 && top + plot - zero > 10) ticks.push({ v: lo, y: top + plot });
+    ticks.forEach(function (t) {
+      if (t.v !== 0) el('line', { x1: left, x2: W, y1: t.y.toFixed(1), y2: t.y.toFixed(1), class: 'year-grid' });
+      el('text', { x: left - 4, y: (t.y + 3).toFixed(1), 'text-anchor': 'end', class: 'year-axis' }, t.v === 0 ? '0' : (t.v > 0 ? '+' : '−') + short(Math.abs(t.v)).replace(' kr', ''));
+    });
+    el('line', { x1: left, x2: W, y1: zero.toFixed(1), y2: zero.toFixed(1), class: 'year-zero' });
     months.forEach(function (m, i) {
       var hgt = Math.max(1, Math.abs(m.profit) * scale);
-      var x = slot * i + (slot - bw) / 2;
+      var x = left + slot * i + (slot - bw) / 2;
       var r = el('rect', { x: x.toFixed(1), y: (m.profit >= 0 ? zero - hgt : zero).toFixed(1), width: bw.toFixed(1), height: hgt.toFixed(1), rx: 2,
         class: (m.profit >= 0 ? 'pos' : 'neg') + (best && m.day === best.day ? ' best' : '') });
       var t = document.createElementNS(NS, 'title');
       t.textContent = m.label + ': ' + (m.profit >= 0 ? '+' : '−') + short(Math.abs(m.profit));
       r.appendChild(t);
-      el('text', { x: (slot * i + slot / 2).toFixed(1), y: H - 2, 'text-anchor': 'middle', class: 'year-month' }, m.label.charAt(0).toUpperCase());
+      el('text', { x: (left + slot * i + slot / 2).toFixed(1), y: H - 2, 'text-anchor': 'middle', class: 'year-month' }, m.label.charAt(0).toUpperCase());
     });
     return svg;
+  }
+
+  // Fase 53: samme tallformat for begge, og «minst tap» når også den beste måneden gikk med underskudd.
+  function money(n) { return (n >= 0 ? '+' : '−') + K.fmt(Math.abs(n)); }
+  function bestWorst(best, worst) {
+    if (best.profit < 0) return 'Minst tap: ' + best.label + ' (' + money(best.profit) + '). Størst tap: ' + worst.label + ' (' + money(worst.profit) + ').';
+    return 'Beste måned: ' + best.label + ' (' + money(best.profit) + '). ' + (worst.profit < 0 ? 'Størst tap: ' : 'Svakeste: ') + worst.label + ' (' + money(worst.profit) + ').';
   }
 
   // opts.fromLoop: spillet står på pause og fortsetter når rapporten lukkes. opts.browse: bla i tidligere år.
@@ -138,8 +156,7 @@ var UIYear = (function () {
     if (r.months.length >= 2) {
       chart.appendChild(h('h3', { text: 'Resultat per måned' }));
       chart.appendChild(monthBars(r.months, r.best));
-      if (r.best && r.worst) chart.appendChild(h('p', { class: 'muted small', text: 'Beste måned: ' + r.best.label + ' (' + (r.best.profit >= 0 ? '+' : '−') + short(Math.abs(r.best.profit)) +
-        '). Svakeste: ' + r.worst.label + ' (' + (r.worst.profit >= 0 ? '+' : '−') + short(Math.abs(r.worst.profit)) + ').' }));
+      if (r.best && r.worst) chart.appendChild(h('p', { class: 'muted small', text: bestWorst(r.best, r.worst) }));
     }
 
     var list = $('year-highlights');
@@ -187,5 +204,5 @@ var UIYear = (function () {
     return true;
   }
 
-  return { init: init, show: show, isOpen: isOpen, close: close, current: function () { return current; } };
+  return { init: init, show: show, bestWorst: bestWorst, isOpen: isOpen, close: close, current: function () { return current; } };
 })();

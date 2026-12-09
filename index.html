@@ -857,6 +857,10 @@
     </div>
   </div>
 
+  <div class="game-over-bar" id="game-over-bar" role="status" hidden>
+    <span>🏁 Spillet er over – du ser tilbake på det.</span>
+    <button class="small primary" id="game-over-bar-show">Vis sluttskjermen</button>
+  </div>
   <div class="overlay hidden" id="game-over">
     <div class="dialog bad" id="game-over-dialog">
       <h2 id="game-over-title">Konkurs</h2>
@@ -865,6 +869,8 @@
       <div class="score-box" id="game-over-score"></div>
       <details class="more end-memoir"><summary>Les memoarene</summary><div id="game-over-memoir"></div></details>
       <div class="buttons end-buttons">
+        <button id="review-game" class="secondary">Se tilbake på spillet</button>
+        <button id="download-end" class="secondary">Last ned lagring</button>
         <button id="share-end">Del dynastiet</button>
         <button id="restart" class="primary">Start på nytt</button>
       </div>

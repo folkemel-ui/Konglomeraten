@@ -370,5 +370,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

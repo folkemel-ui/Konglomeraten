@@ -50,7 +50,12 @@ var UI = (function () {
     $('layout').addEventListener('click', function (e) { if (e.target.closest('.status-strip')) alertClick(e); });
     el['decision-choices'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-choice]');
-      if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
+      if (!b) return;
+      var go = function () { handlers.decide(Number(b.dataset.decision), b.dataset.choice); };
+      // Fase 53: valg som avslutter spillet, spør først – som andre farlige handlinger.
+      if (b.dataset.ends) K.ask('Dette avslutter spillet: ' + b.querySelector('strong').textContent + '. ' + (b.dataset.hint || ''),
+        { title: 'Avslutte spillet?', ok: 'Ja, avslutt', danger: true }, go);
+      else go();
     });
     // Fase 52: valgdialogen holder på tastaturet – Tab går rundt mellom valgene, og ingen hurtigtaster
     // går videre (mellomrom skal trykke valget, ikke starte tiden).
@@ -91,7 +96,21 @@ var UI = (function () {
       var b = e.target.closest('[data-kpi-tab]');
       if (b) showTab(b.dataset.kpiTab);
     });
-    $('restart').addEventListener('click', handlers.newGame);
+    // Fase 53: «Start på nytt» spør først, og du kan se tilbake på spillet uten å spille videre.
+    $('restart').addEventListener('click', function () {
+      K.ask('Starte et nytt spill? Dette spillet slettes fra lagringsplassen (det står fortsatt på dynastitavlen). Last det ned først hvis du vil ta vare på det.',
+        { title: 'Start på nytt', ok: 'Start på nytt', danger: true }, function () { reviewing = false; handlers.newGame(); });
+    });
+    $('review-game').addEventListener('click', function () {
+      reviewing = true;
+      if (lastState) renderGameOver(lastState);
+    });
+    $('game-over-bar-show').addEventListener('click', function () {
+      reviewing = false;
+      if (lastState) renderGameOver(lastState);
+      $('review-game').focus({ preventScroll: true });
+    });
+    $('download-end').addEventListener('click', function () { if (window.UISettings) UISettings.exportSave(); });
 
     buildStartScreen();
     addSectionIcons();
@@ -983,9 +1002,13 @@ var UI = (function () {
     });
   }
 
+  var reviewing = false;   // fase 53: sluttskjermen er lukket for å se på fanene (visningsvalg, ikke i state)
   function renderGameOver(state) {
-    el['game-over'].classList.toggle('hidden', !state.gameOver);
-    if (!state.gameOver) return;
+    if (!state.gameOver) reviewing = false;
+    document.body.classList.toggle('game-ended', !!state.gameOver);   // skjuler statuslinjer og varsler
+    el['game-over'].classList.toggle('hidden', !state.gameOver || reviewing);
+    $('game-over-bar').hidden = !state.gameOver || !reviewing;
+    if (!state.gameOver || reviewing) return;
     var kind = state.gameOverKind;
     var titles = { sold: 'Selskapet er solgt', fired: 'Du er sparket', retired: 'God pensjonisttilværelse!', died: 'Slutten på en æra', bankrupt: 'Konkurs' };
     $('game-over-title').textContent = titles[kind] || 'Spillet er over';
@@ -1254,9 +1277,10 @@ var UI = (function () {
     el.decision.classList.toggle('hidden', !d || state.gameOver);
     if (!d || state.gameOver) {
       // Fase 52: fokus tilbake dit det var før dialogen åpnet.
-      if (wasOpen && el.decision.contains(document.activeElement)) {
+      if (el.decision.contains(document.activeElement)) {   // også om dialogen ble skjult av en annen tegning
         var back = el.decision.dataset.returnFocus && $(el.decision.dataset.returnFocus);
-        if (back) back.focus({ preventScroll: true }); else document.activeElement.blur();
+        if (back) back.focus({ preventScroll: true });
+        if (el.decision.contains(document.activeElement)) document.activeElement.blur();   // målet kan være skjult
       }
       return;
     }
@@ -1267,7 +1291,9 @@ var UI = (function () {
     el['decision-text'].textContent = d.text;
     el['decision-choices'].innerHTML = '';
     d.choices.forEach(function (c) {
-      el['decision-choices'].appendChild(h('button', { 'data-decision': d.id, 'data-choice': c.id }, [
+      var attrs = { 'data-decision': d.id, 'data-choice': c.id, id: 'decision-choice-' + c.id.replace(/[^a-z0-9-]/gi, '-') };   // id: fokus tilbake etter spørsmålet
+      if (c.ends) { attrs['data-ends'] = '1'; attrs['data-hint'] = c.hint || ''; }
+      el['decision-choices'].appendChild(h('button', attrs, [
         h('strong', { text: c.label }),
         c.hint ? h('div', { class: 'hint', text: c.hint }) : null
       ]));

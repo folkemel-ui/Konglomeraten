@@ -507,6 +507,15 @@
         w.document.querySelectorAll('#year-cards .kpi-card').length >= 7, text(w, 'year-title'));
       report('Årsrapporten har resultat per måned', w.document.querySelectorAll('#year-chart rect').length === 12);
       report('Årsrapporten har høydepunkter', w.document.querySelectorAll('#year-highlights li').length > 0 && text(w, 'year-summary').length > 10);
+      // Fase 53: alle måneder negative → nullinja øverst, og aksen har verdier
+      var negYs = JSON.parse(JSON.stringify(ys));
+      negYs.monthHistory.forEach(function (m, i) { m.profit = -1000 * (i + 1); });
+      w.UIYear.show(negYs, 1, { browse: true });
+      var zl = w.document.querySelector('#year-chart .year-zero');
+      report('Fase 53: nullinja står øverst når alle måneder er negative', !!zl && Number(zl.getAttribute('y1')) < 10 &&
+        w.document.querySelectorAll('#year-chart .year-axis').length >= 2, zl && zl.getAttribute('y1'));
+      report('Fase 53: «Minst tap» med samme tallformat', /Minst tap: .+ \(−\d[^)]* kr\)\. Størst tap: .+ \(−\d[^)]* kr\)/.test(text(w, 'year-chart')), text(w, 'year-chart').slice(-90));
+      w.UIYear.show(ys, undefined, { browse: true });
       report('«Se desember» skjules når du blar', w.document.getElementById('year-month').hidden);
       w.document.getElementById('year-continue').click();
       report('Årsrapporten lukkes', !visible(w, 'year-report'));
@@ -1172,6 +1181,34 @@
         !!w.document.querySelector('#game-over-score .hall-list li.current'));
       w.UI.render(gs, 0);
       report('Samme spill registreres bare én gang', w.Save.hall().filter(function (r) { return r.family === 'Familien Slutt'; }).length === 1);
+      // Fase 53: trygg avslutning og «Se tilbake på spillet»
+      report('Fase 53: statuslinjer og varsler er skjult når spillet er over', w.document.body.classList.contains('game-ended') &&
+        w.getComputedStyle(w.document.getElementById('alerts')).display === 'none');
+      w.document.getElementById('restart').click();
+      report('Fase 53: «Start på nytt» spør først, med fokus på Avbryt', visible(w, 'confirm') && visible(w, 'game-over') &&
+        w.document.activeElement === w.document.getElementById('confirm-cancel'));
+      w.document.getElementById('confirm-cancel').click();
+      report('Fase 53: Avbryt beholder sluttskjermen', visible(w, 'game-over') && !visible(w, 'start'));
+      w.document.getElementById('review-game').click();
+      report('Fase 53: «Se tilbake på spillet» lukker sluttskjermen', !visible(w, 'game-over') && !w.document.getElementById('game-over-bar').hidden);
+      w.UI.render(gs, 0);
+      report('Fase 53: sluttskjermen holder seg lukket ved ny tegning', !visible(w, 'game-over'));
+      w.document.getElementById('game-over-bar-show').click();
+      report('Fase 53: linja nederst viser sluttskjermen igjen', visible(w, 'game-over') && w.document.getElementById('game-over-bar').hidden);
+      report('Fase 53: sluttskjermen har «Last ned lagring»', !!w.document.getElementById('download-end'));
+
+      // Fase 53: et valg som avslutter spillet, spør først
+      var es = w.Save.load();
+      es.decisions = [{ id: 99904, kind: 'succession', title: 'Tid for å gi stafettpinnen videre?', text: 'Test', data: { voluntary: true },
+        choices: [{ id: 'sell', label: 'Selg selskapet', ends: true, hint: 'Spillet er over – ≈ 1 000 poeng.' }, { id: 'continue', label: 'Jobb litt til' }] }];
+      w.UI.render(es, 0);
+      w.document.querySelector('#decision-choices [data-choice="sell"]').click();
+      report('Fase 53: avsluttende valg spør først og viser poengene', visible(w, 'confirm') && /poeng/.test(text(w, 'confirm-text')) && es.decisions.length === 1, text(w, 'confirm-text'));
+      w.document.getElementById('confirm-cancel').click();
+      report('Fase 53: fokus tilbake på valget etter Avbryt', w.document.activeElement && w.document.activeElement.dataset.choice === 'sell');
+      es.decisions = [];
+      w.UI.render(es, 0);
+      w.UI.render(gs, 0);
       w.UI.showStart(true);
       report('Dynastitavlen vises på startskjermen', /Dine beste dynastier/.test(text(w, 'start-hall')));
 
