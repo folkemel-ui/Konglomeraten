@@ -749,6 +749,24 @@
       report('Fase 42: ▶ går videre fra tips 2', g41.ui.hintStep === 2);
       w.UI.render(g41, 0);
       var dnav = w.document.querySelector('.subnav[data-tab="drift"]');
+      // Fase 43: Marked – anslag, lenker fra tilfredsheten, sparing, «mangler», størrelse i ord, merker som ikoner
+      var g43 = w.Engine.newGame('kaffebar', 'Firma43', 'Ola 43');
+      g43.ui.unlocked.marked = 1;
+      g43.money = 1000;
+      g43.hours.production = 8; g43.hours.sales = 1; g43.hours.admin = 1;
+      g43.satisfaction.parts = { price: 0, shelves: -12, quality: 0, products: 0, admin: -3 };
+      g43.satisfaction.value = 40;
+      w.UI.render(g43, 0); w.UI.showTab('marked'); w.UI.render(g43, 0);   // fanen må være låst opp i spillet som vises
+      report('Fase 43: Marked vises', w.document.querySelector('[data-tab-button][aria-selected="true"]').dataset.tabButton === 'marked');
+      report('Fase 43: kampanjene viser et anslag i kunder og kroner', w.document.querySelectorAll('#channels .estimate').length >= 2 &&
+        /kunder om dagen/.test(text(w, 'channels')), text(w, 'channels').slice(0, 200));
+      report('Fase 43: delene som trekker ned har en lenke dit du fikser dem', !!w.document.querySelector('#satisfaction [data-sat-go="drift"][data-sat-focus="hours-row-production"]') &&
+        !!w.document.querySelector('#satisfaction [data-sat-focus="hours-row-admin"]'));
+      report('Fase 43: fast avtale viser hva du sparer', /sparer ca\. .*\/uke/.test(text(w, 'contract')));
+      report('Fase 43: produktutvikling viser hva som mangler', /mangler/.test(text(w, 'products')));
+      report('Fase 43: leverandørmerkene er ikoner med tegnforklaring', w.document.querySelectorAll('#suppliers .sup-name .sup-badge').length >= 3 &&
+        !!w.document.querySelector('#suppliers .sup-legend') && !w.document.querySelector('#suppliers .sup-name .pill:not([class*="bad"])'));
+      w.UI.showTab('drift'); w.UI.render(g41, 0);
       report('Fase 42: «Hopp til» i Drift er skjult på PC', !dnav || w.innerWidth < 1000 || w.getComputedStyle(dnav).display === 'none');
       w.UI.render(g37, 0);
 
