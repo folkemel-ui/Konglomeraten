@@ -88,6 +88,43 @@
     return (e || c || {}).name || '';
   }
 
+  // Fase 47: handlingene i Privat (brukes av personal og personalUndo).
+  function personalAction(action, a, b) {
+    if (!state) return;
+    switch (action) {
+      case 'salary': Personal.setSalary(state, Number(a)); break;
+      case 'vacation': Personal.vacation(state); break;
+      case 'donate': Personal.donate(state); break;
+      case 'give': Charity.give(state, b, Number(a)); break;      // fase 30: a = beløp, b = formål
+      case 'fund': Charity.fund(state, Number(a), b); break;
+      case 'fcause': Charity.setCause(state, a); break;
+      case 'buy': Personal.buy(state, a); break;
+      case 'sell': Personal.sell(state, a); break;
+      case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
+      case 'retire': Personal.retire(state); break;
+      // a = beløp (eller 'all'), b = fond
+      case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a), b); break;
+      case 'withdraw': Investments.withdraw(state, a === 'all' ? Infinity : Number(a), b); break;
+      case 'buyProperty': Investments.buyProperty(state, a, b); break;   // a = boligtype, b = land
+      case 'sellProperty': Investments.sellProperty(state, Number(a)); break;
+      case 'renovate': Investments.renovate(state, Number(a)); break;
+      case 'borrow': Investments.borrow(state, Number(a)); break;
+      case 'repay': Investments.repay(state, Number(a)); break;
+      case 'autoSave': Investments.setAutoSave(state, a, b); break;
+      case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
+      case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
+      case 'startBuild': Build.start(state, Number(a)); break;
+      case 'sellPlot': Build.sellPlot(state, Number(a)); break;
+      case 'sellProject': Build.sell(state, Number(a)); break;
+      case 'keepProject': Build.keep(state, Number(a)); break;
+      case 'buyLot': Collect.buy(state, Number(a)); break;
+      case 'sellCollectible': Collect.sell(state, Number(a)); break;
+      case 'cancelSale': Collect.cancelSale(state, Number(a)); break;
+      case 'startup': Investments.invest(state); break;
+    }
+    Achievements.check(state);
+  }
+
   UI.init({
     setSpeed: setSpeed,
     togglePause: function () { setSpeed(speed === 0 ? lastSpeed : 0); },
@@ -173,40 +210,13 @@
       }
       Achievements.check(state);
     }, 'privat'),
-    personal: act(function (action, a, b) {
-      switch (action) {
-        case 'salary': Personal.setSalary(state, Number(a)); break;
-        case 'vacation': Personal.vacation(state); break;
-        case 'donate': Personal.donate(state); break;
-        case 'give': Charity.give(state, b, Number(a)); break;      // fase 30: a = beløp, b = formål
-        case 'fund': Charity.fund(state, Number(a), b); break;
-        case 'fcause': Charity.setCause(state, a); break;
-        case 'buy': Personal.buy(state, a); break;
-        case 'sell': Personal.sell(state, a); break;
-        case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
-        case 'retire': Personal.retire(state); break;
-        // a = beløp (eller 'all'), b = fond
-        case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a), b); break;
-        case 'withdraw': Investments.withdraw(state, a === 'all' ? Infinity : Number(a), b); break;
-        case 'buyProperty': Investments.buyProperty(state, a, b); break;   // a = boligtype, b = land
-        case 'sellProperty': Investments.sellProperty(state, Number(a)); break;
-        case 'renovate': Investments.renovate(state, Number(a)); break;
-        case 'borrow': Investments.borrow(state, Number(a)); break;
-        case 'repay': Investments.repay(state, Number(a)); break;
-        case 'autoSave': Investments.setAutoSave(state, a, b); break;
-        case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
-        case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
-        case 'startBuild': Build.start(state, Number(a)); break;
-        case 'sellPlot': Build.sellPlot(state, Number(a)); break;
-        case 'sellProject': Build.sell(state, Number(a)); break;
-        case 'keepProject': Build.keep(state, Number(a)); break;
-        case 'buyLot': Collect.buy(state, Number(a)); break;
-        case 'sellCollectible': Collect.sell(state, Number(a)); break;
-        case 'cancelSale': Collect.cancelSale(state, Number(a)); break;
-        case 'startup': Investments.invest(state); break;
-      }
-      Achievements.check(state);
-    }, 'privat'),
+    personal: act(personalAction, 'privat'),
+    // Fase 47: kjøp i Privat kan angres samme dag (store kjøp og gaver spør først, i visningen).
+    personalUndo: undoable(personalAction, 'privat', function (action, a) {
+      var x = action === 'buy' && Config.possessions.find(function (q) { return q.id === a; });
+      return x ? 'Du kjøpte ' + x.label.toLowerCase() : ({ buyProperty: 'Boligen er kjøpt', buyPlot: 'Tomten er kjøpt', buyLot: 'Samleobjektet er kjøpt',
+        startup: 'Pengene er investert', startBuild: 'Byggingen er i gang' })[action] || 'Gjort';
+    }),
     // Fase 4: én handler for konsern, oppkjøp og børs.
     group: act(function (action, a, b) {
       switch (action) {

@@ -1322,7 +1322,7 @@ var Config = {
       { id: 'bystyre', icon: '🏛️', label: 'Bystyret', short: 'medlem av bystyret', hours: 1, stress: 0.06, rep: 50, influence: 6, influence_gain: 2,
         prestige: 1, repGain: 0.3, perk: { reputation: 2 }, campaign: { cost: 200000, days: 60, base: 0.55 },
         text: 'Lokalpolitikk. Gir innflytelse og omdømme, men tar tid. Krever valgkamp.' },
-      { id: 'storting', icon: '🇳🇴', label: 'Stortinget', short: 'stortingsrepresentant', hours: 3, stress: 0.12, rep: 60, needs: 'bystyre', influence: 24,
+      { id: 'storting', icon: '🗳️', label: 'Stortinget', short: 'stortingsrepresentant', hours: 3, stress: 0.12, rep: 60, needs: 'bystyre', influence: 24,
         influence_gain: 3, fee: 80000, prestige: 2.5, repGain: 0.5, perk: { reputation: 3 }, campaign: { cost: 2000000, days: 90, base: 0.4 },
         text: 'Nasjonal politikk. Stor prestisje, men mange timer borte fra bedriften.' }
     ],
