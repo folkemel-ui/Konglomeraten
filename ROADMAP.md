@@ -859,14 +859,20 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Like handlinger rett etter hverandre blir ett varsel (`UI.undoToast(tekst, angre, { group, many })`). «Angre» legger tilbake alle sammen, og varselet står i 6 sekunder etter den siste
 
 ## Fase 45 – Konsern: tryggere valg og bedre plass
-- [ ] Konserntabellen holder rekkefølgen etter et klikk (til du bytter fane eller måneden er over), og raden som ble endret, markeres et øyeblikk – nå hopper raden fra toppen til bunnen, og neste selskaps «Ansett direktør» havner under musa
-- [ ] «Utvid» viser hva du får igjen («≈ +X kr/mnd · tilbake på Y måneder»), ikke bare prisen
-- [ ] Selskaper til salgs viser resultat både uten leder og med direktør («uten leder −8 k · med direktør ca. +X k») – nå ser et godt kjøp ut som et dårlig
-- [ ] Kravet «Ingen forfalte regninger» i Børs får en knapp («Betal nå» eller «Til regningene»)
-- [ ] Mindre tomrom i «Børs og vekst» på PC: Rangering og Oppkjøp har ulik høyde, og Patenter skjules (eller blir én linje) til noe kan patenteres
-- [ ] Navnene på megaprosjektene kuttes ikke («Eget logistikkse…», «Landemerke i se…»): to linjer eller kortere navn
-- [ ] Datterselskapene heter ikke «Kaffebaren Bank London» osv.: eget konsernnavn som kan endres, eller bare bransje og by
-- [ ] Sjekk om kartet i «Verden»-visning kutter noe øverst (oransje form over Sverige – muligens Nord-Norge)
+- [x] Konserntabellen holder rekkefølgen etter et klikk (til du bytter fane eller måneden er over), og raden som ble endret, markeres et øyeblikk – nå hopper raden fra toppen til bunnen, og neste selskaps «Ansett direktør» havner under musa
+  - Også når du bytter sortering eller filter. Nye selskaper legges nederst så lenge rekkefølgen står.
+- [x] «Utvid» viser hva du får igjen («≈ +X kr/mnd · tilbake på Y måneder»), ikke bare prisen
+  - Under knappen i tabellen og som forklaring i landskuffen. «Gir ikke mer overskudd nå» når nivået ikke lønner seg.
+- [x] Selskaper til salgs viser resultat både uten leder og med direktør («uten leder −8 k · med direktør ca. +X k») – nå ser et godt kjøp ut som et dårlig
+  - Med direktøren som følger med, ellers den beste som søker jobb, ellers en vanlig direktør (tre stjerner).
+- [x] Kravet «Ingen forfalte regninger» i Børs får en knapp («Betal nå» eller «Til regningene»)
+- [x] Mindre tomrom i «Børs og vekst» på PC: Rangering og Oppkjøp har ulik høyde, og Patenter skjules (eller blir én linje) til noe kan patenteres
+  - Kortene pakkes tett (murverk) fra 1000 px, så Børs står rett under Rangering. Patenter er skjult til noe kan patenteres, og da får Megaprosjekter hele bredden.
+- [x] Navnene på megaprosjektene kuttes ikke («Eget logistikkse…», «Landemerke i se…»): to linjer eller kortere navn
+- [x] Datterselskapene heter ikke «Kaffebaren Bank London» osv.: eget konsernnavn som kan endres, eller bare bransje og by
+  - Uten navn: «Bank London». Konsernnavnet settes under tabellen og gir også selskapene du har startet selv nytt navn. Gamle lagringer ryddes ved lasting; kjøpte selskaper beholder navnet.
+- [x] Sjekk om kartet i «Verden»-visning kutter noe øverst (oransje form over Sverige – muligens Nord-Norge)
+  - Ingenting kuttes: kartet går til 85° nord, Grønland står helt øverst. Den oransje formen er Svalbard, som hører til Norge og markeres når Norge er valgt.
 
 ## Fase 46 – Finans: trygge valg og ærlige tall
 - [ ] Investortilbudet spør før du gir bort en del av selskapet (`UIKit.ask`, «Gi bort 25 % for 335 000 kr?»), og «Ta imot» er ikke hovedknappen – nå er det ett klikk uten angre
@@ -904,8 +910,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] «Fanene» på mobil gjentar ikke menyen nederst: kompakt liste med bare ruter som har «!», eller kortet nederst
 - [ ] Råvarer i Marked-ruten forklares: «levering i dag» / «levering forsinket» ved siden av «råvarer for 1 d»
 
+## Fase 50 – Toppfelt og menyer: ryddigere og lettere å finne fram
+- [ ] Små varsler (toast) dekker ikke menyen og knappene: nede til høyre eller under toppfeltet, og flere samme dag slås sammen («4 nye prestasjoner») – nå dekket fire prestasjoner fanen «Logg» og «Til timene →»
+- [ ] Innstillingene kortere (nå ca. 1500 px): faner som «Spill», «Lagring» og «Avansert», eller «Spill» (lyd, musikk, animasjoner, månedsrapport) øverst
+- [ ] «×» og «Utsett» på varslene forklarer hva de gjør: «Skjul til det er løst» og «Utsett til 1. april» (nå bare «Lukk»/«Utsett»)
+- [ ] «?» gir mer enn hurtigtaster: «Vis innføringen igjen» og ordlisten
+- [ ] Hurtigtastvinduet lettere å lese: forklaringen venstrejustert rett ved tasten, og en tast for innstillinger
+- [ ] Hastigheten på mobil uten å åpne «▾»: langt trykk på ▶ eller ▶ som går gjennom hastighetene
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 49. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 50. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
