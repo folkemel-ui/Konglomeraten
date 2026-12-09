@@ -766,12 +766,18 @@ Numrene er fra listen med forslag til illustrasjonene for romselskapet etter fas
 
 ## Fase 38 – Romselskapet utvides
 Numrene er fra listen med utvidelser til romselskapet etter fase 37.
-- [ ] 1 Mars – ny versjon med lang reise og oppskytingsvindu hvert annet år; robot, så mannskap, så koloni
-- [ ] 2 Gruvedrift på asteroider – sonder leter, gruveskip henter metaller; store, usikre inntekter, og prisen faller når du selger mye
-- [ ] 3 Solkraft fra rommet – kraftverk i bane, koblet til energisektoren i konsernet (billigere drift der)
-- [ ] 5 Månebasen vokser – forskningslab, helium-3-gruve og turistsenter, til en egen by med navn
-- [ ] 8 Satellitter med oppgaver – kommunikasjon, jordobservasjon og navigasjon hjelper hver sin sektor (telekom, landbruk, transport)
-- [ ] 15 Forskning tilbake til konsernet – romteknologi gir patenter og felles forskning til materialer, energi og medisin
+- [x] 1 Mars – ny versjon med lang reise og oppskytingsvindu hvert annet år; robot, så mannskap, så koloni
+  - Tre nye versjoner (marsrobot, mannskap, koloni) med egne raketter. Vinduet er åpent 90 dager hvert annet år, og ferden teller (inntekt, verdi, poeng) først når den er fram etter 200–220 dager.
+- [x] 2 Gruvedrift på asteroider – sonder leter, gruveskip henter metaller; store, usikre inntekter, og prisen faller når du selger mye
+  - Fra den gjenbrukbare raketten. Sonden finner noe 60 % av gangene, lasten varierer, skipet kan gå tapt, og metallprisen faller med hvert salg og henter seg inn igjen. Største last står på rekordtavla.
+- [x] 3 Solkraft fra rommet – kraftverk i bane, koblet til energisektoren i konsernet (billigere drift der)
+  - Fra romstasjonen. Inntil fem kraftverk; hvert gir inntekt og 5 % lavere varekostnad for energiselskapene.
+- [x] 5 Månebasen vokser – forskningslab, helium-3-gruve og turistsenter, til en egen by med navn
+  - Laben gir bedre rakettdeler og romteknologi. Med alle tre blir basen «Nye <etternavn>», et stort øyeblikk i tidslinjen og +10 % selskapsverdi.
+- [x] 8 Satellitter med oppgaver – kommunikasjon, jordobservasjon og navigasjon hjelper hver sin sektor (telekom, landbruk, transport)
+  - Spillet har ikke telekom, landbruk og transport, så oppgavene hjelper app og media, dagligvare og eiendom, og rederi og matbil. Gamle satellitter regnes som kommunikasjon.
+- [x] 15 Forskning tilbake til konsernet – romteknologi gir patenter og felles forskning til materialer, energi og medisin
+  - Oppskytinger og laben gir poeng; hvert nivå gir +2 % omsetning i sektorene for materialer og energi, og patenter på materialer, energi og medisin (medisin bare som lisens).
 
 ## Senere
 Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 38. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
@@ -873,3 +879,15 @@ Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de bet
 - Personlig romtur – du eller en arving flyr selv; stor prestisje, liten risiko
 - Romheis eller romhavn som sluttprosjekt – billige oppskytinger og mye prestisje
 - Ny slutt på spillet: koloni på Mars, med eget utfall i `Engine.endGame` og poengbonus
+
+### Pakke 16 – Ryddigere varsler og statuslinjer
+- Et varsel vises bare i fanen det gjelder og i bjella, ikke i statuslinjen i alle faner (nå står f.eks. «datterselskaper mangler leder» overalt). Gjerne med «Utsett til neste måned»
+- Mindre luft før innholdet: underfanene og «Hopp til»-radene slås sammen til én rad som blir stående når du ruller (Privat og Konsern), og «Nytt»-boksene blir én linje som kan foldes ut
+- Statuslinjen i Drift viser det største problemet i hjemmebedriften (nå står det «Stø kurs» mens Produksjon sier at kunder går tomhendt)
+- Varsler med en knapp som hopper rett til glideren som løser problemet (f.eks. kapasitetsvarselet → timer til produksjon)
+
+### Pakke 17 – Mobil og tilgjengelighet
+- Kompakt toppfelt på mobil: én linje med dato, kasse, ▶ og bjelle; resten vises når du trykker (nå tar toppfeltet omtrent en fjerdedel av skjermen)
+- Statistikktabellen i Logg vises som kort på mobil (`labelCells`); nå er kolonnen «Ansatte» kuttet
+- Raden «Gen. 1» under Generasjoner har større skrift enn resten av kortet
+- Stress-feltet i toppfeltet er en knapp med «i»-knappen inni seg (ugyldig HTML). Gjør det ytre feltet om til en `div`
