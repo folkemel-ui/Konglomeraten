@@ -632,13 +632,21 @@ var Advisor = (function () {
   function tabFigures(state) {
     var money = Engine.formatMoney, s = state, out = [];
     var b = Engine.industry(s);
+    // Fase 49: når kommer neste leveranse? Uten bestilling sies ingenting.
+    var delivery = function () {
+      var orders = s.supply.orders;
+      if (!orders.length) return '';
+      if (orders.some(function (o) { return o.delayed; })) return ' · levering forsinket';
+      var next = Math.min.apply(null, orders.map(function (o) { return o.arrival; })) - s.day;
+      return next <= 1 ? ' · levering i morgen' : ' · levering om ' + next + ' d';
+    };
     var fig = {
       drift: function () {
         var t = s.today;
         return t ? 'Solgte ' + t.sold + ' ' + b.unit + ' i går · ' + money(t.revenue) : 'Første dag';
       },
       marked: function () {
-        return 'Markedsandel ' + Math.round(Competitors.marketShare(s) * 100) + ' % · råvarer for ' + Supply.daysLeft(s) + ' d';
+        return 'Markedsandel ' + Math.round(Competitors.marketShare(s) * 100) + ' % · råvarer for ' + Supply.daysLeft(s) + ' d' + delivery();
       },
       ansatte: function () {
         var n = s.employees.length;
@@ -673,7 +681,8 @@ var Advisor = (function () {
       if (!unlocked(s, tab)) return;
       var st = tab === 'drift' ? headStatus(s, 'drift') : tabStatus(s, tab);
       var tone = st && (st.tone === 'bad' || st.tone === 'warn') ? st.tone : 'neutral';
-      out.push({ tab: tab, label: TAB_LABELS[tab], value: fig[tab](), tone: tone, hint: tone !== 'neutral' ? st.text : '' });
+      out.push({ tab: tab, label: TAB_LABELS[tab], value: fig[tab](), tone: tone, hint: tone !== 'neutral' ? st.text : '',
+        topic: tone !== 'neutral' ? st.topic || null : null });
     });
     return out;
   }
