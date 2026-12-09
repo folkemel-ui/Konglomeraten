@@ -2131,6 +2131,10 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .vc-gain, .vc-net { margin: 2px 0 0; }
 .pick-chip-sub { font-size: 11px; font-variant-numeric: tabular-nums; }
 .buy-row .vc-note { flex-basis: 100%; }
+/* Fase 59: samfunn og veldedighet */
+.charity-cool { margin: 0 0 8px; font-size: 13px; color: var(--warn); }
+.foundation-box .foundation-own { grid-column: 2 / -1; justify-content: flex-end; }
+.foundation-own .amount-input { flex: 0 1 170px; width: 170px; min-width: 120px; }
 @media (max-width: 720px) {
   .space-svg.program { max-height: 440px; width: auto; max-width: 100%; }
 }

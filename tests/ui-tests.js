@@ -559,6 +559,21 @@
       report('Veldedighet: fire formål med gaveknapper', w.document.querySelectorAll('#charity-causes .vcard').length === 4 &&
         w.document.querySelectorAll('#charity-causes [data-paction="give"]:not([disabled])').length > 0);
       report('Stiftelse kan opprettes', !!w.document.querySelector('#charity-foundation [data-paction="fund"]:not([disabled])'));
+      // Fase 59: samfunn og veldedighet på ett sted, med synlige effekter
+      var sec59 = w.document.getElementById('society').closest('section');
+      report('Fase 59: samfunnsrollene står under «Samfunn»', sec59.dataset.sub === 'engasjement' &&
+        /Samfunn/.test(w.document.querySelector('[data-psub-btn="engasjement"]').textContent));
+      var gives59 = Array.prototype.map.call(w.document.querySelectorAll('#charity-causes [data-paction="give"]'), function (b) { return b.textContent; });
+      report('Fase 59: gavene er pene tall med prosent', gives59.length > 0 && gives59.every(function (t) { return /^Gi (\d+ k|\d+(,\d)? mill\.) \(\d+(,\d)? %\)$/.test(t); }), gives59.slice(0, 3).join(' | '));
+      report('Fase 59: gaven sier hva den gir', /≈ \+[\d,]+ omdømme til deg/.test(text(w, 'charity-causes')), text(w, 'charity-causes').slice(0, 160));
+      report('Fase 59: stiftelsen har eget beløp, uten doble punktum', !!w.document.querySelector('#charity-foundation #foundation-amount') && !/\.\./.test(text(w, 'charity-foundation')),
+        text(w, 'charity-foundation'));
+      var vote59 = w.document.querySelector('#society [data-role="bystyre"][data-do="take"]');
+      report('Fase 59: valgsjansen står på knappen', !!vote59 && /Still til valg \(.+\) · ca\. \d+ % sjanse/.test(vote59.textContent), vote59 ? vote59.textContent : 'mangler');
+      report('Fase 59: låste verv sier hvordan du kommer dit', /→ .*i måneden/.test(text(w, 'society')), text(w, 'society').slice(0, 300));
+      fs.charity.lastDay = fs.day - 5;
+      w.UIPersonal.render(fs);
+      report('Fase 59: halv effekt står på kortet', visible(w, 'charity-cool') && /om 25 dager/.test(text(w, 'charity-cool')), text(w, 'charity-cool'));
 
       // Fase 32: franchise i Drift
       var frs = w.Save.load();

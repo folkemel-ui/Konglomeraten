@@ -19,7 +19,8 @@ var UIPersonal = (function () {
       if (b.dataset.do === 'quit') {
         UIKit.ask('Gå av som ' + r.short + '? Innflytelsen du har bygd opp, beholder du.', { title: 'Gå av', ok: 'Gå av' }, function () { handlers.role('quit', r.id); });
       } else if (r.campaign) {
-        UIKit.ask('Stille til valg? Valgkampen koster ' + H.fmt(r.campaign.cost) + ' av din private formue og tar ' + r.campaign.days + ' dager. Du kan tape.',
+        UIKit.ask('Stille til valg? Valgkampen koster ' + H.fmt(r.campaign.cost) + ' av din private formue og tar ' + r.campaign.days + ' dager. Sjansen for å bli valgt er ca. ' +
+          Math.round(Society.electionChance(lastState, r.id) * 100) + ' % nå – du kan tape.',
           { title: r.label, ok: 'Still til valg' }, function () { handlers.role('take', r.id); });
       } else handlers.role('take', r.id);
     });
@@ -52,6 +53,16 @@ var UIPersonal = (function () {
         if (!b || b.disabled) return;
         var a = b.dataset.paction;
         if (a === 'sell') { UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
+        if (a === 'fund' && b.dataset.amountFrom) {   // fase 59: eget beløp til stiftelsen
+          var inp = document.getElementById(b.dataset.amountFrom), v59 = inp ? Math.round(Number(String(inp.value).replace(/\s/g, '').replace(',', '.'))) : 0;
+          var min59 = Charity.foundation(lastState) ? Config.charity.minGift : Config.charity.foundation.minStart;
+          if (!(v59 >= min59) || v59 > lastState.personalWealth) {
+            UI.toast(v59 > lastState.personalWealth ? 'Du har ikke så mye i privat formue.' : 'Skriv et beløp på minst ' + H.fmt(min59) + '.', 'warn');
+            if (inp) inp.focus();
+            return;
+          }
+          b.dataset.arg = String(v59);
+        }
         if (a === 'fund' && !Charity.foundation(lastState)) {
           UIKit.ask('Opprette ' + Charity.foundationName(lastState) + ' med ' + H.fmt(Number(b.dataset.arg)) + '?\nPengene er gitt bort for godt. Stiftelsen deler ut ' +
             Math.round(Config.charity.foundation.payout * 100) + ' % i året, også etter deg.', { title: 'Ny stiftelse', ok: 'Opprett' },
@@ -66,8 +77,15 @@ var UIPersonal = (function () {
         }
         if (a === 'give') {
           var c47 = Charity.cause(b.dataset.arg2);
-          UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + c47.label.toLowerCase() + '? En gave kan ikke tas tilbake.', { title: 'Gave', ok: 'Gi' },
-            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
+          var e59 = Charity.giftEffect(lastState, c47.id, Number(b.dataset.arg));
+          UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + c47.label.toLowerCase() + '? ' + effectText(e59) + '. En gave kan ikke tas tilbake.', { title: 'Gave', ok: 'Gi' },
+            function () {
+              var g0 = lastState.charity && lastState.charity.gifts[0];
+              handlers.personal(a, b.dataset.arg, b.dataset.arg2);
+              // Fase 59: et varsel med det gaven ga (står ellers bare i loggen).
+              var g1 = lastState.charity && lastState.charity.gifts[0];
+              if (g1 && g1 !== g0 && g1.day === lastState.day) UI.toast(c47.icon + ' Takk! ' + effectText(e59), 'good');
+            });
           return;
         }
         if (a === 'fund') {
@@ -239,6 +257,17 @@ var UIPersonal = (function () {
     });
   }
 
+  // Fase 59: «≈ +2,4 omdømme til deg og +1,2 til selskapet».
+  function one(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+  function effectText(e) {
+    var parts = [];
+    if (e.leader >= 0.05) parts.push('+' + one(e.leader) + ' omdømme til deg');
+    if (e.company >= 0.05) parts.push('+' + one(e.company) + ' til selskapet');
+    if (e.stress >= 0.05) parts.push('−' + one(e.stress) + ' stress');
+    return '≈ ' + parts.join(', ') + (e.half ? ' (halv effekt)' : '');
+  }
+  function dot(s) { return /\.$/.test(s) ? s : s + '.'; }
+
   // ---------- Fase 30: veldedighet og stiftelse ----------
   var charityKey = null, lastState = null;
   function renderCharity(state) {
@@ -246,14 +275,22 @@ var UIPersonal = (function () {
     var ch = state.charity;
     if (!ch) return;
     var f = ch.foundation, opts = Charity.options(state);
-    var key = [Math.round(state.personalWealth / 1000), ch.given, ch.lastDay > state.day - Config.charity.cooldownDays, f ? f.capital + f.cause : 0].join('|');
+    var key = [Math.round(state.personalWealth / 1000), ch.given, Charity.cooldownLeft(state), f ? f.capital + f.cause : 0].join('|');
     if (key === charityKey) return;
+    var act59 = document.activeElement;
+    if (act59 && act59.id === 'foundation-amount' && act59.value) return;   // ikke tegn bort et beløp du skriver inn
     charityKey = key;
     $('charity-summary').textContent = ch.given ? 'Du har gitt bort ' + fmt(ch.given) + (f ? ' · ' + f.name + ' har ' + short(f.capital) : '')
       : 'Du har ikke gitt noe ennå. Gaver gir omdømme og teller i poengsummen.';
     var grid = $('charity-causes');
     grid.innerHTML = '';
-    var soon = state.day - ch.lastDay < Config.charity.cooldownDays;
+    var soon = Charity.cooldownLeft(state);
+    // Fase 59: halv effekt rett etter en gave står på kortet.
+    var cool = $('charity-cool');
+    if (!cool) { cool = h('p', { id: 'charity-cool', class: 'charity-cool' }); grid.parentNode.insertBefore(cool, grid); }
+    cool.hidden = !soon;
+    cool.textContent = soon ? '⏳ Neste gave gir full effekt om ' + soon + (soon === 1 ? ' dag' : ' dager') + ' – nå gir den halv effekt.' : '';
+    var mid = opts[Math.min(1, opts.length - 1)];
     Config.charity.causes.forEach(function (c) {
       var given = ch.byCause[c.id] || 0;
       grid.appendChild(h('div', { class: 'vcard' + (given ? ' owned' : ' empty') }, [
@@ -264,10 +301,12 @@ var UIPersonal = (function () {
         ]),
         h('div', { class: 'vc-actions' }, opts.map(function (o) {
           var b = h('button', { class: 'small', 'data-paction': 'give', 'data-arg': String(o.amount), 'data-arg2': c.id,
-            text: 'Gi ' + short(o.amount), title: Math.round(o.share * 100) + ' % av formuen din' + (soon ? ' – halv effekt så rett etter forrige gave' : '') });
+            text: 'Gi ' + short(o.amount) + ' (' + pctOf(o.pct) + ')', title: pctOf(o.pct) + ' av formuen din' });
           if (!o.ok) b.disabled = true;
           return b;
         })),
+        mid && mid.ok ? h('p', { class: 'vc-note', text: 'Gi ' + short(mid.amount) + ': ' + effectText(Charity.giftEffect(state, c.id, mid.amount)) + '. Større gaver gir mer.' }) :
+          h('p', { class: 'vc-note muted', text: 'Minste gave er ' + dot(short(Config.charity.minGift)) }),
         h('p', { class: 'vc-meta', text: c.text })
       ]));
     });
@@ -282,14 +321,17 @@ var UIPersonal = (function () {
       var btn = h('button', { 'data-paction': 'fund', 'data-arg': String(start), 'data-arg2': Config.charity.causes[0].id,
         text: 'Opprett stiftelse med ' + short(start) });
       if (state.personalWealth < k.minStart) btn.disabled = true;
-      sel.addEventListener('change', function () { btn.dataset.arg2 = sel.value; });
+      var own = amountBox('foundation-amount', 'Opprett med eget beløp', k.minStart, Config.charity.causes[0].id, state.personalWealth < k.minStart);
+      sel.addEventListener('change', function () { btn.dataset.arg2 = sel.value; own.querySelector('button').dataset.arg2 = sel.value; });
       fb.appendChild(h('div', { class: 'foundation-box empty' }, [
         h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '🕊️' }),
         h('div', null, [
           h('strong', { text: 'Stiftelse' }),
-          h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål – også etter at du er borte. Krever minst ' + short(k.minStart) + '.' })
+          h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål – også etter at du er borte. Krever minst ' + dot(short(k.minStart)) +
+            (state.personalWealth < k.minStart ? ' Du har ' + dot(short(state.personalWealth)) : '') })
         ]),
-        h('div', { class: 'buttons' }, [sel, btn])
+        h('div', { class: 'buttons' }, [sel, btn]),
+        own
       ]));
     } else {
       var c0 = Charity.cause(f.cause);
@@ -312,9 +354,20 @@ var UIPersonal = (function () {
           h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: short(f.capital) }), UIKit.pill('deler ut ca. ' + short(yearly) + '/år', 'muted')]),
           h('p', { class: 'muted small', text: 'Opprettet av ' + f.founder + ' ' + Engine.dateText(f.founded) + '. Har delt ut ' + fmt(f.paidOut) + ' til nå, nå til ' + c0.label.toLowerCase() + '.' })
         ]),
-        h('div', { class: 'buttons' }, [sel2].concat(adds))
+        h('div', { class: 'buttons' }, [sel2].concat(adds)),
+        amountBox('foundation-amount', 'Fyll på', Config.charity.minGift, f.cause, state.personalWealth < Config.charity.minGift)
       ]));
     }
+  }
+
+  function pctOf(x) { var v = x * 100; return (v < 1 ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v))) + ' %'; }
+  // Fase 59: felt for eget beløp til stiftelsen (knappen leser feltet, se klikket på data-amount-from).
+  function amountBox(id, label, min, cause, disabled) {
+    var h = H.h;
+    var input = h('input', { id: id, class: 'amount-input', type: 'number', min: String(min), step: '100000', inputmode: 'numeric', placeholder: 'Eget beløp i kr', 'aria-label': label });
+    var b = h('button', { class: 'small secondary', 'data-paction': 'fund', 'data-arg': '0', 'data-arg2': cause, 'data-amount-from': id, text: label });
+    if (disabled) { input.disabled = true; b.disabled = true; }
+    return h('div', { class: 'buttons foundation-own' }, [input, b]);
   }
 
   function render(state) {
@@ -355,9 +408,13 @@ var UIPersonal = (function () {
       else if (running) action = h('span', { class: 'muted small', text: 'Valg om ' + Math.max(0, p.campaign.until - state.day) + ' dager · ' + Math.round(Society.electionChance(state, r.id) * 100) + ' % sjanse' });
       else {
         var prob = Society.problem(state, r.id);
-        action = h('button', { class: 'small', 'data-role': r.id, 'data-do': 'take', text: r.campaign ? 'Still til valg (' + H.short(r.campaign.cost) + ')' : 'Ta vervet', title: prob || '' });
+        // Fase 59: valgsjansen før du betaler, og veien til et låst verv.
+        action = h('button', { class: 'small', 'data-role': r.id, 'data-do': 'take', title: prob || '',
+          text: r.campaign ? 'Still til valg (' + H.short(r.campaign.cost) + ') · ca. ' + Math.round(Society.electionChance(state, r.id) * 100) + ' % sjanse' : 'Ta vervet' });
         action.disabled = !!prob;
         if (prob) facts.push(prob);
+        var way = prob ? Society.path(state, r.id) : null;
+        if (way) facts.push('→ ' + way);
         // Fase 47: for få ledige timer – lenke rett til timene i Drift
         if (prob && /ledige timer/.test(prob)) action = h('span', { class: 'role-actions' }, [action,
           h('button', { class: 'small secondary', 'data-go-hours': '1', text: 'Til timene →', title: 'Frigjør timer ved å bruke færre timer selv i Drift' })]);
