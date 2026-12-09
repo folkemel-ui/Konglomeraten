@@ -999,12 +999,17 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Både i innstillingene og på startskjermen
 
 ## Fase 55 – Varsler og rådgiver: i tide og samstemte
-- [ ] Pause ved fare: spillet stopper når en forfalt regning har få dager igjen før konkurs (f.eks. 5 eller 3), gjerne som innstilling – nå kan 14 dager gå på sekunder på 20x
-- [ ] Forfalte regninger samlet i én linje i bjella («3 forfalte regninger, 15 157 kr») med «Betal alle» rett i varselet (`Engine.payOverdue`), ikke én linje per regning med bare «Til regningene»
-- [ ] Fanemerkene og varslene kommer fra samme liste: `tabCounts` og `alerts` bruker nå ulike grenser (stress 80/85, råvarer 2 d/1 d) og ulike ting (lav motivasjon, misfornøyd partner og aksjepress gir merke uten varsel)
-- [ ] Bjella teller bare det som krever handling, ikke gode effekter («5 varsler og effekter», der én var «Kaldt og regnfullt: +30 % kunder»)
-- [ ] Statuslinjen sier hvor lang tid du har: «… første frist om 13 dager» ved forfalte regninger
-- [ ] Lukkede varsler kommer ikke tilbake bare fordi et tall endres: id-er som `leaderless-2` og `idle-rolle-antall` bytter når antallet endres – bruk emnet som nøkkel, eller vis det igjen bare når det blir verre
+- [x] Pause ved fare: spillet stopper når en forfalt regning har få dager igjen før konkurs (f.eks. 5 eller 3), gjerne som innstilling – nå kan 14 dager gå på sekunder på 20x
+  - Innstillingen «Stopp ved konkursfare» (5 dager, 3 dager eller aldri, standard 5). `Advisor.dangerBill`/`markDanger` stopper én gang per regning
+- [x] Forfalte regninger samlet i én linje i bjella («3 forfalte regninger, 15 157 kr») med «Betal alle» rett i varselet (`Engine.payOverdue`), ikke én linje per regning med bare «Til regningene»
+  - Ett varsel `bills` med antall, sum og første frist; knappen «Betal alle» (`data-alert-pay`) står i bjella og i statuslinjen
+- [x] Fanemerkene og varslene kommer fra samme liste: `tabCounts` og `alerts` bruker nå ulike grenser (stress 80/85, råvarer 2 d/1 d) og ulike ting (lav motivasjon, misfornøyd partner og aksjepress gir merke uten varsel)
+  - `tabCounts` teller `alerts` (`count` per varsel). Nye varsler: lav motivasjon, misfornøyd partner, aksjepress, forsinkede leveranser og investortilbud (klassen `note`). Stress 80 og råvarer 2 dager begge steder
+- [x] Bjella teller bare det som krever handling, ikke gode effekter («5 varsler og effekter», der én var «Kaldt og regnfullt: +30 % kunder»)
+  - Effektene står fortsatt i panelet, og i navnet på knappen («2 varsler og 1 effekt»)
+- [x] Statuslinjen sier hvor lang tid du har: «… første frist om 13 dager» ved forfalte regninger
+- [x] Lukkede varsler kommer ikke tilbake bare fordi et tall endres: id-er som `leaderless-2` og `idle-rolle-antall` bytter når antallet endres – bruk emnet som nøkkel, eller vis det igjen bare når det blir verre
+  - Faste id-er per emne og `level`; `Advisor.dismiss`/`isDismissed` (`state.ui.dismissLevel`). Eldre lukkinger uten nivå gjelder til det er løst
 
 ## Fase 56 – Kart og romselskap: kortere og lettere å planlegge
 - [ ] Forklaringen under romselskapet stemmer: «fra testrakett til måneferd» → til kolonien på Mars (8 versjoner siden fase 38)
@@ -1071,8 +1076,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] «Alt betalt i tide» med 0 poeng forklarer seg selv («0 · purringer trekker fra»), eller gir et lite pluss
 - [ ] Kreditten viser hva karakteren sparer: «Banklån 7,2 % (vanlig 9 %)», eller «sparer ca. X kr i året på et lån på 1 mill.»
 
+## Fase 63 – Oppkjøp og direktører: trygge kjøp og riktige anslag
+- [ ] Oppkjøp spør før store kjøp (`UIKit.ask` eller `bigBuy`, med pris og forventet resultat), og mindre kjøp kan angres (`undoable`); «Kjøp og slå sammen» for konkurrenter spør alltid, siden det ikke kan reverseres
+- [ ] Å ansette en direktør som erstatter en annen spør først («Bytte ut Ines Becker ★★★ med Oskar Ito ★★★★★?»), og nedtrekkslista viser stjernene til den som sitter
+- [ ] «Med direktør» for selskaper til salgs regner med kandidaten som gir best resultat for akkurat det selskapet, ikke den dyreste, eller sier «lønner seg ikke med direktør» (nå f.eks. «med Oskar Ito ca. −18 423 kr/mnd» for en liten kaffebar)
+- [ ] Direktøren som følger med på et kjøp kan velges bort («Kjøp uten direktøren»), eller kortet sier at du kan si opp etterpå og hva det koster
+- [ ] Grå kjøpsknapper sier hvorfor: «Mangler 120 000 kr», og for konkurrenter som er «For stor til å kjøpes», hva som må til
+- [ ] «Som datterselskap» for konkurrenter får en kort forklaring (resultat, ledelse, konkurrenten blir værende), som fusjonen har
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 62. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 63. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
