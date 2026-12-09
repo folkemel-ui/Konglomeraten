@@ -6,7 +6,9 @@ var Advisor = (function () {
   var RULES = [
     function (s) {
       var n = s.bills.filter(function (b) { return b.overdue; }).length;
-      if (n) return { topic: 'bills', tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut – ellers blir du slått konkurs.',
+      var left = overdueLeft(s);   // fase 55: hvor lang tid du har
+      if (n) return { topic: 'bills', tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut – ellers blir du slått konkurs' +
+        (n === 1 ? ' (om ' : ' (første frist om ') + dayWord(left) + ').',
         action: { label: 'Til regningene', tab: 'drift', focus: 'cashflow' } };
     },
     function (s) {
@@ -525,34 +527,87 @@ var Advisor = (function () {
   // Ting som haster nå, vist i varsellinjen og bak bjella. Hvert varsel har et emne (topic), det samme som rådet
   // om samme sak har, så varsellinjen ikke gjentar det som allerede står i «Nå bør du».
   function unlocked(s, tab) { return !s.ui || !!s.ui.unlocked[tab]; }
+  // Fase 55: dager til konkurs for den forfalte regningen som har kortest tid igjen (null uten forfalte).
+  function overdueLeft(s) {
+    var due = s.bills.filter(function (b) { return b.overdue; });
+    if (!due.length) return null;
+    return Math.max(0, Math.min.apply(null, due.map(function (b) { return Config.graceDays - (s.day - b.dueDay); })));
+  }
+  function dayWord(d) { return d <= 0 ? 'i dag' : d === 1 ? '1 dag' : d + ' dager'; }
+
+  // Fase 55: en forfalt regning med så få dager igjen at spillet bør stoppe (én gang per regning).
+  function dangerBill(s, days) {
+    if (!days || !s.ui) return null;
+    var seen = s.ui.dangerPaused || {};
+    return s.bills.filter(function (b) { return b.overdue && !seen[b.id] && Config.graceDays - (s.day - b.dueDay) <= days; })
+      .sort(function (a, b) { return a.dueDay - b.dueDay; })[0] || null;
+  }
+  function markDanger(s, bill) {
+    if (!s.ui.dangerPaused) s.ui.dangerPaused = {};
+    var ids = s.bills.map(function (b) { return String(b.id); });
+    Object.keys(s.ui.dangerPaused).forEach(function (k) { if (ids.indexOf(k) < 0) delete s.ui.dangerPaused[k]; });   // betalte regninger
+    s.ui.dangerPaused[bill.id] = s.day;
+  }
+
+  // Alle varsler. Fase 55: også fanemerkene telles herfra (tabCounts), og id-en er fast per emne.
+  // level: hvor ille det er – et lukket varsel kommer tilbake bare når level blir høyere. count: antall til fanemerket.
   function alerts(s) {
     var money = Engine.formatMoney, list = [];
-    s.bills.filter(function (x) { return x.overdue; }).forEach(function (bill) {
-      var left = Config.graceDays - (s.day - bill.dueDay);
-      list.push({ id: 'bill-' + bill.id, topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow', go: 'Til regningene', everywhere: true,
-        text: bill.text + ' (' + money(bill.amount) + ') er forfalt – betal innen ' + left + ' d, ellers konkurs.' });
-    });
+    var overdue = s.bills.filter(function (x) { return x.overdue; });
+    if (overdue.length) {
+      var sum = overdue.reduce(function (t, b) { return t + b.amount; }, 0), left = overdueLeft(s);
+      list.push({ id: 'bills', topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow', go: 'Til regningene', everywhere: true,
+        count: overdue.length, level: overdue.length * 100 + (Config.graceDays - left), pay: overdue.length > 1 ? 'Betal alle' : 'Betal',
+        text: (overdue.length === 1 ? overdue[0].text + ' (' + money(sum) + ') er forfalt' : overdue.length + ' forfalte regninger, ' + money(sum)) +
+          ' – ' + (overdue.length === 1 ? 'konkurs om ' : 'første frist om ') + dayWord(left) + '.' });
+    }
     if (!Engine.adminOk(s)) {
       list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours-row-admin', go: 'Til timene',
         text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
     }
-    if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 1 && !s.supply.orders.length) {
-      list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', text: 'Råvarelageret er nesten tomt, og ingenting er på vei.' });
+    if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 2 && !s.supply.orders.length) {
+      list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', level: 3 - Supply.daysLeft(s),
+        text: 'Råvarene rekker ' + (Supply.daysLeft(s) <= 0 ? 'ikke en dag til' : Supply.daysLeft(s) === 1 ? '1 dag til' : '2 dager til') + ', og ingenting er på vei.' });
+    }
+    var delayed = s.supply.orders.filter(function (o) { return o.delayed; }).length;
+    if (unlocked(s, 'marked') && delayed) {
+      list.push({ id: 'orders-delayed', topic: 'raw', cls: 'warn', icon: '🚚', tab: 'marked', focus: 'orders', count: delayed, level: delayed,
+        text: (delayed === 1 ? 'En leveranse er forsinket.' : delayed + ' leveranser er forsinket.') });
     }
     // Fase 44: ansatte som ikke har noe å gjøre
     var idle = unlocked(s, 'ansatte') ? Staff.idleRole(s) : null;
     if (idle) {
-      list.push({ id: 'idle-' + idle.role + '-' + idle.people, topic: 'idle-staff', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'staff-roles', go: 'Til rollene',
+      list.push({ id: 'idle-staff', level: idle.people, topic: 'idle-staff', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'staff-roles', go: 'Til rollene',
         text: idle.label + ' har ca. ' + idle.people + (idle.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + Engine.formatMoney(idle.cost) + '/mnd).' });
+    }
+    var lowMot = unlocked(s, 'ansatte') ? s.employees.filter(function (e) { return e.motivation < 40; }).length : 0;
+    if (lowMot) {
+      list.push({ id: 'motivation', topic: 'motivation', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'employees', go: 'Til de ansatte', count: lowMot, level: lowMot,
+        text: (lowMot === 1 ? 'En ansatt har' : lowMot + ' ansatte har') + ' lav motivasjon og kan slutte.' });
     }
     var leaderless = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
     if (leaderless) {
-      list.push({ id: 'leaderless-' + leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors', go: 'Til direktørene',
+      list.push({ id: 'leaderless', count: leaderless, level: leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors', go: 'Til direktørene',
         text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
     }
-    if (s.person.stress >= 85) {
-      list.push({ id: 'stress', topic: 'stress', cls: 'bad', icon: '!', tab: 'privat', focus: 'person', go: 'Ta fri',
+    if (s.stock && s.stock.listed && s.stock.pressure >= 2) {
+      list.push({ id: 'stock-pressure', topic: 'stock', cls: 'warn', icon: '📉', tab: 'konsern', focus: 'stock-panel', go: 'Til børsen', level: s.stock.pressure,
+        text: 'Du har bommet på forventningene ' + s.stock.pressure + ' kvartaler på rad. Aksjonærene blir utålmodige.' });
+    }
+    if (Engine.investorOffer(s)) {
+      list.push({ id: 'investor', topic: 'investor', cls: 'note',   // ikke «info» (det er «i»-knappen)
+        icon: '💼', tab: 'finans', focus: 'investor', go: 'Se tilbudet',
+        text: 'En investor venter på svar.' });
+    }
+    // Fase 55: samme grense som fanemerket (80). Over 85 haster det.
+    if (s.person.stress >= 80) {
+      var hard = s.person.stress >= 85;
+      list.push({ id: 'stress', topic: 'stress', cls: hard ? 'bad' : 'warn', icon: hard ? '!' : '⚠', tab: 'privat', focus: 'person', go: 'Ta fri', level: hard ? 2 : 1,
         text: 'Du er svært stresset (' + Math.round(s.person.stress) + '). Ta fri før du går på en smell.' });
+    }
+    if (s.person.partner && s.person.partner.happiness < 30) {
+      list.push({ id: 'partner', topic: 'family', cls: 'warn', icon: '💔', tab: 'privat', focus: 'family', go: 'Til familien',
+        text: s.person.partner.name.split(' ')[0] + ' er misfornøyd. Bruk mer tid sammen før det blir brudd.' });
     }
     // Fase 33: klubbkontoen er nesten tom, og formuen din kan ikke dekke lønningene.
     if (s.football && unlocked(s, 'privat')) {
@@ -609,7 +664,7 @@ var Advisor = (function () {
     var st = headStatus(state, tab);
     var topic = st && st.topic, tabs = [tab].concat(also || []);
     return alerts(state).filter(function (a) {
-      if (state.ui && state.ui.dismissed && state.ui.dismissed[a.id]) return false;
+      if (isDismissed(state, a)) return false;
       if (topic && a.topic === topic) return false;
       if (a.everywhere) return true;
       return tabs.indexOf(a.tab) >= 0 && !snoozed(state, a);
@@ -633,24 +688,30 @@ var Advisor = (function () {
   // ---------- Fanemerker ----------
   // Hvor mange ting som venter i hver fane, og hvor den første er (fanen åpnes der).
   // Loggen (uleste linjer) telles i visningen, siden den husker hva du har sett.
+  // Fase 55: fra samme liste som varslene (alerts), så merket og bjella aldri er uenige.
+  var CLS_RANK = { bad: 3, warn: 2, note: 1 };
   function tabCounts(s) {
     var out = {};
-    var add = function (tab, n, focus, cls) {
-      if (!n) return;
-      if (!out[tab]) out[tab] = { n: 0, focus: focus, cls: cls || '' };
-      out[tab].n += n;
-    };
-    add('drift', s.bills.filter(function (b) { return b.overdue; }).length, 'cashflow');
-    add('drift', Engine.adminOk(s) ? 0 : 1, 'hours');
-    add('marked', Supply.daysLeft(s) <= 2 ? 1 : 0, 'supply-facts');
-    add('marked', s.supply.orders.filter(function (o) { return o.delayed; }).length, 'orders');
-    add('ansatte', s.employees.filter(function (e) { return e.motivation < 40; }).length, 'employees');
-    add('konsern', s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length, 'directors');
-    add('konsern', s.stock.pressure >= 2 ? 1 : 0, 'stock-panel');
-    add('finans', Engine.investorOffer(s) ? 1 : 0, 'investor', 'info');
-    add('privat', (s.person.stress >= 80 ? 1 : 0) + (s.person.health < 30 ? 1 : 0), 'person');
-    add('privat', s.person.partner && s.person.partner.happiness < 30 ? 1 : 0, 'family');
+    alerts(s).forEach(function (a) {
+      var t = out[a.tab];
+      if (!t) t = out[a.tab] = { n: 0, focus: a.focus, cls: a.cls };
+      t.n += a.count || 1;
+      if ((CLS_RANK[a.cls] || 0) > (CLS_RANK[t.cls] || 0)) t.cls = a.cls;
+    });
     return out;
+  }
+
+  // Fase 55: et lukket varsel er skjult til det blir verre (høyere level) eller forsvinner.
+  function isDismissed(state, a) {
+    var ui = state.ui;
+    if (!ui || !ui.dismissed || !ui.dismissed[a.id]) return false;
+    var lvl = (ui.dismissLevel || {})[a.id];
+    return lvl === undefined || (a.level || 0) <= lvl;   // uten nivå (eldre lagring): lukket til det er løst
+  }
+  function dismiss(state, a) {
+    if (!state.ui.dismissLevel) state.ui.dismissLevel = {};
+    state.ui.dismissed[a.id] = state.day;
+    state.ui.dismissLevel[a.id] = a.level || 0;
   }
 
   // ---------- Oversikt ----------
@@ -669,7 +730,7 @@ var Advisor = (function () {
     add(status(state));
     Object.keys(TAB_RULES).forEach(function (tab) { if (unlocked(state, tab)) add(tabStatus(state, tab)); });
     alerts(state).forEach(function (a) {
-      add({ topic: a.topic, tone: a.cls === 'bad' ? 'bad' : 'warn', text: a.text, action: { label: 'Vis', tab: a.tab, focus: a.focus } });
+      add({ topic: a.topic, tone: a.cls === 'bad' ? 'bad' : a.cls === 'note' ? 'good' : 'warn', text: a.text, action: { label: 'Vis', tab: a.tab, focus: a.focus } });
     });
     list.sort(function (a, b) { return TONE_RANK[a.tone] - TONE_RANK[b.tone]; });   // stabil: råd før varsler med samme tone
     return list.slice(0, max || 3);
@@ -797,5 +858,5 @@ var Advisor = (function () {
 
   return { advice: advice, reportAdvice: reportAdvice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs, UNLOCK_GAP: UNLOCK_GAP,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
-    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, homeBalance: homeBalance, snooze: snooze, snoozed: snoozed, snoozeUntil: snoozeUntil, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
+    tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, isDismissed: isDismissed, dismiss: dismiss, dangerBill: dangerBill, markDanger: markDanger, overdueLeft: overdueLeft, alertLine: alertLine, homeBalance: homeBalance, snooze: snooze, snoozed: snoozed, snoozeUntil: snoozeUntil, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();
