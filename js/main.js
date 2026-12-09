@@ -101,7 +101,9 @@
     stepHours: act(function (key, delta) { Engine.setHours(state, key, state.hours[key] + delta); }),
     payBill: act(function (id) { Engine.payBill(state, id); }),
     payOverdue: act(function () { Engine.payOverdue(state); }),
-    takeLoan: act(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }),
+    takeLoan: undoable(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }, 'drift', function (amount) { return 'Lånt ' + Engine.formatMoney(amount); }),   // fase 46
+    repayLoan: undoable(function (id, amount) { Engine.repayLoan(state, id, amount); }, 'drift', function (id, amount) {
+      return amount ? 'Betalt ned ' + Engine.formatMoney(amount) : 'Lånet er innfridd'; }),
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
     sellFranchise: undoable(function () { Franchise.sell(state); }, 'drift', 'Franchise solgt'),

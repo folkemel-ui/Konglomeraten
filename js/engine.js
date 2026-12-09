@@ -862,6 +862,28 @@ var Engine = (function () {
     return true;
   }
 
+  // Fase 46: betal ned et lån før tiden (helt eller delvis). Avdraget i måneden regnes ut på nytt for det som er igjen,
+  // med samme rente og like mange måneder igjen. Gir beløpet som ble betalt.
+  function repayStep(loan) { return Math.min(loan.remaining, Math.max(1000, Math.ceil(loan.principal / 4 / 1000) * 1000)); }
+  function repayLoan(state, id, amount) {
+    var loan = state.loans.find(function (l) { return l.id === id; });
+    if (!loan) return 0;
+    var pay = Math.round(Math.min(amount === undefined ? loan.remaining : amount, loan.remaining));
+    if (pay <= 0 || state.money < pay) return 0;
+    state.money -= pay;
+    loan.remaining -= pay;
+    var label = loan.label || 'Banklån';
+    if (loan.remaining <= 0) {
+      state.loans = state.loans.filter(function (l) { return l !== loan; });
+      addLog(state, 'good', label + ' er innfridd før tiden (' + formatMoney(pay) + ').');
+    } else {
+      var r = (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12, n = Math.max(1, loan.paymentsLeft);
+      loan.payment = Math.round(r > 0 ? loan.remaining * r / (1 - Math.pow(1 + r, -n)) : loan.remaining / n);
+      addLog(state, 'good', 'Du betalte ned ' + formatMoney(pay) + ' på ' + label.toLowerCase() + '. Avdraget er nå ' + formatMoney(loan.payment) + ' i måneden.');
+    }
+    return pay;
+  }
+
   function investorOffer(state) {
     var c = Config.investor;
     if (state.stock.listed || state.day < state.investorNextDay || state.ownership <= c.minOwnership) return null;
@@ -979,7 +1001,7 @@ var Engine = (function () {
     effectiveProductionHours: effectiveProductionHours, effectiveSalesHours: effectiveSalesHours,
     yearSnapshot: yearSnapshot,
     calendarDay: calendarDay,
-    investorOffer: investorOffer,
+    investorOffer: investorOffer, repayLoan: repayLoan, repayStep: repayStep,
     acceptInvestor: acceptInvestor,
     declineInvestor: declineInvestor,
     upcoming: upcoming,
