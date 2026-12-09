@@ -875,12 +875,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Ingenting kuttes: kartet går til 85° nord, Grønland står helt øverst. Den oransje formen er Svalbard, som hører til Norge og markeres når Norge er valgt.
 
 ## Fase 46 – Finans: trygge valg og ærlige tall
-- [ ] Investortilbudet spør før du gir bort en del av selskapet (`UIKit.ask`, «Gi bort 25 % for 335 000 kr?»), og «Ta imot» er ikke hovedknappen – nå er det ett klikk uten angre
-- [ ] Investortilbudet viser full verdi og sammenligner med din egen («Investoren: 1,34 mill. · din verdi nå: X mill.»), ikke rundet til «1 mill.»
-- [ ] Lån: knappen viser hva lånet koster i måneden («Lån 50 000 kr · 4 400 kr/mnd»), og handlingen kan angres (`undoable`)
-- [ ] Lån kan betales ned før tiden: «Betal ned» (helt eller delvis) på hvert lånekort
-- [ ] Grafen «Gjeld og kassa» får et «nå»-punkt til slutt, så den ikke viser «Kassa 38 k · banklån 0 kr» mens kortene over viser 1,1 mill. og et lån; forklaringen sier «Lån», ikke «Banklån»
-- [ ] Gjeldskortet viser ikke en flat minigraf når du ikke har lån
+- [x] Investortilbudet spør før du gir bort en del av selskapet (`UIKit.ask`, «Gi bort 25 % for 335 000 kr?»), og «Ta imot» er ikke hovedknappen – nå er det ett klikk uten angre
+  - Spørsmålet sier også hvor mye du eier etterpå. «Ta imot …» er en vanlig knapp.
+- [x] Investortilbudet viser full verdi og sammenligner med din egen («Investoren: 1,34 mill. · din verdi nå: X mill.»), ikke rundet til «1 mill.»
+  - Hele kronebeløp, og hva andelen din er verdt nå og etterpå (med pengene i selskapet).
+- [x] Lån: knappen viser hva lånet koster i måneden («Lån 50 000 kr · 4 400 kr/mnd»), og handlingen kan angres (`undoable`)
+- [x] Lån kan betales ned før tiden: «Betal ned» (helt eller delvis) på hvert lånekort
+  - «Betal ned» tar en fjerdedel av lånet, «Innfri alt» resten. Avdraget regnes ut på nytt for det som er igjen. Begge kan angres.
+- [x] Grafen «Gjeld og kassa» får et «nå»-punkt til slutt, så den ikke viser «Kassa 38 k · banklån 0 kr» mens kortene over viser 1,1 mill. og et lån; forklaringen sier «Lån», ikke «Banklån»
+- [x] Gjeldskortet viser ikke en flat minigraf når du ikke har lån
 
 ## Fase 47 – Privat: trygge kjøp og ryddigere visning
 - [ ] Kjøp og gaver kan angres eller må bekreftes: små kjøp med `undoable`, store beløp (f.eks. over 10 % av formuen) og alle gaver med `UIKit.ask` – nå er yachten (40 mill.) og «Gi 1 mill.» ett klikk, mens salg spør først
@@ -918,8 +921,17 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Hurtigtastvinduet lettere å lese: forklaringen venstrejustert rett ved tasten, og en tast for innstillinger
 - [ ] Hastigheten på mobil uten å åpne «▾»: langt trykk på ▶ eller ▶ som går gjennom hastighetene
 
+## Fase 51 – Innføring og start: roligere første måned
+- [ ] Fanene låses opp én om gangen: Oversikt og Marked har samme krav (én måned i `TAB_MILESTONES`), så 1. februar kom Oversikt, Marked og Ansatte samtidig med fire varsler – spre dem (f.eks. Marked etter 1 mnd, Oversikt etter 2, Ansatte ved første overskudd) eller vis én kort velkomst per fane første gang den åpnes
+- [ ] Tipsene kommer ikke mens tiden går: pause når et nytt tips vises, eller rull fram målet bare når spillet står stille (tips 3 rullet siden ned på dag 3 mens spillet gikk)
+- [ ] Tipset dekker ikke det det forklarer: pil mot målet og plass over/under kortet (tips 1 står over Produksjon, tips 3 dekker «10 av 10 timer brukt», tips 2 står i hjørnet langt fra ▶)
+- [ ] Valg med penger viser et anslag: f.eks. leverandørtilbudet på dag 11 («Betal 8 000 kr, −25 % varekostnad i 60 dager») sier «sparer ca. X kr»
+- [ ] Startskjermen viser hvilken bransje som passer første gang («Anbefalt første gang», gjerne lett/middels/krevende på de andre)
+- [ ] Startskjermen på mobil: menyen nederst skjules (den legger seg over dialogen nå), og «Start bedriften» synlig uten å rulle (dialogen er 912 px på 812 px skjerm)
+- [ ] «Har du en lagring? Hent den inn» på startskjermen, så en ny enhet ikke må starte et spill først
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 50. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 51. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
