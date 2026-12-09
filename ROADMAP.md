@@ -911,14 +911,22 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] Statistikken måned for måned til det finnes minst tre år (nå to punkter og en flat linje i år 2)
 
 ## Fase 49 – Oversikt: riktige tall og bedre plass
-- [ ] Nøkkeltallene brytes ikke på mobil: minigrafen under tallet eller skjult på smal skjerm (nå «892 / k» og «▼ mot / måneden / før» over flere linjer)
-- [ ] Kassa i toppfeltet dekkes ikke av ▶ på mobil: kort format (892 k) under 720 px eller fast plass til feltet
-- [ ] Ikke samme råd to ganger: fanerutene skjuler rådet når «Gjør nå» har samme emne (`topic`), ikke bare samme tekst (nå «2 datterselskaper mangler leder» og «2 selskaper uten leder (av 2)» side om side)
-- [ ] Resultatkortet viser hvor mye: «▼ 12 k mot mars» i stedet for bare «▼ mot måneden før»
-- [ ] Kassa den 1. i måneden: vis forrige måned til det har gått noen dager, ikke «▲ +0 kr denne måneden» i grønt
-- [ ] Mindre tomrom på PC: kartet opp under «Gjør nå» i venstre kolonne, eller fanelisten som rutenett over hele bredden (nå ca. 250 px tomt under rådene)
-- [ ] «Fanene» på mobil gjentar ikke menyen nederst: kompakt liste med bare ruter som har «!», eller kortet nederst
-- [ ] Råvarer i Marked-ruten forklares: «levering i dag» / «levering forsinket» ved siden av «råvarer for 1 d»
+- [x] Nøkkeltallene brytes ikke på mobil: minigrafen under tallet eller skjult på smal skjerm (nå «892 / k» og «▼ mot / måneden / før» over flere linjer)
+  - Under 720 px står minigrafen under tallet i full bredde, og teksten er kortere («i feb.», «mot jan.»)
+- [x] Kassa i toppfeltet dekkes ikke av ▶ på mobil: kort format (892 k) under 720 px eller fast plass til feltet
+  - Begge deler: kort format under 720 px (byttes når bredden endres) og fast plass til feltet
+- [x] Ikke samme råd to ganger: fanerutene skjuler rådet når «Gjør nå» har samme emne (`topic`), ikke bare samme tekst (nå «2 datterselskaper mangler leder» og «2 selskaper uten leder (av 2)» side om side)
+  - `Advisor.tabFigures` gir `topic`; ruta viser bare tallet og tegnet når «Gjør nå» har samme emne
+- [x] Resultatkortet viser hvor mye: «▼ 12 k mot mars» i stedet for bare «▼ mot måneden før»
+  - Beløpet for den måneden står også i forklaringen når du holder over kortet
+- [x] Kassa den 1. i måneden: vis forrige måned til det har gått noen dager, ikke «▲ +0 kr denne måneden» i grønt
+  - De tre første dagene: «▲ +12 k i feb.»; etterpå «uendret» i grått når kassa står stille
+- [x] Mindre tomrom på PC: kartet opp under «Gjør nå» i venstre kolonne, eller fanelisten som rutenett over hele bredden (nå ca. 250 px tomt under rådene)
+  - Fanelisten går over to rader når kartet vises, så kartet står under rådene; avisen får hele bredden (ved siden av romselskapet når det vises)
+- [x] «Fanene» på mobil gjentar ikke menyen nederst: kompakt liste med bare ruter som har «!», eller kortet nederst
+  - Bare rutene med «!» vises på mobil, og kortet skjules når ingen har det
+- [x] Råvarer i Marked-ruten forklares: «levering i dag» / «levering forsinket» ved siden av «råvarer for 1 d»
+  - «levering i morgen», «levering om 4 d» eller «levering forsinket» (leveransene kommer om morgenen); ingenting uten bestilling
 
 ## Fase 50 – Toppfelt og menyer: ryddigere og lettere å finne fram
 - [ ] Små varsler (toast) dekker ikke menyen og knappene: nede til høyre eller under toppfeltet, og flere samme dag slås sammen («4 nye prestasjoner») – nå dekket fire prestasjoner fanen «Logg» og «Til timene →»
@@ -953,8 +961,25 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Samme tallformat i årsrapporten («Beste måned: februar (−7 960 kr). Svakeste: desember (−37 k)»), og «minst tap» når beste måned er negativ
 - [ ] Statuslinjen og varslene skjules når spillet er over (bak sluttskjermen sto «Husleie er forfalt – betal innen 13 d, ellers konkurs»)
 
+## Fase 54 – Innstillinger og lagring: ingen blindveier
+- [ ] «Start nytt spill her» på en tom plass stenger deg ikke ute: startskjermen får «Tilbake til [spillet]» når du kommer fra en annen plass, og plassen blir aktiv først ved «Start bedriften» (nå dekker startskjermen tannhjulet, Esc virker ikke, og ny lasting åpner den tomme plassen)
+- [ ] Feilet lagring vises tydelig: varsel med forslag om «Last ned lagring», ikke bare «Kunne ikke lagre i denne nettleseren» i den lille teksten nederst
+- [ ] Henting av lagring (fil eller kode) lar deg velge plass, med første ledige som forslag – nå erstattes alltid den aktive plassen
+- [ ] Lagringslenken du lager, står ikke i feltet der du limer inn en kode (nå kan «Hent inn fra kode» rett under hente inn ditt eget spill): eget felt eller bare «Kopiert»
+- [ ] Volumglideren er grå når både lydeffekter og musikk er av
+- [ ] «Installer som app» brettes sammen eller skjules når nettleseren ikke tilbyr installering
+- [ ] Tomt kodefelt gir «Lim inn en lagringslenke først», ikke «Fant ingen gyldig lagring i koden»
+
+## Fase 55 – Varsler og rådgiver: i tide og samstemte
+- [ ] Pause ved fare: spillet stopper når en forfalt regning har få dager igjen før konkurs (f.eks. 5 eller 3), gjerne som innstilling – nå kan 14 dager gå på sekunder på 20x
+- [ ] Forfalte regninger samlet i én linje i bjella («3 forfalte regninger, 15 157 kr») med «Betal alle» rett i varselet (`Engine.payOverdue`), ikke én linje per regning med bare «Til regningene»
+- [ ] Fanemerkene og varslene kommer fra samme liste: `tabCounts` og `alerts` bruker nå ulike grenser (stress 80/85, råvarer 2 d/1 d) og ulike ting (lav motivasjon, misfornøyd partner og aksjepress gir merke uten varsel)
+- [ ] Bjella teller bare det som krever handling, ikke gode effekter («5 varsler og effekter», der én var «Kaldt og regnfullt: +30 % kunder»)
+- [ ] Statuslinjen sier hvor lang tid du har: «… første frist om 13 dager» ved forfalte regninger
+- [ ] Lukkede varsler kommer ikke tilbake bare fordi et tall endres: id-er som `leaderless-2` og `idle-rolle-antall` bytter når antallet endres – bruk emnet som nøkkel, eller vis det igjen bare når det blir verre
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 53. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 55. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
