@@ -88,8 +88,32 @@ var Advisor = (function () {
     return steady(state);
   }
 
-  // Bare teksten (brukes i månedsrapporten).
+  // Bare teksten (brukes i «Mens du spolte»).
   function advice(state) { return status(state).text; }
+
+  // Fase 52: rådet i månedsrapporten – det samme som står øverst i «Gjør nå», med knapp.
+  // Finnes ikke noe å gjøre, nevnes en regning som forfaller snart (før «Stø kurs»).
+  var BILL_SOON = 10;
+  function reportAdvice(state) {
+    var top = todo(state, 1)[0];
+    if (top) return { tone: top.tone, text: top.text, action: top.action || null, topic: top.topic || null };
+    var soon = state.bills.filter(function (b) { return !b.overdue && b.dueDay - state.day <= BILL_SOON; })
+      .sort(function (a, b) { return a.dueDay - b.dueDay; })[0];
+    if (soon) {
+      var d = Math.max(0, soon.dueDay - state.day);
+      return { tone: 'info', topic: 'bills', text: Engine.capitalize(soon.text) + ' (' + Engine.formatMoney(soon.amount) + ') forfaller ' +
+        (d === 0 ? 'i dag' : d === 1 ? 'i morgen' : 'om ' + d + ' dager') + '.', action: { label: 'Til regningene', tab: 'drift', focus: 'cashflow' } };
+    }
+    var s = status(state);
+    return { tone: s.tone, text: s.text, action: s.action || null, topic: s.topic || null };
+  }
+
+  // Fase 52: faner som ble låst opp i måneden (from, to].
+  function newTabs(state, from, to) {
+    var u = (state.ui && state.ui.unlocked) || {};
+    return TAB_MILESTONES.filter(function (m) { return u[m.tab] > from && u[m.tab] <= to; })
+      .map(function (m) { return { tab: m.tab, label: m.label }; });
+  }
 
   // Oppsummering av måneden som nettopp er ferdig (den siste i monthHistory).
   function monthReport(state) {
@@ -99,10 +123,12 @@ var Advisor = (function () {
     var prev = hist.length > 1 ? hist[hist.length - 2] : null;
     var cal = Engine.calendar(m.endDay || m.month * Config.monthLength);
     var from = (m.endDay || m.month * Config.monthLength) - Config.monthLength;
+    var to = m.endDay || m.month * Config.monthLength;
     var events = state.log.filter(function (l) {
       return l.day > from && l.day <= (m.endDay || l.day) && (l.type === 'good' || l.type === 'bad') &&
-        !/år \d+: (overskudd|underskudd)/.test(l.text);
+        !/år \d+: (overskudd|underskudd)/.test(l.text) && !/^Ny fane: /.test(l.text);   // fase 52: nye faner står øverst
     });
+    var adv = reportAdvice(state);
     return {
       title: Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year,
       revenue: m.revenue, cost: m.cost, profit: m.profit,
@@ -120,7 +146,9 @@ var Advisor = (function () {
       } : null,
       personal: personalLine(state),
       groups: groupEvents(events),
-      advice: advice(state)
+      advice: adv.text,
+      adviceItem: adv,   // fase 52: med tone og handling
+      newTabs: newTabs(state, from, to)
     };
   }
 
@@ -178,9 +206,18 @@ var Advisor = (function () {
   }
 
   // Hendelsene gruppert etter område (Config.logAreas), med de fem første synlige.
+  // Fase 52: like hendelser i samme område slås sammen (count), i rekkefølgen den første kom.
   function groupEvents(events) {
     return Config.logAreas.map(function (a) {
-      return { id: a.id, label: a.label, icon: a.icon, events: events.filter(function (l) { return (l.area || 'drift') === a.id; }) };
+      var list = [], seen = {};
+      events.forEach(function (l) {
+        if ((l.area || 'drift') !== a.id) return;
+        var key = l.type + '|' + l.text;
+        if (seen[key]) { seen[key].count++; return; }
+        seen[key] = { day: l.day, type: l.type, text: l.text, area: l.area, count: 1 };
+        list.push(seen[key]);
+      });
+      return { id: a.id, label: a.label, icon: a.icon, events: list };
     }).filter(function (g) { return g.events.length; });
   }
 
@@ -756,7 +793,7 @@ var Advisor = (function () {
   todo = cached('todo', todo);
   tabCounts = cached('tabCounts', tabCounts);
 
-  return { advice: advice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs, UNLOCK_GAP: UNLOCK_GAP,
+  return { advice: advice, reportAdvice: reportAdvice, status: status, monthReport: monthReport, monthJustEnded: monthJustEnded, TAB_MILESTONES: TAB_MILESTONES, unlockTabs: unlockTabs, UNLOCK_GAP: UNLOCK_GAP,
     yearJustEnded: yearJustEnded, yearReport: yearReport, catchUpStart: catchUpStart, catchUp: catchUp,
     tabStatus: tabStatus, TAB_RULES: TAB_RULES, alerts: alerts, alertLine: alertLine, homeBalance: homeBalance, snooze: snooze, snoozed: snoozed, snoozeUntil: snoozeUntil, headStatus: headStatus, todo: todo, tabFigures: tabFigures, tabCounts: tabCounts, beginRender: beginRender, endRender: endRender, intro: intro, dismissIntro: dismissIntro, INTROS: INTROS };
 })();
