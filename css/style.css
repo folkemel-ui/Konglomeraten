@@ -1161,6 +1161,15 @@ button.ghost:hover { color: var(--text); border-color: var(--border); }
     content: attr(data-label); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
   }
   .suppliers tr { grid-template-columns: 1fr 1fr 1fr; gap: 6px 0; padding: 10px 0; }
+  /* Fase 40: statistikken i Logg som kort: året øverst, tallene i et rutenett med navn */
+  .stats-table thead { display: none; }
+  .stats-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .stats-table td { border: 0; padding: 0; text-align: left; white-space: normal; }
+  .stats-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .stats-table td:last-child { grid-column: 1 / -1; color: var(--muted); }
+  .stats-table td[data-label]:not(:first-child)::before {
+    content: attr(data-label); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+  }
 }
 /* Valgkort (.channel): tittel til venstre, handling til høyre, forklaring under – likt overalt */
 .channel { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1498,6 +1507,30 @@ details.more[open] > summary { margin-bottom: 8px; }
 /* 14 Tall som forklarer seg selv */
 .kpi[title], .money[title] { cursor: help; }
 button.kpi[data-kpi-tab] { cursor: pointer; }
+/* Fase 40: stress-feltet er en div; måleren er knappen til Privat */
+.stress-go { display: block; background: transparent; border: 0; padding: 4px 0; margin: 0; min-height: 0; cursor: pointer; border-radius: 4px; }
+.stress-go:disabled { cursor: default; opacity: 1; }
+.stress-go .stress-meter { margin-top: 0; }
+.stress-go:not(:disabled):hover .stress-meter { outline: 1px solid var(--muted); outline-offset: 1px; }
+
+/* Fase 40: kompakt toppfelt på mobil – dato, kasse, ▶ og bjelle på én linje; «▾» viser resten */
+.topbar-more { display: none; }
+@media (max-width: 720px) {
+  .topbar .topbar-more { display: inline-grid; }
+  body:not(.topbar-open) .topbar { flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+  body:not(.topbar-open) .topbar .kpis,
+  body:not(.topbar-open) .topbar #speed-select,
+  body:not(.topbar-open) .topbar #open-shortcuts,
+  body:not(.topbar-open) .topbar #open-settings,
+  body:not(.topbar-open) .topbar .money-wrap .kpi-label { display: none; }
+  body:not(.topbar-open) .topbar .clock { font-size: 13px; min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body:not(.topbar-open) .topbar .money-wrap { min-width: 0; }
+  body:not(.topbar-open) .topbar .money { font-size: 18px; white-space: nowrap; }
+  body:not(.topbar-open) .topbar .speed { margin-left: auto; flex: none; }
+}
+
+/* Fase 40: generasjonene i Logg i samme størrelse som tabellen over */
+#dynasty-list li { font-size: 13px; }
 
 /* 18 Animerte tall */
 .flash-up { animation: num-flash-up .8s ease-out; }

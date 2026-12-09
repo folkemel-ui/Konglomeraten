@@ -714,6 +714,18 @@
       var intro39 = w.document.querySelector('.strip-intro details');
       report('Fase 39: Nytt-boksen er én lukket linje', !intro39 || !intro39.open);
 
+      // Fase 40: gyldig HTML i toppfeltet, knappen for mer (bare på mobil), statistikken som kort
+      report('Fase 40: stress-feltet er ikke en knapp, og ingen knapp ligger i en annen', w.document.querySelector('.stress-kpi').tagName === 'DIV' &&
+        !w.document.querySelector('button button') && !!w.document.querySelector('.stress-kpi .stress-go'));
+      var more40 = w.document.getElementById('topbar-more');
+      report('Fase 40: knappen «▾» finnes, men vises ikke på PC', !!more40 && w.getComputedStyle(more40).display === 'none');
+      w.UI.showTab('logg'); w.UI.render(g37, 0);
+      var td40 = w.document.querySelector('#stats-table tbody td:nth-child(5)');
+      report('Fase 40: statistikktabellen har navn på hver celle (kort på mobil)', !!td40 && td40.getAttribute('data-label') === 'Ansatte');
+      var gen40 = w.document.querySelector('#dynasty-list li');
+      report('Fase 40: generasjonene har samme skrift som tabellen', !!gen40 && w.getComputedStyle(gen40).fontSize === w.getComputedStyle(td40).fontSize);
+      w.UI.showTab('drift');
+
       // 7c. Toast og animasjonsinnstilling
       w.UI.toast('Test', 'good');
       report('Små varsler (toast) vises', w.document.querySelectorAll('#toasts .toast').length > 0);

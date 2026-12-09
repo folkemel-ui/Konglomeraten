@@ -365,6 +365,7 @@ var UILog = (function () {
       ]));
     });
     table.appendChild(body);
+    K.labelCells(table);   // fase 40: kort på mobil
 
     UI.renderScore($('live-score'), state);
     var list = el['dynasty-list'];

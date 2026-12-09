@@ -61,6 +61,13 @@ var UI = (function () {
     $('speed-select').addEventListener('change', function () {
       handlers.setSpeed(Number($('speed-select').value));
     });
+    // Fase 40: på mobil viser toppfeltet bare dato, kasse, ▶ og bjelle. «▾» viser resten (visningsvalg, ikke i state).
+    $('topbar-more').addEventListener('click', function () {
+      var open = document.body.classList.toggle('topbar-open');
+      this.setAttribute('aria-expanded', String(open));
+      this.textContent = open ? '▴' : '▾';
+      this.setAttribute('aria-label', open ? 'Skjul nøkkeltall og innstillinger' : 'Vis nøkkeltall og innstillinger');
+    });
     $('kpis').addEventListener('click', function (e) {
       var b = e.target.closest('[data-kpi-tab]');
       if (b) showTab(b.dataset.kpiTab);
@@ -954,11 +961,14 @@ var UI = (function () {
       topKpi = {
         result: h('span', { class: 'kpi', tabindex: '0' }), resultLabel: h('span', { class: 'kpi-label' }), resultValue: h('span', { class: 'kpi-value' }),
         age: h('span', { class: 'kpi' }), ageValue: h('span', { class: 'kpi-value' }),
-        stress: h('button', { class: 'kpi stress-kpi' }), meter: h('span', { class: 'stress-meter' }, [h('span')])
+        // Fase 40: det ytre feltet er en div (det har «i»-knappen inni seg); bare måleren er en knapp
+        stress: h('div', { class: 'kpi stress-kpi' }), stressGo: h('button', { type: 'button', class: 'stress-go' }),
+        meter: h('span', { class: 'stress-meter' }, [h('span')])
       };
+      topKpi.stressGo.appendChild(topKpi.meter);
       topKpi.result.appendChild(topKpi.resultLabel); topKpi.result.appendChild(topKpi.resultValue);
       topKpi.age.appendChild(h('span', { class: 'kpi-label', text: 'Alder' })); topKpi.age.appendChild(topKpi.ageValue);
-      topKpi.stress.appendChild(h('span', { class: 'kpi-label', text: 'Stress' })); topKpi.stress.appendChild(topKpi.meter);
+      topKpi.stress.appendChild(h('span', { class: 'kpi-label', text: 'Stress' })); topKpi.stress.appendChild(topKpi.stressGo);
       kp.appendChild(topKpi.result); kp.appendChild(topKpi.age); kp.appendChild(topKpi.stress);
     }
     var hasMonth = state.day > Config.monthLength;
@@ -979,11 +989,15 @@ var UI = (function () {
     setText(topKpi.ageValue, Math.floor(Personal.age(state)) + ' år');
     var stressCls = pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good';
     var stressText = 'Stress ' + Math.round(pr.stress) + ' av 100' + (pr.stress >= 75 ? ' – farlig høyt, ta fri' : pr.stress >= 50 ? ' – høyt' : ' – greit');
-    if (topKpi.stress.title !== stressText) { topKpi.stress.title = stressText; topKpi.stress.setAttribute('aria-label', stressText); }
+    var privOpen = isUnlocked(state, 'privat');
+    var goText = stressText + (privOpen ? '. Åpne Privat' : '');
+    if (topKpi.stress.title !== stressText) topKpi.stress.title = stressText;
+    if (topKpi.stressGo.getAttribute('aria-label') !== goText) topKpi.stressGo.setAttribute('aria-label', goText);
     setAttr(topKpi.meter, 'class', 'stress-meter ' + stressCls);
     var sw = Math.round(pr.stress) + '%';
     if (topKpi.meter.firstChild.style.width !== sw) topKpi.meter.firstChild.style.width = sw;
-    if (isUnlocked(state, 'privat')) topKpi.stress.setAttribute('data-kpi-tab', 'privat'); else topKpi.stress.removeAttribute('data-kpi-tab');
+    if (privOpen) topKpi.stressGo.setAttribute('data-kpi-tab', 'privat'); else topKpi.stressGo.removeAttribute('data-kpi-tab');
+    topKpi.stressGo.disabled = !privOpen;
   }
   var topKpi = null;
 
