@@ -156,6 +156,8 @@
     space: act(function (action, id) {
       if (action === 'found') Space.found(state);
       if (action === 'develop') Space.develop(state, id);
+      if (action === 'queue') Space.enqueue(state, id);   // fase 56
+      if (action === 'unqueue') Space.unqueue(state, id);
       if (action === 'retest') Space.retest(state, id);
       if (action === 'build') Space.build(state);
       if (action === 'launch') Space.launch(state, Math.random);

@@ -42,7 +42,8 @@ var Space = (function () {
     return v ? v.parts.find(function (p) { return p.id === id; }) : null;
   }
 
-  function newState() { return { founded: null, version: 0, parts: {}, rocket: null, launches: [], voyage: null }; }
+  function newState() { return { founded: null, version: 0, parts: {}, rocket: null, launches: [], voyage: null, queue: [] }; }
+  function queue(state) { if (!sp(state).queue) sp(state).queue = []; return sp(state).queue; }   // fase 56: eldre lagringer
 
   // ---------- Tilstand for delene ----------
   function partStatus(state, id) {
@@ -121,6 +122,64 @@ var Space = (function () {
     return true;
   }
 
+  // ---------- Fase 56: kø for delene ----------
+  // Delen settes i kø når ingeniørene er opptatt, og starter (og betales) når en plass blir ledig.
+  function queueProblem(state, id) {
+    if (!founded(state) || finished(state)) return 'Ingen rakett å jobbe med.';
+    if (!partDef(state, id)) return 'Ukjent del.';
+    if (partStatus(state, id) !== 'none') return 'Delen er alt i arbeid eller ferdig.';
+    if (queue(state).indexOf(id) >= 0) return 'Delen står alt i kø.';
+    return null;
+  }
+  function enqueue(state, id) {
+    if (queueProblem(state, id)) return false;
+    queue(state).push(id);
+    startQueued(state);
+    return true;
+  }
+  function unqueue(state, id) {
+    var q = queue(state), i = q.indexOf(id);
+    if (i < 0) return false;
+    q.splice(i, 1);
+    return true;
+  }
+  // Starter delene i køen så langt plassene (og kassa) rekker. Gir antallet som startet.
+  function startQueued(state) {
+    var q = queue(state), n = 0;
+    while (q.length && activeCount(state) < cfg().parallel) {
+      var id = q[0];
+      var part = partDef(state, id);
+      if (!part || partStatus(state, id) !== 'none') { q.shift(); continue; }   // utdatert
+      if (state.money < part.cost) break;   // venter på penger
+      q.shift();
+      if (develop(state, id)) n++;
+    }
+    return n;
+  }
+
+  // Fase 56: hva resten av raketten koster og tar (deler som gjenstår + byggingen), med `parallel` deler om gangen.
+  function plan(state) {
+    var v = current(state);
+    if (!v) return null;
+    var s = sp(state), cost = 0, jobs = [];
+    v.parts.forEach(function (p) {
+      var st = partStatus(state, p.id);
+      if (st === 'none') { cost += p.cost; jobs.push(p.days); }
+      else if (st !== 'done') jobs.push(s.parts[p.id].daysLeft);
+    });
+    // Lengste først på de ledige plassene (enkel og god nok plan).
+    var slots = [];
+    for (var i = 0; i < cfg().parallel; i++) slots.push(0);
+    jobs.sort(function (a, b) { return b - a; }).forEach(function (d) {
+      slots.sort(function (a, b) { return a - b; });
+      slots[0] += d;
+    });
+    var partsDays = Math.max.apply(null, slots);
+    var buildDays = s.rocket ? (s.rocket.ready ? 0 : s.rocket.daysLeft) : v.build.days;
+    if (!s.rocket) cost += v.build.cost;
+    return { cost: cost, days: partsDays + buildDays, started: v.parts.some(function (p) { return partStatus(state, p.id) !== 'none'; }) || !!s.rocket };
+  }
+
   function develop(state, id) {
     if (problem(state, 'develop', id)) return false;
     var part = partDef(state, id);
@@ -173,6 +232,7 @@ var Space = (function () {
       // Fase 38: lang reise – versjonen teller først når den er fram.
       s.version += 1;
       s.parts = {};
+      s.queue = [];
       s.voyage = { id: v.id, daysLeft: v.travel };
       Marketing.changeReputation(state, Math.round(v.rep / 2));
       Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp mot Mars.', { key: 'launch:' + v.id, big: true });
@@ -180,6 +240,7 @@ var Space = (function () {
     } else if (success) {
       s.version += 1;
       s.parts = {};
+      s.queue = [];
       Marketing.changeReputation(state, v.rep);
       Personal.changeRep(state, Math.round(v.rep / 2));
       var next = current(state);
@@ -237,6 +298,7 @@ var Space = (function () {
             (p.q < 0.7 ? ' – vurder å teste den på nytt.' : '.'));
         }
       });
+      if (queue(state).length) startQueued(state);   // fase 56: neste del i køen tar ledig plass
       if (s.rocket && s.rocket.daysLeft > 0) {
         s.rocket.daysLeft -= 1;
         if (s.rocket.daysLeft <= 0) {
@@ -283,6 +345,7 @@ var Space = (function () {
     doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
     windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, activeCount: activeCount, allPartsDone: allPartsDone,
     retestCost: retestCost, retestDays: retestDays, problem: problem,
+    queue: queue, queueProblem: queueProblem, enqueue: enqueue, unqueue: unqueue, startQueued: startQueued, plan: plan,
     found: found, develop: develop, retest: retest, build: build, chance: chance, launch: launch,
     monthlyCost: monthlyCost, monthlyIncome: monthlyIncome, valuationFactor: valuationFactor, tick: tick
   };
