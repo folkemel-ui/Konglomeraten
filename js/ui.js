@@ -39,9 +39,18 @@ var UI = (function () {
         toast('Varselet er utsatt til ' + Engine.dateText(Advisor.snoozeUntil(lastState)) + '. Det står fortsatt i bjella.', 'info');
         return;
       }
+      // Fase 55: «Betal alle» rett i varselet.
+      if (e.target.closest('[data-alert-pay]') && lastState) {
+        var before = lastState.bills.filter(function (b) { return b.overdue; }).length;
+        handlers.payOverdue();
+        var after = lastState.bills.filter(function (b) { return b.overdue; }).length;
+        toast(after === 0 ? 'De forfalte regningene er betalt.' : 'Betalte ' + (before - after) + ' av ' + before + ' – kassa rekker ikke til resten.', after === 0 ? 'good' : 'bad');
+        return;
+      }
       var close = e.target.closest('[data-alert-dismiss]');
       if (close && lastState) {
-        lastState.ui.dismissed[close.dataset.alertDismiss] = lastState.day;
+        var hit = Advisor.alerts(lastState).filter(function (a) { return a.id === close.dataset.alertDismiss; })[0];
+        if (hit) Advisor.dismiss(lastState, hit);   // fase 55: med nivå, så det kommer tilbake bare når det blir verre
         renderAlerts(lastState);
         renderTabHead(lastState, activeTab);
       }
@@ -937,7 +946,8 @@ var UI = (function () {
       // Fase 39: knappen går rett til det som løser problemet (også i samme fane), og varselet kan utsettes.
       var canGo = isUnlocked(state, a.tab) && (a.tab !== activeTab || a.focus);
       return [
-        canGo ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: (a.go || 'Vis') + ' →' }) : null,
+        a.pay ? h('button', { class: 'small primary', 'data-alert-pay': '1', text: a.pay }) : null,   // fase 55
+        canGo && !a.pay ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: (a.go || 'Vis') + ' →' }) : null,
         a.everywhere ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til ' + snoozeDate(state) + ' (det står fortsatt i bjella)', text: 'Utsett til ' + snoozeDate(state, true) }),
         h('button', { class: 'alert-close', 'data-alert-dismiss': a.id, 'aria-label': 'Skjul til det er løst', title: 'Skjul til det er løst', text: '×' })
       ];
@@ -1218,8 +1228,12 @@ var UI = (function () {
     var alerts = Advisor.alerts(state);
     // Glem lukkede varsler som ikke lenger gjelder, så de kan dukke opp igjen neste gang.
     var ids = alerts.map(function (a) { return a.id; });
-    Object.keys(state.ui.dismissed).forEach(function (id) { if (ids.indexOf(id) < 0) delete state.ui.dismissed[id]; });
-    var shown = alerts.filter(function (a) { return !state.ui.dismissed[a.id]; });
+    Object.keys(state.ui.dismissed).forEach(function (id) {
+      if (ids.indexOf(id) >= 0) return;
+      delete state.ui.dismissed[id];
+      if (state.ui.dismissLevel) delete state.ui.dismissLevel[id];
+    });
+    var shown = alerts.filter(function (a) { return !Advisor.isDismissed(state, a); });
     // Linjen viser ikke det «Nå bør du» i fanen allerede sier (én kanal for råd og varsler). Bjella har alt.
     var mods = state.modifiers;
     var key = shown.map(function (a) { return a.id + a.text + (Advisor.snoozed(state, a) ? 'z' : ''); }).join('|') +
@@ -1234,6 +1248,7 @@ var UI = (function () {
       return h('div', { class: 'alert ' + a.cls + (compact ? ' compact' : ''), role: compact ? (a.cls === 'bad' ? 'alert' : 'status') : 'group' }, [
         h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
         h('span', { class: 'alert-text', text: a.text, title: a.text }),
+        a.pay ? h('button', { class: 'small primary', 'data-alert-pay': '1', text: a.pay }) : null,   // fase 55
         canGo || a.focus ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: a.go || 'Vis' }) : null,
         a.everywhere || Advisor.snoozed(state, a) ? null : h('button', { class: 'small ghost', 'data-alert-snooze': a.topic, title: 'Skjul varselet her til ' + snoozeDate(state) + ' (det står fortsatt i bjella)', text: 'Utsett til ' + snoozeDate(state, true) }),
         // Fase 50: i bjella står det med ord hva knappen gjør
@@ -1244,8 +1259,8 @@ var UI = (function () {
     // Fase 39: utsatte varsler står nederst i bjella og telles ikke.
     var later = shown.filter(function (a) { return Advisor.snoozed(state, a); });
     shown = shown.filter(function (a) { return !Advisor.snoozed(state, a); });
-    var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.length ? 'warn' : 'quiet';
-    var count = shown.length + mods.length;
+    var worst = shown.some(function (a) { return a.cls === 'bad'; }) ? 'bad' : shown.some(function (a) { return a.cls === 'warn'; }) ? 'warn' : 'quiet';
+    var count = shown.length;   // fase 55: bjella teller bare det som krever handling, ikke effektene
     // Står varselet allerede i «Nå bør du», vises bare bjella (og eventuelle effekter).
     // NB: ikke klassen «info» her – den er «i»-knappen (16 px).
     // Fase 34: varsellinjen står i statuslinjen i fanen. Her er bare bjella (og effektene ved siden av).
@@ -1255,7 +1270,8 @@ var UI = (function () {
         h('span', { class: 'alert-text muted', text: mods.length + (mods.length === 1 ? ' aktiv effekt' : ' aktive effekter') })
       ]) : null,
       h('button', { class: 'bell ' + worst, id: 'alert-bell', 'data-alert-more': '1', 'aria-expanded': String(alertPanelOpen),
-        'aria-controls': 'alert-panel', title: 'Alle varsler og effekter', 'aria-label': count + ' varsler og effekter' }, [
+        'aria-controls': 'alert-panel', title: 'Alle varsler og effekter',
+        'aria-label': (count === 1 ? '1 varsel' : count + ' varsler') + (mods.length ? ' og ' + mods.length + (mods.length === 1 ? ' effekt' : ' effekter') : '') }, [
         h('span', { 'aria-hidden': 'true', text: '🔔' }), count ? h('span', { class: 'bell-count', text: String(count) }) : null
       ])
     ]);

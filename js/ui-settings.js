@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true };
+  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5 };
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
@@ -72,6 +72,10 @@ var UISettings = (function () {
       store();
     });
     $('report-setting').addEventListener('change', function () { setReportMode($('report-setting').value); });
+    $('danger-setting').addEventListener('change', function () {   // fase 55
+      settings.dangerPause = Number($('danger-setting').value);
+      store();
+    });
     $('report-toggle').addEventListener('change', function () { setReportMode($('report-toggle').value); });
     $('anim-toggle').addEventListener('change', function () {
       settings.animations = $('anim-toggle').checked;
@@ -137,6 +141,7 @@ var UISettings = (function () {
     $('volume-range').value = String(Math.round(settings.volume * 100));
     updateVolume();
     $('report-setting').value = settings.reportMode;
+    $('danger-setting').value = String(dangerPause());
     $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
     renderSlots();
@@ -352,6 +357,8 @@ var UISettings = (function () {
   }
 
   function defaultSpeed() { return settings.defaultSpeed; }
+  // Fase 55: stopp spillet når en forfalt regning har så mange dager igjen før konkurs (0 = av).
+  function dangerPause() { return settings.dangerPause === undefined ? 5 : settings.dangerPause; }
 
   function applyAnimations() { document.body.classList.toggle('no-anim', settings.animations === false); }
 
@@ -418,5 +425,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, dangerPause: dangerPause, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

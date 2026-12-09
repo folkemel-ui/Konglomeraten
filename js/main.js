@@ -377,6 +377,17 @@
           persist();
           break;
         }
+        // Fase 55: en forfalt regning nærmer seg konkursfristen – stopp, så den ikke går på sekunder på 20x.
+        var danger = Advisor.dangerBill(state, UISettings.dangerPause());
+        if (danger) {
+          Advisor.markDanger(state, danger);
+          speed = 0;
+          persist();
+          render();
+          var dl = Math.max(0, Config.graceDays - (state.day - danger.dueDay));
+          UI.toast('⏸ Spillet er stoppet: ' + danger.text + ' er forfalt, og du blir slått konkurs ' + (dl <= 0 ? 'i dag' : 'om ' + dl + (dl === 1 ? ' dag' : ' dager')) + '.', 'bad');
+          break;
+        }
         // Månedsslutt: pause og vis månedsrapporten (kan slås av i innstillingene).
         // Ved nyttår vises rapporten alltid (med årsoppsummering).
         // Fase 30: ved nyttår kommer årsrapporten som egen skjerm (med «Se desember»).

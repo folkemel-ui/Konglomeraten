@@ -1175,6 +1175,25 @@
       w.document.getElementById('close-settings').click();
       report('Innstillingene lukkes', !visible(w, 'settings'));
 
+      // Fase 55: bjella teller bare varsler, og forfalte regninger er én linje med «Betal alle»
+      var bs = w.Save.load();
+      bs.bills = [];
+      [1, 2, 3].forEach(function (i) { w.Engine.addBill(bs, 'other', 'Testregning ' + i, 1000 * i, bs.day - 2 - i); bs.bills[bs.bills.length - 1].overdue = true; });
+      bs.modifiers = [{ label: 'Kaldt og regnfullt', demandMult: 1.3, costMult: 1, daysLeft: 3, good: true }];
+      w.UI.render(bs, 0);
+      var bell55 = w.document.getElementById('alert-bell');
+      var nAlerts55 = w.Advisor.alerts(bs).filter(function (a) { return !w.Advisor.isDismissed(bs, a) && !w.Advisor.snoozed(bs, a); }).length;
+      report('Fase 55: bjella teller ikke effektene', !!bell55 && (bell55.querySelector('.bell-count') || {}).textContent === String(nAlerts55) &&
+        /effekt/.test(bell55.getAttribute('aria-label')), bell55 && bell55.getAttribute('aria-label'));
+      bell55.click();
+      var billRows = Array.prototype.filter.call(w.document.querySelectorAll('#alert-panel .alert'), function (r) { return /forfalte regninger/.test(r.textContent); });
+      report('Fase 55: forfalte regninger står i én linje med «Betal alle»', billRows.length === 1 && !!billRows[0].querySelector('[data-alert-pay]') &&
+        /3 forfalte regninger/.test(billRows[0].textContent), billRows.map(function (r) { return r.textContent; }).join(' | '));
+      var bellAgain = w.document.getElementById('alert-bell');
+      if (bellAgain) bellAgain.click();
+      w.UI.render(w.Save.load(), 0);
+      report('Fase 55: innstillingen «Stopp ved konkursfare» finnes', !!w.document.getElementById('danger-setting') && w.UISettings.dangerPause() >= 0);
+
       // Fase 54: «Start nytt spill her» på en tom plass stenger deg ikke ute
       var activeBefore = w.Save.activeSlot();
       var emptySlot = w.Save.firstFree();
