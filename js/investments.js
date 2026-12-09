@@ -203,6 +203,40 @@ var Investments = (function () {
 
   function propertyYield(p) { return typeDef(p.type).rentYield + p.level * cfg().renovation.yieldGain; }
   function propertyRent(p) { return p.renovating > 0 ? 0 : p.value * propertyYield(p) / 12; }
+
+  // ---------- Fase 58: tall som kan vises rett på kortet ----------
+  // Salg nå: hva du får (etter megler og lån) og hva salget koster.
+  function sellNow(p) {
+    var gross = Math.round(p.value * cfg().property.sellShare);
+    return { got: gross - p.loan, cost: Math.round(p.value - gross) };
+  }
+  // Hva neste oppussing gir: verdi og leie per måned.
+  function renovationGain(p) {
+    var c = cfg().renovation, after = p.value * (1 + c.valueGain);
+    var rentNow = p.value * propertyYield(p) / 12, rentAfter = after * (propertyYield(p) + c.yieldGain) / 12;
+    return { cost: renovationCost(p), value: Math.round(p.value * c.valueGain), rent: Math.round(rentAfter - rentNow), months: c.months };
+  }
+  // Det boligen faktisk tjener i snitt per måned: leie etter tomgang, minus skader (vedlikehold) og renter.
+  function propertyNet(state, p) {
+    var c = cfg(), t = typeDef(p.type), crisis = inCrisis(state) ? c.crisisVacancy : 1;
+    var rent = p.value * propertyYield(p) / 12 * (1 - Math.min(1, t.vacancy * crisis));
+    var upkeep = p.value * c.damageChance * (c.damageShare[0] + c.damageShare[1]) / 2;
+    var interest = p.loan * mortgageRate(state) / 12;
+    var net = rent - upkeep - interest;
+    return { rent: Math.round(rent), upkeep: Math.round(upkeep), interest: Math.round(interest), net: Math.round(net), yearly: p.value > 0 ? net * 12 / p.value : 0 };
+  }
+  // Prisnivået i et land mot Norge (samme boligtype), med valutaen.
+  function marketLevel(state, marketId, typeId) {
+    var home = propertyPrice(state, typeId, 'norge');
+    return { diff: home > 0 ? propertyPrice(state, typeId, marketId) / home - 1 : 0, currency: World.market(marketId).currency };
+  }
+  // Hvorfor et boligkjøp ikke går, eller null.
+  function buyProblem(state, typeId, marketId) {
+    if (inv(state).properties.length >= cfg().property.max) return 'Du har nådd grensen på ' + cfg().property.max + ' boliger';
+    var price = propertyPrice(state, typeId, marketId);
+    if (state.personalWealth < price) return 'Mangler ' + fmt(price - state.personalWealth) + ' i privat formue';
+    return null;
+  }
   function totalLoan(state) { return inv(state).properties.reduce(function (s, p) { return s + p.loan; }, 0); }
   function propertyValue(state) { return inv(state).properties.reduce(function (s, p) { return s + p.value; }, 0); }
 
@@ -549,6 +583,7 @@ var Investments = (function () {
     propertyPrice: propertyPrice, buyProperty: buyProperty, sellProperty: sellProperty,
     renovationCost: renovationCost, renovationProblem: renovationProblem, renovate: renovate,
     maxLoan: maxLoan, borrow: borrow, repay: repay, propertyYield: propertyYield, propertyRent: propertyRent,
+    sellNow: sellNow, renovationGain: renovationGain, propertyNet: propertyNet, marketLevel: marketLevel, buyProblem: buyProblem,
     totalLoan: totalLoan, propertyValue: propertyValue,
     invest: invest, setAutoSave: setAutoSave, autoSaveAmount: autoSaveAmount, inCrisis: inCrisis,
     monthly: monthly, value: value, gain: gain, gainThisYear: gainThisYear, monthlyRent: monthlyRent,

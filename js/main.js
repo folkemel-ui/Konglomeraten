@@ -233,7 +233,13 @@
       function () { return 'Spillerbudsjettet er endret'; }),
     personal: act(personalAction, 'privat'),
     // Fase 47: kjøp i Privat kan angres samme dag (store kjøp og gaver spør først, i visningen).
-    personalUndo: undoable(personalAction, 'privat', function (action, a) {
+    personalUndo: undoable(personalAction, 'privat', function (action, a, b) {
+      // Fase 58: innskudd og uttak i fond kan angres som boligkjøpet.
+      if (action === 'deposit' || action === 'withdraw') {
+        var f = Config.investments.funds.find(function (q) { return q.id === b; }), fl = f ? f.label.toLowerCase() : 'fondet';
+        var amt = a === 'all' ? (action === 'deposit' ? state.personalWealth : (state.investments.funds[b] || {}).value || 0) : Number(a);
+        return (action === 'deposit' ? 'Satt inn ' : 'Tatt ut ') + Engine.formatMoney(amt) + (action === 'deposit' ? ' i ' : ' fra ') + fl;
+      }
       var x = action === 'buy' && Config.possessions.find(function (q) { return q.id === a; });
       return x ? 'Du kjøpte ' + x.label.toLowerCase() : ({ buyProperty: 'Boligen er kjøpt', buyPlot: 'Tomten er kjøpt', buyLot: 'Samleobjektet er kjøpt',
         startup: 'Pengene er investert', startBuild: 'Byggingen er i gang' })[action] || 'Gjort';
