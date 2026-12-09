@@ -9,7 +9,7 @@ var Stock = (function () {
     return [
       { text: 'Selskapsverdi minst ' + fmt(c.minValuation), ok: value >= c.minValuation, now: fmt(value) },
       { text: 'Minst ' + c.minSubsidiaries + ' datterselskaper', ok: state.subsidiaries.length >= c.minSubsidiaries, now: String(state.subsidiaries.length) },
-      { text: 'Ingen forfalte regninger', ok: !state.bills.some(function (b) { return b.overdue; }), now: '' }
+      { key: 'bills', text: 'Ingen forfalte regninger', ok: !state.bills.some(function (b) { return b.overdue; }), now: '' }
     ];
   }
 

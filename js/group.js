@@ -318,11 +318,64 @@ var Group = (function () {
     if (state.money < cost) return false;
     state.money -= cost;
     var city = nextCity(state, marketId);
-    var sub = addSubsidiary(state, { name: state.business.name + ' ' + sector(sectorId).label + ' ' + city, sector: sectorId, market: marketId, city: city });
+    var sub = addSubsidiary(state, { name: subName(state, sectorId, city), sector: sectorId, market: marketId, city: city });
     state.stats.established += 1;
     Engine.log(state, 'good', 'Du startet ' + sub.name + ' for ' + fmt(cost) + '.' +
       (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + hoursText(state) + ' t/dag).' : ' Det trenger en leder!'));
     return true;
+  }
+
+  // Fase 45: hva en utvidelse gir igjen – mer resultat i måneden (din andel) og hvor mange måneder den tar å betale tilbake.
+  function upgradeGain(state, sub) {
+    var cost = upgradeCost(sub);
+    if (sub.level >= cfg().maxLevel) return { cost: cost, gain: 0, months: null, max: true };
+    var next = Object.assign({}, sub, { level: sub.level + 1 });
+    var gain = (expectedMonthlyProfit(state, next) - expectedMonthlyProfit(state, sub)) * (1 - listedShare(sub));
+    return { cost: cost, gain: gain, months: gain > 0 ? cost / gain : null, max: false };
+  }
+
+  // Fase 45: et selskap til salgs – resultatet uten leder og med direktør (dens egen, ellers den beste som søker,
+  // ellers en vanlig direktør med tre stjerner).
+  function forSaleProfit(state, c) {
+    var base = { sector: c.sector, market: c.market, level: c.level, reputation: c.reputation, boostDays: 0 };
+    var dir = c.director || bestDirector(state) || { skill: 3, personality: Object.keys(Config.personalities)[0],
+      salary: cfg().directorBaseSalary + cfg().directorSalaryPerSkill * 3, typical: true };
+    return {
+      none: expectedMonthlyProfit(state, Object.assign({}, base, { management: 'none', director: null })),
+      director: expectedMonthlyProfit(state, Object.assign({}, base, { management: 'director', director: dir })),
+      own: !!c.director, typical: !!dir.typical, name: dir.name || null
+    };
+  }
+
+  // ---------- Fase 45: konsernnavnet ----------
+  // Nye selskaper heter «<konsernnavn> <bransje> <by>», eller bare «<bransje> <by>» uten navn.
+  function subName(state, sectorId, city, prefix) {
+    var p = prefix === undefined ? state.groupName : prefix;
+    return (p ? p + ' ' : '') + sector(sectorId).label + ' ' + city;
+  }
+  function cleanGroupName(name) { return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30); }
+  // Bytter navn på konsernet og på selskapene du har startet selv (de som fortsatt har det gamle navnet).
+  function setGroupName(state, name) {
+    var old = state.groupName || '', next = cleanGroupName(name);
+    if (next === old) return 0;
+    var n = 0;
+    state.subsidiaries.forEach(function (x) {
+      if (x.acquired || !x.city) return;
+      if (x.name === subName(state, x.sector, x.city, old)) { x.name = subName(state, x.sector, x.city, next); n++; }
+    });
+    state.groupName = next || null;
+    Engine.log(state, 'info', next ? 'Konsernet heter nå ' + next + '.' : 'Konsernet har ikke lenger et eget navn.');
+    return n;
+  }
+  // Gamle lagringer: selskapene het «<hjemmebedriften> <bransje> <by>» (som «Kaffebaren Bank London»). Uten konsernnavn blir det «Bank London».
+  function ensureNames(state) {
+    if (state.groupName !== undefined) return;
+    state.groupName = null;
+    var prefix = state.business && state.business.name;
+    if (!prefix) return;
+    state.subsidiaries.forEach(function (x) {
+      if (!x.acquired && x.city && x.name === subName(state, x.sector, x.city, prefix)) x.name = subName(state, x.sector, x.city, null);
+    });
   }
 
   function upgrade(state, id) {
@@ -630,6 +683,7 @@ var Group = (function () {
     listedShare: listedShare, marketValue: marketValue, spinOffPlan: spinOffPlan, spinOffProblem: spinOffProblem, spinOff: spinOff,
     buyBackPrice: buyBackPrice, buyBack: buyBack, mergePartners: mergePartners, mergePlan: mergePlan, merge: merge,   // fase 36
     varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
-    loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY
+    loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY,
+    upgradeGain: upgradeGain, forSaleProfit: forSaleProfit, subName: subName, setGroupName: setGroupName, ensureNames: ensureNames
   };
 })();

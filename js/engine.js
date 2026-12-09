@@ -148,6 +148,7 @@ var Engine = (function () {
       });
     }
     Group.ensureCities(state);   // fase 24: datterselskapene får en by
+    Group.ensureNames(state);    // fase 45: konsernnavnet
     News.ensure(state);   // fase 24: avisen
     Timeline.ensure(state);   // fase 23: dynastiets tidslinje (gamle lagringer fylles ut med det vi vet)
     return state;

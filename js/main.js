@@ -226,6 +226,7 @@
         case 'merge': Group.merge(state, a, b); break;
         case 'patent-file': Patents.file(state, a); break;
         case 'patent-mode': Patents.setMode(state, a, b); break;
+        case 'groupName': Group.setGroupName(state, a); break;   // fase 45
       }
       Achievements.check(state);
     }, 'konsern'),
