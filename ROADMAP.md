@@ -1076,14 +1076,19 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - `Society.path`: «→ Leder i næringsforeningen gir +1 i måneden → om ca. 3 mnd», eller hvilket verv som gir innflytelse
 
 ## Fase 60 – Romselskapet: mer realistiske raketter
-- [ ] Slankere raketter: 12–20 ganger så høye som brede (smalere `w` i `UISpace.LAYOUTS`), og de største vokser mest i høyden
-- [ ] Lasten (marsbil, drivhus, boligmodul, solpaneler, landingsben) ligger inne i en glatt nesekappe under oppskytingen, eventuelt vist i et utsnitt mens den bygges, og i full størrelse i rommet eller på månen etterpå
-- [ ] Rakettene har trinn med smal overgang mellom: v1 ett trinn, v2–v4 to trinn, v5/v7/v8 to trinn med to–fire sideraketter
-- [ ] Finner bare på v1; v3 har gitterfinner og landingsben foldet inntil, de store rakettene styrer med motorene
-- [ ] Volum og skygge: svak gradient fra side til side, mørkere motorklokker med metallskinn, isolasjonsfelter på tankene og navn eller logo nedover siden
-- [ ] Motorene tegnes riktig: klokker nesten like brede som kroppen, 1 motor på v1, 3–9 tett i mønster på de store, med skjørtekant over
-- [ ] Mars-skipene (v6–v8) får egen form: store drivstofftanker, solid strålingsskjerm (ikke gule varselstriper) og et romskip i toppen med mørk varmeskjoldside
-- [ ] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+- [x] Slankere raketter: 12–20 ganger så høye som brede (smalere `w` i `UISpace.LAYOUTS`), og de største vokser mest i høyden
+  - Fra 14 (v1, 144 høy) til 18–19 (v8, 342 høy). UI-testen sjekker forholdet for alle åtte.
+- [x] Lasten (marsbil, drivhus, boligmodul, solpaneler, landingsben) ligger inne i en glatt nesekappe under oppskytingen, eventuelt vist i et utsnitt mens den bygges, og i full størrelse i rommet eller på månen etterpå
+  - `cargo` i nesekappa: et mørkt utsnitt med delene (fortsatt klikkbare) mens raketten bygges, lukket kappe når den bygges ferdig, står klar og i bildene. Rommet og månen var tegnet fra før.
+- [x] Rakettene har trinn med smal overgang mellom: v1 ett trinn, v2–v4 to trinn, v5/v7/v8 to trinn med to–fire sideraketter
+  - Laget `inter` (mørk, litt smalere) og `boosters` (2 på v5, 4 på v7 og v8, de ytre litt bak).
+- [x] Finner bare på v1; v3 har gitterfinner og landingsben foldet inntil, de store rakettene styrer med motorene
+- [x] Volum og skygge: svak gradient fra side til side, mørkere motorklokker med metallskinn, isolasjonsfelter på tankene og navn eller logo nedover siden
+  - Navnet på romselskapet står nedover første trinn når raketten er bygget; bildene har et merke.
+- [x] Motorene tegnes riktig: klokker nesten like brede som kroppen, 1 motor på v1, 3–9 tett i mønster på de store, med skjørtekant over
+- [x] Mars-skipene (v6–v8) får egen form: store drivstofftanker, solid strålingsskjerm (ikke gule varselstriper) og et romskip i toppen med mørk varmeskjoldside
+- [x] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+  - Ytelsen er uendret (bare visning). Solkraftverkene er flyttet til venstre, så de ikke står bak de høye rakettene; kroken henger ved siden av raketten.
 
 ## Fase 61 – Romselskapet: rampen, himmelen og romsenteret
 - [ ] Oppskytingstårnet får armer inn til raketten (mannskapsbro, slanger), vanntårn, lynavledere, flammegrøft under rampen og kald damp når raketten er klar
@@ -1142,8 +1147,25 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Prosent og dager stemmer rett etter start: ikke «Utvikles 4 % · 50 d igjen» for en del som tar 50 dager (rund prosenten eller dagene ned)
 - [ ] Rakettraden («Rakett: Testrakett · Bygg (15 mill. kr)») står oppe ved delene ved bildet, ikke nederst i kortet under versjonslappene og nøkkeltallene
 
+## Fase 68 – Drift og konsern: tall per sted, anmeldelser, regioner og franchise i utlandet
+- [ ] Tall per utsalgssted: omsetning og resultat for hvert sted (`business.outletList`), så dårlige steder kan flyttes eller legges ned
+- [ ] Svar på anmeldelser: spilleren kan be om unnskyldning, gi kompensasjon eller ignorere en anmeldelse fra kundetilfredsheten (`Satisfaction`), med ulik effekt på tilfredshet og omdømme
+- [ ] Regionkontor: land samles under en regiondirektør som tar de små avgjørelsene (ledelse, utvidelser), så 50+ selskaper blir lettere å styre og gode direktører får en ny rolle
+- [ ] Franchise i utlandet: selg retten til et helt land til en franchisetaker (`Franchise`), med engangssum, royalty og risiko for dårlig kvalitet
+
+## Fase 69 – Finans og privat: refinansiering, obligasjoner, aksjer i rivaler og stiftelsen som aktør
+- [ ] Refinansiering: bytt et dyrt lån mot et billigere når kredittkarakteren blir bedre, mot et gebyr (nå beholder lånene renta de fikk)
+- [ ] Obligasjoner: lån fra markedet som tredje valg mellom banklån og emisjon, der kredittkarakteren (`Credit`) bestemmer renta
+- [ ] Aksjer i rivalene: kjøp deg inn i konsernene i rangeringen (`Rivals`) med privat formue, selg med gevinst, eller forsøk å kjøpe hele konsernet med nok aksjer
+- [ ] Stiftelsen som aktør: den kan dele ut en pris i navnet ditt og bygge noe synlig (bibliotek, sykehus) som kommer i avisen og på tidslinjen
+
+## Fase 70 – Fotballklubben: stadion hele året, fotballskole og sesongrapport
+- [ ] Konserter og arrangementer på stadion utenom sesongen (desember–mars): leieinntekter som vokser med stadionstørrelsen, så utbygging lønner seg mer
+- [ ] Fotballskole for barn: liten kostnad som gir omdømme til hjemmebedriften og flere supportere over tid, koblet til veldedigheten («Lokalsamfunnet»)
+- [ ] Sesongrapport for klubben 30. november (som årsrapporten, `UIYear`): sluttplassering, toppscorer, største seier, økonomi og supportere, med feiring ved opprykk eller trofé
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 67. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 70. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
