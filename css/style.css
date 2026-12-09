@@ -155,7 +155,7 @@ input[type=number] { width: 70px; text-align: center; }
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 8;   /* over undermenyen (3), så bjellepanelet ikke havner bak den – under dialogene (10) */
 }
 .brand { font-weight: 700; font-size: 18px; color: var(--accent); }
 .clock { display: flex; gap: 8px; align-items: baseline; }
@@ -360,7 +360,7 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 
 /* Utviklerpanel */
 .dev-panel {
-  position: fixed; left: 16px; bottom: 16px; z-index: 6;
+  position: fixed; left: 16px; bottom: 16px; z-index: 9;
   width: min(330px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow-y: auto;
   padding: 12px 14px; border-radius: var(--radius);
   background: var(--panel); border: 1px dashed var(--warn);
@@ -375,7 +375,7 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 
 /* Innføring */
 .coach {
-  position: fixed; right: 20px; bottom: 20px; z-index: 5;
+  position: fixed; right: 20px; bottom: 20px; z-index: 9;   /* over toppfeltet (8) */
   width: min(340px, calc(100vw - 32px));
   padding: 14px 16px; border-radius: var(--radius);
   background: var(--panel); border: 1px solid var(--accent);
@@ -1157,6 +1157,10 @@ button.ghost:hover { color: var(--text); border-color: var(--border); }
 }
 .alert-panel .section-title:first-child { margin-top: 4px; }
 .alert-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Fase 50: i bjella står teksten på egen linje og knappene under, så teksten ikke klemmes */
+.alert-panel .alert:not(.compact) { flex-wrap: wrap; row-gap: 6px; }
+.alert-panel .alert:not(.compact) .alert-text { flex: 1 1 calc(100% - 36px); white-space: normal; }
+.alert-panel .alert:not(.compact) > button:first-of-type { margin-left: 30px; }
 /* Varsellinjen må kunne krympe (lang tekst kuttes med …) */
 .alerts, .alert-bar { min-width: 0; }
 /* Fase 13: kompakt toppfelt på smale skjermer – dato, penger og knapper på én linje, nøkkeltallene på én linje */
