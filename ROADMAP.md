@@ -984,13 +984,19 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - `body.game-ended` skjuler statuslinjene og bjella
 
 ## Fase 54 – Innstillinger og lagring: ingen blindveier
-- [ ] «Start nytt spill her» på en tom plass stenger deg ikke ute: startskjermen får «Tilbake til [spillet]» når du kommer fra en annen plass, og plassen blir aktiv først ved «Start bedriften» (nå dekker startskjermen tannhjulet, Esc virker ikke, og ny lasting åpner den tomme plassen)
-- [ ] Feilet lagring vises tydelig: varsel med forslag om «Last ned lagring», ikke bare «Kunne ikke lagre i denne nettleseren» i den lille teksten nederst
-- [ ] Henting av lagring (fil eller kode) lar deg velge plass, med første ledige som forslag – nå erstattes alltid den aktive plassen
-- [ ] Lagringslenken du lager, står ikke i feltet der du limer inn en kode (nå kan «Hent inn fra kode» rett under hente inn ditt eget spill): eget felt eller bare «Kopiert»
-- [ ] Volumglideren er grå når både lydeffekter og musikk er av
-- [ ] «Installer som app» brettes sammen eller skjules når nettleseren ikke tilbyr installering
-- [ ] Tomt kodefelt gir «Lim inn en lagringslenke først», ikke «Fant ingen gyldig lagring i koden»
+- [x] «Start nytt spill her» på en tom plass stenger deg ikke ute: startskjermen får «Tilbake til [spillet]» når du kommer fra en annen plass, og plassen blir aktiv først ved «Start bedriften» (nå dekker startskjermen tannhjulet, Esc virker ikke, og ny lasting åpner den tomme plassen)
+  - `handlers.startInSlot`/`backFromStart` i main.js (`pendingSlot`); «← Tilbake til …» øverst, og Esc virker
+- [x] Feilet lagring vises tydelig: varsel med forslag om «Last ned lagring», ikke bare «Kunne ikke lagre i denne nettleseren» i den lille teksten nederst
+  - `UI.saveFailed()` – varselet blir stående til det lukkes, og kommer igjen først etter at en lagring har virket
+- [x] Henting av lagring (fil eller kode) lar deg velge plass, med første ledige som forslag – nå erstattes alltid den aktive plassen
+  - «Hent inn til» (`#import-slot`, `Save.firstFree`); spør bare når plassen har et spill
+- [x] Lagringslenken du lager, står ikke i feltet der du limer inn en kode (nå kan «Hent inn fra kode» rett under hente inn ditt eget spill): eget felt eller bare «Kopiert»
+  - «✓ Kopiert», eller et eget felt (`#save-link-out`) når nettleseren ikke lar oss kopiere
+- [x] Volumglideren er grå når både lydeffekter og musikk er av
+- [x] «Installer som app» brettes sammen eller skjules når nettleseren ikke tilbyr installering
+  - Brettet sammen uten tilbud, åpen med tilbud, skjult i app-versjonen
+- [x] Tomt kodefelt gir «Lim inn en lagringslenke først», ikke «Fant ingen gyldig lagring i koden»
+  - Både i innstillingene og på startskjermen
 
 ## Fase 55 – Varsler og rådgiver: i tide og samstemte
 - [ ] Pause ved fare: spillet stopper når en forfalt regning har få dager igjen før konkurs (f.eks. 5 eller 3), gjerne som innstilling – nå kan 14 dager gå på sekunder på 20x
@@ -1058,8 +1064,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Om natta lyses raketten opp nedenfra med flomlys (lyskjegler) fra rampen
 - [ ] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
 
+## Fase 62 – Forsikring og kreditt: tallene som trengs for å velge
+- [ ] Hver forsikring viser risikoen fra `Config.insurance`: hvor ofte det skjer og hva det typisk koster («≈ 1 brann hvert 3. år, typisk 15 000–40 000 kr + 7 dager halv drift»)
+- [ ] Forsikringskortet sier at alle tre gir kredittpoeng («Alle tre gir +X kredittpoeng»), og raden «Forsikret» vises alltid i kreditten («1 av 3 → +X med alle»), ikke bare når du har alle (`insuredBonus`)
+- [ ] Kredittpoengene summerer: en rad «Utgangspunkt 50» øverst, så delene (+15, +20, 0) går opp i 85
+- [ ] «Alt betalt i tide» med 0 poeng forklarer seg selv («0 · purringer trekker fra»), eller gir et lite pluss
+- [ ] Kreditten viser hva karakteren sparer: «Banklån 7,2 % (vanlig 9 %)», eller «sparer ca. X kr i året på et lån på 1 mill.»
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 61. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 62. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
