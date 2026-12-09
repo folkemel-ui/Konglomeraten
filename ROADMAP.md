@@ -779,8 +779,50 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] 15 Forskning tilbake til konsernet – romteknologi gir patenter og felles forskning til materialer, energi og medisin
   - Oppskytinger og laben gir poeng; hvert nivå gir +2 % omsetning i sektorene for materialer og energi, og patenter på materialer, energi og medisin (medisin bare som lisens).
 
+## Fase 39 – Ryddigere varsler og statuslinjer
+- [x] Et varsel vises bare i fanen det gjelder og i bjella, ikke i statuslinjen i alle faner (nå står f.eks. «datterselskaper mangler leder» overalt). Gjerne med «Utsett til neste måned»
+  - `Advisor.alertLine(state, fane, også)` tar bare med varsler for fanen (i den samlede Drift også Marked og Ansatte). Forfalte regninger står fortsatt overalt (`everywhere`), siden de kan gi konkurs
+  - «Utsett» i statuslinjen og bjella holder emnet unna til den første dagen i neste måned (`state.ui.snoozed`). Bjella viser de utsatte nederst, uten å telle dem
+- [x] Mindre luft før innholdet: underfanene og «Hopp til»-radene slås sammen til én rad som blir stående når du ruller (Privat og Konsern), og «Nytt»-boksene blir én linje som kan foldes ut
+  - Underfanene flyttes inn i undermenyen (`.subnav.has-subtabs`), snarveiene ruller for seg (`.subnav-chips`). På mobil står de på to linjer
+  - Bytte av underfane ruller til toppen når raden står fast. «Nytt» er en lukket linje med «Skjønner» ved siden av
+- [x] Statuslinjen i Drift viser det største problemet i hjemmebedriften (nå står det «Stø kurs» mens Produksjon sier at kunder går tomhendt)
+  - `Advisor.homeBalance` (kapasitet, for lite, for mye, ok) brukes både av rådet og av Produksjon-kortet, så de sier det samme
+- [x] Varsler med en knapp som hopper rett til glideren som løser problemet (f.eks. kapasitetsvarselet → timer til produksjon)
+  - Varsler og råd har `go` (knappetekst) og `focus`. Timeradene har id `hours-row-<rolle>`; `UI.goTo` lyser opp raden og setter fokus på glideren
+
+## Fase 40 – Mobil og tilgjengelighet
+- [ ] Kompakt toppfelt på mobil: én linje med dato, kasse, ▶ og bjelle; resten vises når du trykker (nå tar toppfeltet omtrent en fjerdedel av skjermen)
+- [ ] Statistikktabellen i Logg vises som kort på mobil (`labelCells`); nå er kolonnen «Ansatte» kuttet
+- [ ] Raden «Gen. 1» under Generasjoner har større skrift enn resten av kortet
+- [ ] Stress-feltet i toppfeltet er en knapp med «i»-knappen inni seg (ugyldig HTML). Gjør det ytre feltet om til en `div`
+
+## Fase 41 – Drift: feil og styring
+- [ ] Feil: timeglideren blir stående der du slapp (f.eks. 9 t mens tallet viser 3 t) når spillet står på pause. Kortet tegnes ikke mens du drar (`UIKit.setRange`) og heller ikke etterpå når tiden står. Tegn kortet på nytt når glideren slippes
+- [ ] Feil: «+» på timer gjør ingenting når alle timene er brukt (`Engine.setHours` stopper uten beskjed). Grå ut knappen med «Alle timene er brukt», eller la «+» ta en time fra en annen rolle
+- [ ] Advarsel når prisen er under kostnaden («taper penger på hvert salg» i stedet for «−1400 %»). Prisglideren og tallfeltet bør ha samme nedre grense
+- [ ] Pris, produksjon og timer henger sammen: vis produksjonstimer med −/+ rett i Produksjon-kortet, eller la «Tid og vekst» alltid åpne på «Din tid»
+- [ ] Kassaprognosen bruker snittsalget de siste 7 dagene i stedet for «uten nytt salg», så den ikke stuper ved husleia (henger sammen med kontantstrømprognosen i Pakke 1 under Senere)
+
+## Fase 42 – Drift: innføring og småting
+- [ ] Innføringen: å trykke ▶ går videre fra tips 2, og tips som peker på noe utenfor skjermen ruller dit og står ved siden av målet (tips 3 dekker nå Kontantstrøm)
+- [ ] Statuslinjen sier ikke «Stø kurs – fortsett slik!» på dag 1, før du har gjort noe
+- [ ] «▬ mot dagen før» blir «som dagen før»
+- [ ] «Hopp til»-raden i Drift følger høyre kolonne og markerer feil kort; vurder å fjerne den på PC, der kortene nesten får plass
+- [ ] Høyre kolonne i Drift slutter tidlig og etterlater et stort tomt felt
+- [ ] Garasjebildet tar mye plass før prisen på mobil; gjør det lavere på smal skjerm
+
+## Fase 43 – Marked: tydeligere valg
+- [ ] Advarsel når du starter en kampanje uten varer til flere kunder («Du har ikke varer til flere kunder nå») – nå går pengene til kunder som går tomhendt og trekker ned tilfredsheten
+- [ ] Kampanjer og faste programmer viser et anslag ut fra dagens kunder og fortjeneste per salg («≈ +10 kunder om dagen · ca. +9 000 kr fortjeneste»), ikke bare prisen
+- [ ] Kundetilfredshet: hver del som trekker ned, får en lenke dit du fikser den («Fulle hyller −12 → Til produksjonen», «Papirarbeid → Til timene»)
+- [ ] Fast avtale viser hva du sparer mot vanlige bestillinger («sparer ca. 315 kr/uke»), ikke bare pris per uke
+- [ ] Produktutvikling viser «Mangler 446 kr» på prosjekter du ikke har råd til, ikke bare prisen
+- [ ] Konkurrentkortene: «Størrelse 1» erstattes av ord (Liten/Middels/Stor) eller antall utsalgssteder, rivaliseringsstolpen får tall og forklaring, og kortene fyller bredden når det er få konkurrenter
+- [ ] Leverandørtabellen: merkene (Best kvalitet, Raskest, Mest pålitelig) blir ikoner med forklaring, så raden ikke blir høy
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 38. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 43. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
@@ -879,15 +921,3 @@ Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de bet
 - Personlig romtur – du eller en arving flyr selv; stor prestisje, liten risiko
 - Romheis eller romhavn som sluttprosjekt – billige oppskytinger og mye prestisje
 - Ny slutt på spillet: koloni på Mars, med eget utfall i `Engine.endGame` og poengbonus
-
-### Pakke 16 – Ryddigere varsler og statuslinjer
-- Et varsel vises bare i fanen det gjelder og i bjella, ikke i statuslinjen i alle faner (nå står f.eks. «datterselskaper mangler leder» overalt). Gjerne med «Utsett til neste måned»
-- Mindre luft før innholdet: underfanene og «Hopp til»-radene slås sammen til én rad som blir stående når du ruller (Privat og Konsern), og «Nytt»-boksene blir én linje som kan foldes ut
-- Statuslinjen i Drift viser det største problemet i hjemmebedriften (nå står det «Stø kurs» mens Produksjon sier at kunder går tomhendt)
-- Varsler med en knapp som hopper rett til glideren som løser problemet (f.eks. kapasitetsvarselet → timer til produksjon)
-
-### Pakke 17 – Mobil og tilgjengelighet
-- Kompakt toppfelt på mobil: én linje med dato, kasse, ▶ og bjelle; resten vises når du trykker (nå tar toppfeltet omtrent en fjerdedel av skjermen)
-- Statistikktabellen i Logg vises som kort på mobil (`labelCells`); nå er kolonnen «Ansatte» kuttet
-- Raden «Gen. 1» under Generasjoner har større skrift enn resten av kortet
-- Stress-feltet i toppfeltet er en knapp med «i»-knappen inni seg (ugyldig HTML). Gjør det ytre feltet om til en `div`
