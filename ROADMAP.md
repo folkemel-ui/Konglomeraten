@@ -929,12 +929,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - «levering i morgen», «levering om 4 d» eller «levering forsinket» (leveransene kommer om morgenen); ingenting uten bestilling
 
 ## Fase 50 – Toppfelt og menyer: ryddigere og lettere å finne fram
-- [ ] Små varsler (toast) dekker ikke menyen og knappene: nede til høyre eller under toppfeltet, og flere samme dag slås sammen («4 nye prestasjoner») – nå dekket fire prestasjoner fanen «Logg» og «Til timene →»
-- [ ] Innstillingene kortere (nå ca. 1500 px): faner som «Spill», «Lagring» og «Avansert», eller «Spill» (lyd, musikk, animasjoner, månedsrapport) øverst
-- [ ] «×» og «Utsett» på varslene forklarer hva de gjør: «Skjul til det er løst» og «Utsett til 1. april» (nå bare «Lukk»/«Utsett»)
-- [ ] «?» gir mer enn hurtigtaster: «Vis innføringen igjen» og ordlisten
-- [ ] Hurtigtastvinduet lettere å lese: forklaringen venstrejustert rett ved tasten, og en tast for innstillinger
-- [ ] Hastigheten på mobil uten å åpne «▾»: langt trykk på ▶ eller ▶ som går gjennom hastighetene
+- [x] Små varsler (toast) dekker ikke menyen og knappene: nede til høyre eller under toppfeltet, og flere samme dag slås sammen («4 nye prestasjoner») – nå dekket fire prestasjoner fanen «Logg» og «Til timene →»
+  - Nede til høyre på PC, over menyen på mobil. Prestasjoner mens varselet står, blir ett: «🏆 3 nye prestasjoner: …» (`UI.toast(tekst, type, { group, item, many })`)
+- [x] Innstillingene kortere (nå ca. 1500 px): faner som «Spill», «Lagring» og «Avansert», eller «Spill» (lyd, musikk, animasjoner, månedsrapport) øverst
+  - Fanene Spill, Lagring og Avansert (installer, utviklerverktøy, start på nytt). Spill-fanen er ca. 360 px høy
+- [x] «×» og «Utsett» på varslene forklarer hva de gjør: «Skjul til det er løst» og «Utsett til 1. april» (nå bare «Lukk»/«Utsett»)
+  - «Utsett til 1. apr.» overalt; i bjella står «Skjul til det er løst» med ord, i statuslinjen som forklaring på ×
+- [x] «?» gir mer enn hurtigtaster: «Vis innføringen igjen» og ordlisten
+  - Vinduet heter nå «Hjelp»: hurtigtastene, knappen for innføringen (starter fra tips 1 i Drift) og ordlisten bak «Ordliste»
+- [x] Hurtigtastvinduet lettere å lese: forklaringen venstrejustert rett ved tasten, og en tast for innstillinger
+  - Tasten I åpner innstillingene
+- [x] Hastigheten på mobil uten å åpne «▾»: langt trykk på ▶ eller ▶ som går gjennom hastighetene
+  - Hold inne ▶ (et halvt sekund) for neste hastighet, også på PC. På mobil står hastigheten med små tall på knappen
 
 ## Fase 51 – Innføring og start: roligere første måned
 - [ ] Fanene låses opp én om gangen: Oversikt og Marked har samme krav (én måned i `TAB_MILESTONES`), så 1. februar kom Oversikt, Marked og Ansatte samtidig med fire varsler – spre dem (f.eks. Marked etter 1 mnd, Oversikt etter 2, Ansatte ved første overskudd) eller vis én kort velkomst per fane første gang den åpnes
@@ -987,8 +993,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Bransjene i landskuffen sortert etter «passer», eller den som passer best valgt som standard (nå står Kaffebar 120 % først og Rederi/Energi 130 % langt nede)
 - [ ] Kortere tegnforklaring på kartet: bare det som gjelder kartmodusen som er valgt, resten bak «Mer»
 
+## Fase 57 – Fotballklubben: trygge overganger og tydelige tall
+- [ ] Salg av stjerner spør først (`UIKit.ask`), og kjøp av stjerner, trenerbytte (med sluttpakke) og spillerbudsjett kan angres (`undoable`) – nå skjer de med ett klikk, mens kjøp/salg av klubben og sparking spør
+- [ ] Grå knapper i troppen og overgangene sier hvorfor: vinduet er stengt, for lite på klubbkontoen eller full tropp (`maxStars`)
+- [ ] Overgangsmarkedet er ikke tomt når vinduet er åpent: fyll det når klubben kjøpes, eller skriv «Nye spillere kommer i juli» (nå «vinduet er åpent» + «Ingen spillere til salgs»)
+- [ ] Lagstyrken leses riktig: «26 → 27 (går mot)» eller «mål 27» i stedet for «mot 27», som ligner motstanderens styrke
+- [ ] Stadionutbygging viser hva den gir når tribunen er full: «≈ +X kr per hjemmekamp, betaler seg på ca. Y måneder»
+- [ ] Kampprogrammet viser «styrke 33» og farger tallet etter om motstanderen er sterkere eller svakere enn laget
+- [ ] Cupkamp før trekningen: «?» som motstander på resultattavla og «Cupen, 1. runde» over (nå «Cupen, 1. r…» på motstanderens plass)
+- [ ] Lagstyrken under spillerbudsjettet som en liten oversikt (budsjett, trener, akademi, stjerner, skader) og én linje om at endringer kommer gradvis, ikke én lang tekstblokk
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 56. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 57. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
