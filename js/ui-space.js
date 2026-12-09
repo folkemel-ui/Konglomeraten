@@ -553,17 +553,22 @@ var UISpace = (function () {
   }
 
   // ---------- Liste over delene ved siden av bildet (punkt 16) ----------
-  function legend(state) {
+  // Fase 56: den eneste lista over delene – status og (med opts.partAction) knappen på samme rad.
+  function legend(state, opts) {
     var v = Space.current(state), h = UIKit.h;
     if (!v) return null;
-    var info = partInfo(state, v);
+    opts = opts || {};
+    var info = partInfo(state, v), queue = Space.queue(state);
     return h('ul', { class: 'space-legend' }, v.parts.map(function (p) {
       var st = info(p.id), q = st.q !== undefined ? Math.round(st.q * 100) : null;
-      var text = st.st === 'done' ? 'Kvalitet ' + q + ' %' + (st.warn ? ' ⚠' : '') : st.st === 'none' ? 'Ikke startet' :
-        (st.st === 'retest' ? 'Testes på nytt ' : 'Utvikles ') + Math.round(st.fill * 100) + ' %';
-      return h('li', { class: 'sl-' + st.st + (st.warn ? ' warn' : '') }, [
+      var qi = queue.indexOf(p.id);
+      var text = st.st === 'done' ? 'Kvalitet ' + q + ' %' + (st.warn ? ' ⚠' : '') : st.st === 'none' ? (qi >= 0 ? 'I kø (nr. ' + (qi + 1) + ')' : 'Ikke startet · ' + p.days + ' d') :
+        (st.st === 'retest' ? 'Testes på nytt ' : 'Utvikles ') + Math.round(st.fill * 100) + ' %' + (state.space.parts[p.id] ? ' · ' + state.space.parts[p.id].daysLeft + ' d igjen' : '');
+      var act = opts.partAction ? opts.partAction(p) : null;
+      return h('li', { class: 'sl-' + st.st + (st.warn ? ' warn' : '') + (qi >= 0 ? ' sl-queued' : ''), id: 'space-part-' + p.id }, [
         h('button', { type: 'button', class: 'linklike', 'data-space-part': p.id }, [h('span', { 'aria-hidden': 'true', text: p.icon + ' ' }), h('span', { text: p.label })]),
-        h('span', { class: 'muted small', text: text })
+        h('span', { class: 'muted small sl-status', text: text }),
+        act
       ]);
     }));
   }
@@ -605,7 +610,7 @@ var UISpace = (function () {
     if (keep) pic.appendChild(keep);
     var old = box.querySelector('.space-legend');
     if (old) old.remove();
-    var lg = legend(state);
+    var lg = legend(state, opts);
     if (lg) box.appendChild(lg);
     // Animasjonen: bare for nye oppskytinger i dette spillet (ikke når siden lastes)
     var n = state.space.launches.length;

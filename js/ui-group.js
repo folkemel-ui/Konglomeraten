@@ -42,6 +42,12 @@ var UIGroup = (function () {
     try { sub = localStorage.getItem('konglomerat-konsern-sub') || 'konsern'; } catch (e) { /* ignorer */ }
     showSub(sub);
     // Fase 37: delene i bildet (og listen ved siden av) åpner delen i listen under.
+    $('space-scene-toggle').addEventListener('click', function () {   // fase 56: brett bildet sammen
+      var off = localStorage.getItem('konglomerat-space-scene') === 'off';
+      localStorage.setItem('konglomerat-space-scene', off ? 'on' : 'off');
+      spaceKey = null;
+      if (lastState) renderSpace(lastState);
+    });
     $('space-scene').addEventListener('click', function (e) {
       var part = e.target.closest('[data-space-part]');
       if (part) showSpacePart(part.getAttribute('data-space-part'));
@@ -623,9 +629,11 @@ var UIGroup = (function () {
     var h = H.h;
     box.innerHTML = '';
     function item(sw, text) { return h('span', { class: 'lg-item' }, [h('span', { class: 'lg-swatch ' + sw, 'aria-hidden': 'true' }), h('span', { text: text })]); }
-    var items = [item('hq', 'Hovedkontoret'), item('dot-owned', 'Selskaper med overskudd (tallet er antallet)'), item('dot-loss', 'Underskudd'), item('dot-none', 'Ikke etablert'),
-      item('dot-plus', 'Du har råd til å starte her'),
-      item('aura', 'Uro eller oppsving'), item('route', 'Konsernet'), item('chain', 'Verdikjeden')];
+    // Fase 56: bare det som gjelder kartmodusen står fremme; resten ligger bak «Mer».
+    var items = [item('hq', 'Hovedkontoret'), item('dot-owned', 'Selskaper (tallet er antallet)'), item('dot-loss', 'Underskudd')];
+    if (showChains) items.push(item('chain', 'Verdikjeden'));
+    var rest = [item('dot-none', 'Ikke etablert'), item('dot-plus', 'Du har råd til å starte her'), item('aura', 'Uro eller oppsving'), item('route', 'Konsernet')];
+    if (!showChains) rest.push(item('chain', 'Verdikjeden'));
     var modeText = {
       profit: [['good', 'Overskudd'], ['neutral', 'Rundt null'], ['bad', 'Underskudd'], ['none', 'Ingen selskaper']],
       count: [['good', 'Flest selskaper (sterkest farge)'], ['none', 'Ingen selskaper']],
@@ -633,12 +641,13 @@ var UIGroup = (function () {
       risk: [['good', 'Lav'], ['warn', 'Noe'], ['bad', 'Høy risiko']],
       tax: [['good', 'Lav skatt'], ['warn', 'Middels'], ['bad', 'Høy skatt']]
     }[mapMode];
-    box.appendChild(h('div', { class: 'lg-row' }, items));
     if (modeText) {
       var label = World.MAP_MODES.find(function (m) { return m.id === mapMode; }).label;
       if (mapMode === 'fit') label += ' (' + Config.sectors[establishSector].label.toLowerCase() + ')';
       box.appendChild(h('div', { class: 'lg-row' }, [h('strong', { text: label + ':' })].concat(modeText.map(function (t) { return item('land-' + t[0], t[1]); }))));
     }
+    box.appendChild(h('div', { class: 'lg-row' }, items));
+    box.appendChild(h('details', { class: 'lg-more' }, [h('summary', { text: 'Mer' }), h('div', { class: 'lg-row' }, rest)]));
   }
 
   // Fase 24: byer, ruter i verdikjeden og hendelser på kartet.
@@ -771,8 +780,12 @@ var UIGroup = (function () {
     // Etabler ny virksomhet
     // Valget huskes i establishSector: panelet er alt tømt her, så lista kan ikke leses.
     var select = h('select', { id: 'establish-sector', 'aria-label': 'Bransje' });
-    Object.keys(Config.sectors).forEach(function (k) {
-      var o = h('option', { value: k, text: (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round(World.culture(m, k) * 100) + ' %)' });
+    // Fase 56: sortert etter hvor godt bransjen passer i landet, den beste merket med ★.
+    var sectorIds = Object.keys(Config.sectors).sort(function (a, b) { return World.culture(m, b) - World.culture(m, a); });
+    var bestFit = World.culture(m, sectorIds[0]);
+    sectorIds.forEach(function (k) {
+      var fitK = World.culture(m, k);
+      var o = h('option', { value: k, text: (fitK >= bestFit ? '★ ' : '') + (Config.sectors[k].icon ? Config.sectors[k].icon + ' ' : '') + Config.sectors[k].label + ' (passer ' + Math.round(fitK * 100) + ' %)' });
       if (k === prev) o.selected = true;
       select.appendChild(o);
     });
@@ -1757,6 +1770,31 @@ var UIGroup = (function () {
   }
 
   var spaceKey = null;
+
+  // Fase 56: knappen for en del i lista ved bildet (utvikle, sette i kø, teste på nytt), med forklaringen som title.
+  function spacePartAction(state, p) {
+    var h = UIKit.h, fmt = UIKit.fmt, s = state.space, x = s.parts[p.id];
+    var st = Space.partStatus(state, p.id), b;
+    if (st === 'none') {
+      if (Space.queue(state).indexOf(p.id) >= 0) {
+        return h('button', { class: 'small ghost', 'data-action': 'space-unqueue', 'data-arg': p.id, text: 'Ta ut av køen' });
+      }
+      var why = Space.problem(state, 'develop', p.id);
+      if (why && Space.activeCount(state) >= Config.space.parallel) {
+        return h('button', { class: 'small secondary', 'data-action': 'space-queue', 'data-arg': p.id, title: 'Starter når en plass blir ledig (' + p.days + ' dager, ' + fmt(p.cost) + ')',
+          text: 'Sett i kø (' + fmt(p.cost) + ')' });
+      }
+      b = h('button', { class: 'small', 'data-action': 'space-develop', 'data-arg': p.id, title: p.days + ' dager', text: 'Utvikle (' + fmt(p.cost) + ')' });
+      if (why) { b.disabled = true; b.title = why; }
+      return b;
+    }
+    if (st !== 'done' || s.rocket || x.q >= 0.99) return null;
+    b = h('button', { class: 'small secondary', 'data-action': 'space-retest', 'data-arg': p.id,
+      title: 'Ny test tar ' + Space.retestDays(p) + ' dager og gir bedre kvalitet.', text: 'Test på nytt (' + fmt(Space.retestCost(p)) + ')' });
+    var rp = Space.problem(state, 'retest', p.id);
+    if (rp) { b.disabled = true; b.title = rp; }
+    return b;
+  }
   // Fase 22: virksomhetene etter rakettene. Vises når den første er låst opp (eller i gang).
   function renderVentures(state, box) {
     var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.ventures, x = SpaceBiz.state(state);
@@ -1899,9 +1937,17 @@ var UIGroup = (function () {
     if (key === spaceKey) return;
     spaceKey = key;
     var scene = $('space-scene');
+    var sceneOff = localStorage.getItem('konglomerat-space-scene') === 'off';   // fase 56: bildet kan brettes sammen (visningsvalg)
+    var toggle = $('space-scene-toggle');
+    if (toggle) {
+      toggle.hidden = !Space.founded(state);
+      toggle.textContent = sceneOff ? '🖼 Vis bildet' : 'Skjul bildet';
+      toggle.setAttribute('aria-expanded', String(!sceneOff));
+    }
     if (scene) {   // fase 37: hele romprogrammet som ett bilde (ui-space.js)
       scene.hidden = !Space.founded(state);
-      if (Space.founded(state)) UISpace.render(scene, state);
+      scene.classList.toggle('pic-off', sceneOff);
+      if (Space.founded(state)) UISpace.render(scene, state, { partAction: function (p) { return spacePartAction(state, p); } });
       else scene.innerHTML = '';
     }
     var h = UIKit.h, fmt = UIKit.fmt;
@@ -1956,40 +2002,13 @@ var UIGroup = (function () {
       return;
     }
     box.appendChild(h('h3', {}, [UIKit.titled(v.label, v.icon)]));
-    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Ingeniørene kan jobbe med ' + c.parallel + ' deler om gangen.' }));
+    // Fase 56: hva resten av raketten koster og tar.
+    var pl = Space.plan(state);
+    box.appendChild(h('p', { class: 'space-plan' }, [h('strong', { text: (pl.started ? 'Igjen av ' + v.label.toLowerCase() : v.label) + ': ' }),
+      document.createTextNode('ca. ' + fmt(pl.cost) + ' og ca. ' + pl.days + ' dager (' + c.parallel + ' deler om gangen)')]));
+    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø – den starter (og betales) når en plass blir ledig.' }));
 
     var list = h('div', { class: 'channels' });
-    v.parts.forEach(function (p) {
-      var st = Space.partStatus(state, p.id), x = s.parts[p.id];
-      var action, meta, barEl = null;
-      if (st === 'none') {
-        action = h('button', { class: 'small', 'data-action': 'space-develop', 'data-arg': p.id, text: 'Utvikle (' + fmt(p.cost) + ')' });
-        var why = Space.problem(state, 'develop', p.id);
-        if (why) action.disabled = true;
-        meta = p.days + ' dager.' + (why && state.money >= p.cost ? ' ' + why : '');
-      } else if (st === 'working' || st === 'retest') {
-        var total = st === 'retest' ? Space.retestDays(p) : p.days;
-        action = UIKit.pill(x.daysLeft + ' d igjen', 'warn');
-        meta = st === 'retest' ? 'Testes på nytt (kvalitet nå ' + Math.round(x.q * 100) + ' %).' : 'Under utvikling.';
-        barEl = UIKit.bar(100 * (1 - x.daysLeft / total));
-      } else {
-        var q = Math.round(x.q * 100);
-        var rp = Space.problem(state, 'retest', p.id);
-        if (s.rocket || x.q >= 0.99) action = UIKit.pill('Kvalitet ' + q + ' %', q >= 80 ? 'good' : 'warn');
-        else {
-          action = h('button', { class: 'small secondary', 'data-action': 'space-retest', 'data-arg': p.id,
-            text: 'Test på nytt (' + fmt(Space.retestCost(p)) + ')' });
-          if (rp) action.disabled = true;
-        }
-        meta = 'Ferdig – kvalitet ' + q + ' %.' + (s.rocket || x.q >= 0.99 ? '' : ' Ny test tar ' + Space.retestDays(p) +
-          ' dager og gir bedre kvalitet.');
-        barEl = UIKit.bar(q, q >= 80 ? '' : q >= 65 ? 'warn' : 'bad');
-      }
-      var kids = [UIKit.titled(p.label, p.icon), action, h('span', { class: 'meta', text: meta })];
-      if (barEl) kids.push(barEl);
-      list.appendChild(h('div', { class: 'channel' + (st === 'done' ? ' running' : ''), id: 'space-part-' + p.id }, kids));
-    });
-
     // Raketten
     var ra, rmeta;
     if (!s.rocket) {

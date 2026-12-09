@@ -332,6 +332,12 @@
       // 5d5. Valgt bransje for ny virksomhet blir stående (sprang før tilbake til kaffebar)
       var sectorSel = w.document.getElementById('establish-sector');
       if (sectorSel) {
+        // Fase 56: sortert etter «passer», den beste med ★
+        var fits56 = Array.prototype.map.call(sectorSel.options, function (o) { return Number((o.textContent.match(/passer (\d+) %/) || [])[1]); });
+        report('Fase 56: bransjene i landskuffen er sortert etter «passer»', fits56.every(function (f, i) { return i === 0 || f <= fits56[i - 1]; }) &&
+          /^★/.test(sectorSel.options[0].textContent), fits56.join(','));
+        report('Fase 56: tegnforklaringen har resten bak «Mer»', !!w.document.querySelector('#map-legend details.lg-more') &&
+          w.document.querySelectorAll('#map-legend > .lg-row .lg-item').length <= 7);
         sectorSel.value = 'bakeri';
         sectorSel.dispatchEvent(new w.Event('change', { bubbles: true }));
         var after = w.document.getElementById('establish-sector');
@@ -731,6 +737,26 @@
       report('Fase 37: delene i en liste ved siden av bildet', w.document.querySelectorAll('#space-scene .space-legend li').length === 4);
       w.document.querySelector('#space-scene .space-legend [data-space-part="kapsel"]').click();
       report('Fase 37: et trykk på delen viser den i listen', w.document.getElementById('space-part-kapsel').classList.contains('flash-target'));
+      // Fase 56: delene står én gang (lista ved bildet har knappene), totalen øverst, kø og sammenbrettet bilde
+      report('Fase 56: delene står bare i lista ved bildet', w.document.querySelectorAll('#space [id^="space-part-"]').length === 0 &&
+        !!w.document.querySelector('#space-scene .space-legend #space-part-kapsel [data-action="space-retest"]'));
+      report('Fase 56: totalen for raketten står øverst', /ca\. .+ og ca\. \d+ dager \(2 deler om gangen\)/.test(text(w, 'space')), (w.document.querySelector('.space-plan') || {}).textContent);
+      var free56 = w.Config.space.versions[4].parts.filter(function (p) { return !g37.space.parts[p.id]; })[0];
+      g37.space.parts.kapsel = { daysLeft: 10, q: 0.6, retest: true };   // to i arbeid: fullt
+      w.UI.render(g37, 0);
+      report('Fase 56: når ingeniørene er opptatt, kan delen settes i kø', !!free56 &&
+        !!w.document.querySelector('#space-part-' + free56.id + ' [data-action="space-queue"]'), free56 && free56.id);
+      w.Space.enqueue(g37, free56.id);
+      w.UI.render(g37, 0);
+      report('Fase 56: delen i kø vises med «Ta ut av køen»', /I kø/.test(text(w, 'space-part-' + free56.id)) &&
+        !!w.document.querySelector('#space-part-' + free56.id + ' [data-action="space-unqueue"]'));
+      var sceneWas56 = w.localStorage.getItem('konglomerat-space-scene');
+      w.document.getElementById('space-scene-toggle').click();
+      report('Fase 56: bildet kan brettes sammen', w.document.getElementById('space-scene').classList.contains('pic-off') && /Vis bildet/.test(text(w, 'space-scene-toggle')));
+      w.document.getElementById('space-scene-toggle').click();
+      report('Fase 56: og vises igjen', !w.document.getElementById('space-scene').classList.contains('pic-off'));
+      if (sceneWas56 === null) w.localStorage.removeItem('konglomerat-space-scene'); else w.localStorage.setItem('konglomerat-space-scene', sceneWas56);
+      report('Fase 56: forklaringen nevner kolonien på Mars', /kolonien på Mars/.test(w.document.querySelector('#space-scene ~ .hint').textContent));
       var day37 = w.UISpace.scene(g37, { hour: 12 }), night37 = w.UISpace.scene(g37, { hour: 23 });
       report('Fase 37: himmelen følger døgnet og årstiden (nordlys en vinternatt)', day37.classList.contains('sky-day') &&
         night37.classList.contains('sky-night') && night37.classList.contains('season-winter') && !!night37.querySelector('.aurora') && !day37.querySelector('.aurora'));
