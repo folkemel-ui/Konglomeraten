@@ -303,6 +303,17 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 .advice { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--tint-accent); border-left: 4px solid var(--accent); }
 .advice strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 .advice p { margin: 2px 0 0; }
+/* Fase 52: rådet har tone og knapp, nye faner står øverst, like hendelser slås sammen */
+.advice.tone-bad { background: var(--tint-bad); border-left-color: var(--bad); }
+.advice.tone-bad strong { color: var(--bad); }
+.advice.tone-warn { background: var(--tint-warn); border-left-color: var(--warn); }
+.advice.tone-warn strong { color: var(--warn); }
+.advice #report-advice-go { margin-top: 8px; }
+.report-news { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--tint-accent); font-size: 14px; }
+.report-news strong { margin-right: 4px; }
+.link-button { background: none; border: 0; padding: 0 2px; min-height: 0; font: inherit; color: var(--accent); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px; }
+.report-events .ev-count { margin-left: auto; align-self: center; font-size: 12px; }
 .report-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .report-actions .check { font-weight: 400; color: var(--muted); }
 /* Fase 19: bedre månedsrapport */

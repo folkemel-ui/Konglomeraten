@@ -52,6 +52,19 @@ var UI = (function () {
       var b = e.target.closest('[data-choice]');
       if (b) handlers.decide(Number(b.dataset.decision), b.dataset.choice);
     });
+    // Fase 52: valgdialogen holder på tastaturet – Tab går rundt mellom valgene, og ingen hurtigtaster
+    // går videre (mellomrom skal trykke valget, ikke starte tiden).
+    document.addEventListener('keydown', function (e) {
+      if (el.decision.classList.contains('hidden') || K.asking()) return;
+      e.stopPropagation();
+      if (e.key === 'Tab') {
+        var btns = Array.prototype.slice.call(el['decision-choices'].querySelectorAll('button'));
+        if (!btns.length) return;
+        e.preventDefault();
+        var i = btns.indexOf(document.activeElement);
+        btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+      }
+    }, true);
 
     // Tid: én spill/pause-knapp og en hastighetsvelger.
     $('play').addEventListener('click', function () {
@@ -1237,9 +1250,18 @@ var UI = (function () {
 
   function renderDecision(state) {
     var d = state.decisions[0];
+    var wasOpen = !el.decision.classList.contains('hidden');
     el.decision.classList.toggle('hidden', !d || state.gameOver);
-    if (!d) return;
+    if (!d || state.gameOver) {
+      // Fase 52: fokus tilbake dit det var før dialogen åpnet.
+      if (wasOpen && el.decision.contains(document.activeElement)) {
+        var back = el.decision.dataset.returnFocus && $(el.decision.dataset.returnFocus);
+        if (back) back.focus({ preventScroll: true }); else document.activeElement.blur();
+      }
+      return;
+    }
     if (el.decision.dataset.id === String(d.id)) return; // allerede vist
+    if (!wasOpen) el.decision.dataset.returnFocus = document.activeElement && document.activeElement.id ? document.activeElement.id : '';
     el.decision.dataset.id = d.id;
     el['decision-title'].textContent = d.title;
     el['decision-text'].textContent = d.text;
@@ -1250,6 +1272,8 @@ var UI = (function () {
         c.hint ? h('div', { class: 'hint', text: c.hint }) : null
       ]));
     });
+    var first = el['decision-choices'].querySelector('button');
+    if (first) first.focus({ preventScroll: true });   // fase 52: skjermleseren leser dialogen, Enter velger
   }
 
   // ---------- Innføring for nye spillere ----------
@@ -1394,9 +1418,10 @@ var UI = (function () {
     renderSplit(r);
     renderCosts(r);
     renderPersonal(r);
+    renderReportNews(r);
     renderReportEvents(r, false);
     $('report-kicker').textContent = 'Månedsrapport';   // fase 30: årsrapporten har egen skjerm (ui-year.js)
-    $('report-advice').textContent = r.advice;
+    renderReportAdvice(r);
     $('report-toggle').value = UISettings.reportMode();
     $('month-report').classList.remove('hidden');
     reportOpen = true;
@@ -1481,6 +1506,34 @@ var UI = (function () {
     parts.forEach(function (x) { box.appendChild(x); });
   }
 
+  // Fase 52: nytt denne måneden (nye faner) øverst, med lenker.
+  function renderReportNews(r) {
+    var box = $('report-news');
+    box.innerHTML = '';
+    box.hidden = !r.newTabs.length;
+    if (!r.newTabs.length) return;
+    box.appendChild(h('strong', { text: '✨ Nytt denne måneden:' }));
+    r.newTabs.forEach(function (t, i) {
+      var b = h('button', { class: 'link-button', 'data-report-tab': t.tab, text: t.label });
+      b.addEventListener('click', function () { closeMonthReport(); goTo(t.tab); });
+      if (i) box.appendChild(document.createTextNode(i === r.newTabs.length - 1 ? ' og ' : ', '));
+      box.appendChild(b);
+    });
+  }
+
+  // Fase 52: rådet med tone og knapp, som i «Gjør nå».
+  function renderReportAdvice(r) {
+    var a = r.adviceItem || { tone: 'neutral', text: r.advice };
+    var box = $('report-advice-box');
+    box.className = 'advice tone-' + a.tone;
+    $('report-advice').textContent = a.text;
+    var go = $('report-advice-go');
+    go.hidden = !a.action;
+    if (!a.action) return;
+    go.textContent = a.action.label;
+    go.onclick = function () { closeMonthReport(); goTo(a.action.tab, a.action.focus); };
+  }
+
   // Hendelsene gruppert etter område. Er det flere enn fem, vises de fem første og en «Vis alle».
   var REPORT_EVENTS = 5;
   function renderReportEvents(r, all) {
@@ -1497,7 +1550,8 @@ var UI = (function () {
       box.appendChild(h('ul', { class: 'report-events' }, shown.map(function (ev) {
         return h('li', { class: ev.type }, [
           h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: ev.type === 'good' ? '▲' : '▼' }),
-          h('span', { text: ev.text })
+          h('span', { text: ev.text }),
+          ev.count > 1 ? h('span', { class: 'pill ev-count', title: ev.count + ' ganger', text: '×' + ev.count }) : null   // fase 52
         ]);
       })));
     });

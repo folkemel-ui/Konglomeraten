@@ -777,15 +777,17 @@
       <div class="report-kicker" id="report-kicker">Månedsrapport</div>
       <h2 id="report-title"></h2>
       <div class="report-mood" id="report-mood"></div>
+      <p class="report-news" id="report-news" hidden></p>
       <div class="kpi-cards" id="report-cards"></div>
       <div class="report-split" id="report-split" hidden></div>
       <div class="report-costs" id="report-costs" hidden></div>
       <div class="report-personal" id="report-personal" hidden></div>
       <h3>Hendelser</h3>
       <div class="report-groups" id="report-events"></div>
-      <div class="advice">
+      <div class="advice" id="report-advice-box">
         <strong>Råd</strong>
         <p id="report-advice"></p>
+        <button class="small" id="report-advice-go" hidden></button>
       </div>
       <div class="report-actions">
         <label class="report-mode small">Neste gang:
@@ -847,7 +849,7 @@
     </div>
   </div>
 
-  <div class="overlay hidden" id="decision">
+  <div class="overlay hidden" id="decision" role="dialog" aria-modal="true" aria-labelledby="decision-title" aria-describedby="decision-text">
     <div class="dialog decision">
       <h2 id="decision-title"></h2>
       <p id="decision-text"></p>

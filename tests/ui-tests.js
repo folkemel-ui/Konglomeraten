@@ -452,6 +452,49 @@
       w.document.getElementById('report-continue').click();
       report('Månedsrapporten lukkes', !visible(w, 'month-report'));
 
+      // Fase 52: like hendelser slås sammen, nye faner står øverst, og rådet har knapp
+      var rs = w.Save.load();
+      var rEnd = rs.monthHistory.length ? rs.monthHistory[rs.monthHistory.length - 1].endDay : rs.day;
+      rs.log.unshift({ day: rEnd - 2, type: 'bad', text: 'En sur kunde skrev en slakt (test 52).', area: 'drift' });
+      rs.log.unshift({ day: rEnd - 1, type: 'bad', text: 'En sur kunde skrev en slakt (test 52).', area: 'drift' });
+      rs.ui.unlocked.marked = rEnd - 3;
+      rs.bills.push({ id: 99901, kind: 'other', text: 'Vannrør', amount: 4000, dueDay: rs.day - 1, overdue: true });
+      w.UI.showMonthReport(rs);
+      var twice = Array.prototype.filter.call(w.document.querySelectorAll('#report-events li'), function (li) { return /test 52/.test(li.textContent); });
+      report('Fase 52: like hendelser står én gang med ×2', twice.length === 1 && /×2/.test(twice[0].textContent), twice.map(function (li) { return li.textContent; }).join(' | '));
+      report('Fase 52: nye faner står øverst med lenke', visible(w, 'report-news') && !!w.document.querySelector('#report-news [data-report-tab="marked"]'), text(w, 'report-news'));
+      var goAdv = w.document.getElementById('report-advice-go');
+      report('Fase 52: rådet om regningen har knapp', !goAdv.hidden && /regning/i.test(text(w, 'report-advice')) &&
+        w.document.getElementById('report-advice-box').classList.contains('tone-bad'), text(w, 'report-advice') + ' / ' + goAdv.textContent);
+      w.document.getElementById('report-continue').click();
+
+      // Fase 52: valgdialogen er en dialog for skjermlesere, og fokus står på første valg
+      var dsv = w.Save.load();
+      dsv.decisions = [{ id: 99902, title: 'Testvalg', text: 'Velg en av to.', choices: [{ id: 'a', label: 'Første' }, { id: 'b', label: 'Andre' }] }];
+      w.UI.render(dsv, 0);
+      var dlg = w.document.getElementById('decision');
+      var dBtns = dlg.querySelectorAll('#decision-choices button');
+      report('Fase 52: valgdialogen har role=dialog og fokus på første valg', dlg.getAttribute('role') === 'dialog' && dlg.getAttribute('aria-modal') === 'true' &&
+        w.document.activeElement === dBtns[0], w.document.activeElement && w.document.activeElement.textContent);
+      dBtns[1].focus();
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      report('Fase 52: Tab går rundt i valgdialogen', w.document.activeElement === dBtns[0]);
+      dsv.decisions = [];
+      w.UI.render(dsv, 0);
+      report('Fase 52: valgdialogen lukkes', !visible(w, 'decision') && !dlg.contains(w.document.activeElement),
+        dlg.className + ' / ' + (w.document.activeElement && (w.document.activeElement.id || w.document.activeElement.tagName)) + ' / game over: ' + !!dsv.gameOver);
+      w.UI.render(w.Save.load(), 0);
+
+      // Fase 52: farlige spørsmål starter på «Avbryt»
+      var dangerYes = false;
+      w.UIKit.ask('Slette alt?', { danger: true, ok: 'Slett' }, function () { dangerYes = true; });
+      report('Fase 52: farlig bekreftelse har fokus på Avbryt', w.document.activeElement === w.document.getElementById('confirm-cancel'));
+      w.document.getElementById('confirm-cancel').click();
+      w.UIKit.ask('Kjøpe?', { ok: 'Kjøp' }, function () {});
+      report('Fase 52: vanlig bekreftelse har fokus på OK', w.document.activeElement === w.document.getElementById('confirm-ok'));
+      w.document.getElementById('confirm-cancel').click();
+      report('Fase 52: Avbryt gjør ingenting', !dangerYes);
+
       // 7b. Årsrapport: et eget spill spilles til nyttår
       var ys = w.Engine.newGame('kaffebar');
       for (var yd = 0; yd < 360 && !ys.gameOver; yd++) {

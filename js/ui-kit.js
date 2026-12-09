@@ -491,7 +491,8 @@ var UIKit = (function () {
     askCallback = onYes || null;
     box.dataset.returnFocus = document.activeElement && document.activeElement.id ? document.activeElement.id : '';
     box.classList.remove('hidden');
-    ok.focus();
+    // Fase 52: farlige valg starter på «Avbryt», så Enter rett etter åpning ikke sletter noe.
+    (opts.danger ? $('confirm-cancel') : ok).focus();
   }
   function closeAsk(yes) {
     var box = $('confirm');
