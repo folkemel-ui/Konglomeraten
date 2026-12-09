@@ -1028,14 +1028,22 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Modusraden først, så hovedkontor, selskaper og tap; resten bak «Mer»
 
 ## Fase 57 – Fotballklubben: trygge overganger og tydelige tall
-- [ ] Salg av stjerner spør først (`UIKit.ask`), og kjøp av stjerner, trenerbytte (med sluttpakke) og spillerbudsjett kan angres (`undoable`) – nå skjer de med ett klikk, mens kjøp/salg av klubben og sparking spør
-- [ ] Grå knapper i troppen og overgangene sier hvorfor: vinduet er stengt, for lite på klubbkontoen eller full tropp (`maxStars`)
-- [ ] Overgangsmarkedet er ikke tomt når vinduet er åpent: fyll det når klubben kjøpes, eller skriv «Nye spillere kommer i juli» (nå «vinduet er åpent» + «Ingen spillere til salgs»)
-- [ ] Lagstyrken leses riktig: «26 → 27 (går mot)» eller «mål 27» i stedet for «mot 27», som ligner motstanderens styrke
-- [ ] Stadionutbygging viser hva den gir når tribunen er full: «≈ +X kr per hjemmekamp, betaler seg på ca. Y måneder»
-- [ ] Kampprogrammet viser «styrke 33» og farger tallet etter om motstanderen er sterkere eller svakere enn laget
-- [ ] Cupkamp før trekningen: «?» som motstander på resultattavla og «Cupen, 1. runde» over (nå «Cupen, 1. r…» på motstanderens plass)
-- [ ] Lagstyrken under spillerbudsjettet som en liten oversikt (budsjett, trener, akademi, stjerner, skader) og én linje om at endringer kommer gradvis, ikke én lang tekstblokk
+- [x] Salg av stjerner spør først (`UIKit.ask`), og kjøp av stjerner, trenerbytte (med sluttpakke) og spillerbudsjett kan angres (`undoable`) – nå skjer de med ett klikk, mens kjøp/salg av klubben og sparking spør
+  - «Selg» spør med `UIKit.ask`; kjøp av stjerner, trenerbytte og spillerbudsjettet kan angres samme dag (like budsjettendringer slås sammen)
+- [x] Grå knapper i troppen og overgangene sier hvorfor: vinduet er stengt, for lite på klubbkontoen eller full tropp (`maxStars`)
+  - `Football.buyStarProblem`/`sellStarProblem`: grunnen står i knappens tittel og som rød linje under spilleren
+- [x] Overgangsmarkedet er ikke tomt når vinduet er åpent: fyll det når klubben kjøpes, eller skriv «Nye spillere kommer i juli» (nå «vinduet er åpent» + «Ingen spillere til salgs»)
+  - Markedet fylles når klubben kjøpes i et åpent vindu; ellers «Nye spillere kommer i juli» (`Football.marketNote`)
+- [x] Lagstyrken leses riktig: «26 → 27 (går mot)» eller «mål 27» i stedet for «mot 27», som ligner motstanderens styrke
+  - Nøkkeltallet viser «mål 31 ↗»
+- [x] Stadionutbygging viser hva den gir når tribunen er full: «≈ +X kr per hjemmekamp, betaler seg på ca. Y måneder»
+  - `Football.stadiumGain`: «Tribunen er full: neste trinn gir ≈ +X per hjemmekamp og betaler seg på ca. Y måneder» (ellers at den ikke er full)
+- [x] Kampprogrammet viser «styrke 33» og farger tallet etter om motstanderen er sterkere eller svakere enn laget
+  - Grønn når motstanderen er mer enn 2 svakere, rød når mer enn 2 sterkere
+- [x] Cupkamp før trekningen: «?» som motstander på resultattavla og «Cupen, 1. runde» over (nå «Cupen, 1. r…» på motstanderens plass)
+  - Overskriften «🏆 Cupen, 1. runde · ons. …», motstanderen «?»
+- [x] Lagstyrken under spillerbudsjettet som en liten oversikt (budsjett, trener, akademi, stjerner, skader) og én linje om at endringer kommer gradvis, ikke én lang tekstblokk
+  - Små brikker (budsjett, trener, akademi, trening, stjerner, styreleder, skader, mål) og én linje om at laget nærmer seg målet uke for uke
 
 ## Fase 58 – Investeringene: synlige tall uten tooltips
 - [ ] Det viktigste står under knappen, ikke bare som `title` (virker ikke på mobil): hva oppussing gir («Pusse opp (300 k) → ≈ +450 k i verdi, høyere leie»), renta på boliglån, «verdien ser du først etter kjøpet» på auksjonen og grunnen til grå knapper
