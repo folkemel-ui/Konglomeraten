@@ -134,6 +134,7 @@ var Advisor = (function () {
     return {
       title: Engine.capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year,
       revenue: m.revenue, cost: m.cost, profit: m.profit,
+      invest: m.invest || 0, operating: typeof m.operating === 'number' ? m.operating : m.profit,   // fase 70
       prevProfit: prev ? prev.profit : null,
       cash: state.money, cashChange: m.cashChange,
       events: events.slice(0, 5),
@@ -189,7 +190,7 @@ var Advisor = (function () {
     if (total <= 0) return null;
     var grew = null;
     list.forEach(function (c) {
-      if (c.change === null || c.change < 1000 || c.change < c.before * 0.1) return;
+      if (c.id === 'investering' || c.change === null || c.change < 1000 || c.change < c.before * 0.1) return;   // fase 70: investeringer er valg, ikke en kostnad som løper
       if (!grew || c.change > grew.change) grew = c;
     });
     list.forEach(function (c) { c.share = c.value / total; c.grew = c === grew; });

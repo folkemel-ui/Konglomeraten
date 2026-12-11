@@ -33,7 +33,7 @@ var Products = (function () {
     var cost = id === 'quality' ? qualityCost(state) : find(state, id).cost;
     var days = id === 'quality' ? cfg().qualityDays : find(state, id).days;
     state.money -= cost;
-    Engine.addCost(state, cost, 'utvikling');
+    Engine.addInvest(state, cost);   // fase 70
     state.research.current = { id: id, daysLeft: days, days: days };
     Engine.log(state, 'info', '🔬 Du startet utviklingen av ' + label(state, id).toLowerCase() + ' (' + fmt(cost) + ', ' + days + ' dager).');
     return true;

@@ -158,25 +158,29 @@ var Engine = (function () {
   // Hva selskapet er verdt (brukes av investorer og oppkjøpere).
   // Fase 69: snittresultatet for de siste 12 månedene (forrige måned + opptil 11 før), så én dårlig måned ikke river ned verdien.
   // Månedene før forrige ligger i monthHistory; forrige måned er alltid lastMonthProfit (også ved månedsslutt, før den er lagt inn).
-  function avgProfit(state) {
+  // full = hele resultatet (med investeringene), som banken ser på.
+  function avgProfit(state, full) {
     var n = Config.investor.profitMonths, lastEnd = state.day - state.day % Config.monthLength;
-    var sum = state.lastMonthProfit, count = 1, h = state.monthHistory || [];
+    // Fase 70: driftsresultatet (uten investeringer) når det finnes
+    var sum = !full && typeof state.lastMonthOperating === 'number' ? state.lastMonthOperating : state.lastMonthProfit, count = 1, h = state.monthHistory || [];
     for (var i = h.length - 1; i >= 0 && count < n; i--) {
       var e = h[i];
       if (!(e.endDay < lastEnd) || typeof e.profit !== 'number') continue;
-      sum += e.profit; count++;
+      sum += !full && typeof e.operating === 'number' ? e.operating : e.profit; count++;
     }
     return sum / count;
   }
   // Fase 69: kassa minus gjeld (bare når den er positiv).
   function netCash(state) { return Math.max(0, state.money - debt(state)); }
   // Verdien av driften (uten kassa): resultatet, datterselskapene og leverandørene, med faktorene fra privatliv, prosjekter og romfart.
-  function operatingValue(state) {
+  function operatingValue(state, full) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, avgProfit(state) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
+    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
   function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
+  // Fase 70: verdien slik banken ser den – med investeringene i resultatet. Brukes til lånegrensen og kredittvurderingen.
+  function creditValue(state) { return operatingValue(state, true) + netCash(state) * Config.investor.cashShare; }
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
   function freeHours(state) {
@@ -184,7 +188,7 @@ var Engine = (function () {
   }
 
   function maxDebt(state) {
-    return Math.max(Config.loan.maxDebt, Math.round(valuation(state) * Config.loan.maxDebtShare / 1000) * 1000);
+    return Math.max(Config.loan.maxDebt, Math.round(creditValue(state) * Config.loan.maxDebtShare / 1000) * 1000);
   }
 
   function endGame(state, kind, reason) {
@@ -504,6 +508,14 @@ var Engine = (function () {
     if (!state.month.costs) state.month.costs = {};
     state.month.costs[cat] = (state.month.costs[cat] || 0) + amount;
   }
+  // Fase 70: store investeringer (romdeler, megaprosjekter, produktutvikling, forskning). De er kostnader i måneden
+  // (og trekkes fra skatten), men ikke i driftsresultatet som brukes til selskapsverdi, rangering og børs.
+  function addInvest(state, amount) {
+    addCost(state, amount, 'investering');
+    state.month.invest = (state.month.invest || 0) + amount;
+  }
+  // Driftsresultatet hittil i måneden (uten investeringene).
+  function monthOperating(state) { return state.month.revenue - state.month.cost + (state.month.invest || 0); }
 
   function addBill(state, kind, text, amount, dueDay) {
     state.bills.push({ id: state.nextId++, kind: kind, text: text, amount: Math.round(amount), dueDay: dueDay, overdue: false });
@@ -744,6 +756,8 @@ var Engine = (function () {
         ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
       state.prevMonthProfit = state.lastMonthProfit;
       state.lastMonthProfit = profit;
+      var invest = state.month.invest || 0;   // fase 70
+      state.lastMonthOperating = profit + invest;
       var costs = {};
       Object.keys(state.month.costs || {}).forEach(function (k) { costs[k] = Math.round(state.month.costs[k]); });
       state.monthHistory.push({
@@ -755,7 +769,8 @@ var Engine = (function () {
         // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
         costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
         subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
-        records: monthRecords(state, profit, state.month.revenue)
+        records: monthRecords(state, profit, state.month.revenue),
+        invest: Math.round(invest), operating: Math.round(profit + invest)   // fase 70
       });
       Records.monthly(state, profit, state.month.revenue);   // fase 36: rekordtavla
       if (state.monthHistory.length > 36) state.monthHistory.shift();
@@ -888,7 +903,7 @@ var Engine = (function () {
   function loanTypeBlocked(state, typeId) {
     var t = loanType(typeId);
     if (t.untilDay && state.day > t.untilDay) return 'Bare det første året';
-    if (t.minValuation && valuation(state) < t.minValuation) return 'Selskapet må være verdt minst ' + formatMoney(t.minValuation);
+    if (t.minValuation && creditValue(state) < t.minValuation) return 'Selskapet må være verdt minst ' + formatMoney(t.minValuation);
     return null;
   }
 
@@ -1032,14 +1047,14 @@ var Engine = (function () {
   return {
     newGame: newGame,
     ensureFields: ensureFields,
-    valuation: valuation, operatingValue: operatingValue, avgProfit: avgProfit, netCash: netCash,
+    valuation: valuation, creditValue: creditValue, operatingValue: operatingValue, avgProfit: avgProfit, netCash: netCash,
     freeHours: freeHours,
     maxDebt: maxDebt,
     endGame: endGame,
     tick: tick,
     log: addLog,
     inArea: inArea,
-    addCost: addCost,
+    addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     addBill: addBill,
     addDecision: addDecision,
     resolveDecision: resolveDecision,

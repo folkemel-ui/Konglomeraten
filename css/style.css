@@ -353,6 +353,7 @@ input:disabled, .stepper button:disabled { opacity: .45; }
 .cost-good { background: var(--good); }
 .cost-demand { background: var(--demand); }
 .cost-warn { background: var(--warn); }
+.cost-invest { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 40%, var(--panel)) 4px 8px); }   /* fase 70 */
 .cost-mix { background: color-mix(in srgb, var(--accent) 50%, var(--good)); }
 .cost-bad { background: var(--bad); }
 .cost-muted { background: var(--muted); }

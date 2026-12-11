@@ -96,6 +96,7 @@ var Projects = (function () {
     if (!canBuild(state, id)) return false;
     var p = find(id);
     state.money -= p.cost;
+    Engine.addInvest(state, p.cost);   // fase 70: med i måneden, men ikke i driftsresultatet
     if (!state.megaBuilding) state.megaBuilding = {};
     state.megaBuilding[id] = { start: state.day, end: state.day + (p.days || 60) };
     Engine.log(state, 'info', '🏗️ Byggingen av ' + p.label.toLowerCase() + ' har startet (' + fmt(p.cost) + ', ' + (p.days || 60) + ' dager).');

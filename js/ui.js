@@ -1463,9 +1463,12 @@ var UI = (function () {
       { label: 'Kostnader', value: '−' + short(r.cost), cls: 'bad' },
       { label: 'Resultat', value: (r.profit >= 0 ? '+' : '') + short(r.profit), cls: r.profit >= 0 ? 'good' : 'bad',
         note: K.trendNote(tr, 'måneden før'), noteCls: tr.cls },
+      // Fase 70: investeringene for seg, og driftsresultatet uten dem
+      r.invest > 0 ? { label: 'Driftsresultat', value: (r.operating >= 0 ? '+' : '') + short(r.operating), cls: r.operating >= 0 ? 'good' : 'bad', id: 'report-operating',
+        note: 'uten ' + short(r.invest) + ' i investeringer', noteCls: 'muted' } : null,
       { label: 'Kassa nå', value: short(r.cash), note: (r.cashChange >= 0 ? '▲ +' : '▼ ') + short(r.cashChange) + ' denne måneden', noteCls: r.cashChange >= 0 ? 'good' : 'bad' }
-    ].forEach(function (k) {
-      cards.appendChild(h('div', { class: 'kpi-card' }, [
+    ].filter(Boolean).forEach(function (k) {
+      cards.appendChild(h('div', k.id ? { class: 'kpi-card', id: k.id } : { class: 'kpi-card' }, [
         h('span', { class: 'kpi-label', text: k.label }),
         h('span', { class: 'kpi-big ' + (k.cls || ''), text: k.value }),
         k.note ? h('span', { class: 'kpi-trend ' + (k.noteCls || ''), text: k.note }) : null
@@ -1532,6 +1535,7 @@ var UI = (function () {
       legend.appendChild(h('li', { class: c.grew ? 'grew' : '' }, [
         h('span', { class: 'cost-dot cost-' + c.color, 'aria-hidden': 'true' }),
         h('span', { class: 'cost-label', text: c.label }),
+        c.id === 'investering' ? h('span', { class: 'muted small', text: '(ikke i driftsresultatet)' }) : null,
         h('span', { class: 'cost-value', text: short(c.value) }),
         c.grew ? h('span', { class: 'pill warn', text: '▲ +' + short(c.change) + ' mot forrige mnd' }) : null
       ]));

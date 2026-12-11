@@ -39,7 +39,7 @@ var GroupRD = (function () {
     if (problem(state, sector)) return false;
     var c = cost(state, sector), d = days(state, sector);
     state.money -= c;
-    Engine.addCost(state, c, 'utvikling');
+    Engine.addInvest(state, c);   // fase 70
     rd(state).current = { sector: sector, daysLeft: d, days: d };
     Engine.log(state, 'info', '🧪 Konsernet forsker på ' + Config.sectors[sector].label.toLowerCase() + ' (nivå ' +
       (level(state, sector) + 1) + ', ' + fmt(c) + ', ' + d + ' dager).');

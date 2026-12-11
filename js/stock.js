@@ -83,7 +83,8 @@ var Stock = (function () {
       if (st.chart.length > 120) st.chart.shift();
     }
 
-    if (state.day % Config.monthLength === 0) st.quarterProfit += state.lastMonthProfit;
+    // Fase 70: driftsresultatet – investeringer straffes ikke i kvartalsrapporten
+    if (state.day % Config.monthLength === 0) st.quarterProfit += typeof state.lastMonthOperating === 'number' ? state.lastMonthOperating : state.lastMonthProfit;
     if (state.day >= st.nextQuarterDay) quarterReport(state, rand);
   }
 
@@ -142,7 +143,7 @@ var Stock = (function () {
     var st = state.stock, c = cfg();
     if (!st.listed) return null;
     var target = quarterTarget(st), daysLeft = Math.max(0, st.nextQuarterDay - state.day), done = Math.max(0, c.quarterDays - daysLeft);
-    var soFar = st.quarterProfit + (state.month.revenue - state.month.cost);
+    var soFar = st.quarterProfit + Engine.monthOperating(state);
     var pace = done > 0 ? soFar / done * c.quarterDays : soFar;
     if (target === null) return { target: null, soFar: soFar, pace: pace, daysLeft: daysLeft, share: null, onTrack: null };
     var share = target > 0 ? soFar / target : (soFar >= target ? 1 : 0);

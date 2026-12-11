@@ -482,6 +482,16 @@
       mode.dispatchEvent(new w.Event('change', { bubbles: true }));
       w.document.getElementById('report-continue').click();
       report('Månedsrapporten lukkes', !visible(w, 'month-report'));
+      // Fase 70: investeringene for seg og driftsresultatet uten dem
+      var rs70 = w.Save.load(), m70 = rs70.monthHistory[rs70.monthHistory.length - 1];
+      report('Fase 70: kortet for driftsresultat bare med investeringer', !!w.document.getElementById('report-operating') === !!(m70 && m70.invest > 0), m70 && m70.invest);
+      if (m70) {
+        m70.invest = 5e6; m70.operating = m70.profit + 5e6; m70.costs = Object.assign({}, m70.costs, { investering: 5e6 });
+        w.UI.showMonthReport(rs70);
+        report('Fase 70: driftsresultatet uten investeringene i rapporten', /Driftsresultat/.test(text(w, 'report-operating')) && /uten 5 mill\. i investeringer/.test(text(w, 'report-operating').replace(/\s/g, ' ')), text(w, 'report-operating'));
+        report('Fase 70: investeringene i kostnadene, merket', /Investeringer\s*\(ikke i driftsresultatet\)/.test(text(w, 'report-costs')) && !!w.document.querySelector('#report-costs .cost-invest'), text(w, 'report-costs'));
+        w.document.getElementById('report-continue').click();
+      }
 
       // Fase 52: like hendelser slås sammen, nye faner står øverst, og rådet har knapp
       var rs = w.Save.load();

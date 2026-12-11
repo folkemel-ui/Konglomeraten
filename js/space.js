@@ -109,7 +109,7 @@ var Space = (function () {
 
   function pay(state, amount) {
     state.money -= amount;
-    Engine.addCost(state, amount, 'utvikling');
+    Engine.addInvest(state, amount);   // fase 70
   }
 
   // ---------- Handlinger ----------

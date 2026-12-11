@@ -49,7 +49,7 @@ var Credit = (function () {
       text: late ? late + (late === 1 ? ' regning' : ' regninger') + ' betalt for sent siste år'
         : histPts >= k.cleanMax ? 'Alt betalt i tide' : 'Alt betalt i tide · +2 per kvartal uten purring (opptil +' + k.cleanMax + ')' });
     // Størrelse: store selskaper regnes som tryggere.
-    var value = Engine.valuation(state);
+    var value = Engine.creditValue(state);   // fase 70: banken ser hele resultatet, også investeringene
     var sizePts = value > 1e6 ? Math.round(Math.min(k.sizeMax, Math.log10(value / 1e6) * 4)) : 0;
     if (sizePts) parts.push({ id: 'size', label: 'Størrelse', points: sizePts, text: 'Verdi ' + Engine.formatMoney(value) });
     // Forsikret mot det meste. Fase 62: raden står alltid, så du ser hva alle tre gir.

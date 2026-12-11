@@ -8,7 +8,7 @@ var Bot = require('./bot');
 var GAMES = Number(process.argv[2]) || 16;
 var YEARS = [1, 2, 3, 5];
 
-// Grenser for hver bransje: andel konkurser og median verdi (selskapsverdi x eierandel + kassa) etter år.
+// Grenser for hver bransje: andel konkurser og median verdi (driftsverdi x eierandel + kassa) etter år.
 // Satt rundt resultatene i fase 11 (16 spill), med omtrent 3x margin hver vei. Boten spiller godt, så en
 // vanlig spiller ligger trolig lavere. Juster bevisst når spillet endres – testen skal fange endringer ingen har tenkt over.
 var BANDS = {
@@ -40,7 +40,7 @@ function playOne(ind, seed) {
     if (!firstSub && s.subsidiaries.length) firstSub = s.day;
     if (s.day % 360 === 0) {
       snaps[s.day / 360] = {
-        value: s.money + w.Engine.valuation(s) * s.ownership / 100,
+        value: s.money + w.Engine.operatingValue(s) * s.ownership / 100,   // fase 69: valuation har kassa i seg
         profit: s.lastMonthProfit, employees: s.employees.length, outlets: s.business.outlets, subs: s.subsidiaries.length
       };
     }

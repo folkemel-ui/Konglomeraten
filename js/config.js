@@ -1371,6 +1371,7 @@ var Config = {
     { id: 'husleie', label: 'Husleie', color: 'demand' },
     { id: 'markedsforing', label: 'Markedsføring', color: 'warn' },
     { id: 'utvikling', label: 'Utvikling', color: 'mix' },
+    { id: 'investering', label: 'Investeringer', color: 'invest' },   // fase 70: ikke med i driftsresultatet
     { id: 'renter', label: 'Renter og gebyr', color: 'bad' },
     { id: 'skatt', label: 'Skatt', color: 'muted' },
     { id: 'forsikring', label: 'Forsikring', color: 'insure' },

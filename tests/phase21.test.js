@@ -19,7 +19,7 @@ test('FoU: krever datterselskap i bransjen, ett prosjekt om gangen', function ()
   assert.ok(cost > 0);
   assert.ok(w.GroupRD.start(s, 'kaffebar'));
   assert.equal(s.money, money - cost);
-  assert.equal(s.month.costs.utvikling, cost);
+  assert.equal(s.month.costs.investering, cost);   // fase 70: forskning er en investering
   assert.equal(w.GroupRD.problem(s, 'kaffebar'), 'Konsernet forsker allerede på noe');
   assert.ok(!w.GroupRD.start(s, 'kaffebar'));
 });
