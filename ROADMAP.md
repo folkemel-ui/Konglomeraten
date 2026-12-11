@@ -1213,10 +1213,14 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - `closeMonth` i engine.js kjøres etter ansatte, markedsføring, hendelser og privatlivet (steg 11). Børsen, rangeringen og avisen leser den avsluttede måneden og kjøres etter den (steg 12), som før. tests/month71.test.js (feilet før: lønn 29 000 av 30 000)
 
 ## Fase 72 – Finans og privat: refinansiering, obligasjoner, aksjer i rivaler og stiftelsen som aktør
-- [ ] Refinansiering: bytt et dyrt lån mot et billigere når kredittkarakteren blir bedre, mot et gebyr (nå beholder lånene renta de fikk)
-- [ ] Obligasjoner: lån fra markedet som tredje valg mellom banklån og emisjon, der kredittkarakteren (`Credit`) bestemmer renta
-- [ ] Aksjer i rivalene: kjøp deg inn i konsernene i rangeringen (`Rivals`) med privat formue, selg med gevinst, eller forsøk å kjøpe hele konsernet med nok aksjer
-- [ ] Stiftelsen som aktør: den kan dele ut en pris i navnet ditt og bygge noe synlig (bibliotek, sykehus) som kommer i avisen og på tidslinjen
+- [x] Refinansiering: bytt et dyrt lån mot et billigere når kredittkarakteren blir bedre, mot et gebyr (nå beholder lånene renta de fikk)
+  - `Engine.refinancePlan`/`refinance` (`Config.loan.refinance`: 1 % gebyr, minst 2 000 kr, renta må være 0,5 poeng lavere og gevinsten større enn gebyret). Knappen «Refinansier: 15 % → 9 % (spar …)» på lånekortet, kan angres samme dag
+- [x] Obligasjoner: lån fra markedet som tredje valg mellom banklån og emisjon, der kredittkarakteren (`Credit`) bestemmer renta
+  - `Config.bonds`: fra 50 mill. i verdi, 5,5 % × kredittvurderingen, fem år med bare renter og hele beløpet til slutt (`loan.bullet`), 1,5 % gebyr, egen grense på 25 % av verdien. `Engine.bankDebt`/`bondDebt`: banklånene har sin grense for seg, og kredittens gjeldsandel regnes mot begge grensene
+- [x] Aksjer i rivalene: kjøp deg inn i konsernene i rangeringen (`Rivals`) med privat formue, selg med gevinst, eller forsøk å kjøpe hele konsernet med nok aksjer
+  - `state.rivalStakes`, `Rivals.buyPlan`/`buyStake`/`sellStake`/`stakeValue`/`stakeGain` (`Config.rivals.stakes`: 1 % kurtasje, 2 % utbytte i året, høyst 49 %, styreplass fra 10 % med avis og tidslinje). Teller i `Personal.netWorth`. Kortet «Aksjer i rivalene» i Privat → Penger. Budet på hele konsernet er ikke laget her – det er fase 97
+- [x] Stiftelsen som aktør: den kan dele ut en pris i navnet ditt og bygge noe synlig (bibliotek, sykehus) som kommer i avisen og på tidslinjen
+  - «Berg-prisen» hver desember (1 % av kapitalen, minst 100 k, krever 5 mill. i kapital), og tre bygg (`Config.charity.buildings`: bypark, bibliotek, sykehus) betalt av kapitalen, med byggetid. Åpningen er et stort øyeblikk på tidslinjen. Det som brukes, teller som gitt bort i poengsummen
 
 ## Fase 73 – Fotballklubben: stadion hele året, fotballskole og sesongrapport
 - [ ] Konserter og arrangementer på stadion utenom sesongen (desember–mars): leieinntekter som vokser med stadionstørrelsen, så utbygging lønner seg mer
