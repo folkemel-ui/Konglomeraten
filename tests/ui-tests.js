@@ -751,6 +751,14 @@
       w.Football.hireCoach(fbs, fbs.football.coaches[0].id);
       for (var fd = 0; fd < 120; fd++) { w.Engine.tick(fbs); fbs.decisions = []; }
       w.UIPersonal.render(fbs);
+      // Fase 87: kampplakaten – klubbfarger fra navnet og stort resultat
+      var kit87 = w.UIFootball.kitOf(fbs.football.name), fbb87 = w.document.querySelector('#football-board .fb-board');
+      report('Fase 87: resultattavla har klubbens farger', !!fbb87 && fbb87.dataset.kit === String(kit87) && w.document.getElementById('football-card').dataset.kit === String(kit87) &&
+        w.getComputedStyle(fbb87).backgroundColor !== w.getComputedStyle(w.document.getElementById('football-card')).backgroundColor, fbb87 ? fbb87.dataset.kit : 'mangler');
+      report('Fase 87: samme navn gir samme drakt', w.UIFootball.kitOf('Sentrum IL') === w.UIFootball.kitOf('Sentrum IL') && kit87 >= 0 && kit87 < 8);
+      report('Fase 87: resultatet er stort', parseFloat(w.getComputedStyle(fbb87.querySelector('.fb-score')).fontSize) >= (w.innerWidth <= 560 ? 36 : 50),
+        w.getComputedStyle(fbb87.querySelector('.fb-score')).fontSize);
+      report('Fase 87: vanlige kort er som før (ikke terminal eller plakat)', w.getComputedStyle(w.document.getElementById('football-team-card')).backgroundColor === w.getComputedStyle(w.document.querySelector('#layout > .card:not(#stock-card):not(#ov-news-card)')).backgroundColor);
       report('Fotball: tabell med 14 lag og klubbkonto', w.document.querySelectorAll('#football-main .league-table tbody tr').length === 14 &&
         w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-eco [data-fb="deposit"]'),
         text(w, 'football-summary'));
@@ -1411,6 +1419,13 @@
         !g64.stock.listed, w.__lastQuestion);
       w.Stock.ipo(g64, 0.3); w.UI.render(g64, 0);
       report('Fase 64: kursgrafen sier at den fylles ut fra i morgen', !!w.document.querySelector('#stock-panel .stock-chart-empty') && !w.document.querySelector('#stock-panel .stock-chart'));
+      // Fase 87: børsen er en terminal – kurslinje med ticker, fast bredde og mørk bakgrunn i begge temaer
+      var tape87 = w.document.getElementById('stock-tape'), card87 = w.document.getElementById('stock-card');
+      var bg87 = w.getComputedStyle(card87).backgroundColor.match(/\d+/g).map(Number);
+      report('Fase 87: børsen har kurslinje med ticker, kurs og endring', !!tape87 && /^[A-ZÆØÅ]{4}$/.test(tape87.querySelector('.tk-sym').textContent) &&
+        /^\d+,\d\d$/.test(tape87.querySelector('.tk-price').textContent) && /[▲▼■] [+−]\d+,\d\d \([+−]\d+,\d\d %\)/.test(tape87.querySelector('.tk-chg').textContent), tape87 ? tape87.textContent : 'mangler');
+      report('Fase 87: børsen er mørk med tall i fast bredde', bg87[0] + bg87[1] + bg87[2] < 90 &&
+        /mono|Consolas|Cascadia|Menlo/i.test(w.getComputedStyle(w.document.getElementById('stock-panel')).fontFamily), bg87.join(','));
       report('Fase 64: presset sier hva det fører til, med eierandelen', /3 bom på rad → styret krever tiltak\. Du eier 70 %, over 50 %/.test(text(w, 'stock-pressure')), text(w, 'stock-pressure'));
       report('Fase 64: utbytteknappen viser hva du får privat', /^Betal utbytte [\d,]+ (k|mill\.) → du får ca\. [\d,]+ (k|mill\.) privat$/.test(w.document.querySelector('#stock-panel [data-action="dividend"]').textContent),
         w.document.querySelector('#stock-panel [data-action="dividend"]').textContent);

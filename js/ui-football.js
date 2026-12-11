@@ -75,7 +75,8 @@ var UIFootball = (function () {
     $('football-kpis').hidden = !c;
     $('football-board').hidden = !c;
     $('football-team-card').hidden = !c;
-    if (!c) { renderOffers(state); stopReplay(); return; }
+    if (!c) { renderOffers(state); stopReplay(); delete $('football-card').dataset.kit; return; }
+    $('football-card').dataset.kit = String(kitOf(c.name));   // fase 87: klubbfargene på kortet
     renderKpis(state, c);
     renderBoard(state, c);
     renderMain(state, c);
@@ -191,10 +192,17 @@ var UIFootball = (function () {
   function lastLine(m) {
     return 'Sist: ' + (m.home ? 'hjemme mot ' : 'borte mot ') + m.opp + ' ' + m.gf + '–' + m.ga + ' (' + ({ V: 'seier', U: 'uavgjort', T: 'tap' }[m.res]) + ')';
   }
+  // Fase 87: klubbfargene – fast for hvert klubbnavn (draktene --kit<n>-a/b/ink i style.css).
+  var KITS = 8;
+  function kitOf(name) {
+    var n = 0, s = String(name || '');
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 104729;
+    return n % KITS;
+  }
   function board(c, o) {
     var homeName = o.home === null ? c.name : o.home ? c.name : o.opp, awayName = o.home === null ? o.opp : o.home ? o.opp : c.name;
     var el = h('div', { class: 'fb-board' + (o.derby ? ' derby' : '') + (o.live ? ' live' : '') + (o.res ? ' res-' + o.res.toLowerCase() : ''),
-      role: 'group', 'aria-label': 'Resultattavle' }, [
+      'data-kit': String(kitOf(c.name)), role: 'group', 'aria-label': 'Resultattavle' }, [
       h('div', { class: 'fb-board-head', text: o.head }),
       h('div', { class: 'fb-board-score' }, [
         h('span', { class: 'fb-team home' + (homeName === c.name ? ' me' : ''), text: homeName }),
@@ -783,5 +791,5 @@ var UIFootball = (function () {
     return true;
   }
 
-  return { init: init, render: render, BUDGETS: BUDGETS, showReport: showReport, closeReport: closeReport, isReportOpen: isReportOpen };
+  return { init: init, render: render, BUDGETS: BUDGETS, showReport: showReport, closeReport: closeReport, isReportOpen: isReportOpen, kitOf: kitOf };
 })();

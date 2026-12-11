@@ -1574,10 +1574,11 @@ var UIGroup = (function () {
     var change = st.price / st.ipoPrice - 1;
     var target = Stock.quarterTarget(st);
     var short = UIKit.short, qp = Stock.quarterProgress(state), pn = Stock.pressureNote(state);
+    // Fase 87: kurslinja som på en børsterminal – ticker, kurs, endring i dag og siden notering.
+    box.appendChild(stockTape(state));
     var facts = h('dl', { class: 'facts' });
+    // Fase 87: kurs og børsverdi står i kurslinja over.
     H.setList(facts, [
-      ['Aksjekurs', H.round1(st.price) + ' kr (' + (change >= 0 ? '+' : '−') + Math.abs(Math.round(change * 100)) + ' % siden notering)', change >= 0 ? 'good' : 'bad'],
-      ['Børsverdi', fmt(cap)],
       ['Dine aksjer er verdt', fmt(cap * state.ownership / 100) + ' (du eier ' + Engine.formatPercent(state.ownership) + ')'],
       ['Din private formue (utbytte)', fmt(state.personalWealth)],
       ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
@@ -1617,6 +1618,28 @@ var UIGroup = (function () {
     box.appendChild(h('p', { class: 'hint', text: bb.problem && bb.shares === 0 ? 'Tilbakekjøp: ' + bb.problem.toLowerCase() + '.'
       : 'Tilbakekjøp: selskapet kjøper aksjer fra de andre aksjonærene litt over kursen. Eierandelen din stiger til ' + Engine.formatPercent(bb.ownership) +
         ', og kursen løftes – men pengene forsvinner fra kassa.' }));
+  }
+
+  // Fase 87: tickeren er de fire første bokstavene i navnet (konsernnavnet hvis det finnes).
+  function ticker(state) {
+    var name = String(state.groupName || state.business.name || 'KONG').toUpperCase().replace(/[^A-ZÆØÅ]/g, '');
+    return (name + 'XXXX').slice(0, 4);
+  }
+  function stockTape(state) {
+    var h = H.h, st = state.stock, hist = st.history || [];
+    var prev = hist.length >= 2 ? hist[hist.length - 2] : st.ipoPrice || st.price;
+    var day = st.price - prev, dayPct = prev ? day / prev : 0, since = st.ipoPrice ? st.price / st.ipoPrice - 1 : 0;
+    var arrow = function (v) { return v > 0.00001 ? '▲' : v < -0.00001 ? '▼' : '■'; };
+    var cls = function (v) { return v > 0.00001 ? 'up' : v < -0.00001 ? 'down' : 'flat'; };
+    var pct = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(2).replace('.', ',') + ' %'; };
+    var num = function (v) { return Math.abs(v).toFixed(2).replace('.', ','); };
+    return h('div', { class: 'stock-tape', id: 'stock-tape', role: 'group', 'aria-label': 'Kurs' }, [
+      h('span', { class: 'tk-sym', text: ticker(state) }),
+      h('span', { class: 'tk-price', text: num(st.price) }),
+      h('span', { class: 'tk-chg ' + cls(day), text: arrow(day) + ' ' + (day >= 0 ? '+' : '−') + num(day) + ' (' + pct(dayPct) + ')' }),
+      h('span', { class: 'tk-since ' + cls(since), text: 'notering ' + pct(since) }),
+      h('span', { class: 'tk-cap', text: 'børsverdi ' + UIKit.short(Stock.marketCap(state)) })
+    ]);
   }
 
   var lastState = null;
