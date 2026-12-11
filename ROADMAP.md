@@ -1136,13 +1136,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Konkurrenten forsvinner fra markedet også når den blir datterselskap (slik koden alltid har gjort), men kundene blir ikke dine. Forklaringen sier det.
 
 ## Fase 64 – Børsen: store valg med tydelige følger
-- [ ] Børsnoteringen spør først med en oppsummering: hva du får, eierandelen etterpå, kravet om 5 % vekst per kvartal, og at du kan bli sparket etter 3 bom på rad om du eier under 50 % (nå skjer den med ett klikk, mens spin-off av et datterselskap spør)
-- [ ] Emisjon og tilbakekjøp spør med tallene («Du får ca. X, eierandelen synker fra 80 % til 72,7 %»), og utbytte kan angres; emisjonsknappen viser hvor mye du får
-- [ ] Aksjonærpresset sier hva det fører til, på kortet og ikke bare i «i»: «3 bom på rad → styret krever tiltak. Eier du under 50 %, kan du bli sparket», med eierandelen og 50 %-grensen tydelig
-- [ ] Utbytteknappen viser hva du får privat: «Betal utbytte 89 000 kr → du får ca. 71 000 kr privat»
-- [ ] Kvartalsmålet som fremdriftsstolpe («62 % av målet, 40 dager igjen»), farget etter om du ligger an til å nå det
-- [ ] Runde tall på børsknappene (`short`): «ca. 560 k», ikke «ca. 560 501 kr»
-- [ ] Kursgrafen rett etter noteringen viser «Kursgrafen fylles ut fra i morgen» i stedet for en flat linje med tre etiketter
+- [x] Børsnoteringen spør først med en oppsummering: hva du får, eierandelen etterpå, kravet om 5 % vekst per kvartal, og at du kan bli sparket etter 3 bom på rad om du eier under 50 % (nå skjer den med ett klikk, mens spin-off av et datterselskap spør)
+  - `Stock.ipoPlan` gir tallene; spørsmålet sier også at noteringen ikke kan angres.
+- [x] Emisjon og tilbakekjøp spør med tallene («Du får ca. X, eierandelen synker fra 80 % til 72,7 %»), og utbytte kan angres; emisjonsknappen viser hvor mye du får
+  - `Stock.issuePlan`. Emisjonen advarer når eierandelen går under 50 %.
+- [x] Aksjonærpresset sier hva det fører til, på kortet og ikke bare i «i»: «3 bom på rad → styret krever tiltak. Eier du under 50 %, kan du bli sparket», med eierandelen og 50 %-grensen tydelig
+  - `Stock.pressureNote`, linjen `#stock-pressure` med farge etter nivå.
+- [x] Utbytteknappen viser hva du får privat: «Betal utbytte 89 000 kr → du får ca. 71 000 kr privat»
+  - `Stock.dividendPlan`.
+- [x] Kvartalsmålet som fremdriftsstolpe («62 % av målet, 40 dager igjen»), farget etter om du ligger an til å nå det
+  - `Stock.quarterProgress` (med måneden så langt og tempoet). Før første rapport står det når målet settes.
+- [x] Runde tall på børsknappene (`short`): «ca. 560 k», ikke «ca. 560 501 kr»
+- [x] Kursgrafen rett etter noteringen viser «Kursgrafen fylles ut fra i morgen» i stedet for en flat linje med tre etiketter
 
 ## Fase 65 – Megaprosjektene: nytten i kroner
 - [ ] Gevinsten regnes ut i kroner med dagens tall («≈ +4 mill. i verdi · +180 k/mnd»), ikke bare i prosent, så prosjektene kan sammenlignes
