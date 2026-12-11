@@ -67,7 +67,7 @@ var UIOverview = (function () {
         noteCls: invd ? (Investments.gainThisYear(state) >= 0 ? 'good' : 'bad') : 'muted',
         title: 'Privat formue: ' + Engine.formatMoney(state.personalWealth + invd) });
     }
-    else list.push({ key: 'staff', label: 'Ansatte i alt', value: String(Group.employeeCount(state)), spark: hist(state, 'employees') });
+    else list.push({ key: 'staff', label: 'Ansatte i alt', value: Engine.num(Group.employeeCount(state)), spark: hist(state, 'employees') });
     K.kpiCards(box, list);
   }
 

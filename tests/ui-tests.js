@@ -1692,6 +1692,19 @@
       report('Fase 92: piltastene velger', !!act92 && act92.id === 'search-opt-1' && in92.getAttribute('aria-activedescendant') === 'search-opt-1');
       in92.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       report('Fase 92: Esc lukker, også over andre vinduer, og knappen står i toppfeltet', !w.UISearch.isOpen() && !!w.document.querySelector('.topbar #open-search'));
+      // Fase 93: verdikjeden over taket og antall ansatte med mellomrom
+      var s93 = w.Engine.newGame('kaffebar', 'Firma93', 'Ola 93');
+      w.DevTools.apply(s93, 'unlock'); s93.money = 1e12;
+      var ch93 = w.Config.group.chains[0], ch93b = w.Config.group.chains.filter(function (c) { return c.from !== ch93.from; })[0];
+      w.Group.establish(s93, ch93.from, 'norge'); s93.subsidiaries[0].level = 40;
+      w.Group.establish(s93, ch93b.from, 'norge'); s93.subsidiaries[1].level = 4;
+      w.UI.render(s93, 0);
+      w.document.querySelector('[data-tab-button="konsern"]').click(); w.UIGroup.showSub('konsern'); w.UI.render(s93, 0);
+      var chains93 = text(w, 'chains');
+      report('Fase 93: verdikjeden sier «full effekt (N nivåer)» over taket og «4 av 10 nivåer til full effekt» før', /full effekt \(\d+ nivåer\)/.test(chains93) &&
+        /4 av 10 nivåer til full effekt/.test(chains93) && !/\d{2,} av 10 nivåer/.test(chains93), chains93.slice(0, 300));
+      report('Fase 93: antall ansatte har mellomrom i tabellen', / \d{1,3}[\s ]\d{3} ansatte/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 120));
+      w.UI.render(g49, 0);
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');
       w.document.getElementById('close-settings').click();

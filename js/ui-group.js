@@ -1108,7 +1108,7 @@ var UIGroup = (function () {
     var nameBtn = h('button', { type: 'button', class: 'link-button sub-name', 'data-action': 'sub-open', 'data-id': sub.id, title: 'Vis siden for ' + sub.name },
       [UIKit.titled(sub.name, Config.sectors[sub.sector].icon)]);
     var tr = h('tr', null, [
-      h('td', null, [nameBtn, tagsBox, h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Group.employees(sub) + ' ansatte' +
+      h('td', null, [nameBtn, tagsBox, h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Engine.num(Group.employees(sub)) + ' ansatte' +
         (sub.listed ? ' · 📈 ' + Math.round(sub.listed.share * 100) + ' % på børs' : '') + (sub.merged ? ' · fusjonert' : '') })]),
       h('td', { text: String(sub.level) }),
       h('td', null, [manage]),
@@ -1299,7 +1299,7 @@ var UIGroup = (function () {
       h('button', { class: 'alert-close', 'data-action': 'sub-close', 'aria-label': 'Lukk siden', title: 'Lukk', text: '×' })
     ]));
     box.appendChild(h('p', { class: 'muted small', text: Config.sectors[sub.sector].label + ' · ' + (sub.city ? sub.city + ', ' : '') + m.name + ' · nivå ' + sub.level + ' · ' +
-      Group.employees(sub) + ' ansatte · ' + (sub.acquired ? 'kjøpt' : 'startet') + ' for ' + (p.age < 60 ? p.age + (p.age === 1 ? ' dag' : ' dager') : Math.round(p.age / 30) + ' mnd') + ' siden' }));
+      Engine.num(Group.employees(sub)) + ' ansatte · ' + (sub.acquired ? 'kjøpt' : 'startet') + ' for ' + (p.age < 60 ? p.age + (p.age === 1 ? ' dag' : ' dager') : Math.round(p.age / 30) + ' mnd') + ' siden' }));
     if (p.tags.length) box.appendChild(h('div', { class: 'sub-tags' }, p.tags.map(function (t) { return UIKit.pill(t.text, t.level); })));
     var facts = h('dl', { class: 'facts' });
     UIKit.setList(facts, [
@@ -1670,7 +1670,7 @@ var UIGroup = (function () {
       { key: 'subprofit', label: 'Datterselskapene', raw: subProfit, format: function (v) { return (v >= 0 ? '+' : '−') + short(Math.abs(v)); },
         note: 'resultat forrige måned', noteCls: subProfit >= 0 ? 'good' : 'bad', title: 'Samlet resultat for datterselskapene forrige måned' },
       { key: 'subs', label: 'Selskaper', raw: subs.length, format: function (v) { return String(Math.round(v)); },
-        note: lands + (lands === 1 ? ' land' : ' land') + ' · ' + Group.employeeCount(state) + ' ansatte' },
+        note: lands + (lands === 1 ? ' land' : ' land') + ' · ' + Engine.num(Group.employeeCount(state)) + ' ansatte' },   // fase 93: «452 016», ikke «452016»
       { key: 'noleader', label: 'Uten leder', raw: none, format: function (v) { return String(Math.round(v)); },
         note: none ? 'trenger en direktør' : 'alle har leder', noteCls: none ? 'bad' : 'good' }
     ]);
@@ -1968,7 +1968,9 @@ var UIGroup = (function () {
         : c.kind === 'loan' ? Math.round(c.cut * r.strength * 100) + ' % lavere rente på nye lån'
         : '+' + Math.max(r.strength ? 1 : 0, Math.round(c.amount * r.strength)) + ' omdømme i måneden';
       var to = r.all ? 'hele konsernet' : r.targets.map(function (t) { return Config.sectors[t].label.toLowerCase(); }).join(', ');
-      var meta = c.text + ' → ' + to + '. Nå: ' + effect + ' · ' + r.levels + ' av ' + Config.group.chainFull + ' nivåer' +
+      // Fase 93: over taket står «full effekt (160 nivåer)», ikke «160 av 10 nivåer».
+      var full = Config.group.chainFull, lvText = r.levels >= full ? 'full effekt (' + Engine.num(r.levels) + ' nivåer)' : r.levels + ' av ' + full + ' nivåer til full effekt';
+      var meta = c.text + ' → ' + to + '. Nå: ' + effect + ' · ' + lvText +
         (r.users ? ' · ' + r.users + (r.users === 1 ? ' selskap har nytte' : ' selskaper har nytte') : '') +
         (r.home ? ' · også hjemmebedriften' : '');
       if (!r.strength) {
