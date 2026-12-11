@@ -7,7 +7,7 @@ var Advisor = (function () {
     function (s) {
       var n = s.bills.filter(function (b) { return b.overdue; }).length;
       var left = overdueLeft(s);   // fase 55: hvor lang tid du har
-      if (n) return { topic: 'bills', tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut – ellers blir du slått konkurs' +
+      if (n) return { topic: 'bills', tone: 'bad', text: 'Du har ' + (n === 1 ? 'en forfalt regning' : n + ' forfalte regninger') + '. Betal før fristen går ut, ellers blir du slått konkurs' +
         (n === 1 ? ' (om ' : ' (første frist om ') + dayWord(left) + ').',
         action: { label: 'Til regningene', tab: 'drift', focus: 'cashflow' } };
     },
@@ -28,9 +28,9 @@ var Advisor = (function () {
     function (s) {
       if (Manager.has(s) || s.day < 2) return;   // daglig leder styrer produksjonen
       var hb = homeBalance(s);
-      if (hb.kind === 'capacity') return { topic: 'production', tone: 'warn', text: 'Kapasiteten er for liten – rundt ' + hb.lost + ' kunder går tomhendt hver dag. Sett av flere timer til produksjon.',
+      if (hb.kind === 'capacity') return { topic: 'production', tone: 'warn', text: 'Kapasiteten er for liten. Rundt ' + hb.lost + ' kunder går tomhendt hver dag. Sett av flere timer til produksjon.',
         action: { label: 'Til produksjonstimene', tab: 'drift', focus: 'hours-row-production' } };
-      if (hb.kind === 'short') return { topic: 'production', tone: 'warn', text: 'Du lager for lite – rundt ' + hb.lost + ' kunder går tomhendt hver dag. Lag mer per dag.',
+      if (hb.kind === 'short') return { topic: 'production', tone: 'warn', text: 'Du lager for lite. Rundt ' + hb.lost + ' kunder går tomhendt hver dag. Lag mer per dag.',
         action: { label: 'Til «Lag per dag»', tab: 'drift', focus: 'production-range' } };
     },
     function (s) {
@@ -55,7 +55,7 @@ var Advisor = (function () {
         action: { label: 'Til Marked', tab: 'marked' } };
     },
     function (s) {
-      if (!s.employees.length && s.lastMonthProfit > 15000) return { tone: 'good', text: 'Det går bra! Kanskje på tide å ansette noen, så du får mer gjort – og litt fritid.',
+      if (!s.employees.length && s.lastMonthProfit > 15000) return { tone: 'good', text: 'Det går bra! Kanskje på tide å ansette noen, så du får mer gjort og litt fritid.',
         action: { label: 'Til Ansatte', tab: 'ansatte' } };
     },
     function (s) {
@@ -64,7 +64,7 @@ var Advisor = (function () {
     }
   ];
 
-  var STEADY = { tone: 'neutral', text: 'Stø kurs – fortsett slik!', action: null };
+  var STEADY = { tone: 'neutral', text: 'Stø kurs, fortsett slik!', action: null };
   // Fase 42: første dag har du ikke gjort noe ennå – da er det ingen kurs å holde.
   var FIRST_DAY = { tone: 'neutral', text: 'Første dag: sett prisen og hvor mye du vil lage, og trykk ▶ for å åpne.', action: null };
   function steady(state) { return state.day <= 1 ? FIRST_DAY : STEADY; }
@@ -362,7 +362,7 @@ var Advisor = (function () {
       if (!state.ui.unlocked[m.tab] && m.check(state)) {
         state.ui.unlocked[m.tab] = state.day;
         state.ui.newTabs[m.tab] = true;
-        Engine.log(state, 'good', 'Ny fane: «' + m.label + '» – ' + (m.short || m.reason));   // fase 85: kort i loggen
+        Engine.log(state, 'good', 'Ny fane: «' + m.label + '»: ' + (m.short || m.reason));   // fase 85: kort i loggen
         return [m.tab];
       }
     }
@@ -396,7 +396,7 @@ var Advisor = (function () {
       },
       function (s) {
         if (s.competitors.length && Competitors.demandMult(s) < 0.8) return { tone: 'warn', text: 'Konkurrentene tar ' +
-          Math.round((1 - Competitors.demandMult(s)) * 100) + ' % av kundene dine. Merkevare beskytter deg – kjør en kampanje.',
+          Math.round((1 - Competitors.demandMult(s)) * 100) + ' % av kundene dine. Merkevare beskytter deg, så kjør en kampanje.',
           action: { label: 'Til markedsføring', tab: 'marked', focus: 'channels' } };
       },
       function (s) {
@@ -419,13 +419,13 @@ var Advisor = (function () {
       function (s) {
         var r = Staff.idleRole(s);
         if (r) return { topic: 'idle-staff', tone: 'warn', text: r.label + ' har ' + String(Math.round(r.surplus * 10) / 10).replace('.', ',') +
-          ' t/dag mer enn bedriften trenger – omtrent ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' (' + Engine.formatMoney(r.cost) +
+          ' t/dag mer enn bedriften trenger, omtrent ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' (' + Engine.formatMoney(r.cost) +
           '/mnd) gjør lite. Flytt noen til en annen rolle, eller si opp.', action: { label: 'Til rollene', tab: 'ansatte', focus: 'staff-roles' } };
       },
       function (s) {
         var prod = Engine.totalHours(s, 'production'), room = Engine.productionRoom(s);
         if (prod > room * 1.1) return { tone: 'warn', text: 'Lokalet har bare plass til ' + room + ' produksjonstimer om dagen, men du har ' +
-          Math.round(prod) + '. Timene ut over det gir lite – flytt til et større lokale.', action: { label: 'Til Vekst', tab: 'drift', focus: 'growth' } };
+          Math.round(prod) + '. Timene ut over det gir lite. Flytt til et større lokale.', action: { label: 'Til Vekst', tab: 'drift', focus: 'growth' } };
       },
       function (s) {
         var sales = Engine.totalHours(s, 'sales'), room = Engine.salesRoom(s);
@@ -495,7 +495,7 @@ var Advisor = (function () {
       },
       function (s) {
         if (s.person.partner && s.person.partner.happiness < 30) return { tone: 'warn', text: s.person.partner.name +
-          ' savner deg. Frigjør minst 2 timer om dagen, eller ta ferie – ellers kan forholdet ta slutt.',
+          ' savner deg. Frigjør minst 2 timer om dagen, eller ta ferie. Ellers kan forholdet ta slutt.',
           action: { label: 'Til familien', tab: 'privat', focus: 'family' } };
       },
       function (s) {
@@ -560,11 +560,11 @@ var Advisor = (function () {
       list.push({ id: 'bills', topic: 'bills', cls: 'bad', icon: '!', tab: 'drift', focus: 'cashflow', go: 'Til regningene', everywhere: true,
         count: overdue.length, level: overdue.length * 100 + (Config.graceDays - left), pay: overdue.length > 1 ? 'Betal alle' : 'Betal',
         text: (overdue.length === 1 ? overdue[0].text + ' (' + money(sum) + ') er forfalt' : overdue.length + ' forfalte regninger, ' + money(sum)) +
-          ' – ' + (overdue.length === 1 ? 'konkurs om ' : 'første frist om ') + dayWord(left) + '.' });
+          '. ' + (overdue.length === 1 ? 'Konkurs om ' : 'Første frist om ') + dayWord(left) + '.' });
     }
     if (!Engine.adminOk(s)) {
       list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours-row-admin', go: 'Til timene',
-        text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter – regninger betales for sent og kundene får ikke fakturaer.' });
+        text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter. Regninger betales for sent, og kundene får ikke fakturaer.' });
     }
     if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 2 && !s.supply.orders.length) {
       list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', level: 3 - Supply.daysLeft(s),
@@ -575,7 +575,7 @@ var Advisor = (function () {
     if (clubLost >= Math.max(Config.club.alertMin, Club.members(s) * Config.club.alertShare) && Club.members(s) >= 10) {
       list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'], focus: 'production', go: 'Til produksjonen',
         level: Math.ceil(clubLost),
-        text: 'Medlemmer i kundeklubben går tomhendte hjem – ' + (clubLost < 1.5 ? 'ett' : 'ca. ' + Math.round(clubLost)) + ' har meldt seg ut de siste ' +
+        text: 'Medlemmer i kundeklubben går tomhendte hjem. ' + (clubLost < 1.5 ? 'ett' : 'ca. ' + Math.round(clubLost)) + ' har meldt seg ut de siste ' +
           Config.club.alertDays + ' dagene. Lag mer.' });
     }
     var delayed = s.supply.orders.filter(function (o) { return o.delayed; }).length;
@@ -640,7 +640,7 @@ var Advisor = (function () {
             text: Build.name(p) + ' står stille: mangler ' + money(p.waiting) + ' i privat formue.' });
         } else if (p.stage === 'ferdig') {
           list.push({ id: 'build-done-' + p.id, topic: 'invest', cls: 'warn', icon: '🏗', tab: 'privat', focus: 'investments',
-            text: Build.name(p) + ' er ferdig – velg om du vil selge eller leie ut.' });
+            text: Build.name(p) + ' er ferdig. Velg om du vil selge eller leie ut.' });
         }
       });
     }
@@ -810,7 +810,7 @@ var Advisor = (function () {
     { id: 'marked', tab: 'marked', title: 'Marked og forsyning', check: function (s) { return true; }, points: [
       'Leverandørene har ulik pris, kvalitet og leveringstid. Kvalitet gir flere kunder.',
       'Konkurrentene tar kunder. Merkevare fra kampanjer beskytter deg.',
-      'Kundene varierer med sesongen – fyll lageret før travle dager.'] },
+      'Kundene varierer med sesongen. Fyll lageret før travle dager.'] },
     { id: 'ansatte', tab: 'ansatte', title: 'Ansatte', check: function (s) { return true; }, points: [
       'Hver ansatt jobber 7,5 timer om dagen, men gir papirarbeid og lønn.',
       'Godt betalte ansatte er motiverte og lojale. Underbetalte kan bli lokket bort.',
@@ -831,7 +831,7 @@ var Advisor = (function () {
         return Personal.adultChildren(s).length > 0 || Personal.age(s) >= Config.person.retireAge - 5; }, points: [
       'Når du pensjonerer deg eller dør, kan et voksent barn ta over. Spillet fortsetter med neste generasjon.',
       'Barn som læres opp i bedriften blir flinkere. Personligheten betyr også noe.',
-      'Formuen deles mellom barna – med mindre du har en familiestiftelse.'] }
+      'Formuen deles mellom barna, med mindre du har en familiestiftelse.'] }
   ];
 
   function intro(state, tab) {

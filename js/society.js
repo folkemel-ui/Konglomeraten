@@ -76,7 +76,7 @@ var Society = (function () {
     var per = gainers.reduce(function (s, x) { return s + x.influence_gain; }, 0);
     if (!per) {
       var first = cfg().roles.find(function (x) { return !x.influence && !x.needs && x.influence_gain; });
-      return first ? 'Ta et verv som gir innflytelse – ' + first.short + ' gir +' + first.influence_gain + ' i måneden' : 'Krever ' + r.influence + ' i innflytelse';
+      return first ? 'Ta et verv som gir innflytelse. ' + first.short.charAt(0).toUpperCase() + first.short.slice(1) + ' gir +' + first.influence_gain + ' i måneden' : 'Krever ' + r.influence + ' i innflytelse';
     }
     var who = gainers.length === 1 ? cap(gainers[0].short) + ' gir' : 'Vervene dine gir';
     return who + ' +' + per + ' i måneden → om ca. ' + Math.ceil(need / per) + ' mnd';

@@ -129,8 +129,8 @@ var UIStaff = (function () {
       if (r.need === null) txt = 'har ' + have + ' · salgseffekt ' + Math.round(Engine.salesMultiplier(Engine.effectiveSalesHours(state)) * 100) + ' %';
       else {
         txt = 'trenger ' + round1(r.need) + ' t, har ' + have;
-        if (r.have < r.need * 0.95) { cls = 'bad'; txt += ' – for lite'; }
-        else if (r.people >= 1) { cls = 'warn'; txt += ' – ca. ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + fmt(r.cost) + '/mnd)'; }
+        if (r.have < r.need * 0.95) { cls = 'bad'; txt += ', for lite'; }
+        else if (r.people >= 1) { cls = 'warn'; txt += ', ca. ' + r.people + (r.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + fmt(r.cost) + '/mnd)'; }
         else cls = 'good';
       }
       box.appendChild(h('div', { class: 'role-line ' + cls }, [h('strong', { text: r.label }), h('span', { text: txt })]));

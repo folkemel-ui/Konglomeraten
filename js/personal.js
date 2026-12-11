@@ -161,7 +161,7 @@ var Personal = (function () {
     pr.health = Math.max(0, Math.min(100, pr.health));
     if (pr.health < 30 && !pr.healthWarned) {
       pr.healthWarned = true;
-      Engine.log(state, 'bad', '⚠️ Helsa di er dårlig (' + Math.round(pr.health) + '/100). Mindre stress og ferie hjelper – ellers kan det gå galt.');
+      Engine.log(state, 'bad', '⚠️ Helsa di er dårlig (' + Math.round(pr.health) + '/100). Mindre stress og ferie hjelper. Ellers kan det gå galt.');
     } else if (pr.health > 50) {
       pr.healthWarned = false;
     }
@@ -209,7 +209,7 @@ var Personal = (function () {
         title: 'Kjærlighet?',
         text: 'Du har møtt ' + name + ' på et seminar, og dere har det fint sammen. Men et forhold krever tid.',
         choices: [
-          { id: 'yes', label: 'Satse på forholdet', hint: 'Mindre stress når du har fritid – men ' + name + ' blir lei seg hvis du jobber hele tiden' },
+          { id: 'yes', label: 'Satse på forholdet', hint: 'Mindre stress når du har fritid, men ' + name + ' blir lei seg hvis du jobber hele tiden' },
           { id: 'no', label: 'Fokusere på jobben' }
         ],
         data: { name: name }
@@ -366,7 +366,7 @@ var Personal = (function () {
     state.personalWealth -= loss;
     pr.stress = Math.min(100, pr.stress + 25);
     changeRep(state, -5);
-    Engine.log(state, 'bad', pr.partner.name + ' har gått fra deg – du var aldri hjemme. Skilsmissen kostet deg ' + fmt(loss) + '.');
+    Engine.log(state, 'bad', pr.partner.name + ' har gått fra deg. Du var aldri hjemme. Skilsmissen kostet deg ' + fmt(loss) + '.');
     Timeline.add(state, '💔', pr.name + ' og ' + pr.partner.name + ' ble skilt.');
     pr.partner = null;
   }
@@ -447,11 +447,11 @@ var Personal = (function () {
     });
     // Fase 53: valgene som avslutter spillet sier hvor mange poeng du ender på, og spør først (ends).
     var payout = Math.round(Engine.valuation(state) * state.ownership / 100 * 0.9);
-    var pts = function (kind, extra) { return ' ≈ ' + Engine.num(Score.endPreview(state, kind, extra)) + ' poeng.'; };
+    var pts = function (kind, extra) { return ' Du ender på ' + Engine.num(Score.endPreview(state, kind, extra)) + ' poeng.'; };
     choices.push({ id: 'external', label: 'Ansett en ekstern toppsjef', ends: true,
-      hint: 'Familien beholder aksjene. Spillet er over –' + pts(voluntary ? 'retired' : 'died', 0) });
+      hint: 'Familien beholder aksjene. Spillet er over.' + pts(voluntary ? 'retired' : 'died', 0) });
     choices.push({ id: 'sell', label: 'Selg selskapet', ends: true,
-      hint: 'Familien får ' + fmt(payout) + '. Spillet er over –' + pts('sold', payout) });
+      hint: 'Familien får ' + fmt(payout) + '. Spillet er over.' + pts('sold', payout) });
     if (voluntary) choices.push({ id: 'continue', label: 'Jobb litt til' });
     return choices;
   }
@@ -531,7 +531,7 @@ var Personal = (function () {
     next.generation = pr.generation + 1;
     state.personalWealth = share;
     state.person = next;
-    Engine.log(state, 'good', '👑 ' + heir.name + ' er ny toppsjef i ' + state.business.name + ' – generasjon ' + next.generation + '!');
+    Engine.log(state, 'good', '👑 ' + heir.name + ' er ny toppsjef i ' + state.business.name + ', generasjon ' + next.generation + '!');
     Timeline.add(state, '👑', heir.name + ' tok over som generasjon ' + next.generation + '.', { big: true });
   }
 

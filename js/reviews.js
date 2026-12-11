@@ -19,7 +19,7 @@ var Reviews = (function () {
       winter: 'Fikk vinterdekkene på samme dag. Gull verdt.', summer: 'Bilen gikk som en klokke hele ferien etterpå.' },
     klesmerke: { things: ['genseren', 'jakka', 'buksa', 'skjorta'], bare: 'klær', place: 'butikken', unit: 'et plagg',
       out: 'Utsolgt i min størrelse', outLate: 'Halve kolleksjonen var utsolgt', worse: 'Sømmen gikk opp etter første vask.',
-      winter: 'Jakka holder varmen. Endelig noe som tåler norsk vinter.', summer: 'Lett og luftig – perfekt til sommeren.' },
+      winter: 'Jakka holder varmen. Endelig noe som tåler norsk vinter.', summer: 'Lett og luftig. Perfekt til sommeren.' },
     app: { things: ['appen', 'oppdateringen', 'kundestøtten', 'den nye versjonen'], bare: 'programvare', place: 'appen', unit: 'en lisens',
       out: 'Venteliste på lisenser. Seriøst?', outLate: 'Fikk «prøv igjen senere» i tre dager', worse: 'Krasjer hver gang jeg lagrer.',
       winter: 'Brukte den hele juleferien. Ingen krasj.', summer: 'Funker like bra på hytta som på kontoret.' }
@@ -48,7 +48,7 @@ var Reviews = (function () {
       { id: 'pg1', t: '{price} for {unit}! Hvordan går det rundt?' },
       { id: 'pg2', t: 'Billigst i byen, og langt fra dårligst.' },
       { id: 'pg3', t: 'Studentbudsjett-godkjent. {price} er mer enn rimelig.' },
-      { id: 'pg4', t: 'Mye for pengene. {Thing} til {price} – kommer tilbake.' }
+      { id: 'pg4', t: 'Mye for pengene. {Thing} til {price}, så jeg kommer tilbake.' }
     ],
     new_price: [   // nytt produkt, men for dyrt
       { id: 'np1', t: '{New} er nytt! Men {price}?' },

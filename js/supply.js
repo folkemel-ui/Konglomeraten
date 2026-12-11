@@ -93,7 +93,7 @@ var Supply = (function () {
     if (contract) return true;   // faste leveranser logges ikke hver uke
     // Fase 85: kort – hva, hvor mye og når. Varetypen står på lagerkortet.
     Engine.log(state, 'info', (auto ? 'Autobestilt: ' : 'Bestilt: ') + Engine.num(qty) + ' ' + Engine.industry(state).unit +
-      ' fra ' + s.name + ', ' + fmt(cost) + ' – kommer om ' + s.leadDays + ' d.');
+      ' fra ' + s.name + ', ' + fmt(cost) + '. Kommer om ' + s.leadDays + ' d.');
     return true;
   }
 

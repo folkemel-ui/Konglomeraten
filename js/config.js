@@ -55,7 +55,7 @@ var Config = {
         complaint: 'En kunde sier hun brente seg på en for varm kaffe',
         bigClients: ['Kontorgiganten AS', 'Sykehuset', 'Universitetet'],
         machine: 'en ny espressomaskin med dobbel bryggegruppe',
-        winter: { label: 'Kaldt og regnfullt', mult: 1.3, text: 'En kald og regnfull uke – alle vil ha varm kaffe!' },
+        winter: { label: 'Kaldt og regnfullt', mult: 1.3, text: 'En kald og regnfull uke. Alle vil ha varm kaffe!' },
         summer: { label: 'Hetebølge', mult: 0.8, text: 'Hetebølge! Ingen vil ha varm kaffe.' },
         viral: null
       }
@@ -106,7 +106,7 @@ var Config = {
         complaint: 'En kunde sier fargen i et plagg ga henne utslett',
         bigClients: ['Hotellkjeden Fjord', 'Bergen Sportsklubb', 'Flyselskapet Nord'],
         machine: 'en industrisymaskin',
-        winter: { label: 'Kuldesjokk', mult: 1.3, text: 'Plutselig kulde – folk trenger varmere klær!' },
+        winter: { label: 'Kuldesjokk', mult: 1.3, text: 'Plutselig kulde, og folk trenger varmere klær!' },
         summer: null,
         viral: { label: 'Viralt plagg', text: 'Et av plaggene dine gikk viralt på sosiale medier!' }
       }
@@ -210,8 +210,8 @@ var Config = {
         complaint: 'En kunde sier hun ble matforgiftet av en burger',
         bigClients: ['Byggeplassen på Bjørvika', 'Musikkfestivalen', 'Fotballklubben'],
         machine: 'en ny matbil med dobbelt kjøkken',
-        winter: { label: 'Iskaldt', mult: 0.75, text: 'Iskaldt og glatt – få orker å stå i kø ute.' },
-        summer: { label: 'Sol og varme', mult: 1.3, text: 'Strålende sommervær – lange køer ved matbilen!' },
+        winter: { label: 'Iskaldt', mult: 0.75, text: 'Iskaldt og glatt. Få orker å stå i kø ute.' },
+        summer: { label: 'Sol og varme', mult: 1.3, text: 'Strålende sommervær og lange køer ved matbilen!' },
         viral: { label: 'Viral matbil', text: 'En matblogger kalte burgeren din «byens beste»!' }
       }
     },
@@ -261,7 +261,7 @@ var Config = {
         complaint: 'En kunde sier bremsene sviktet etter at du hadde skiftet dem',
         bigClients: ['Taxisentralen', 'Budbilfirmaet', 'Kommunens bilpark'],
         machine: 'et nytt diagnoseverktøy',
-        winter: { label: 'Glatte veier', mult: 1.3, text: 'Glatte veier og mange bulker – verkstedet har nok å gjøre!' },
+        winter: { label: 'Glatte veier', mult: 1.3, text: 'Glatte veier og mange bulker. Verkstedet har nok å gjøre!' },
         summer: null,
         viral: null
       }
@@ -272,7 +272,7 @@ var Config = {
       defaultName: 'Steinovnen',
       tagline: 'Ferskt hver morgen, fullt før jul',
       difficulty: 'middels',   // fase 51: vises på startskjermen
-      description: 'Ferskt brød hver morgen, travle lørdager og kø før jul. Det som ikke blir solgt, selges billig på slutten av dagen – litt får du igjen, resten kastes.',
+      description: 'Ferskt brød hver morgen, travle lørdager og kø før jul. Det som ikke blir solgt, selges billig på slutten av dagen. Litt får du igjen, resten kastes.',
       pros: ['Kundene betaler kontant', 'Rester selges billig i stedet for å kastes', 'Fullt i desember og i helgene'],
       cons: ['Mye svinn hvis du baker for mye', 'Stille om sommeren'],
       product: 'brød',
@@ -314,8 +314,8 @@ var Config = {
         complaint: 'En kunde sier hun fant en skrue i brødet',
         bigClients: ['Hotellet ved torget', 'Barnehagene i bydelen', 'Kantinen på rådhuset'],
         machine: 'en ny steinovn med dobbel kapasitet',
-        winter: { label: 'Julestemning', mult: 1.25, text: 'Snø og julestemning – alle vil ha kanelboller!' },
-        summer: { label: 'Fellesferie', mult: 0.8, text: 'Fellesferie – halve byen er på hytta.' },
+        winter: { label: 'Julestemning', mult: 1.25, text: 'Snø og julestemning, og alle vil ha kanelboller!' },
+        summer: { label: 'Fellesferie', mult: 0.8, text: 'Fellesferie, og halve byen er på hytta.' },
         viral: { label: 'Viral kanelbolle', text: 'En kjent influenser kalte kanelbollen din «landets beste»!' }
       }
     }
@@ -621,7 +621,7 @@ var Config = {
     coach: { perSkill: 1.5, salary: 12000, severance: 3, refreshDays: 120, losingStreak: 5, poachChance: 0.08,
       styles: [
         { id: 'balansert', label: 'Balansert', att: 0, def: 0, text: 'Trygg i alle ledd.' },
-        { id: 'offensiv', label: 'Offensiv', att: 4, def: -3, text: 'Mange mål – begge veier.' },
+        { id: 'offensiv', label: 'Offensiv', att: 4, def: -3, text: 'Mange mål, begge veier.' },
         { id: 'defensiv', label: 'Defensiv', att: -3, def: 4, text: 'Tett bakover, få sjanser.' },
         { id: 'ungdom', label: 'Ungdomstrener', att: 0, def: 0, youth: 1.5, text: 'Får mer ut av akademiet.' }
       ],
@@ -923,43 +923,43 @@ var Config = {
   products: {
     kaffebar: [
       { id: 'bakst', icon: '🥐', label: 'Bakst i disken', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'Boller og croissanter som frister med kaffen.' },
-      { id: 'blanding', icon: '🫘', label: 'Egen kaffeblanding', cost: 80000, days: 30, demand: 0.05, price: 0.1, text: 'Din egen brente blanding – kundene betaler litt mer.' },
+      { id: 'blanding', icon: '🫘', label: 'Egen kaffeblanding', cost: 80000, days: 30, demand: 0.05, price: 0.1, text: 'Din egen brente blanding, og kundene betaler litt mer.' },
       { id: 'app', icon: '📲', label: 'Bestilling i app', cost: 200000, days: 45, demand: 0.15, price: 0, text: 'Bestill og hent uten kø.' },
       { id: 'abonnement', icon: '🔁', label: 'Kaffeabonnement', cost: 500000, days: 60, demand: 0.12, price: 0.05, text: 'Faste kunder som kommer hver dag.' },
-      { id: 'butikk', icon: '🛒', label: 'Egen serie i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'Kaffen din i hyllene – merkevaren blir kjent overalt.' }
+      { id: 'butikk', icon: '🛒', label: 'Egen serie i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'Kaffen din i hyllene gjør merkevaren kjent overalt.' }
     ],
     klesmerke: [
       { id: 'basis', icon: '👚', label: 'Basiskolleksjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Enkle plagg folk kjøper igjen og igjen.' },
       { id: 'sport', icon: '🏃', label: 'Sportslinje', cost: 120000, days: 40, demand: 0.12, price: 0, text: 'Nye kunder som trener.' },
-      { id: 'baerekraft', icon: '♻️', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer – kundene betaler mer for god samvittighet.' },
+      { id: 'baerekraft', icon: '♻️', label: 'Bærekraftig kolleksjon', cost: 250000, days: 50, demand: 0.05, price: 0.15, text: 'Resirkulerte stoffer. Kundene betaler mer for god samvittighet.' },
       { id: 'nettbutikk', icon: '🛍️', label: 'Nettbutikk', cost: 600000, days: 60, demand: 0.25, price: 0, text: 'Selg til hele landet.' },
       { id: 'designer', icon: '✨', label: 'Samarbeid med kjent designer', cost: 2500000, days: 90, demand: 0.15, price: 0.2, text: 'En kolleksjon alle snakker om.' }
     ],
     app: [
       { id: 'mobil', icon: '📱', label: 'Mobilversjon', cost: 40000, days: 25, demand: 0.1, price: 0, text: 'Kundene kan bruke appen overalt.' },
-      { id: 'integrasjon', icon: '🔌', label: 'Kobling til regnskapet', cost: 100000, days: 40, demand: 0.08, price: 0.1, text: 'Sparer kundene for mye arbeid – de betaler gjerne mer.' },
+      { id: 'integrasjon', icon: '🔌', label: 'Kobling til regnskapet', cost: 100000, days: 40, demand: 0.08, price: 0.1, text: 'Sparer kundene for mye arbeid, så de betaler gjerne mer.' },
       { id: 'ai', icon: '🤖', label: 'KI-assistent', cost: 250000, days: 50, demand: 0.12, price: 0.1, text: 'Appen gjør jobben for kundene.' },
       { id: 'enterprise', icon: '🏢', label: 'Bedriftsversjon', cost: 700000, days: 60, demand: 0.1, price: 0.25, text: 'Store kunder med store budsjetter.' },
-      { id: 'plattform', icon: '🌐', label: 'Plattform for andres apper', cost: 2500000, days: 90, demand: 0.25, price: 0.05, text: 'Andre bygger på appen din – alle vil være med.' }
+      { id: 'plattform', icon: '🌐', label: 'Plattform for andres apper', cost: 2500000, days: 90, demand: 0.25, price: 0.05, text: 'Andre bygger på appen din, og alle vil være med.' }
     ],
     matbil: [
       { id: 'vegetar', icon: '🥗', label: 'Vegetarmeny', cost: 20000, days: 15, demand: 0.08, price: 0, text: 'Flere kan spise hos deg.' },
       { id: 'festival', icon: '🎪', label: 'Festivalavtaler', cost: 60000, days: 30, demand: 0.1, price: 0, text: 'Fast plass på sommerens festivaler.' },
       { id: 'app', icon: '📲', label: 'Forhåndsbestilling i app', cost: 150000, days: 40, demand: 0.12, price: 0, text: 'Bestill og hent uten kø.' },
-      { id: 'catering', icon: '🍱', label: 'Catering til bedrifter', cost: 400000, days: 60, demand: 0.12, price: 0.08, text: 'Lunsj til kontorer – også om vinteren.' },
+      { id: 'catering', icon: '🍱', label: 'Catering til bedrifter', cost: 400000, days: 60, demand: 0.12, price: 0.08, text: 'Lunsj til kontorer, også om vinteren.' },
       { id: 'kokk', icon: '📺', label: 'Kjent TV-kokk på menyen', cost: 2000000, days: 90, demand: 0.2, price: 0.12, text: 'Alle vil smake retten fra TV.' }
     ],
     bakeri: [
-      { id: 'kaffe', icon: '☕', label: 'Kaffe til bollen', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'En kopp kaffe til – folk blir sittende.' },
-      { id: 'surdeig', icon: '🍞', label: 'Surdeigsbrød', cost: 90000, days: 30, demand: 0.05, price: 0.12, text: 'Langtidshevet og dyrt – kundene elsker det.' },
+      { id: 'kaffe', icon: '☕', label: 'Kaffe til bollen', cost: 30000, days: 20, demand: 0.08, price: 0, text: 'Med en kopp kaffe til blir folk sittende.' },
+      { id: 'surdeig', icon: '🍞', label: 'Surdeigsbrød', cost: 90000, days: 30, demand: 0.05, price: 0.12, text: 'Langtidshevet og dyrt, og kundene elsker det.' },
       { id: 'kaker', icon: '🎂', label: 'Bestilling av kaker', cost: 180000, days: 40, demand: 0.12, price: 0.03, text: 'Bursdager, bryllup og konfirmasjoner.' },
-      { id: 'kafe', icon: '🪑', label: 'Kafé med sitteplasser', cost: 500000, days: 60, demand: 0.15, price: 0.05, text: 'Et sted å sitte – folk kommer for å bli.' },
+      { id: 'kafe', icon: '🪑', label: 'Kafé med sitteplasser', cost: 500000, days: 60, demand: 0.15, price: 0.05, text: 'Et sted å sitte, så folk blir lenger.' },
       { id: 'butikk', icon: '🛒', label: 'Brødet ditt i dagligvare', cost: 2000000, days: 90, demand: 0.25, price: 0.03, text: 'Bakeriet ditt i hyllene over hele byen.' }
     ],
     verksted: [
       { id: 'dekk', icon: '🛞', label: 'Dekkhotell', cost: 40000, days: 20, demand: 0.1, price: 0, text: 'Kundene kommer tilbake to ganger i året.' },
       { id: 'elbil', icon: '🔋', label: 'Elbil-service', cost: 150000, days: 45, demand: 0.15, price: 0, text: 'Halvparten av bilene er elektriske nå.' },
-      { id: 'henting', icon: '🚗', label: 'Henting og levering', cost: 120000, days: 30, demand: 0.06, price: 0.08, text: 'Vi henter bilen – kunden slipper å ta fri.' },
+      { id: 'henting', icon: '🚗', label: 'Henting og levering', cost: 120000, days: 30, demand: 0.06, price: 0.08, text: 'Vi henter bilen, så kunden slipper å ta fri.' },
       { id: 'lakk', icon: '🎨', label: 'Eget lakkeri', cost: 500000, days: 60, demand: 0.1, price: 0.1, text: 'Større og bedre betalte jobber.' },
       { id: 'kjede', icon: '🏁', label: 'Avtale med bilforhandlere', cost: 2000000, days: 90, demand: 0.25, price: 0.05, text: 'All service for de store merkene i byen.' }
     ],
@@ -977,7 +977,7 @@ var Config = {
       { id: 'indeks', icon: '📈', label: 'Indeksfond', kind: 'fund', annualReturn: 0.07, annualVolatility: 0.16, crisis: -0.05, dividend: 0.025,
         text: 'Hele børsen. God avkastning over tid, men kan falle mye enkelte år.' },
       { id: 'bransje', icon: '🏭', label: 'Bransjefond', kind: 'fund', annualReturn: 0.08, annualVolatility: 0.2, crisis: -0.07, follows: 'group',
-        text: 'Bransjene konsernet ditt er i. Går det godt for konsernet, går det godt her også – og motsatt.' },
+        text: 'Bransjene konsernet ditt er i. Går det godt for konsernet, går det godt her også, og motsatt.' },
       { id: 'fremvoksende', icon: '🌏', label: 'Fremvoksende markeder', kind: 'fund', annualReturn: 0.1, annualVolatility: 0.26, crisis: -0.08, follows: 'fx',
         text: 'Høy vekst, store svingninger, og verdien følger valutaene ute.' },
       { id: 'gull', icon: '🥇', label: 'Gull', kind: 'safe', annualReturn: 0.02, annualVolatility: 0.12, crisis: 0.05,
@@ -1129,7 +1129,7 @@ var Config = {
         ],
         build: { cost: 15000000, days: 45 } },
       { id: 'v2', icon: '🛰️', label: 'Bærerakett', the: 'bæreraketten', risk: 0.05, income: 6000000, value: 0.05, rep: 5,
-        text: 'Sender satellitter i bane for kunder – faste inntekter hver måned.',
+        text: 'Sender satellitter i bane for kunder og gir faste inntekter hver måned.',
         parts: [
           { id: 'motor', icon: '🔥', label: 'Kraftigere motor', cost: 25000000, days: 70 },
           { id: 'tank', icon: '🛢️', label: 'Større tanker', cost: 12000000, days: 50 },
@@ -1139,7 +1139,7 @@ var Config = {
         ],
         build: { cost: 40000000, days: 60 } },
       { id: 'v3', icon: '♻️', label: 'Gjenbrukbar rakett', the: 'den gjenbrukbare raketten', risk: 0.08, income: 12000000, value: 0.05, rep: 8,
-        text: 'Raketten lander og kan brukes igjen – oppskytingene blir billige, og flere kunder kommer.',
+        text: 'Raketten lander og kan brukes igjen. Oppskytingene blir billige, og flere kunder kommer.',
         parts: [
           { id: 'landing', icon: '🦿', label: 'Landingsben', cost: 30000000, days: 80 },
           { id: 'motor', icon: '🔥', label: 'Motor som kan startes igjen', cost: 60000000, days: 100 },
@@ -1157,7 +1157,7 @@ var Config = {
         ],
         build: { cost: 200000000, days: 90 } },
       { id: 'v5', icon: '🌕', label: 'Måneferd', the: 'måneraketten', risk: 0.12, income: 15000000, value: 0.1, rep: 15,
-        text: 'Mennesker på månen – med ditt navn på siden av raketten.',
+        text: 'Mennesker på månen, med ditt navn på siden av raketten.',
         parts: [
           { id: 'lander', icon: '🛬', label: 'Månelander', cost: 300000000, days: 150 },
           { id: 'kapsel', icon: '🧑‍🚀', label: 'Mannskapskapsel', cost: 200000000, days: 140 },
@@ -1179,7 +1179,7 @@ var Config = {
         build: { cost: 600000000, days: 120 } },
       { id: 'v7', icon: '👩‍🚀', label: 'Mannskap til Mars', the: 'marsskipet', risk: 0.15, income: 40000000, value: 0.1, rep: 20,
         window: true, travel: 210, tech: 2,
-        text: 'De første menneskene på Mars – hele verden følger med.',
+        text: 'De første menneskene på Mars. Hele verden følger med.',
         parts: [
           { id: 'kapsel', icon: '🛏️', label: 'Boligskip for lang reise', cost: 500000000, days: 170 },
           { id: 'livsstotte', icon: '🫁', label: 'Livsstøtte i to år', cost: 400000000, days: 160 },
@@ -1318,7 +1318,7 @@ var Config = {
   childTraits: {
     ambisios: { label: 'Ambisiøs', text: 'Lærer fort, og vil gjerne bevise noe', trainGrowth: 0.12, successorRep: 0 },
     kreativ: { label: 'Kreativ', text: 'Full av ideer til nye produkter', trainGrowth: 0.08, successorRep: 0 },
-    lat: { label: 'Avslappet', text: 'Tar det med ro – lærer saktere', trainGrowth: 0.04, successorRep: -5 },
+    lat: { label: 'Avslappet', text: 'Tar det med ro og lærer saktere', trainGrowth: 0.04, successorRep: -5 },
     sosial: { label: 'Sosial', text: 'Kjenner alle, og folk liker hen', trainGrowth: 0.08, successorRep: 10 }
   },
   lifeEventChance: 0.12,   // sjanse per måned for en hendelse i privatlivet
@@ -1359,17 +1359,17 @@ var Config = {
     voice: {
       outlet_first: ['{local} åpner nytt utsalg {where}', '{biz} vokser: nå også {where}', 'Fra {street} til resten av byen: {biz} åpner {where}'],
       outlet_again: ['{local} utvider – igjen', '{biz} åpner enda et sted, denne gangen {where}', 'Nummer {n} for {biz}: åpner {where}', 'Ingen stopp for {biz}: nytt utsalg {where}'],
-      competitor: ['Ny konkurrent for {local}: {c} åpner i byen', 'Kamp om kundene: {c} utfordrer {biz}', '{c} vil ta kundene fra {biz}', '{c} åpner – med {biz} i sikte'],
-      comp_bankrupt: ['{c} er konkurs', 'Slutt for {c} – {biz} står igjen', 'Lysene er slukket hos {c}'],
+      competitor: ['Ny konkurrent for {local}: {c} åpner i byen', 'Kamp om kundene: {c} utfordrer {biz}', '{c} vil ta kundene fra {biz}', '{c} åpner med {biz} i sikte'],
+      comp_bankrupt: ['{c} er konkurs', 'Slutt for {c}: {biz} står igjen', 'Lysene er slukket hos {c}'],
       credit_up: ['Bankene har mer tro på {biz}: nå {g}', '{biz} oppgradert til {g}', 'Bedre karakter for {biz}: {g}'],
       credit_down: ['{biz} nedgradert til {g}', 'Bankene strammer inn mot {biz}: ned til {g}', 'Svakere karakter for {biz}: {g}'],
       rank_pass: ['{biz} forbi {r} på lista over de største', 'Nå er {biz} større enn {r}', 'Klatring for {biz}: passerer {r}'],
       rank_top: ['{biz} er størst av alle', 'Ingen er større enn {biz} nå', 'Fra {street} til toppen: {biz} er størst'],
       unrest: ['Politisk uro i {country}: demonstrasjoner i {city}', 'Demonstranter fyller gatene i {city}', 'Uroen i {country} skremmer investorene'],
-      fx: ['Valutakrise i {country}: {cur} faller {pct} %', '{cur} stuper {pct} % – krise i {country}', 'Ras for {cur}: ned {pct} % på kort tid'],
+      fx: ['Valutakrise i {country}: {cur} faller {pct} %', 'Krise i {country}: {cur} stuper {pct} %', 'Ras for {cur}: ned {pct} % på kort tid'],
       fire: ['Brann hos {biz}', 'Brannvesenet rykket ut til {local}', 'Brann i {street}: {biz} rammet'],
       first_profit: ['{biz} går med overskudd for første gang', 'Endelig pluss for {local}', 'Første overskudd i {street}'],
-      best_profit: ['Rekordmåned for {biz}: {amount} i overskudd', 'Aldri før har {biz} tjent mer: {amount}', '{local} slår rekord – {amount} på en måned'],
+      best_profit: ['Rekordmåned for {biz}: {amount} i overskudd', 'Aldri før har {biz} tjent mer: {amount}', '{local} slår rekord med {amount} på en måned'],
       'tl:ach:first-hire': ['{local} ansetter', 'Ikke lenger enmannsbedrift: {biz} har fått sin første ansatte'],
       'tl:ach:millionaire': ['Første million i kassa for {biz}', '{local} har tjent sin første million'],
       'tl:ach:first-product': ['Nytt hos {biz}', '{local} lanserer noe nytt'],
@@ -1381,7 +1381,7 @@ var Config = {
       'tl:ach:ipo': ['{biz} på børs', 'Ringte i bjella: {biz} er børsnotert'],
       'tl:ach:employees-1000': ['Tusen ansatte i {biz}', '{biz} har nå tusen på lønningslista'],
       'tl:first-profit': ['{biz} går med overskudd for første gang', 'Endelig pluss for {local}', 'Første overskudd i {street}'],
-      'tl:credit-aaa': ['Toppkarakter til {biz}: AAA', 'Bankene gir {biz} AAA – beste karakter som finnes'],
+      'tl:credit-aaa': ['Toppkarakter til {biz}: AAA', 'Bankene gir {biz} AAA, den beste karakteren'],
       'tl:rank-10': ['{biz} blant de ti største', 'Topp ti: {biz} er der nå'],
       'tl:club-1000': ['Tusen i kundeklubben til {biz}', 'Kundeklubben til {local} passerer tusen'],
       'tl:franchise-1': ['{biz} selger sin første franchise', 'Snart nær deg? {biz} selger franchise']
@@ -1390,23 +1390,23 @@ var Config = {
       opp: 'Optimismen er tilbake: børsene stiger over hele verden',
       topp: 'Ekspertene advarer: «Prisene er for høye, renta må opp»',
       ned: 'Nedgangstider: bedriftene holder igjen og børsene faller',
-      bunn: 'Bunnen kan være nådd – investorene leter etter kupp'
+      bunn: 'Bunnen kan være nådd, og investorene leter etter kupp'
     },
     filler: [
       { icon: '☕', tag: 'Forbruker', text: 'Undersøkelse: nordmenn bruker mer penger på {product} enn noen gang' },
-      { icon: '📉', tag: 'Forbruker', text: 'Folk sparer mer – butikkene merker det i {country}' },
+      { icon: '📉', tag: 'Forbruker', text: 'Folk i {country} sparer mer, og butikkene merker det' },
       { icon: '🏢', tag: 'Rivaler', text: '{rival} kjøper opp et mindre selskap innen {sector}' },
       { icon: '🏢', tag: 'Rivaler', text: '{rival} henter ny toppsjef fra utlandet' },
       { icon: '🗳️', tag: 'Politikk', text: 'Valg i {country}: næringslivet venter på nye skatteregler' },
       { icon: '🌍', tag: 'Verden', text: 'Rekordmange turister i {country} i år' },
       { icon: '🚢', tag: 'Verden', text: 'Fraktprisene stiger etter trengsel i havnene' },
-      { icon: '⚡', tag: 'Økonomi', text: 'Strømprisen faller – gode tider for bedrifter med store bygg' },
+      { icon: '⚡', tag: 'Økonomi', text: 'Strømprisen faller: gode tider for bedrifter med store bygg' },
       { icon: '💻', tag: 'Teknologi', text: 'Ny teknologi gjør {sector} billigere å drive' },
       { icon: '🧑‍🎓', tag: 'Arbeidsliv', text: 'Mangel på folk innen {sector}: lønningene stiger' },
       { icon: '🏦', tag: 'Økonomi', text: 'Sentralbanken holder renta uendret' },
       { icon: '📊', tag: 'Børs', text: 'Analytikere: «{sector} er neste års vinner»' },
       { icon: '🌧️', tag: 'Vær', text: 'Uvær i {country} stenger veier og butikker i flere dager' },
-      { icon: '🎓', tag: 'Gründer', text: 'Rekordmange unge vil starte egen bedrift – mange nevner {business} som forbilde' },
+      { icon: '🎓', tag: 'Gründer', text: 'Rekordmange unge vil starte egen bedrift, og mange nevner {business} som forbilde' },
       { icon: '🔎', tag: 'Granskning', text: 'Konkurransetilsynet ser nærmere på store konsern innen {sector}' },
       { icon: '🤝', tag: 'Rivaler', text: '{rival} og en utenlandsk partner bygger ny fabrikk i {country}' }
     ]

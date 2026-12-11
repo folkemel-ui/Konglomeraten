@@ -954,13 +954,13 @@ var Football = (function () {
     var c = club(state), k = cfg().transfers;
     var x = c && c.market.find(function (m) { return m.id === Number(id); });
     if (!x) return 'Spilleren er ikke til salgs lenger';
-    if (!windowOpen(state)) return 'Overgangsvinduet er stengt – det åpner i ' + nextWindow(state);
+    if (!windowOpen(state)) return 'Overgangsvinduet er stengt. Det åpner i ' + nextWindow(state);
     if (c.stars.length >= k.maxStars) return 'Full tropp: høyst ' + k.maxStars + ' stjerner. Selg en først';
-    if (c.account < x.price) return 'For lite på klubbkontoen – mangler ' + fmt(x.price - c.account);
+    if (c.account < x.price) return 'For lite på klubbkontoen. Mangler ' + fmt(x.price - c.account);
     return null;
   }
   function sellStarProblem(state) {
-    return windowOpen(state) ? null : 'Overgangsvinduet er stengt – det åpner i ' + nextWindow(state);
+    return windowOpen(state) ? null : 'Overgangsvinduet er stengt. Det åpner i ' + nextWindow(state);
   }
   function marketNote(state) {
     var c = club(state);

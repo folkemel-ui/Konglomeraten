@@ -44,7 +44,7 @@ var UI = (function () {
         var before = lastState.bills.filter(function (b) { return b.overdue; }).length;
         handlers.payOverdue();
         var after = lastState.bills.filter(function (b) { return b.overdue; }).length;
-        toast(after === 0 ? 'De forfalte regningene er betalt.' : 'Betalte ' + (before - after) + ' av ' + before + ' – kassa rekker ikke til resten.', after === 0 ? 'good' : 'bad');
+        toast(after === 0 ? 'De forfalte regningene er betalt.' : 'Betalte ' + (before - after) + ' av ' + before + '. Kassa rekker ikke til resten.', after === 0 ? 'good' : 'bad');
         return;
       }
       var close = e.target.closest('[data-alert-dismiss]');
@@ -487,7 +487,7 @@ var UI = (function () {
       rec.done = true;
       rec.timers.forEach(clearTimeout);
       var ok = onUndo();
-      t.firstChild.textContent = ok === false ? 'For sent å angre – dagen er over' : 'Angret';
+      t.firstChild.textContent = ok === false ? 'For sent å angre, dagen er over' : 'Angret';
       btn.remove();
       setTimeout(function () { t.classList.add('leaving'); }, 1200);
       setTimeout(function () { t.remove(); }, 1700);
@@ -707,7 +707,7 @@ var UI = (function () {
       var label = btn.querySelector('.label-long').textContent;
       var waiting = c.n > 0 && k !== activeTab;
       btn.setAttribute('aria-label', waiting ? label + ', ' + c.n + ' ting venter' : label);
-      btn.title = waiting && c.focus ? c.n + ' ting venter – klikk for å gå til det første' : '';
+      btn.title = waiting && c.focus ? c.n + ' ting venter. Klikk for å gå til det første' : '';
       if (state.ui.newTabs[k] && k !== activeTab) {
         badge.textContent = 'Ny!';
         badge.className = 'badge info';
@@ -1061,7 +1061,7 @@ var UI = (function () {
       state.ui.hallRank = Save.addToHall(Score.entry(state, new Date().toLocaleDateString('nb-NO')));
     }
     var rank = state.ui.hallRank;
-    box.appendChild(h('p', { class: 'small', text: rank === 1 ? '🏆 Ny rekord – ditt beste dynasti!' :
+    box.appendChild(h('p', { class: 'small', text: rank === 1 ? '🏆 Ny rekord: ditt beste dynasti!' :
       rank ? 'Plass ' + rank + ' på dynastitavlen.' : 'Ikke blant dine beste dynastier denne gangen.' }));
     var hallBox = h('div', { class: 'hall' });
     box.appendChild(hallBox);
@@ -1159,7 +1159,7 @@ var UI = (function () {
     topKpi.age.title = pr.name + ', ' + Math.floor(Personal.age(state)) + ' år';
     setText(topKpi.ageValue, Math.floor(Personal.age(state)) + ' år');
     var stressCls = pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good';
-    var stressText = 'Stress ' + Math.round(pr.stress) + ' av 100' + (pr.stress >= 75 ? ' – farlig høyt, ta fri' : pr.stress >= 50 ? ' – høyt' : ' – greit');
+    var stressText = 'Stress ' + Math.round(pr.stress) + ' av 100' + (pr.stress >= 75 ? ', farlig høyt. Ta fri' : pr.stress >= 50 ? ', høyt' : ', greit');
     var privOpen = isUnlocked(state, 'privat');
     var goText = stressText + (privOpen ? '. Åpne Privat' : '');
     if (topKpi.stress.title !== stressText) topKpi.stress.title = stressText;
@@ -1350,7 +1350,7 @@ var UI = (function () {
     { target: '#hours', tab: 'drift', when: function (s) { return s.day >= 3; },
       text: 'Du har 10 timer om dagen. Fordel dem mellom produksjon, salg og administrasjon. Får du for lite tid til papirarbeid, hoper det seg opp.' },
     { target: '#cashflow', tab: 'drift', when: function (s) { return s.day >= 6; },
-      text: 'Følg med på kontantstrømmen. En regning som står ubetalt i 14 dager gjør deg konkurs – selv om du tjener penger.' },
+      text: 'Følg med på kontantstrømmen. En regning som står ubetalt i 14 dager gjør deg konkurs, selv om du tjener penger.' },
     { target: '#tabs', when: function (s) { return !!s.ui.unlocked.marked; },
       text: 'Nye faner låses opp etter hvert som bedriften vokser. Se etter «Ny!»-merket. Lykke til!' }
   ];

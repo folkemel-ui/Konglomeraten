@@ -15,12 +15,12 @@ var Timeline = (function () {
     { id: 'first-hire', icon: '🤝', text: function () { return 'Den første ansatte var på plass.'; } },
     { id: 'millionaire', icon: '💰', text: function () { return 'Den første millionen i kassa.'; } },
     { id: 'first-product', icon: '💡', text: function () { return 'Lanserte det første nye produktet.'; } },
-    { id: 'own-chain', icon: '🏪', text: function () { return 'Fem utsalgssteder – en ekte kjede.'; } },
+    { id: 'own-chain', icon: '🏪', text: function () { return 'Fem utsalgssteder. En ekte kjede.'; } },
     { id: 'market-leader', icon: '🥇', text: function () { return 'Ble markedsleder med over halvparten av kundene.'; } },
-    { id: 'first-subsidiary', icon: '🏢', big: true, text: function (s) { return 'Det første datterselskapet – ' + biz(s) + ' ble et konsern.'; } },
+    { id: 'first-subsidiary', icon: '🏢', big: true, text: function (s) { return 'Det første datterselskapet. ' + biz(s) + ' ble et konsern.'; } },
     { id: 'first-abroad', icon: '✈️', text: function () { return 'Det første selskapet i utlandet.'; } },
     { id: 'first-acquisition', icon: '🛍️', text: function () { return 'Det første oppkjøpet.'; } },
-    { id: 'conglomerate', icon: '🧩', text: function () { return 'Selskaper i tre bransjer – et ekte konglomerat.'; } },
+    { id: 'conglomerate', icon: '🧩', text: function () { return 'Selskaper i tre bransjer. Et ekte konglomerat.'; } },
     { id: 'five-markets', icon: '🌍', text: function () { return 'Til stede i fem land.'; } },
     { id: 'ipo', icon: '🔔', big: true, text: function (s) { return biz(s) + ' ble børsnotert.'; } },
     { id: 'employees-1000', icon: '👥', text: function () { return 'Tusen ansatte i konsernet.'; } },
@@ -80,7 +80,7 @@ var Timeline = (function () {
     if (!t || state.gameOver) return;
     if (!t.seen.start) {
       var first = whoAt(state, 1);
-      add(state, '🌱', first.name + ' startet ' + biz(state) + ' – ' + Engine.industry(state).label.toLowerCase() + '.', { key: 'start', day: 1, big: true });
+      add(state, '🌱', first.name + ' startet ' + biz(state) + ', ' + Engine.industry(state).label.toLowerCase() + '.', { key: 'start', day: 1, big: true });
     }
     FROM_ACHIEVEMENTS.forEach(function (a) {
       var day = state.achievements[a.id];

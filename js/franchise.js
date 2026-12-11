@@ -88,7 +88,7 @@ var Franchise = (function () {
     state.totals.revenue += amount;
     Engine.log(state, 'good', '🤝 Du solgte en franchise i ' + f.town + ' for ' + Engine.formatMoney(amount) + '. Du får ' +
       Math.round(cfg().royalty * 100) + ' % av omsetningen deres hver måned.');
-    if (fr.sold === 1) Timeline.add(state, '🤝', state.business.name + ' solgte sin første franchise – i ' + f.town + '.', { key: 'franchise-1' });
+    if (fr.sold === 1) Timeline.add(state, '🤝', state.business.name + ' solgte sin første franchise, i ' + f.town + '.', { key: 'franchise-1' });
     if (count(state) === 10) Timeline.add(state, '🤝', state.business.name + ' har ti franchiser rundt i landet.', { key: 'franchise-10', big: true });
     return f;
   }

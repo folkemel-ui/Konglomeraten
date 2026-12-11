@@ -254,7 +254,7 @@ var Space = (function () {
       Personal.changeRep(state, Math.round(v.rep / 2));
       var next = current(state);
       Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { key: 'launch:' + v.id, big: true });   // fase 37: feiringsskjerm
-      Engine.log(state, 'good', '🎉 ' + v.icon + ' ' + v.label + ' ble skutt opp – og det gikk bra! ' + v.text +
+      Engine.log(state, 'good', '🎉 ' + v.icon + ' ' + v.label + ' ble skutt opp, og det gikk bra! ' + v.text +
         (next ? ' Neste mål: ' + next.label.toLowerCase() + '.' : ' Romselskapet har nådd alle målene.'));
     } else {
       // Ingeniørene lærer av feilen: den svakeste delen blir bedre. Raketten må bygges på nytt.
@@ -263,7 +263,7 @@ var Space = (function () {
       if (weakest) s.parts[weakest.id].q = Math.min(1, s.parts[weakest.id].q + c.failLearning);
       Marketing.changeReputation(state, c.failRep);
       Engine.log(state, 'bad', '💥 ' + cap(the(v)) + ' eksploderte etter oppskytingen. ' +
-        (weakest ? weakest.label + ' sviktet – ingeniørene har lært av feilen. ' : '') + 'Raketten må bygges på nytt.');
+        (weakest ? weakest.label + ' sviktet. Ingeniørene har lært av feilen. ' : '') + 'Raketten må bygges på nytt.');
     }
     return success;
   }
@@ -304,7 +304,7 @@ var Space = (function () {
         } else {
           p.q = rollQuality(state, rand);
           Engine.log(state, p.q >= 0.8 ? 'good' : 'info', '🧪 ' + part.label + ' er ferdig utviklet. Kvalitet ' + pct(p.q) +
-            (p.q < 0.7 ? ' – vurder å teste den på nytt.' : '.'));
+            (p.q < 0.7 ? '. Vurder å teste den på nytt.' : '.'));
         }
       });
       if (queue(state).length) startQueued(state);   // fase 56: neste del i køen tar ledig plass

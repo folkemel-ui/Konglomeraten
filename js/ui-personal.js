@@ -20,7 +20,7 @@ var UIPersonal = (function () {
         UIKit.ask('Gå av som ' + r.short + '? Innflytelsen du har bygd opp, beholder du.', { title: 'Gå av', ok: 'Gå av' }, function () { handlers.role('quit', r.id); });
       } else if (r.campaign) {
         UIKit.ask('Stille til valg? Valgkampen koster ' + H.fmt(r.campaign.cost) + ' av din private formue og tar ' + r.campaign.days + ' dager. Sjansen for å bli valgt er ca. ' +
-          Math.round(Society.electionChance(lastState, r.id) * 100) + ' % nå – du kan tape.',
+          Math.round(Society.electionChance(lastState, r.id) * 100) + ' % nå, så du kan tape.',
           { title: r.label, ok: 'Still til valg' }, function () { handlers.role('take', r.id); });
       } else handlers.role('take', r.id);
     });
@@ -138,8 +138,8 @@ var UIPersonal = (function () {
     var meters = h('div', { class: 'meters' });
     [
       ['Stress', pr.stress, stressText(pr.stress) + ' (' + (change >= 0 ? '+' : '−') + H.round1(Math.abs(change)) + '/dag)', pr.stress >= 75 ? 'bad' : pr.stress >= 50 ? 'warn' : 'good'],
-      ['Helse', pr.health, Math.round(pr.health) + ' / 100' + (pr.health < 30 ? ' – svak' : pr.health < 60 ? ' – middels' : ' – god'), pr.health < 30 ? 'bad' : pr.health < 60 ? 'warn' : 'good'],
-      ['Omdømme som leder', pr.leaderRep, Math.round(pr.leaderRep) + ' / 100' + (pr.leaderRep < 35 ? ' – svakt' : pr.leaderRep >= 65 ? ' – sterkt' : ''), pr.leaderRep < 35 ? 'bad' : pr.leaderRep >= 65 ? 'good' : '']
+      ['Helse', pr.health, Math.round(pr.health) + ' / 100' + (pr.health < 30 ? ', svak' : pr.health < 60 ? ', middels' : ', god'), pr.health < 30 ? 'bad' : pr.health < 60 ? 'warn' : 'good'],
+      ['Omdømme som leder', pr.leaderRep, Math.round(pr.leaderRep) + ' / 100' + (pr.leaderRep < 35 ? ', svakt' : pr.leaderRep >= 65 ? ', sterkt' : ''), pr.leaderRep < 35 ? 'bad' : pr.leaderRep >= 65 ? 'good' : '']
     ].forEach(function (m) {
       meters.appendChild(h('div', { class: 'meter' }, [
         h('div', { class: 'meter-head' }, [h('span', { text: m[0] }), h('span', { class: 'muted', text: m[2] })]),
@@ -199,7 +199,7 @@ var UIPersonal = (function () {
         ? 'Du har nok fritid, så ' + pr.partner.name + ' trives.'
         : pr.partner.name + ' savner deg. Frigjør minst 2 timer om dagen, eller ta ferie.' }));
     } else {
-      box.appendChild(h('p', { class: 'muted small', text: 'Ingen partner. Kanskje møter du noen – hvis du har tid.' }));
+      box.appendChild(h('p', { class: 'muted small', text: 'Ingen partner. Kanskje møter du noen, hvis du har tid.' }));
     }
 
     box.appendChild(h('h3', { class: 'section-title', text: 'Barn' }));
@@ -306,7 +306,7 @@ var UIPersonal = (function () {
     var cool = $('charity-cool');
     if (!cool) { cool = h('p', { id: 'charity-cool', class: 'charity-cool' }); grid.parentNode.insertBefore(cool, grid); }
     cool.hidden = !soon;
-    cool.textContent = soon ? '⏳ Neste gave gir full effekt om ' + soon + (soon === 1 ? ' dag' : ' dager') + ' – nå gir den halv effekt.' : '';
+    cool.textContent = soon ? '⏳ Neste gave gir full effekt om ' + soon + (soon === 1 ? ' dag' : ' dager') + '. Nå gir den halv effekt.' : '';
     var mid = opts[Math.min(1, opts.length - 1)];
     Config.charity.causes.forEach(function (c) {
       var given = ch.byCause[c.id] || 0;
@@ -344,7 +344,7 @@ var UIPersonal = (function () {
         UIKit.iconBox('🕊️', 'vc-icon'),
         h('div', null, [
           h('strong', { text: 'Stiftelse' }),
-          h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål – også etter at du er borte. Krever minst ' + dot(short(k.minStart)) +
+          h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål, også etter at du er borte. Krever minst ' + dot(short(k.minStart)) +
             (state.personalWealth < k.minStart ? ' Du har ' + dot(short(state.personalWealth)) : '') })
         ]),
         h('div', { class: 'buttons' }, [sel, btn]),

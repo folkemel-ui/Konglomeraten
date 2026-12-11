@@ -77,5 +77,5 @@ test('Fase 64: presset sier hva det fører til', function () {
   s.ownership = 40; s.stock.pressure = 2;
   p = w.Stock.pressureNote(s);
   assert.equal(p.level, 'warn');
-  assert.ok(p.canBeFired && /kan du bli sparket/.test(p.text) && /^2 bom på rad – 1 til → styret krever tiltak/.test(p.text), p.text);
+  assert.ok(p.canBeFired && /kan du bli sparket/.test(p.text) && /^2 bom på rad\. 1 til → styret krever tiltak/.test(p.text), p.text);
 });

@@ -54,7 +54,7 @@ var UIMarket = (function () {
       // Fase 43: uten varer til flere kunder går kampanjepengene til kunder som går tomhendt.
       var est = Marketing.campaignEstimate(lastState, b.dataset.campaign);
       if (est.noRoom) {
-        UIKit.ask('Du har ikke varer til flere kunder nå. Kampanjen gir ca. ' + Math.round(est.customers) + ' flere kunder om dagen, men de går tomhendt – ' +
+        UIKit.ask('Du har ikke varer til flere kunder nå. Kampanjen gir ca. ' + Math.round(est.customers) + ' flere kunder om dagen, men de går tomhendt. ' +
           'det trekker ned kundetilfredsheten og omdømmet. Gi flere timer til produksjonen først, eller start likevel.',
           { title: 'Ingen varer til flere kunder', ok: 'Start likevel', cancel: 'Avbryt' }, function () { handlers.startCampaign(b.dataset.campaign); });
         return;
@@ -396,13 +396,13 @@ var UIMarket = (function () {
           h('span', { class: 'rival-face', 'aria-hidden': 'true', text: c.leader.face }),
           h('div', null, [
             h('strong', { text: c.leader.name }),
-            h('div', { class: 'meta', title: pers.text, text: 'Sjef · ' + pers.label + ' – ' + pers.text.toLowerCase() })
+            h('div', { class: 'meta', title: pers.text, text: 'Sjef · ' + pers.label + ': ' + pers.text.toLowerCase() })
           ])
         ]) : null,
         quote ? h('blockquote', { class: 'rival-quote', text: '«' + quote.text + '»' }) : null,
         c.leader ? h('div', { class: 'rival-meter', title: 'Hvor mye ' + c.leader.name + ' vil ta deg. Stiger når du tar kundene deres, kutter prisen eller kjører kampanjer; synker sakte av seg selv. ' +
           'Høy rivalisering gir priskrig og motangrep' + (c.strategy === 'holding' ? ', og fra ' + Config.competitors.rivalryTakeover + ' kan de prøve å kjøpe deg' : '') + '.' }, [
-          h('span', { class: 'small', text: 'Rivalisering ' + Math.round(c.rivalry) + ' / 100' + (c.rivalry >= 70 ? ' – høy' : c.rivalry >= 40 ? ' – merkbar' : ' – lav') }),
+          h('span', { class: 'small', text: 'Rivalisering ' + Math.round(c.rivalry) + ' / 100' + (c.rivalry >= 70 ? ', høy' : c.rivalry >= 40 ? ', merkbar' : ', lav') }),
           bar(c.rivalry, c.rivalry >= 70 ? 'bad' : c.rivalry >= 40 ? 'warn' : '')
         ]) : null,
         h('dl', null, [

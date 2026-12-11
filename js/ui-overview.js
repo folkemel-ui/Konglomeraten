@@ -79,7 +79,7 @@ var UIOverview = (function () {
     var box = $('ov-todo');
     box.innerHTML = '';
     if (!list.length) {
-      box.appendChild(h('p', { class: 'ov-todo-empty', text: '▬ Ingenting haster. Stø kurs – fortsett slik!' }));
+      box.appendChild(h('p', { class: 'ov-todo-empty', text: '▬ Ingenting haster. Stø kurs, fortsett slik!' }));
       return;
     }
     list.forEach(function (it) {

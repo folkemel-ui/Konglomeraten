@@ -398,7 +398,7 @@ var UISpace = (function () {
   function partTitle(state, v) {
     return function (id) {
       var part = v.parts.find(function (p) { return p.id === id; }), st = Space.partStatus(state, id), p = state.space.parts[id];
-      return part.label + ': ' + (st === 'done' ? 'ferdig, kvalitet ' + Math.round(p.q * 100) + ' %' + (p.q < 0.8 && !state.space.rocket ? ' – bør testes på nytt' : '') :
+      return part.label + ': ' + (st === 'done' ? 'ferdig, kvalitet ' + Math.round(p.q * 100) + ' %' + (p.q < 0.8 && !state.space.rocket ? ', bør testes på nytt' : '') :
         st === 'none' ? 'ikke startet' : st === 'retest' ? 'testes på nytt' : 'under utvikling') + '. Trykk for å se delen.';
     };
   }

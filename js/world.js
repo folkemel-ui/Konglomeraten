@@ -26,7 +26,7 @@ var World = (function () {
   }
   function hedgeProblem(state, id) {
     var m = market(id);
-    if (!m || !m.fxVolatility) return 'Bruker kroner – ingen valuta å sikre';
+    if (!m || !m.fxVolatility) return 'Bruker kroner, ingen valuta å sikre';
     if (!state.subsidiaries.some(function (s) { return s.market === id; })) return 'Ingen selskaper i landet';
     if (state.hedges && state.hedges[id] && state.day < state.hedges[id].until) return 'Allerede sikret';
     if (state.money < hedgeFee(state, id)) return 'For lite penger i kassa';

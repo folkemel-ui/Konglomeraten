@@ -52,7 +52,7 @@ var Competitors = (function () {
     state.competitors.push(c);
     if (state.day > 1) News.report(state, 'competitor', { c: c.name }, { icon: '🥊', tag: 'Konkurrenter', tone: 'bad' });
     var what = { lavpris: 'lover de laveste prisene', premium: 'kvalitet og høye priser', holding: 'mye penger i ryggen' }[key];
-    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ' – ' + what +
+    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ', ' + what +
       '. Sjef: ' + c.leader.name + ' (' + cfg().personalities[c.leader.personality].label.toLowerCase() + ').');
   }
 
@@ -248,18 +248,18 @@ var Competitors = (function () {
 
   function offerTakeover(state, holding, offer) {
     var yours = Math.round(offer * state.ownership / 100);
-    var pts = ' ≈ ' + Engine.num(Score.endPreview(state, 'sold', 0)) + ' poeng.';   // fase 53
-    var choices = [{ id: 'sell', label: 'Selg selskapet', ends: true, hint: 'Spillet er over. Du får ' + fmt(yours) + ' for din andel –' + pts }];
+    var pts = ' Du ender på ' + Engine.num(Score.endPreview(state, 'sold', 0)) + ' poeng.';   // fase 53 (fase 89: uten ≈ og tankestrek)
+    var choices = [{ id: 'sell', label: 'Selg selskapet', ends: true, hint: 'Spillet er over. Du får ' + fmt(yours) + ' for din andel.' + pts }];
     var text = holding.name + ' vil kjøpe hele ' + state.business.name + ' for ' + fmt(offer) + '.' +
       (holding.leader ? ' ' + holding.leader.face + ' «' + (holding.rivalry >= cfg().rivalryTakeover ?
         'Det er ikke plass til oss begge.' : 'Et godt tilbud. Jeg ville tatt det.') + '» – ' + holding.leader.name : '');
     if (state.ownership > 50) {
-      choices.push({ id: 'refuse', label: 'Nei – jeg bygger videre', hint: holding.name + ' kan svare med priskrig.' });
+      choices.push({ id: 'refuse', label: 'Nei, jeg bygger videre', hint: holding.name + ' kan svare med priskrig.' });
     } else {
       var cost = buybackCost(state);
       text += ' Investorene dine eier over halvparten og vil selge. Du kan bare stoppe det ved å kjøpe tilbake nok aksjer til å få flertall.';
       choices.push({ id: 'buyback', label: 'Kjøp tilbake aksjer (' + fmt(cost) + ')', ends: state.money < cost,
-        hint: state.money >= cost ? 'Du får 50,1 % og kontrollen tilbake.' : 'Du har ikke råd – da blir selskapet solgt –' + pts });
+        hint: state.money >= cost ? 'Du får 50,1 % og kontrollen tilbake.' : 'Du har ikke råd, og da blir selskapet solgt.' + pts });
     }
     Engine.addDecision(state, 'takeover', {
       title: 'Fiendtlig oppkjøp!', text: text, choices: choices,

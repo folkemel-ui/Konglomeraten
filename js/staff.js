@@ -158,7 +158,7 @@ var Staff = (function () {
       asked: c.salary, askedSkill: c.skill   // fase 44: lønnen de selv ba om
     });
     Engine.log(state, 'good', 'Du ansatte ' + c.name + ' (' + ROLES[c.role].toLowerCase() + ') for ' + Engine.formatMoney(c.salary) + ' i måneden.');
-    if (first) Engine.log(state, 'good', 'Garasjefasen er over – du har din første ansatte!');
+    if (first) Engine.log(state, 'good', 'Garasjefasen er over. Du har din første ansatte!');
     return true;
   }
 

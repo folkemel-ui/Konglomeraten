@@ -158,7 +158,7 @@ var UILog = (function () {
     if (key === memoirKey) return;
     memoirKey = key;
     var m = Timeline.memoir(state);
-    $('memoir-summary').textContent = m.title + ' – ' + m.chapters.length + (m.chapters.length === 1 ? ' kapittel' : ' kapitler') + '.';
+    $('memoir-summary').textContent = m.title + ': ' + m.chapters.length + (m.chapters.length === 1 ? ' kapittel' : ' kapitler') + '.';
     var box = $('memoir');
     box.innerHTML = '';
     box.appendChild(memoirView(state));
@@ -491,7 +491,7 @@ var UILog = (function () {
     }
     var open = Achievements.LIST.find(function (a) { return a.id === achOpen; });
     detail.hidden = !open;
-    detail.textContent = open ? (state.achievements[open.id] ? '🏆 ' : '🔒 ') + open.title + ' – ' + open.text +
+    detail.textContent = open ? (state.achievements[open.id] ? '🏆 ' : '🔒 ') + open.title + ': ' + open.text +
       (state.achievements[open.id] ? ' Låst opp ' + Engine.dateText(state.achievements[open.id], true) + '.' : '') : '';
   }
 

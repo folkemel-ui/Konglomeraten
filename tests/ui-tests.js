@@ -290,11 +290,11 @@
       var home58 = inv.querySelector('.vcard.property');
       report('Fase 58: boligen viser gevinst med salgskostnad og netto per måned', !!home58 &&
         /i verdi · −.+ ved salg nå/.test(home58.querySelector('.vc-gain').textContent) &&
-        /^Netto ca\. .+\/mnd etter tomgang og vedlikehold.* \(≈ .+ %\/år\)$/.test(home58.querySelector('.vc-net').textContent),
+        /^Netto ca\. .+\/mnd etter tomgang og vedlikehold.* \(.+ % i året\)$/.test(home58.querySelector('.vc-net').textContent),
         home58 ? home58.querySelector('.vc-extra').textContent : 'mangler');
       report('Fase 58: lån og salg står som egne knapper', !!home58 && !home58.querySelector('details.more-menu') &&
         !!home58.querySelector('.vc-actions > [data-iaction="sellProperty"]') && !!home58.querySelector('.vc-actions > [data-iaction="borrow"], .vc-actions > [data-iaction="repay"]'));
-      report('Fase 58: oppussingen sier hva den gir (eller hvorfor ikke)', !!home58 && /Pusse opp \(.+\) → ≈ \+.+ i verdi|Oppussing: /.test(home58.querySelector('.vc-note').textContent),
+      report('Fase 58: oppussingen sier hva den gir (eller hvorfor ikke)', !!home58 && /Pusse opp for .+: \+.+ i verdi|Oppussing: /.test(home58.querySelector('.vc-note').textContent),
         home58 ? home58.querySelector('.vc-note').textContent : '');
       // Fase 18: utbygging, samling, markedet og utbytte
       var plots = inv.querySelectorAll('[data-iaction="buyPlot"]');
@@ -601,7 +601,7 @@
       var had62 = JSON.stringify(fs.insurance.active);
       w.Config.insurance.types.forEach(function (t) { fs.insurance.active[t.id] = fs.day; });
       w.UIFinance.render(fs);
-      report('Fase 62: alle tre gir kredittpoeng, og kreditten viser det med en gang', /det har du nå/.test(text(w, 'insurance-credit')) &&
+      report('Fase 62: alle tre gir kredittpoeng, og kreditten viser det med en gang', /det har du nå/i.test(text(w, 'insurance-credit')) &&
         /Alle 3 forsikringer/.test(text(w, 'credit')), text(w, 'insurance-credit'));
       fs.insurance.active = JSON.parse(had62);
       w.UIFinance.render(fs);
@@ -844,7 +844,7 @@
       c57.fans = 50000; c57.account = 1e8;
       w.UIPersonal.render(g57);
       w.document.querySelector('[data-fac-pick="stadium"]').click();
-      report('Fase 57: stadion viser hva neste trinn gir', /≈ \+.+ per hjemmekamp\. Med konsertene .+ betaler trinnet seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
+      report('Fase 57: stadion viser hva neste trinn gir', /Neste trinn gir rundt .+ mer per hjemmekamp\. Med konsertene .+ betaler trinnet seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
       g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
       w.UIPersonal.render(g57);
       var brd57 = w.document.querySelector('#football-board .fb-board');
@@ -907,7 +907,7 @@
       report('Fase 36: patentkortet viser det som kan patenteres', !!w.document.querySelector('#patents [data-action="patent-file"]'), text(w, 'patents-summary'));
       // Fase 79: lisens og eksklusiv i kroner, side om side
       var cand79 = w.Patents.candidates(g36)[0];
-      report('Fase 79: det som kan patenteres viser også eksklusivt i kroner', /eksklusivt ≈ \+/.test(text(w, 'patents')) || !cand79 || cand79.kind === 'space', text(w, 'patents').slice(0, 200));
+      report('Fase 79: det som kan patenteres viser også eksklusivt i kroner', /eller \+.*\/mnd eksklusivt/.test(text(w, 'patents')) || !cand79 || cand79.kind === 'space', text(w, 'patents').slice(0, 200));
       if (cand79) { g36.money = Math.max(g36.money, cand79.fee * 2); w.Patents.file(g36, cand79.key); }
       w.UI.render(g36, 0);
       var row79 = w.document.querySelector('#patents .patent-compare');
@@ -1029,7 +1029,7 @@
       for (var d73 = 0; d73 < 330; d73++) { w.Engine.tick(g73, Math.random); while (g73.decisions.length) w.Engine.resolveDecision(g73, g73.decisions[0].id, g73.decisions[0].choices[g73.decisions[0].choices.length - 1].id); }
       w.UI.showTab('privat'); w.UIPersonal.showSub('klubb'); w.UI.render(g73, 0);
       w.UIKit.showPane('fb-pane-spons'); w.UI.render(g73, 0);
-      report('Fase 73: fotballskolen står i Sponsorer med antall barn', /Fotballskole – \d+ barn/.test(text(w, 'fb-school')), text(w, 'fb-school'));
+      report('Fase 73: fotballskolen står i Sponsorer med antall barn', /Fotballskole, \d+ barn/.test(text(w, 'fb-school')), text(w, 'fb-school'));
       report('Fase 73: stadion forteller hva konsertene gir', /konserter og arrangementer ca\./.test(w.document.querySelector('.fb-fac-detail') ? w.document.querySelector('.fb-fac-detail').textContent : ''));
       report('Fase 73: knapp til sesongrapporten', /Sesongrapport år 1/.test(text(w, 'fb-reports')), text(w, 'fb-reports'));
       w.document.getElementById('fb-reports').click();
@@ -1349,7 +1349,7 @@
       var order45 = function () { return Array.prototype.map.call(w.document.querySelectorAll('#subsidiaries tbody [data-manage]'), function (m) { return m.dataset.manage; }).join(','); };
       var first45 = order45();
       report('Fase 45: datterselskapene heter bransje og by', s45[1].name === 'Bank ' + s45[1].city && text(w, 'subsidiaries').indexOf('Kaffebaren Bank') < 0, s45[1].name);
-      report('Fase 45: «Utvid» viser hva du får igjen', /≈ \+.*\/mnd · tilbake på/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 200));
+      report('Fase 45: «Utvid» viser hva du får igjen', /\+.*\/mnd, betaler seg på/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 200));
       w.localStorage.setItem('konglomerat-test-answer', 'no');
       w.document.querySelector('#subsidiaries [data-action="sub-open"][data-id="' + s45[0].id + '"]').click();
       w.document.querySelector('#sub-page [data-action="sell"][data-id="' + s45[0].id + '"]').click();
@@ -1456,7 +1456,7 @@
       var sort65 = w.localStorage.getItem('konglomerat-mega-sort');
       g45.money = 1e8; w.UI.render(g45, 0);
       w.document.querySelector('[data-action="mega-pick"][data-arg="forskning"]').click();
-      report('Fase 65: detaljen viser nytten i kroner og hvor mange selskaper det gjelder', /Med dagens tall: ≈ \+.* k\/mnd.*Gjelder 3 av 3 datterselskaper\./.test(text(w, 'mega-detail')), text(w, 'mega-detail'));
+      report('Fase 65: detaljen viser nytten i kroner og hvor mange selskaper det gjelder', /Med dagens tall: \+.* k\/mnd.*Gjelder 3 av 3 datterselskaper\./.test(text(w, 'mega-detail')), text(w, 'mega-detail'));
       report('Fase 65: rutene viser nytten i kortform', /verdi|k\/mnd|betaler seg/.test(text(w, 'mega-tile-hovedkontor') + text(w, 'mega-tile-forskning')), text(w, 'mega-tile-forskning'));
       report('Fase 65: akademiet grås ut uten direktører', w.document.getElementById('mega-tile-akademi').classList.contains('no-effect') === !g45.subsidiaries.some(function (x) { return x.director; }));
       w.localStorage.setItem('konglomerat-test-answer', 'no');

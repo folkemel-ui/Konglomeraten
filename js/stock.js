@@ -156,7 +156,7 @@ var Stock = (function () {
     var level = st.pressure >= limit ? 'bad' : st.pressure > 0 ? 'warn' : 'good';
     var p = st.pressure;
     var text = (p === 0 ? 'Ingen bom på rad. ' + limit + ' bom på rad → styret krever tiltak. '
-      : p < limit ? p + ' bom på rad – ' + (limit - p) + ' til → styret krever tiltak. ' : p + ' bom på rad: styret krever tiltak. ') +
+      : p < limit ? p + ' bom på rad. ' + (limit - p) + ' til → styret krever tiltak. ' : p + ' bom på rad: styret krever tiltak. ') +
       (owner < 50 ? 'Du eier ' + Engine.formatPercent(owner) + ', under 50 %: bommer du igjen etter det, kan du bli sparket.'
         : 'Du eier ' + Engine.formatPercent(owner) + ', over 50 %, så du kan ikke bli sparket.');
     return { level: level, text: text, pressure: st.pressure, limit: limit, ownership: owner, canBeFired: owner < 50 };

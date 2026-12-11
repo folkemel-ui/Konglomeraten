@@ -22,7 +22,7 @@ test('Varsler 55: forfalte regninger er ett varsel med sum, frist og «Betal all
   assert.equal(a.id, 'bills');
   assert.equal(a.count, 3);
   assert.equal(a.pay, 'Betal alle');
-  assert.ok(/3 forfalte regninger, 6.000 kr – første frist om 9 dager/.test(a.text), a.text);
+  assert.ok(/3 forfalte regninger, 6.000 kr\. Første frist om 9 dager/.test(a.text), a.text);
   assert.equal(w.Advisor.tabCounts(s).drift.n >= 3, true);
   assert.ok(/første frist om 9 dager/.test(w.Advisor.status(s).text), w.Advisor.status(s).text);
 });

@@ -28,7 +28,7 @@ var Marketing = (function () {
     state.brand = Math.min(100, state.brand + ch.brand);
     changeReputation(state, ch.reputation);
     state.stats.campaigns += 1;
-    Engine.log(state, 'info', '«' + ch.label + '» i gang – ' + ch.days + ' dager, ' + Engine.formatMoney(price) + '.');
+    Engine.log(state, 'info', '«' + ch.label + '» i gang: ' + ch.days + ' dager, ' + Engine.formatMoney(price) + '.');
     return true;
   }
 

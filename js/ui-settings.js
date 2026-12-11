@@ -258,9 +258,9 @@ var UISettings = (function () {
         status.textContent = text;
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(done, function () { manual('Kunne ikke kopiere automatisk – lenken er markert i feltet over, kopier den selv.'); });
+        navigator.clipboard.writeText(link).then(done, function () { manual('Kunne ikke kopiere automatisk. Lenken er markert i feltet over, så kopier den selv.'); });
       } else {
-        manual('Lenken står i feltet over – kopier den selv.');
+        manual('Lenken står i feltet over. Kopier den selv.');
       }
     });
   }

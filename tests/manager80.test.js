@@ -46,7 +46,7 @@ test('Leder 80: går tilbake når testen tapte, prøver motsatt vei, og hviler e
   assert.equal(s.business.price, Math.round(p0 * 0.95), 'prøver lavere neste gang');
   week(w, s, 100);   // like mange kunder til lavere pris: tap igjen
   assert.equal(s.business.price, p0);
-  assert.ok(/prøver igjen om en måned/.test(M.trialStatus(s).lesson.text));
+  assert.ok(/[Pp]røver igjen om en måned/.test(M.trialStatus(s).lesson.text));
   assert.ok(/sitter/.test(M.trialStatus(s).now));
   week(w, s, 100);
   assert.equal(s.business.price, p0, 'hviler');

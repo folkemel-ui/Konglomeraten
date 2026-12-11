@@ -19,7 +19,7 @@ var Patents = (function () {
       var s = Config.sectors[sector];
       for (var lv = 1; lv <= levels[sector]; lv++) {
         if (has(state, 'rd:' + sector + ':' + lv)) continue;
-        out.push({ key: 'rd:' + sector + ':' + lv, kind: 'rd', sector: sector, icon: s.icon, label: s.label + ' – forskning nivå ' + lv,
+        out.push({ key: 'rd:' + sector + ':' + lv, kind: 'rd', sector: sector, icon: s.icon, label: s.label + ', forskning nivå ' + lv,
           fee: round(Math.max(k.minFee, s.setup * k.rdFee * lv)), income: round(s.setup * k.rdIncome * lv) });
       }
     });

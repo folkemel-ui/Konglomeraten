@@ -681,7 +681,7 @@ var Engine = (function () {
         loan.paymentsLeft -= 1;
         loan.nextDueDay += Config.monthLength;
         if (loan.paymentsLeft <= 0) loan.remaining = 0;
-        addBill(state, 'loan', (loan.label || 'Banklån') + (loan.bullet ? (loan.remaining <= 0 ? ' – innfrielse og renter' : ' – renter') : ' – avdrag og renter'), payment, state.day);
+        addBill(state, 'loan', (loan.label || 'Banklån') + (loan.bullet ? (loan.remaining <= 0 ? ': innfrielse og renter' : ': renter') : ': avdrag og renter'), payment, state.day);
         addCost(state, interest, 'renter');
       }
     });

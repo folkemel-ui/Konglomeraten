@@ -153,7 +153,7 @@ var Build = (function () {
       if (p.monthsLeft <= 0) {
         p.stage = 'ferdig';
         Engine.log(state, 'good', '🏗️ ' + name(p) + ' er ferdig! Verdt ca. ' + fmt(finishedValue(state, p.kind, p.market)) +
-          ' – velg om du vil selge eller leie ut.');
+          '. Velg om du vil selge eller leie ut.');
       }
     });
   }

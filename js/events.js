@@ -371,7 +371,7 @@ var Events = (function () {
         Engine.addDecision(state, 'big-customer', {
           title: 'Storkunde',
           text: name + ' vil kjøpe fast fra deg (+40 % kunder i 60 dager) hvis du gir 15 % rabatt i perioden. ' +
-            'Er de fornøyde etterpå, fortsetter de – men da må leveransene og papirene være i orden.',
+            'Er de fornøyde etterpå, fortsetter de. Da må leveransene og papirene være i orden.',
           choices: [
             { id: 'yes', label: 'Ta oppdraget', hint: 'Mer salg, lavere margin. Sørg for nok råvarer!' },
             { id: 'no', label: 'Nei takk' }
@@ -399,7 +399,7 @@ var Events = (function () {
           choices: [
             { id: 'apologize', label: 'Beklag offentlig', hint: 'Litt dårligere omdømme' },
             { id: 'fire', label: 'Si opp ' + e.name.split(' ')[0], hint: 'Omdømmet berges, men du mister en ansatt' },
-            { id: 'ignore', label: 'Ignorer det', hint: 'Kan gå over av seg selv – eller eksplodere' }
+            { id: 'ignore', label: 'Ignorer det', hint: 'Kan gå over av seg selv, eller eksplodere' }
           ],
           data: { employeeId: e.id }
         });
@@ -473,7 +473,7 @@ var Events = (function () {
   }
   function dealEstimate(state, cut, days, cost) {
     var save = dealSaving(state, cut, days);
-    return 'sparer ca. ' + fmt(save) + (save > cost ? ' (' + fmt(save - cost) + ' mer enn du betaler)' : ' – mindre enn du betaler');
+    return 'sparer ca. ' + fmt(save) + (save > cost ? ' (' + fmt(save - cost) + ' mer enn du betaler)' : ', mindre enn du betaler');
   }
 
   function byId(id) { return EVENTS.find(function (e) { return e.id === id; }); }

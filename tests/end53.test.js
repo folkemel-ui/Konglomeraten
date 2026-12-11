@@ -30,8 +30,8 @@ test('Slutt 53: valgene i arvefølgen som avslutter spillet, viser poeng og er m
   var sell = d.choices.filter(function (c) { return c.id === 'sell'; })[0];
   var cont = d.choices.filter(function (c) { return c.id === 'continue'; })[0];
   assert.ok(ext.ends && sell.ends && !cont.ends);
-  assert.ok(/≈ [\d  ]+ poeng/.test(ext.hint), ext.hint);
-  assert.ok(/≈ [\d  ]+ poeng/.test(sell.hint), sell.hint);
+  assert.ok(/ender på [\d  ]+ poeng/.test(ext.hint), ext.hint);
+  assert.ok(/ender på [\d  ]+ poeng/.test(sell.hint), sell.hint);
 });
 
 test('Slutt 53: årsrapporten tar ikke med prestasjonslinjer eller kalenderpåminnelser', function () {

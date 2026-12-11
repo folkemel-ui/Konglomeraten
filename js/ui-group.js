@@ -1326,7 +1326,7 @@ var UIGroup = (function () {
       var pct = Math.round((f.f - 1) * 100);
       fl.appendChild(h('li', null, [h('span', { text: f.label }), h('strong', { class: pct >= 0 ? 'good' : 'bad', text: (pct >= 0 ? '+' : '−') + Math.abs(pct) + ' %' })]));
     });
-    why.appendChild(p.factors.length ? fl : h('p', { class: 'muted small', text: 'Ingenting spesielt – vanlige forhold.' }));
+    why.appendChild(p.factors.length ? fl : h('p', { class: 'muted small', text: 'Ingenting spesielt, vanlige forhold.' }));
     why.appendChild(h('p', { class: 'muted small', text: 'Omsetningen sammenlignet med vanlige forhold og deg som leder.' }));
     cols.appendChild(why);
     // Direktøren
@@ -1336,7 +1336,7 @@ var UIGroup = (function () {
       dir.appendChild(h('p', null, [h('strong', { text: p.director.name + ' ' }), h('span', { class: 'stars', text: H.stars(p.director.skill) })]));
       dir.appendChild(h('p', { class: 'muted small', text: pers.label + ': ' + pers.text + ' Lønn ' + fmt(p.director.salary) + '/mnd.' +
         (p.director.personality === 'gradig' && p.skimmed > 0 ? ' Har tatt ' + short(p.skimmed) + ' til seg selv.' : '') }));
-    } else dir.appendChild(h('p', { class: 'muted small', text: sub.management === 'manual' ? 'Du leder selv (' + H.round1(Group.manualHours(state)) + ' t/dag).' : 'Ingen leder – selskapet gir bare ' + Math.round(Config.group.unmanagedFactor * 100) + ' % av det det kunne.' }));
+    } else dir.appendChild(h('p', { class: 'muted small', text: sub.management === 'manual' ? 'Du leder selv (' + H.round1(Group.manualHours(state)) + ' t/dag).' : 'Ingen leder. Selskapet gir bare ' + Math.round(Config.group.unmanagedFactor * 100) + ' % av det det kunne.' }));
     cols.appendChild(dir);
     // Hendelser
     var ev = h('div', { class: 'sub-page-block' }, [h('h4', { text: 'Hendelser' })]);
@@ -1379,7 +1379,7 @@ var UIGroup = (function () {
     if (g.max) return 'Selskapet er på høyeste nivå.';
     if (g.gain <= 0) return 'Nivå ' + (sub.level + 1) + ' gir ikke mer overskudd nå';
     var m = Math.ceil(g.months);
-    return '≈ +' + UIKit.short(g.gain) + '/mnd · tilbake på ' + (m > 120 ? 'over 10 år' : m + (m === 1 ? ' måned' : ' måneder'));
+    return '+' + UIKit.short(g.gain) + '/mnd, betaler seg på ' + (m > 120 ? 'over 10 år' : m + (m === 1 ? ' måned' : ' måneder'));   // fase 89
   }
 
   // Oppdater tallene i én rad uten å bygge den på nytt.
@@ -1595,7 +1595,7 @@ var UIGroup = (function () {
         h('span', { class: 'muted small', text: qPct + ' % av målet, ' + qp.daysLeft + (qp.daysLeft === 1 ? ' dag' : ' dager') + ' igjen' })]));
       qBox.appendChild(UIKit.bar(qPct, qCls, short(qp.soFar) + ' av ' + short(qp.target)));
       qBox.appendChild(h('p', { class: 'small stock-quarter-note ' + qCls, text: short(qp.soFar) + ' av ' + short(qp.target) + ' · ' +
-        (qp.onTrack ? 'ligger an til å nå målet (ca. ' + short(qp.pace) + ')' : 'ligger an til ca. ' + short(qp.pace) + ' – under målet') }));
+        (qp.onTrack ? 'ligger an til å nå målet (ca. ' + short(qp.pace) + ')' : 'ligger an til ca. ' + short(qp.pace) + ', under målet') }));
     }
     box.appendChild(qBox);
     // Fase 64: hva presset fører til, med eierandelen og 50 %-grensen
@@ -1797,7 +1797,7 @@ var UIGroup = (function () {
     box.appendChild(h('p', { class: 'small' }, [h('span', { class: 'muted', text: 'Bransjer: ' }),
       document.createTextNode(p.sectors.map(function (s) { return (Config.sectors[s] ? Config.sectors[s].icon + ' ' + Config.sectors[s].label : s); }).join(' · '))]));
     box.appendChild(h('p', { class: 'small rival-lands' }, [h('span', { class: 'muted', text: 'Land: ' })].concat(p.markets.map(function (id) {
-      return h('span', { class: 'rival-land' + (World.marketCounts(state)[id] ? ' mine' : ''), title: World.market(id).name + (World.marketCounts(state)[id] ? ' – du er også her' : '') },
+      return h('span', { class: 'rival-land' + (World.marketCounts(state)[id] ? ' mine' : ''), title: World.market(id).name + (World.marketCounts(state)[id] ? ' (du er også her)' : '') },
         [UIKit.countryBadge(id), document.createTextNode(' ' + World.market(id).name)]);
     }))));
     if (p.history.length > 1) {
@@ -1907,9 +1907,9 @@ var UIGroup = (function () {
       // Fase 79: begge valgene i kroner, side om side.
       var cmp = Patents.compare(state, p), who = p.kind === 'product' ? 'hjemme' :
         p.kind === 'space' ? 'for ' + (p.sectors || []).map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') : 'i bransjen';
-      var exText = !cmp.can ? 'kan ikke holdes selv' : '≈ +' + fmt(cmp.exclusive) + '/mnd i fortjeneste';
+      var exText = !cmp.can ? 'kan ikke holdes selv' : '+' + fmt(cmp.exclusive) + '/mnd i fortjeneste';
       var exNote = !cmp.can ? '' : p.kind === 'product' ? (cmp.detail.room === 'full' ? ' (+' + pctX + ' % kunder ' + who + ')' : cmp.detail.room === 'part' ?
-          ' (du har bare varer til noen av de nye kundene – lag mer for å få hele effekten)' : ' (du har ikke varer til flere kunder nå)')
+          ' (du har bare varer til noen av de nye kundene, så lag mer for å få hele effekten)' : ' (du har ikke varer til flere kunder nå)')
         : ' (+' + pctX + ' % omsetning for ' + (cmp.detail.subs || 0) + (cmp.detail.subs === 1 ? ' selskap' : ' selskaper') + ' ' + (p.kind === 'space' ? who : 'i bransjen') + ')';
       var opts = h('span', { class: 'patent-compare', id: 'patent-cmp-' + p.key.replace(/[^a-z0-9]/gi, '-') }, [
         h('span', { class: 'pc-opt' + (p.mode === 'lisens' ? ' on' : '') + (cmp.best === 'lisens' ? ' best' : '') }, [h('b', { text: 'Lisens:' }), document.createTextNode(' +' + fmt(cmp.license) + '/mnd')]),
@@ -1933,7 +1933,7 @@ var UIGroup = (function () {
           UIKit.iconBox(c.icon || '💡', 'vc-icon'),
           h('span', { class: 'insure-main' }, [h('strong', { text: c.label }), h('span', { class: 'muted small', text: 'Lisens ca. ' + fmt(c.income) + '/mnd i ti år' +
             (function () { var cc = Patents.compare(state, { key: c.key, kind: c.kind, sector: c.sector, sectors: c.sectors, income: c.income, mode: 'lisens' });   // fase 79
-              return cc.can ? ' · eksklusivt ≈ +' + fmt(cc.exclusive) + '/mnd' : ''; })() })]),
+              return cc.can ? ', eller +' + fmt(cc.exclusive) + '/mnd eksklusivt' : ''; })() })]),
           btn
         ]));
       });
@@ -2103,9 +2103,9 @@ var UIGroup = (function () {
   // Lang form til detaljen og spørsmålet: «≈ +4 mill. i verdi · +180 k/mnd · betaler seg på ca. 4 år».
   function gainText(state, p, withPayback) {
     var g = projectGain(state, p.id), s = UIKit.short, parts = [];
-    if (g.value > 0) parts.push('≈ +' + s(g.value) + ' i verdi');
-    if (g.monthly > 0) parts.push((parts.length ? '' : '≈ ') + '+' + s(g.monthly) + '/mnd');
-    if (g.hours > 0) parts.push('≈ ' + Engine.num(g.hours) + ' timer mindre papirarbeid om dagen');
+    if (g.value > 0) parts.push('+' + s(g.value) + ' i verdi');   // fase 89: uten «≈»
+    if (g.monthly > 0) parts.push('+' + s(g.monthly) + '/mnd');
+    if (g.hours > 0) parts.push(Engine.num(g.hours) + ' timer mindre papirarbeid om dagen');
     if (g.heir) parts.push(g.heir.children > 1 ? 'arvingen får ca. ' + s(g.heir.extra) + ' mer av formuen din' : 'gjør noe først når du har flere barn');
     if (withPayback && g.payback && g.payback / 12 <= 30) parts.push('betaler seg på ca. ' + (g.payback < 12 ? Math.max(1, Math.round(g.payback)) + ' mnd' : Math.round(g.payback / 12) + ' år'));
     return parts.join(' · ');
@@ -2257,7 +2257,7 @@ var UIGroup = (function () {
       var lv = SpaceBiz.tourismLevel(state), nt = SpaceBiz.nextTourism(state);
       card(lv ? lv.label : 'Romturisme', lv ? lv.icon : '🧑‍🚀', 'tourism', nt ? (lv ? 'Utvid' : 'Start') + ' (' + fmt(nt.cost) + ')' : null,
         (lv ? (x.paused > 0 ? 'Stanset i ' + x.paused + ' mnd etter en ulykke. ' : 'Gir ' + fmt(lv.income) + '/mnd. ') : '') +
-        (nt ? 'Neste: ' + nt.label.toLowerCase() + ' – ' + fmt(nt.income) + '/mnd. ' + nt.text : 'Høyeste nivå.') + ' Ulykker kan stanse turismen en stund.', !!lv);
+        (nt ? 'Neste: ' + nt.label.toLowerCase() + ', ' + fmt(nt.income) + '/mnd. ' + nt.text : 'Høyeste nivå.') + ' Ulykker kan stanse turismen en stund.', !!lv);
     } else {
       card('Romturisme', '🧑‍🚀', 'tourism', null, 'Låses opp når ' + SpaceBiz.needsLabel('tourism').toLowerCase() + 'en er skutt opp.');
     }
@@ -2428,7 +2428,7 @@ var UIGroup = (function () {
     if (p.problem) { out.textContent = p.problem + '.'; out.className = 'small bad'; }
     else {
       out.textContent = 'Ca. ' + Engine.num(Math.round(p.week.pax)) + ' passasjerer i uka · belegg ' + pctTxt(p.week.load) + ' · ' + signed(p.monthly) + '/mnd før faste kostnader' +
-        (p.week.load < 0.7 ? '. Lavt belegg – fly sjeldnere eller sett ned prisen.' : '.');
+        (p.week.load < 0.7 ? '. Lavt belegg. Fly sjeldnere eller sett ned prisen.' : '.');
       out.className = 'small ' + (p.monthly >= 0 ? 'good' : 'bad');
     }
     if (btn) btn.disabled = !!p.problem;
@@ -2515,7 +2515,7 @@ var UIGroup = (function () {
     var ld74 = last ? last.load : f.load;
     box.appendChild(h('div', { class: 'kpi-cards air-kpis', id: 'air-kpis' }, [
       kpi('Passasjerer/mnd', Engine.num(last ? last.pax : f.paxMonth), last ? 'forrige måned' : 'anslag'),
-      kpi('Belegg', pctTxt(ld74), ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt – halvtomme fly taper penger', ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
+      kpi('Belegg', pctTxt(ld74), ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt, halvtomme fly taper penger', ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
       kpi('Resultat/mnd', signed(last ? last.profit : f.profitMonth), last ? 'etter skatt' : 'anslag med faste kostnader', (last ? last.profit : f.profitMonth) >= 0 ? 'good' : 'bad'),
       kpi('Flåte', String(f.planes), 'drivstoff ' + pctTxt(A.fuelPrice(state)) + ' av normalt' + (a.hedge ? ' (sikret)' : ''), A.fuelPrice(state) > 1.15 ? 'bad' : A.fuelPrice(state) < 0.9 ? 'good' : '')
     ]));
@@ -2730,7 +2730,7 @@ var UIGroup = (function () {
 
     var v = Space.current(state);
     if (!v) {
-      box.appendChild(h('p', { class: 'good', text: '🌕 Alle rakettene er skutt opp – familien er en del av romhistorien.' }));
+      box.appendChild(h('p', { class: 'good', text: '🌕 Alle rakettene er skutt opp. Familien er en del av romhistorien.' }));
       return;
     }
     box.appendChild(h('h3', {}, [UIKit.titled(v.label, v.icon)]));
@@ -2738,7 +2738,7 @@ var UIGroup = (function () {
     var pl = Space.plan(state);
     box.appendChild(h('p', { class: 'space-plan' }, [h('strong', { text: (pl.started ? 'Igjen av ' + v.label.toLowerCase() : v.label) + ': ' }),
       document.createTextNode('ca. ' + fmt(pl.cost) + ' og ca. ' + pl.days + ' dager (' + c.parallel + ' deler om gangen)')]));
-    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene og raketten står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø – den starter (og betales) når en plass blir ledig.' }));
+    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene og raketten står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø. Den starter (og betales) når en plass blir ledig.' }));
   }
 
   // Fase 67: rakettraden («Rakett: … · Bygg»), som står rett under delene ved bildet.

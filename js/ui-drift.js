@@ -52,7 +52,7 @@ var UIDrift = (function () {
         var pl = Franchise.abroadPlan(lastState, mid);
         UIKit.ask('Selge retten til å drive ' + lastState.business.name + ' i ' + World.market(mid).name + ' for ' + fmt(pl.fee) + '? Du får ' +
           Math.round(Config.franchise.abroad.royalty * 100) + ' % av omsetningen der, ca. ' + fmt(pl.monthly) + '/mnd med en middels franchisetaker. ' +
-          'Hvor flink franchisetakeren er, vet du først når de er i gang – en svak en kan skade omdømmet ditt.',
+          'Hvor flink franchisetakeren er, vet du først når de er i gang. En svak en kan skade omdømmet ditt.',
           { title: 'Franchise i utlandet', ok: 'Selg retten' }, function () { handlers.sellAbroad(mid); });
       }
       if (b.dataset.franchise === 'end-abroad') {
@@ -257,7 +257,7 @@ var UIDrift = (function () {
     UIKit.labelCells(table);
     box.appendChild(table);
     box.appendChild(h('p', { class: 'muted small', text: 'Omsetningen er fordelt etter hvor mange kunder hvert sted gir i en vanlig uke. Resultatet er før lønn og papirarbeid, som er felles.' +
-      (worst && worst.profit < 0 ? ' Det svakeste stedet taper penger – vurder å flytte det eller legge det ned.' : '') }));
+      (worst && worst.profit < 0 ? ' Det svakeste stedet taper penger. Vurder å flytte det eller legge det ned.' : '') }));
   }
 
   // Fase 32: franchise – salg av nye avtaler og listen over franchisetakerne.
@@ -325,7 +325,7 @@ var UIDrift = (function () {
       el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running'), id: 'franchise-' + f.id }, [
         h('strong', { text: f.town }), h('div', { class: 'buttons' }, helps.concat([eb])),
         h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true) +
-          (f.known ? '' : ' – du ser hvor flinke de er etter første måned' + (f.hint ? ' (søkte som «' + f.hint.toLowerCase() + '»)' : ''))) +
+          (f.known ? '' : '. Du ser hvor flinke de er etter første måned' + (f.hint ? ' (søkte som «' + f.hint.toLowerCase() + '»)' : ''))) +
           (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : '') +
           (f.known && risk > 0 ? ' · ' + Math.round(risk * 100) + ' % sjanse for dårlig omtale i måneden' : '') +
           (f.known && f.quality < c77.badBelow && !f.course && !f.inspect ? '. Kurs hever kvaliteten over tid, inspeksjon gir lavere risiko i ' + c77.inspectMonths + ' måneder.' : ''))])
@@ -480,9 +480,9 @@ var UIDrift = (function () {
     // Det viktigste står synlig: fortjeneste per salg og kunder. Resten ligger bak «Vis mer».
     // Fase 41: under kostnaden står det i klartekst (ikke «−1400 %»).
     var priceParts = biz.price < uc
-      ? [{ cls: 'bad', text: '⚠ Du taper ' + fmt(uc - biz.price) + ' på hvert salg – kostnaden er ' + fmt(uc) + ' per ' + (b.unitSingular || b.unit) },
-         '≈ ' + Math.round(demand) + ' kunder i dag']
-      : ['Fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %) · ≈ ' + Math.round(demand) + ' kunder i dag'];
+      ? [{ cls: 'bad', text: '⚠ Du taper ' + fmt(uc - biz.price) + ' på hvert salg. Kostnaden er ' + fmt(uc) + ' per ' + (b.unitSingular || b.unit) },
+         'Rundt ' + Math.round(demand) + ' kunder i dag']
+      : ['Fortjeneste ' + fmt(biz.price - uc) + ' per salg (' + margin + ' %), rundt ' + Math.round(demand) + ' kunder i dag'];
     var priceMore = ['Kostnad per ' + (b.unitSingular || b.unit) + ': ' + fmt(uc)];
     if (isUnlocked(state, 'marked') && state.competitors.length) {
       var avg = state.competitors.reduce(function (s, c) { return s + c.price; }, 0) / state.competitors.length;
@@ -490,7 +490,7 @@ var UIDrift = (function () {
       priceMore.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
     }
     var mgr = Manager.get(state);
-    if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (prøver seg fram uke for uke – se Daglig leder under Tid og vekst)');   // fase 80
+    if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (prøver seg fram uke for uke, se Daglig leder under Tid og vekst)');   // fase 80
     el.price.disabled = !!mgr;
     document.querySelectorAll('[data-step="price"]').forEach(function (bt) { bt.disabled = !!mgr; });
     el['price-hint'].innerHTML = '';
@@ -560,13 +560,13 @@ var UIDrift = (function () {
     var hb = Advisor.homeBalance(state);
     var msg, cls;
     if (hb.kind === 'capacity') {
-      msg = '▼ Kapasiteten er for liten – rundt ' + hb.lost + ' kunder går tomhendt. Sett av flere timer til produksjon.'; cls = 'bad';
+      msg = '▼ Kapasiteten er for liten. Rundt ' + hb.lost + ' kunder går tomhendt. Sett av flere timer til produksjon.'; cls = 'bad';
     } else if (hb.kind === 'short') {
-      msg = '▼ Du lager for lite – rundt ' + hb.lost + ' kunder går tomhendt.'; cls = 'warn';
+      msg = '▼ Du lager for lite. Rundt ' + hb.lost + ' kunder går tomhendt.'; cls = 'warn';
     } else if (hb.kind === 'over') {
       msg = b.spoilRate > 0
-        ? (b.leftover ? '▲ Du lager mer enn kundene vil ha – resten selges billig eller kastes.' : '▲ Du lager mer enn kundene vil ha – det som ikke selges, kastes.')
-        : '▲ Du lager mer enn kundene vil ha – resten havner på lageret.';
+        ? (b.leftover ? '▲ Du lager mer enn kundene vil ha. Resten selges billig eller kastes.' : '▲ Du lager mer enn kundene vil ha. Det som ikke selges, kastes.')
+        : '▲ Du lager mer enn kundene vil ha. Resten havner på lageret.';
       cls = 'warn';
     } else {
       msg = '▬ Produksjonen passer med kundene.'; cls = 'good';
@@ -643,7 +643,7 @@ var UIDrift = (function () {
     el['garage-tag'].style.display = hasStaff ? 'none' : '';
     var mgr = Manager.get(state);
     el['hours-intro'].textContent = mgr
-      ? mgr.name + ' (daglig leder) fordeler ' + Config.manager.hours + ' timer selv. Timene dine under kommer i tillegg – la dem stå på 0 hvis du vil ha fri.'
+      ? mgr.name + ' (daglig leder) fordeler ' + Config.manager.hours + ' timer selv. Timene dine under kommer i tillegg, så la dem stå på 0 hvis du vil ha fri.'
       : hasStaff
         ? 'Fordel dine egne timer. De ansatte jobber i rollen de har fått.'
         : 'Du gjør alt selv. Fordel timene dine hver dag.';
@@ -687,7 +687,7 @@ var UIDrift = (function () {
       if (r.bar !== undefined) {
         // Fase 17: stolpen får farge etter nivå og en kort forklaring.
         lvl.appendChild(K.levelBar(r.bar, { warn: 1, bad: 100, title: 'Etterslep i papirarbeid',
-          note: r.barClass === 'bad' ? 'Papirarbeidet hoper seg opp – det koster bøter og kunder' : r.bar > 0 ? 'Litt etter med papirene' : 'Papirene er à jour' }));
+          note: r.barClass === 'bad' ? 'Papirarbeidet hoper seg opp og koster bøter og kunder' : r.bar > 0 ? 'Litt etter med papirene' : 'Papirene er à jour' }));
         if (r.barClass === 'bad') lvl.querySelector('.bar').className = 'bar bad';
       }
     });
@@ -695,7 +695,7 @@ var UIDrift = (function () {
     free = Engine.freeHours(state);
     el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
       (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '') +
-      (free <= 0 ? ' · Alle timene er brukt – ta en time fra en annen oppgave for å gi mer' : '');
+      (free <= 0 ? ' · Alle timene er brukt. Ta en time fra en annen oppgave for å gi mer' : '');
   }
 
   // Fase 41: «+» er grå når alle timene er brukt, og sier hvorfor.
@@ -703,7 +703,7 @@ var UIDrift = (function () {
     if (!btn) return;
     var full = state.hours[key] >= Engine.hoursRoom(state, key);
     btn.disabled = full;
-    var label = full ? name + ': alle timene er brukt – ta en time fra en annen oppgave først' : name + ': én time mer';
+    var label = full ? name + ': alle timene er brukt. Ta en time fra en annen oppgave først' : name + ': én time mer';
     if (btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); btn.title = full ? 'Alle timene er brukt' : ''; }
   }
 
@@ -739,7 +739,7 @@ var UIDrift = (function () {
       var all = h('button', { class: 'small', 'data-pay-overdue': '1', text: 'Betal alle ' + overdue.length + ' forfalte (' + fmt(dueSum) + ')' });
       if (state.money < Math.min.apply(null, overdue.map(function (b) { return b.amount; }))) all.disabled = true;
       el.cashflow.appendChild(h('li', { class: 'flow-action' }, [all,
-        state.money < dueSum ? h('span', { class: 'muted small', text: 'Kassa holder til en del – de eldste betales først.' }) : null]));
+        state.money < dueSum ? h('span', { class: 'muted small', text: 'Kassa holder til en del. De eldste betales først.' }) : null]));
     }
     if (!items.length) {
       el.cashflow.appendChild(h('li', null, [h('span', { class: 'empty', text: 'Ingen kjente inn- eller utbetalinger.' })]));

@@ -181,7 +181,7 @@ var Charity = (function () {
     Engine.inArea('privat', function () {
       Engine.log(state, 'good', '🏅 ' + name + ' for ' + c.label.toLowerCase() + ' gikk til ' + who + ' (' + fmt(amount) + ').');
     });
-    News.add(state, who + ' får ' + name + ' – ' + fmt(amount) + ' til ' + c.label.toLowerCase(), { icon: '🏅', tag: 'Samfunn', tone: 'good' });
+    News.add(state, who + ' får ' + name + ': ' + fmt(amount) + ' til ' + c.label.toLowerCase(), { icon: '🏅', tag: 'Samfunn', tone: 'good' });
     Timeline.add(state, '🏅', (f.prizes === 1 ? 'Den første ' : '') + name + ' ble delt ut til ' + who + '.', { key: 'prize-' + year });
     return f.lastPrize;
   }

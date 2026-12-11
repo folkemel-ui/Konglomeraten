@@ -165,7 +165,7 @@ var UIFootball = (function () {
       box.appendChild(board(c, {
         head: kindIcon(m.kind) + ' ' + m.kind + (m.derby ? ' · 🔥 Derby' : ''), derby: m.derby, home: m.home, opp: m.opp,
         score: m.home ? gf + ' – ' + ga : ga + ' – ' + gf,
-        sub: running ? minute + '. minutt' : 'Slutt' + (m.pens ? ' – avgjort på straffer' : '') + (m.crowd ? ' · ' + Engine.num(m.crowd) + ' tilskuere' : ''),
+        sub: running ? minute + '. minutt' : 'Slutt' + (m.pens ? ', avgjort på straffer' : '') + (m.crowd ? ' · ' + Engine.num(m.crowd) + ' tilskuere' : ''),
         res: running ? '' : m.res, progress: minute / 90, goals: shown, live: running
       }));
       return;
@@ -338,7 +338,7 @@ var UIFootball = (function () {
     box.appendChild(wrap);
     var hint = $('football-hint');
     hint.className = 'hint';
-    K.setHint(hint, 'En klubb kjøpes med din private formue og har sin egen konto. De fleste klubber taper penger – gevinsten er prestisjen: ' +
+    K.setHint(hint, 'En klubb kjøpes med din private formue og har sin egen konto. De fleste klubber taper penger. Gevinsten er prestisjen: ' +
       'opprykk og trofeer løfter omdømmet til deg og selskapet. Klubben går i arv.');
   }
 
@@ -370,7 +370,7 @@ var UIFootball = (function () {
       wrap.appendChild(h('div', { class: 'channel running' }, [
         K.titled('Trener: ' + c.coach.name, '📋'),
         K.moreMenu('fb-coach', [h('button', { class: 'small secondary danger', 'data-fb': 'fire', 'data-name': c.coach.name, 'data-value': fmt(Football.severance(c)), text: 'Spark (' + fmt(Football.severance(c)) + ')' })]),
-        h('span', { class: 'meta', text: K.stars(c.coach.skill) + ' · ' + st.label + ' – ' + st.text + ' · ' + fmt(c.coach.salary) + '/mnd' })
+        h('span', { class: 'meta', text: K.stars(c.coach.skill) + ' · ' + st.label + ': ' + st.text.charAt(0).toLowerCase() + st.text.slice(1) + ' · ' + fmt(c.coach.salary) + '/mnd' })
       ]));
     }
     c.coaches.forEach(function (x) {
@@ -378,7 +378,7 @@ var UIFootball = (function () {
       wrap.appendChild(h('div', { class: 'channel' }, [
         h('strong', { text: (c.coach ? 'Bytt til ' : 'Ansett ') + x.name }),
         fbButton('hire', x.id, fmt(x.salary) + '/mnd', false),
-        h('span', { class: 'meta', text: K.stars(x.skill) + ' · ' + st2.label + ' – ' + st2.text + (c.coach ? ' · sluttpakke til ' + c.coach.name + ': ' + fmt(Football.severance(c)) : '') })
+        h('span', { class: 'meta', text: K.stars(x.skill) + ' · ' + st2.label + ': ' + st2.text.charAt(0).toLowerCase() + st2.text.slice(1) + (c.coach ? ' · sluttpakke til ' + c.coach.name + ': ' + fmt(Football.severance(c)) : '') })
       ]));
     });
     box.appendChild(wrap);
@@ -468,7 +468,7 @@ var UIFootball = (function () {
     }
     var f = k.facilities[id], fb = c.facBuild && c.facBuild.id === id ? c.facBuild : null;
     return { icon: f.icon, label: f.label, level: c.fac[id], max: f.cost.length, cost: Football.facilityCost(c, id), building: fb, days: Football.facilityDays(c, id),
-      action: 'facility', arg: id, blocked: c.facBuild && !fb ? 'Ett anlegg om gangen – ' + k.facilities[c.facBuild.id].label.toLowerCase() + ' bygges nå' : '',
+      action: 'facility', arg: id, blocked: c.facBuild && !fb ? 'Ett anlegg om gangen. ' + k.facilities[c.facBuild.id].label + ' bygges nå' : '',
       text: f.text + ' Koster ' + fmt(f.monthly) + '/mnd per nivå.' +
         (id === 'training' ? ' Nå: +' + round1(c.fac.training * f.strength) + ' lagstyrke.' : ' Nå: ' + Math.round(c.fac.medical * f.chance * 100) + ' % færre skader.') };
   }
@@ -478,7 +478,7 @@ var UIFootball = (function () {
     if (!g) return 'Fulle tribuner gir mer billettinntekt.';
     var pay = g.months ? ' Med konsertene (+' + fmt(g.events) + ' i året) betaler trinnet seg på ca. ' + g.months + ' måneder.' : '';   // fase 73
     if (!g.full) return 'Tribunen er ikke full på en vanlig hjemmekamp, så flere plasser gir ikke flere billetter nå.' + pay;
-    return 'Tribunen er full: neste trinn gir ≈ +' + fmt(g.perMatch) + ' per hjemmekamp.' + pay;
+    return 'Tribunen er full. Neste trinn gir rundt ' + fmt(g.perMatch) + ' mer per hjemmekamp.' + pay;
   }
   function progress(state, b, days) {
     if (!b) return 0;
@@ -516,7 +516,7 @@ var UIFootball = (function () {
       if (x.blocked) btn.title = x.blocked; else if (c.account < x.cost) btn.title = 'For lite på klubbkontoen';
     }
     box.appendChild(h('div', { class: 'channel fb-fac-detail' + (x.building ? ' running' : '') }, [
-      K.titled(x.label + ' – nivå ' + x.level + ' av ' + x.max, x.icon), btn,
+      K.titled(x.label + ', nivå ' + x.level + ' av ' + x.max, x.icon), btn,
       h('span', { class: 'meta', text: x.text + (x.cost && !x.building && x.days ? ' Neste trinn tar ' + x.days + ' dager.' : '') + (x.blocked ? ' ' + x.blocked + '.' : '') })
     ]));
   }
@@ -587,7 +587,7 @@ var UIFootball = (function () {
     // Navnet over hovedtribunen
     el('text', { x: W / 2, y: Math.max(12, py - t - 9), 'text-anchor': 'middle', class: 'st-name' }, name);
     el('text', { x: W - 10, y: H - 8, 'text-anchor': 'end', class: 'st-info' }, Engine.num(cap) + ' plasser · trinn ' + lvl + '/' + max);
-    if (c.building) el('text', { x: 10, y: H - 8, class: 'st-info warn' }, '🏗️ Bygges ut – ' + Math.round(progress(state, c.building, Football.stadiumDays(c)) * 100) + ' %');
+    if (c.building) el('text', { x: 10, y: H - 8, class: 'st-info warn' }, '🏗️ Bygges ut: ' + Math.round(progress(state, c.building, Football.stadiumDays(c)) * 100) + ' %');
     return svg;
   }
 
@@ -618,7 +618,7 @@ var UIFootball = (function () {
     ]);
     // Supporterklubb (punkt 14)
     var ms = Football.memberShare(c);
-    wrap.appendChild(h('div', { class: 'channel' + (sp.on ? ' running' : '') }, [K.titled('Supporterklubb' + (sp.members >= 1 ? ' – ' + Engine.num(Math.round(sp.members)) + ' medlemmer' : ''), '📣'),
+    wrap.appendChild(h('div', { class: 'channel' + (sp.on ? ' running' : '') }, [K.titled('Supporterklubb' + (sp.members >= 1 ? ', ' + Engine.num(Math.round(sp.members)) + ' medlemmer' : ''), '📣'),
       sp.on ? K.moreMenu('fb-supporters', [fbButton('supporters', 'off', 'Legg ned', false, 'secondary danger')]) :
         fbButton('supporters', 'on', 'Start · ' + fmt(k.supporters.start), c.account < k.supporters.start),
       h('span', { class: 'meta', text: (sp.on ? 'Medlemmene betaler ' + fmt(k.supporters.fee) + '/mnd hver (' + fmt(Math.round(sp.members * k.supporters.fee)) + ' i alt), kjøper ' +
@@ -630,7 +630,7 @@ var UIFootball = (function () {
     var schoolBtn = sc73.on ? K.moreMenu('fb-school', [fbButton('school', 'off', 'Legg ned', false, 'secondary danger')]) : fbButton('school', 'on', 'Start · ' + fmt(sk.start), !!prob73);
     if (!sc73.on && prob73) schoolBtn.title = prob73;
     wrap.appendChild(h('div', { class: 'channel' + (sc73.on ? ' running' : ''), id: 'fb-school' }, [
-      K.titled('Fotballskole' + (sc73.on ? ' – ' + sc73.kids + ' barn' : ''), '🧒'), schoolBtn,
+      K.titled('Fotballskole' + (sc73.on ? ', ' + sc73.kids + ' barn' : ''), '🧒'), schoolBtn,
       h('span', { class: 'meta', text: (sc73.on ? 'Effekten er ' + Math.round(Football.schoolRamp(state) * 100) + ' % av full styrke (full etter ' + sk.rampMonths + ' måneder). ' :
         'Fotball for barna i byen. ') + 'Koster ' + fmt(Football.schoolMonthly(c)) + '/mnd fra klubbkontoen og teller som gave til lokalsamfunnet. Gir omdømme til ' +
         state.business.name + ' og flere supportere over tid.' })
@@ -744,7 +744,7 @@ var UIFootball = (function () {
     lastState = state;
     if (opts.fromLoop) reportResume = true;
     var list = c.reports, i = list.indexOf(r), k = Config.football;
-    $('season-title').textContent = r.name + ' – sesongen år ' + r.year;
+    $('season-title').textContent = r.name + ', sesongen år ' + r.year;
     $('season-sub').textContent = r.divLabel + ' · ' + r.teams + ' lag';
     var nav = $('season-nav');
     nav.innerHTML = '';

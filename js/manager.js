@@ -57,7 +57,7 @@ var Manager = (function () {
       Engine.addCost(state, owed, 'lonn');
     }
     state.business.manager = null;
-    Engine.log(state, 'warn', name + ' har sluttet som daglig leder. Nå styrer du ' + state.business.name + ' selv igjen – husk å fordele timene dine.');
+    Engine.log(state, 'warn', name + ' har sluttet som daglig leder. Nå styrer du ' + state.business.name + ' selv igjen. Husk å fordele timene dine.');
     return true;
   }
 
@@ -223,7 +223,7 @@ var Manager = (function () {
       if (pr.misses >= 2) {
         pr.rest = state.day + k.restDays;
         pr.misses = 0;
-        text += ' Prisen ser ut til å sitte – prøver igjen om en måned.';
+        text += ' Prisen ser ut til å sitte. Prøver igjen om en måned.';
       }
     }
     pr.lesson = { day: state.day, text: text, kept: keep, from: base, to: r, tried: pr.test };
@@ -235,7 +235,7 @@ var Manager = (function () {
     var m = get(state);
     if (!m) return null;
     var pr = pricing(m, state), left = pr.acc ? cfg().priceEvery - pr.acc.days : cfg().priceEvery;
-    var now = pr.rest > state.day ? 'Prisen sitter – prøver igjen om ' + (pr.rest - state.day) + ' dager.'
+    var now = pr.rest > state.day ? 'Prisen sitter. Prøver igjen om ' + (pr.rest - state.day) + ' dager.'
       : pr.phase === 'test' ? 'Prøver ' + kr(pr.test) + ' (fra ' + kr(pr.price) + ') i ' + left + (left === 1 ? ' dag' : ' dager') + ' til.'
       : 'Måler hvordan kundene svarer på ' + kr(pr.price) + ' i ' + left + (left === 1 ? ' dag' : ' dager') + ' til.';
     return { now: now, lesson: pr.lesson, memory: pr.memory.slice() };

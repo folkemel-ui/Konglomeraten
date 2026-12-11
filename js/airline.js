@@ -128,7 +128,7 @@ var Airline = (function () {
     p.name = n;
     var family = nameSuggestions(state).find(function (x) { return x.name === n && x.who !== 'sted'; });
     var text = old ? a.name + ' døpte om flyet «' + old + '» til «' + n + '».'
-      : a.name + ' døpte ' + t.label.toLowerCase() + 'et ' + p.reg + ' «' + n + '»' + (family ? ' – etter ' + (family.who === 'deg' ? 'eieren selv' : family.who === 'partner' ? 'eierens partner' : family.who === 'barn' ? 'et av eierens barn' : 'en av forfedrene') : '') + '.';
+      : a.name + ' døpte ' + t.label.toLowerCase() + 'et ' + p.reg + ' «' + n + '»' + (family ? ', etter ' + (family.who === 'deg' ? 'eieren selv' : family.who === 'partner' ? 'eierens partner' : family.who === 'barn' ? 'et av eierens barn' : 'en av forfedrene') : '') + '.';
     Timeline.add(state, '🛩️', text);   // tidslinjen sender den videre til avisen
     return true;
   }
@@ -231,7 +231,7 @@ var Airline = (function () {
   function removeProblem(state, id, leased) {
     var a = air(state), t = type(id);
     if (!a || !t || !pick(state, id, leased)) return 'Du har ingen ' + (leased ? 'leide ' : 'egne ') + (t ? t.label.toLowerCase() : 'fly');
-    if (hoursUsed(state, id) > (a.fleet[id] - 1) * cfg().weekHours + 1e-9) return 'Flyet trengs på rutene – legg ned en rute eller fly sjeldnere først';
+    if (hoursUsed(state, id) > (a.fleet[id] - 1) * cfg().weekHours + 1e-9) return 'Flyet trengs på rutene. Legg ned en rute eller fly sjeldnere først';
     return null;
   }
   function sellProblem(state, id) { return removeProblem(state, id, false); }
@@ -360,7 +360,7 @@ var Airline = (function () {
     var max = a && t ? maxWeekly(state, to, t.id) : 0;
     weekly = Math.round(weekly || Math.min(7, max) || 1);
     price = Math.round(price || fairPrice(to));
-    if (!problem && max < 1) problem = 'Flyene av denne typen er fullt booket – kjøp et til';
+    if (!problem && max < 1) problem = 'Flyene av denne typen er fullt booket. Kjøp et til';
     else if (!problem && weekly > max) problem = 'Høyst ' + max + ' avganger i uka med flyene du har';
     var wk = week(state, { to: to, type: t.id, weekly: weekly, price: price });
     return { to: to, type: t.id, weekly: weekly, price: price, max: max, km: km(to), fair: fairPrice(to), week: wk, monthly: Math.round(wk.profit * 30 / 7), problem: problem };
@@ -504,7 +504,7 @@ var Airline = (function () {
       var months = (state.day - rt.lcc.since) / Config.monthLength;
       if (months >= k.minMonths && rt.price <= rt.lcc.price * k.match && r() < k.leave) {
         rt.lcc = null;
-        log(state, 'good', '✈️ ' + k.name + ' la ned ruten til ' + World.market(rt.to).city + ' – de klarte ikke å konkurrere med prisene dine.');
+        log(state, 'good', '✈️ ' + k.name + ' la ned ruten til ' + World.market(rt.to).city + '. De klarte ikke å konkurrere med prisene dine.');
         News.add(state, k.name + ' gir opp ' + World.market(rt.to).city + '-ruten', { icon: '✈️', tag: 'Næringsliv', tone: 'good', market: rt.to });
       }
     });
@@ -517,7 +517,7 @@ var Airline = (function () {
     });
     if (best && r() < k.chance) {
       best.lcc = { since: state.day, price: Math.round(fairPrice(best.to) * k.price / 10) * 10 };
-      log(state, 'bad', '✈️ Lavprisselskapet ' + k.name + ' starter å fly til ' + World.market(best.to).city + ' for ' + fmt(best.lcc.price) + '. Du mister passasjerer – særlig med høy pris.');
+      log(state, 'bad', '✈️ Lavprisselskapet ' + k.name + ' starter å fly til ' + World.market(best.to).city + ' for ' + fmt(best.lcc.price) + '. Du mister passasjerer, særlig med høy pris.');
       News.add(state, k.name + ' utfordrer ' + a.name + ' med billigbilletter til ' + World.market(best.to).city, { icon: '✈️', tag: 'Næringsliv', tone: 'bad', market: best.to });
     }
   }

@@ -165,7 +165,7 @@ var UIFinance = (function () {
     rows.appendChild(h('li', { class: 'credit-sum' }, [
       h('span', { text: 'Sum' }),
       h('span', { class: 'muted small', text: live.sum !== live.score ? live.sum + ', men poengene holdes mellom 0 og 100' :
-        live.score !== state.credit.score ? 'Poeng nå – settes ved månedsslutt' : '' }),
+        live.score !== state.credit.score ? 'Poeng nå, settes ved månedsslutt' : '' }),
       h('span', { class: 'credit-pts', text: String(live.score) })
     ]));
     box.appendChild(rows);
@@ -212,7 +212,7 @@ var UIFinance = (function () {
     });
     var all = Config.insurance.types.length;
     box.appendChild(h('p', { class: 'insure-credit ' + (n === all ? 'good' : 'muted'), id: 'insurance-credit',
-      text: '🏦 Alle ' + all + ' gir +' + Config.credit.insuredBonus + ' kredittpoeng' + (n === all ? ' – det har du nå.' : ' (du har ' + n + ' av ' + all + ').') }));
+      text: '🏦 Alle ' + all + ' gir +' + Config.credit.insuredBonus + ' kredittpoeng' + (n === all ? '. Det har du nå.' : ' (du har ' + n + ' av ' + all + ').') }));
     var claims = $('insurance-claims');
     claims.innerHTML = '';
     var items = ins.incidents.slice(0, 4).map(function (x) {
@@ -252,7 +252,7 @@ var UIFinance = (function () {
       { key: 'debt', label: 'Gjeld', value: debt ? short(debt) : 'Ingen', cls: debt ? '' : 'good', note: 'av maks ' + short(max), spark: debtSpark(state, debt),
         title: 'Gjeld: ' + Engine.formatMoney(debt) + ' av maks ' + Engine.formatMoney(max),
         extra: K.levelBar(use * 100, { warn: 50, bad: 80, title: Math.round(use * 100) + ' % av det du kan låne',
-          note: use > 0.8 ? 'Nær taket – lite rom for nye lån' : use > 0.5 ? 'Over halvparten av taket' : debt ? 'God avstand til taket' : '' }) },
+          note: use > 0.8 ? 'Nær taket, lite rom for nye lån' : use > 0.5 ? 'Over halvparten av taket' : debt ? 'God avstand til taket' : '' }) },
       { key: 'pay', label: 'Avdrag og renter', value: monthly ? short(monthly) + '/mnd' : '–', note: state.loans.length ? state.loans.length + ' lån' : 'ingen lån' },
       { key: 'interest', label: 'Renter forrige mnd', value: interest === null ? '–' : short(interest), cls: interest ? 'bad' : '', note: 'inkl. purregebyr' },
       { key: 'cash', label: 'Kassa', raw: state.money, format: short, cls: state.money < 0 ? 'bad' : '', spark: K.history(state, 'cash'),
@@ -291,7 +291,7 @@ var UIFinance = (function () {
           ])
         ]),
         loan.bullet ? null : bar(paid * 100, 'good', Math.round(paid * 100) + ' % nedbetalt'),
-        h('span', { class: 'muted small', text: loan.bullet ? 'Bare renter hver måned – hele beløpet forfaller om ' + loan.paymentsLeft + ' mnd' : Math.round(paid * 100) + ' % nedbetalt' }),
+        h('span', { class: 'muted small', text: loan.bullet ? 'Bare renter hver måned. Hele beløpet forfaller om ' + loan.paymentsLeft + ' mnd' : Math.round(paid * 100) + ' % nedbetalt' }),
         repayButtons(state, loan)
       ]));
     });
@@ -378,7 +378,7 @@ var UIFinance = (function () {
     box.appendChild(h('ul', { class: 'own-legend' }, [
       h('li', null, [h('span', { class: 'own-dot own-you-bg', 'aria-hidden': 'true' }), h('span', { text: 'Deg ' + Engine.formatPercent(own) })]),
       own < 100 ? h('li', null, [h('span', { class: 'own-dot own-others-bg', 'aria-hidden': 'true' }), h('span', { text: others + ' ' + Engine.formatPercent(100 - own) })]) : null,
-      h('li', { class: 'muted small', text: own >= 50 ? 'Du har flertallet og bestemmer selv.' : 'Du har ikke lenger flertallet – andre eiere kan presse deg.' })
+      h('li', { class: 'muted small', text: own >= 50 ? 'Du har flertallet og bestemmer selv.' : 'Du har ikke lenger flertallet. Andre eiere kan presse deg.' })
     ]));
   }
 
@@ -476,7 +476,7 @@ var UIFinance = (function () {
       var days = state.investorNextDay - state.day;
       el.investor.appendChild(h('p', { class: 'muted small',
         text: days > 0 ? 'Ingen tilbud akkurat nå. Investorer tar kontakt om ' + days + (days === 1 ? ' dag.' : ' dager.') + ' Godt overskudd gir bedre tilbud.'
-          : 'Ingen tilbud akkurat nå. Investorer tar kontakt når selskapet går bedre – godt overskudd gir bedre tilbud.' }));
+          : 'Ingen tilbud akkurat nå. Investorer tar kontakt når selskapet går bedre, og godt overskudd gir bedre tilbud.' }));
     }
   }
 

@@ -388,7 +388,7 @@ var UIKit = (function () {
     ['Kvalitet', 'Råvarenes kvalitet ganges med antall kunder. Bedre leverandører og produktutvikling gir høyere kvalitet.'],
     ['Leverandørkreditt', 'Hvor mye du kan handle hos leverandørene og betale senere. Blir det fullt, må du betale med en gang.'],
     ['Stress', 'Over 75 er farlig: du jobber dårligere, og ved 100 går du på en smell. Ferie, fritid og eiendeler senker stresset.'],
-    ['Helse', 'Faller med alder og høyt stress. Blir helsa 0, dør du – og uten voksen arving er spillet over.'],
+    ['Helse', 'Faller med alder og høyt stress. Blir helsa 0, dør du, og uten voksen arving er spillet over.'],
     ['Press fra aksjonærene', 'Stiger når resultatene er dårligere enn aksjonærene forventer. For høyt press kan gjøre at du blir sparket.'],
     ['Skatt', 'Skatt på overskuddet. Datterselskaper betaler skatt i landet de ligger i; hjemmebedriften betaler 22 % i Norge, med fradrag for tidligere underskudd.'],
     ['Lokal konkurranse', 'Hvor mye av kundene konkurrentene i landet tar fra datterselskapene dine der.'],

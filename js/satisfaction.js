@@ -67,7 +67,7 @@ var Satisfaction = (function () {
     if (!rev || !r) return 'Finnes ikke';
     if (rev.reply) return 'Allerede besvart';
     if (rev.stars > 3) return 'Bare anmeldelser med høyst 3 stjerner';
-    if (state.day - rev.day > cfg().replyDays) return 'For gammel – svar innen ' + cfg().replyDays + ' dager';
+    if (state.day - rev.day > cfg().replyDays) return 'For gammel. Svar innen ' + cfg().replyDays + ' dager';
     var cost = replyCost(state, how);
     if (cost > state.money) return 'Mangler ' + Engine.formatMoney(cost - state.money);
     return null;

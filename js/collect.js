@@ -67,7 +67,7 @@ var Collect = (function () {
     lot.sold = true;
     var value = Math.round(lot.price * lot.q);
     inv(state).collection.push({ id: state.nextId++, type: lot.type, name: lot.name, value: value, paid: lot.price, boughtDay: state.day, selling: 0 });
-    var verdict = lot.q >= 1.15 ? ' Ekspertene mener du gjorde et kupp – den er verdt ' + fmt(value) + '.'
+    var verdict = lot.q >= 1.15 ? ' Ekspertene mener du gjorde et kupp. Den er verdt ' + fmt(value) + '.'
       : lot.q < 0.9 ? ' Ekspertene er skeptiske: den er nok bare verdt ' + fmt(value) + '.' : '';
     Engine.log(state, lot.q >= 1.15 ? 'good' : lot.q < 0.9 ? 'bad' : 'info', typeDef(lot.type).icon + ' Du kjøpte ' + lot.name + ' for ' + fmt(lot.price) + '.' + verdict);
     return true;

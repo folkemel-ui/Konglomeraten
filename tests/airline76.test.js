@@ -30,7 +30,7 @@ test('Fly 76: flyene får registrering og kan døpes – navnet kommer på tidsl
   assert.ok(/Høyst/.test(A.nameProblem(s, q.id, 'x'.repeat(40))));
   assert.ok(A.nameSuggestions(s)[0].used);
   var last = s.timeline.list[s.timeline.list.length - 1];
-  assert.ok(/døpte regionalflyet LN-[A-Z]{3} «Kari Berg» – etter eieren selv/.test(last.text), last.text);
+  assert.ok(/døpte regionalflyet LN-[A-Z]{3} «Kari Berg», etter eieren selv/.test(last.text), last.text);
   assert.ok(s.news.list.some(function (n) { return /Kari Berg/.test(n.head); }));
   assert.ok(A.namePlane(s, p.id, 'Lofoten'));
   assert.ok(/døpte om flyet «Kari Berg» til «Lofoten»/.test(s.timeline.list[s.timeline.list.length - 1].text));
