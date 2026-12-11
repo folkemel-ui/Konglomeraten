@@ -1110,11 +1110,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Ytelsen er uendret (bare visning). Sett på i panelet: dag, skumring, natt, oppskyting, lyst tema og mobilbredde.
 
 ## Fase 62 – Forsikring og kreditt: tallene som trengs for å velge
-- [ ] Hver forsikring viser risikoen fra `Config.insurance`: hvor ofte det skjer og hva det typisk koster («≈ 1 brann hvert 3. år, typisk 15 000–40 000 kr + 7 dager halv drift»)
-- [ ] Forsikringskortet sier at alle tre gir kredittpoeng («Alle tre gir +X kredittpoeng»), og raden «Forsikret» vises alltid i kreditten («1 av 3 → +X med alle»), ikke bare når du har alle (`insuredBonus`)
-- [ ] Kredittpoengene summerer: en rad «Utgangspunkt 50» øverst, så delene (+15, +20, 0) går opp i 85
-- [ ] «Alt betalt i tide» med 0 poeng forklarer seg selv («0 · purringer trekker fra»), eller gir et lite pluss
-- [ ] Kreditten viser hva karakteren sparer: «Banklån 7,2 % (vanlig 9 %)», eller «sparer ca. X kr i året på et lån på 1 mill.»
+- [x] Hver forsikring viser risikoen fra `Config.insurance`: hvor ofte det skjer og hva det typisk koster («≈ 1 brann hvert 3. år, typisk 15 000–40 000 kr + 7 dager halv drift»)
+  - `Insurance.risk`: brann og innbrudd fra sjansen per dag, reparasjoner, storm og rettssaker fra hendelsene (`Events.perYear`). Beløpene følger omsetningen nå.
+  - Hver forsikring har også regnestykket for et år: «Uforsikret ca. X · forsikringen tar ca. Y · premie Z».
+- [x] Forsikringskortet sier at alle tre gir kredittpoeng («Alle tre gir +X kredittpoeng»), og raden «Forsikret» vises alltid i kreditten («1 av 3 → +X med alle»), ikke bare når du har alle (`insuredBonus`)
+- [x] Kredittpoengene summerer: en rad «Utgangspunkt 50» øverst, så delene (+15, +20, 0) går opp i 85
+  - Summen står nederst. Over 100 eller under 0 sier raden at poengene holdes mellom 0 og 100.
+- [x] «Alt betalt i tide» med 0 poeng forklarer seg selv («0 · purringer trekker fra»), eller gir et lite pluss
+  - Forklaringen: «+2 per kvartal uten purring (opptil +10)». Ingen endring i balansen.
+- [x] Kreditten viser hva karakteren sparer: «Banklån 7,2 % (vanlig 9 %)», eller «sparer ca. X kr i året på et lån på 1 mill.»
+  - Begge deler (`Credit.savings`). Gründerlånet vises bare det første året, der det kan tas.
 
 ## Fase 63 – Oppkjøp og direktører: trygge kjøp og riktige anslag
 - [ ] Oppkjøp spør før store kjøp (`UIKit.ask` eller `bigBuy`, med pris og forventet resultat), og mindre kjøp kan angres (`undoable`); «Kjøp og slå sammen» for konkurrenter spør alltid, siden det ikke kan reverseres
@@ -1202,8 +1207,16 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Kvaliteten avsløres ikke før franchisen er i gang («Ukjent ennå» til første måned er over), eller «Angre» tas bort for franchisesalg – nå kan svake franchiser angres og selges på nytt neste dag
 - [ ] Grensen forklares i sammendraget: «3 av 6 (2 per eget utsalgssted)», og at et nytt utsalgssted gir plass til to til
 
+## Fase 75 – Kundeklubben: synlig vekst og varsel om tomme hyller
+- [ ] Kortet viser om klubben vokser eller krymper: «+24 inn · −6 ut siste 30 dager» og en minigraf (fra `state.club`: `joined`, `left`, `best`)
+- [ ] Når medlemmene går tomhendte hjem, blir det et varsel i Drift og Marked med lenke til produksjonen, ikke bare en linje i loggen
+- [ ] Stamkundene vises uten desimaler: hele kunder, eller per måned («ca. 33 besøk i måneden») i stedet for «ca. 1,1 stamkunder om dagen»
+
+## Fase 76 – Patentene: lisens og eksklusiv i kroner
+- [ ] Lisens og eksklusiv kan sammenlignes: den eksklusive regnes om til kroner med dagens salg («Eksklusivt: ≈ +1 600 kr/mnd i fortjeneste»), og begge tallene vises ved siden av hverandre før du bytter
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 74. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 76. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
