@@ -156,11 +156,27 @@ var Engine = (function () {
   }
 
   // Hva selskapet er verdt (brukes av investorer og oppkjøpere).
-  function valuation(state) {
+  // Fase 69: snittresultatet for de siste 12 månedene (forrige måned + opptil 11 før), så én dårlig måned ikke river ned verdien.
+  // Månedene før forrige ligger i monthHistory; forrige måned er alltid lastMonthProfit (også ved månedsslutt, før den er lagt inn).
+  function avgProfit(state) {
+    var n = Config.investor.profitMonths, lastEnd = state.day - state.day % Config.monthLength;
+    var sum = state.lastMonthProfit, count = 1, h = state.monthHistory || [];
+    for (var i = h.length - 1; i >= 0 && count < n; i--) {
+      var e = h[i];
+      if (!(e.endDay < lastEnd) || typeof e.profit !== 'number') continue;
+      sum += e.profit; count++;
+    }
+    return sum / count;
+  }
+  // Fase 69: kassa minus gjeld (bare når den er positiv).
+  function netCash(state) { return Math.max(0, state.money - debt(state)); }
+  // Verdien av driften (uten kassa): resultatet, datterselskapene og leverandørene, med faktorene fra privatliv, prosjekter og romfart.
+  function operatingValue(state) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, state.lastMonthProfit * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
+    var base = Math.max(c.minValuation, avgProfit(state) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
+  function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
 
   // Timer du har til overs etter egne oppgaver og datterselskaper du leder selv.
   function freeHours(state) {
@@ -1016,7 +1032,7 @@ var Engine = (function () {
   return {
     newGame: newGame,
     ensureFields: ensureFields,
-    valuation: valuation,
+    valuation: valuation, operatingValue: operatingValue, avgProfit: avgProfit, netCash: netCash,
     freeHours: freeHours,
     maxDebt: maxDebt,
     endGame: endGame,

@@ -685,7 +685,9 @@ var Config = {
     firstOfferDay: 20,
     daysBetweenOffers: 90,
     minValuation: 40000,
-    profitMultiple: 12,  // selskapsverdi = 12 x forrige måneds overskudd
+    profitMultiple: 12,  // selskapsverdi = 12 x snittoverskuddet per måned
+    profitMonths: 12,    // fase 69: snittet over så mange måneder
+    cashShare: 1,        // fase 69: så mye av netto kassa (kassa − gjeld) som legges til verdien
     shareTaken: 0.25,    // investoren tar 25 % av selskapet per runde
     minOwnership: 50     // ingen nye tilbud når du eier 50 % eller mindre
   },

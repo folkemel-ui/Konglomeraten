@@ -379,6 +379,8 @@ var UIKit = (function () {
   // ---------- Forklaringer («i») ----------
   // Etiketter som begynner med et av disse ordene, får et lite «i» med forklaring (se addInfo).
   var GLOSSARY = [
+    ['Selskapets verdi', 'Snittoverskuddet de siste 12 månedene × 12, pluss datterselskapene og leverandørene du eier, og kassa minus gjeld. Én dårlig måned trekker bare litt ned. Brukes til rangeringen, lånegrensen, kursen og formuen din.'],
+    ['Konsernverdi', 'Snittoverskuddet de siste 12 månedene × 12, pluss datterselskapene og leverandørene du eier, og kassa minus gjeld. Én dårlig måned trekker bare litt ned. Brukes til rangeringen, lånegrensen, kursen og formuen din.'],
     ['Omdømme som leder', 'Hva folk mener om deg som leder. Påvirker selskapets omdømme og verdi. Stiger med gode resultater, gaver og prestisje, faller ved skandaler.'],
     ['Omdømme', 'Hva kundene mener om bedriften (0–100). Høyt omdømme gir flere kunder og gjør det lettere å ta høyere pris.'],
     ['Merkevare', 'Hvor kjent bedriften er. Bygges av kampanjer og synker sakte. Sterk merkevare gir flere kunder og beskytter mot konkurrentene.'],

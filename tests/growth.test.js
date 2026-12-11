@@ -122,14 +122,14 @@ test('Megaprosjekter koster penger og gir varige fordeler', function () {
   var s = w.Engine.newGame('kaffebar');
   assert.ok(!w.Projects.build(s, 'hovedkontor'), 'for dyrt i starten');
   s.money = 3e8;
-  var val = w.Engine.valuation(s), unit = w.Supply.unitCost(s), camp = w.Marketing.cost(s, w.Config.marketing.channels[0].id);
+  var val = w.Engine.operatingValue(s), unit = w.Supply.unitCost(s), camp = w.Marketing.cost(s, w.Config.marketing.channels[0].id);
   ['hovedkontor', 'logistikk', 'mediehus', 'forskning', 'stiftelse'].forEach(function (id) {
     assert.ok(w.Projects.build(s, id), id);
   });
   assert.ok(!w.Projects.build(s, 'hovedkontor'), 'bare én gang');
-  assert.equal(w.Engine.valuation(s) > val, false, 'ingen effekt før bygget står ferdig');
+  assert.equal(w.Engine.operatingValue(s) > val, false, 'ingen effekt før bygget står ferdig');
   ['hovedkontor', 'logistikk', 'mediehus', 'forskning', 'stiftelse'].forEach(function (id) { w.Projects.finish(s, id); });
-  assert.above(w.Engine.valuation(s), val);
+  assert.above(w.Engine.operatingValue(s), val);
   assert.below(w.Supply.unitCost(s), unit);
   assert.below(w.Marketing.cost(s, w.Config.marketing.channels[0].id), camp);
   T.run(w, s, 40);

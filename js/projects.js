@@ -50,7 +50,7 @@ var Projects = (function () {
   function gain(state, id) {
     var p = find(id);
     if (!p) return null;
-    var built = has(state, id), V = Engine.valuation(state), total = state.subsidiaries.length;
+    var built = has(state, id), V = Engine.operatingValue(state), total = state.subsidiaries.length;
     var g = { value: 0, monthly: 0, hours: 0, applies: null, heir: null };
     // Fra en faktor f: hva den gir (bygget: allerede med i tallet, så x − x/f; ellers x·(f − 1)).
     var by = function (x, f) { return built ? x - x / f : x * (f - 1); };

@@ -11,13 +11,13 @@ test('Leverandør: kjøp gir billigere råvarer, sikker levering og egen inntekt
   assert.ok(w.Supply.buyProblem(s, 'grossist'), 'for lite penger i starten');
   assert.ok(!w.Supply.showBuy(s, 'grossist'), 'knappen vises ikke helt i starten');
   s.money = cost + 1000;
-  var value0 = w.Engine.valuation(s);
+  var value0 = w.Engine.operatingValue(s);
   assert.ok(w.Supply.buy(s, 'grossist'));
   assert.equal(s.money, 1000);
   assert.ok(w.Supply.owns(s, 'grossist'));
   assert.ok(!w.Supply.buy(s, 'grossist'), 'kan ikke kjøpe to ganger');
   assert.ok(w.Supply.price(s, 'grossist') < price0, 'billigere råvarer');
-  assert.ok(w.Engine.valuation(s) > value0, 'leverandøren teller med i selskapsverdien');
+  assert.ok(w.Engine.operatingValue(s) > value0, 'leverandøren teller med i selskapsverdien');
   // Kan ikke stenges av hendelser
   assert.equal(w.Supply.makeUnavailable(s, 'grossist', 45), false);
   assert.ok(w.Supply.isAvailable(s, 'grossist'));

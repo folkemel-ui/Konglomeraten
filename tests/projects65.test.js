@@ -26,10 +26,10 @@ test('Fase 65: grå «Bygg» sier hvorfor', function () {
 test('Fase 65: verdien stemmer før og etter bygging', function () {
   var w = T.world();
   var s = group(w);
-  var V = w.Engine.valuation(s), g = w.Projects.gain(s, 'hovedkontor');
+  var V = w.Engine.operatingValue(s), g = w.Projects.gain(s, 'hovedkontor');
   assert.near(g.value, V * 0.1, 1);
   w.Projects.build(s, 'hovedkontor'); w.Projects.finish(s, 'hovedkontor');
-  var V2 = w.Engine.valuation(s);
+  var V2 = w.Engine.operatingValue(s);
   assert.ok(V2 - V >= g.value - 1, 'minst 10 % (omdømmet gir litt ekstra)');
   assert.near(w.Projects.gain(s, 'hovedkontor').value, V2 - V2 / 1.1, 1);
   T.noNaN(w.Projects.gain(s, 'skyskraper'));

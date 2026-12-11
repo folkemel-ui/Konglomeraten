@@ -93,7 +93,7 @@ test('Romselskap: vellykket oppskyting gir neste versjon, verdi og inntekt', fun
   var w = T.world();
   var s = rich(w);
   w.Space.found(s);
-  var v0 = w.Engine.valuation(s);
+  var v0 = w.Engine.operatingValue(s);
   [0, 1].forEach(function (n) {
     finishParts(w, s, function () { return 0.9; });
     assert.ok(w.Space.build(s));
@@ -103,7 +103,7 @@ test('Romselskap: vellykket oppskyting gir neste versjon, verdi og inntekt', fun
   });
   assert.equal(w.Space.current(s).id, 'v3');
   assert.equal(w.Space.monthlyIncome(s), w.Config.space.versions[1].income);
-  assert.above(w.Engine.valuation(s), v0 * 1.07);
+  assert.above(w.Engine.operatingValue(s), v0 * 1.07);
   w.Achievements.check(s);
   assert.ok(s.achievements['space-launch']);
   var sc = w.Score.calc(s).parts.find(function (p) { return p.id === 'space'; });
