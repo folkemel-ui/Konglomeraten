@@ -788,6 +788,8 @@ var Config = {
     // Fase 36: spin-off (børsnotering av et datterselskap) og fusjon av to i samme land og sektor.
     spinOff: { minLevel: 5, share: 0.3, premium: 1.25, fee: 0.04, buyBack: 1.15 },
     merger: { fee: 0.05, reputation: 'avg' },         // du får 85 % av verdien når du selger et datterselskap
+    bigBuyShare: 0.3,         // fase 63: oppkjøp over 30 % av kassa spør først
+    holdingTakeover: { minValue: 50000000, premium: 2 },   // fase 63: oppkjøperen kan kjøpes når konsernet er verdt 50 mill., til dobbel pris
     forSaleCount: 4,
     forSaleRefreshDays: 45,
     directorCount: 3,

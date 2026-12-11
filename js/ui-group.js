@@ -138,12 +138,54 @@ var UIGroup = (function () {
         }
         if (a === 'hire-best' && lastState) {
           var best = Group.bestDirector(lastState);
-          if (best) handlers.group('hireDirector', best.id, Number(b.dataset.id));
+          if (best) handlers.groupUndo('hireDirector', best.id, Number(b.dataset.id));
           return;
         }
-        if (a === 'hire-director') {
+        // Fase 63: å bytte ut en direktør spør først, og kan angres
+        if (a === 'hire-director' && lastState) {
           var target = $('director-target-' + b.dataset.id);
-          if (target && target.value) handlers.group('hireDirector', Number(b.dataset.id), Number(target.value));
+          if (!target || !target.value) return;
+          var cand = lastState.directorCandidates.find(function (d) { return d.id === Number(b.dataset.id); }), tsub = Group.find(lastState, Number(target.value));
+          var hire = function () { handlers.groupUndo('hireDirector', Number(b.dataset.id), Number(target.value)); };
+          if (cand && tsub && tsub.director) {
+            UIKit.ask('Bytte ut ' + tsub.director.name + ' ' + H.stars(tsub.director.skill) + ' med ' + cand.name + ' ' + H.stars(cand.skill) + ' i ' + tsub.name + '? ' +
+              tsub.director.name.split(' ')[0] + ' slutter.', { title: 'Ny direktør', ok: 'Bytt ut' }, hire);
+          } else hire();
+          return;
+        }
+        // Fase 63: oppkjøp – store kjøp spør først (pris og ventet resultat), og kjøp kan angres samme dag.
+        // «Kjøp og slå sammen» spør alltid, siden det ikke kan angres.
+        if ((a === 'buy' || a === 'buyComp') && lastState) {
+          var st63 = lastState, id63 = Number(b.dataset.id), arg63 = b.dataset.arg2;
+          if (a === 'buyComp' && arg63 === 'merge') {
+            var cp = st63.competitors.find(function (x) { return x.id === id63; }), pl63 = cp && Group.competitorPlan(st63, cp);
+            if (!cp) return;
+            UIKit.ask('Kjøpe ' + cp.name + ' for ' + H.fmt(pl63.price) + ' og slå det sammen med ' + st63.business.name + '? Du får kundene deres (ca. +' +
+              pl63.customers + ' % kunder), og konkurrenten forsvinner. Det kan ikke angres.', { title: 'Kjøp og slå sammen', ok: 'Kjøp og slå sammen' }, function () {
+              handlers.group('buyComp', id63, 'merge');
+            });
+            return;
+          }
+          var price63, what63, res63;
+          if (a === 'buy') {
+            var fs63 = st63.forSale.find(function (x) { return x.id === id63; });
+            if (!fs63) return;
+            var fp63 = Group.forSaleProfit(st63, fs63);
+            price63 = Group.forSalePrice(st63, fs63); what63 = fs63.name;
+            res63 = arg63 === 'without' || !fs63.director ? 'Ventet resultat uten leder ca. ' + signed(fp63.none) + ' i måneden.' :
+              'Ventet resultat med ' + fs63.director.name + ' ca. ' + signed(fp63.director) + ' i måneden.';
+          } else {
+            var cq = st63.competitors.find(function (x) { return x.id === id63; });
+            if (!cq) return;
+            var pq = Group.competitorPlan(st63, cq);
+            price63 = pq.price; what63 = cq.name + ' som datterselskap';
+            res63 = 'Ventet resultat uten leder ca. ' + signed(pq.keep.none) + ' i måneden.';
+          }
+          var go63 = function () { handlers.groupUndo(a, id63, arg63); };
+          if (Group.bigBuy(st63, price63)) {
+            UIKit.ask('Kjøpe ' + what63 + ' for ' + H.fmt(price63) + '? Det er ' + Math.round(price63 / Math.max(1, st63.money) * 100) + ' % av kassa. ' + res63,
+              { title: 'Stort oppkjøp', ok: 'Kjøp' }, go63);
+          } else go63();
           return;
         }
         handlers.group(a, b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, b.dataset.arg2);
@@ -1146,7 +1188,7 @@ var UIGroup = (function () {
       var p = Config.personalities[d.personality];
       var target = h('select', { id: 'director-target-' + d.id, 'aria-label': 'Selskap for ' + d.name });
       state.subsidiaries.forEach(function (sub) {
-        target.appendChild(h('option', { value: sub.id, text: sub.name + (sub.director ? ' (bytt ut ' + sub.director.name.split(' ')[0] + ')' : '') }));
+        target.appendChild(h('option', { value: sub.id, text: sub.name + (sub.director ? ' (bytt ut ' + sub.director.name.split(' ')[0] + ' ' + H.stars(sub.director.skill) + ')' : '') }));
       });
       var noLeader = state.subsidiaries.find(function (s) { return s.management === 'none'; });
       if (noLeader) target.value = noLeader.id;
@@ -1170,6 +1212,7 @@ var UIGroup = (function () {
   var directorsKey = null, directorsHint = null;
 
   // ---------- Oppkjøp ----------
+  function signed(v) { return (v >= 0 ? '+' : '−') + H.fmt(Math.abs(v)); }
 
   function renderAcquisitions(state) {
     var h = H.h, fmt = H.fmt;
@@ -1181,38 +1224,53 @@ var UIGroup = (function () {
     el['for-sale'].innerHTML = '';
     state.forSale.forEach(function (c) {
       var fp = Group.forSaleProfit(state, c);   // fase 45: uten leder og med direktør
-      var sign = function (v) { return (v >= 0 ? '' : '−') + fmt(Math.abs(v)); };
-      var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(Group.forSalePrice(state, c)) });
-      if (state.money < Group.forSalePrice(state, c)) btn.disabled = true;
-      el['for-sale'].appendChild(h('div', { class: 'channel' }, [
+      var sign = signed, price = Group.forSalePrice(state, c), problem = Group.buyProblem(state, price);
+      var btn = h('button', { class: 'small', 'data-action': 'buy', 'data-id': c.id, text: 'Kjøp for ' + fmt(price) });
+      // Fase 63: direktøren som følger med kan velges bort
+      var without = c.director ? h('button', { class: 'small secondary', 'data-action': 'buy', 'data-id': c.id, 'data-arg2': 'without', text: 'Kjøp uten direktøren' }) : null;
+      if (problem) { btn.disabled = true; if (without) without.disabled = true; }
+      var dirText = fp.own ? 'med ' + c.director.name.split(' ')[0] + ' ' + H.stars(fp.skill) + ' ca. ' + sign(fp.director) + '/mnd'
+        : !fp.worth ? 'lønner seg ikke med direktør' : 'med ' + (fp.typical ? 'en direktør ' + H.stars(3) : fp.name + ' ' + H.stars(fp.skill)) + ' ca. ' + sign(fp.director) + '/mnd';
+      el['for-sale'].appendChild(h('div', { class: 'channel', id: 'for-sale-' + c.id }, [
         h('strong', { text: c.name }),
-        btn,
+        h('div', { class: 'actions' }, [btn, without]),
         h('span', { class: 'meta', text: Config.sectors[c.sector].label + ' · ' + World.market(c.market).name + ' · nivå ' + c.level +
-          ' · ' + (c.director ? 'direktør ' + c.director.name + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ') følger med' : 'ingen leder') }),
+          ' · ' + (c.director ? 'direktør ' + c.director.name + ' ' + H.stars(c.director.skill) + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ', ' +
+            fmt(c.director.salary) + '/mnd) følger med' : 'ingen leder') }),
         h('span', { class: 'meta for-sale-profit' }, [
           h('span', { class: fp.none >= 0 ? '' : 'bad', text: 'Uten leder ca. ' + sign(fp.none) + '/mnd' }),
           document.createTextNode(' · '),
-          h('span', { class: fp.director >= 0 ? 'good' : 'bad', text: 'med ' + (fp.own ? 'direktøren' : fp.typical ? 'en direktør' : fp.name) + ' ca. ' + sign(fp.director) + '/mnd',
-            title: fp.own ? 'Direktøren følger med på kjøpet' : fp.typical ? 'Med en vanlig direktør (tre stjerner)' : 'Med den beste direktøren som søker jobb nå, ' + fp.name })
-        ])
+          h('span', { class: !fp.worth ? 'muted' : fp.director >= 0 ? 'good' : 'bad', text: dirText,
+            title: fp.own ? 'Direktøren følger med på kjøpet. Velg «Kjøp uten direktøren» for å slippe lønna.' : !fp.worth ? 'Lønna til direktørene som søker, er høyere enn det de tjener inn i et selskap av denne størrelsen' :
+              fp.typical ? 'Med en vanlig direktør (tre stjerner)' : 'Med den direktøren som søker jobb nå og gir best resultat her, ' + fp.name })
+        ]),
+        problem ? h('span', { class: 'meta bad buy-problem', text: problem }) : null
       ]));
     });
     if (!state.forSale.length) el['for-sale'].appendChild(h('p', { class: 'muted small', text: 'Ingen selskaper til salgs akkurat nå.' }));
 
     el['buy-competitors'].innerHTML = '';
     state.competitors.forEach(function (c) {
-      var price = Group.competitorPrice(state, c);
-      if (price === null) {
-        el['buy-competitors'].appendChild(h('div', { class: 'channel' }, [h('strong', { text: c.name }), h('span', { class: 'muted small', text: 'For stor til å kjøpes' })]));
+      var plan = Group.competitorPlan(state, c), price = plan.price;
+      if (price === null) {   // fase 63: oppkjøperen – hva som må til
+        el['buy-competitors'].appendChild(h('div', { class: 'channel', id: 'buy-comp-' + c.id }, [h('strong', { text: c.name }),
+          h('span', { class: 'muted small', text: 'For stor til å kjøpes' }),
+          plan.need ? h('span', { class: 'meta', text: 'Kan kjøpes når konsernet er verdt ' + fmt(plan.need.need) + ' (nå ' + fmt(plan.need.now) + '), og koster da det dobbelte.' }) : null]));
         return;
       }
       var merge = h('button', { class: 'small', 'data-action': 'buyComp', 'data-id': c.id, 'data-arg2': 'merge', text: 'Kjøp og slå sammen (' + fmt(price) + ')' });
       var keep = h('button', { class: 'small secondary', 'data-action': 'buyComp', 'data-id': c.id, 'data-arg2': 'keep', text: 'Som datterselskap' });
-      if (state.money < price) { merge.disabled = true; keep.disabled = true; }
-      el['buy-competitors'].appendChild(h('div', { class: 'channel' }, [
+      if (plan.problem) { merge.disabled = true; keep.disabled = true; }
+      var k = plan.keep;
+      el['buy-competitors'].appendChild(h('div', { class: 'channel', id: 'buy-comp-' + c.id }, [
         h('strong', { text: c.name }),
         h('div', { class: 'actions' }, [merge, keep]),
-        h('span', { class: 'meta', text: 'Fusjon gir deg kundene deres (+' + Math.round(12 * c.size) + ' % kunder) og fjerner konkurrenten.' })
+        h('span', { class: 'meta', text: 'Slå sammen: du får kundene deres (+' + plan.customers + ' % kunder), og konkurrenten forsvinner.' }),
+        // Fase 63: hva «Som datterselskap» gir
+        h('span', { class: 'meta comp-keep', text: 'Som datterselskap: eget selskap på nivå ' + k.level + ' i Norge, uten leder (ca. ' + signed(k.none) + '/mnd)' +
+          (k.director > k.none ? ' – med ' + (k.typical ? 'en direktør' : k.name) + ' ca. ' + signed(k.director) + '/mnd' : '') +
+          '. Konkurrenten forsvinner fra markedet ditt, men kundene blir ikke dine.' }),
+        plan.problem ? h('span', { class: 'meta bad buy-problem', text: plan.problem }) : null
       ]));
     });
     if (!state.competitors.length) el['buy-competitors'].appendChild(h('p', { class: 'muted small', text: 'Ingen konkurrenter å kjøpe.' }));

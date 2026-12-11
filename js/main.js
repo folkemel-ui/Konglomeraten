@@ -93,6 +93,33 @@
     return (e || c || {}).name || '';
   }
 
+  // Fase 4/63: handlingene i konsern, oppkjøp og børs (handlers.group, og handlers.groupUndo for kjøp og direktører).
+  function groupAction(action, a, b) {
+    if (!state) return;
+    switch (action) {
+      case 'establish': Group.establish(state, a, b); break;
+      case 'upgrade': Group.upgrade(state, a); break;
+      case 'sell': Group.sell(state, a); break;
+      case 'manage': Group.setManagement(state, a, b); break;
+      case 'hireDirector': Group.hireDirector(state, a, b); break;
+      case 'buy': Group.buy(state, a, b === 'without'); break;   // fase 63: uten direktøren som følger med
+      case 'buyComp': Group.buyCompetitor(state, a, b === 'merge'); break;
+      case 'ipo': Stock.ipo(state, Number(a)); break;
+      case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
+      case 'issue': Stock.issueShares(state); break;
+      case 'buyback': Stock.buyback(state); break;   // fase 32
+      case 'research': GroupRD.start(state, a); break;
+      case 'bulk': Group.bulk(state, a); break;   // fase 29
+      case 'spinoff': Group.spinOff(state, a); break;   // fase 36
+      case 'buybackSub': Group.buyBack(state, a); break;
+      case 'merge': Group.merge(state, a, b); break;
+      case 'patent-file': Patents.file(state, a); break;
+      case 'patent-mode': Patents.setMode(state, a, b); break;
+      case 'groupName': Group.setGroupName(state, a); break;   // fase 45
+    }
+    Achievements.check(state);
+  }
+
   // Fase 33/57: handlingene for fotballklubben (football, og footballBuyStar/Hire/Budget som kan angres).
   function footballAction(action, a) {
     if (!state) return;
@@ -245,30 +272,14 @@
         startup: 'Pengene er investert', startBuild: 'Byggingen er i gang' })[action] || 'Gjort';
     }),
     // Fase 4: én handler for konsern, oppkjøp og børs.
-    group: act(function (action, a, b) {
-      switch (action) {
-        case 'establish': Group.establish(state, a, b); break;
-        case 'upgrade': Group.upgrade(state, a); break;
-        case 'sell': Group.sell(state, a); break;
-        case 'manage': Group.setManagement(state, a, b); break;
-        case 'hireDirector': Group.hireDirector(state, a, b); break;
-        case 'buy': Group.buy(state, a); break;
-        case 'buyComp': Group.buyCompetitor(state, a, b === 'merge'); break;
-        case 'ipo': Stock.ipo(state, Number(a)); break;
-        case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
-        case 'issue': Stock.issueShares(state); break;
-        case 'buyback': Stock.buyback(state); break;   // fase 32
-        case 'research': GroupRD.start(state, a); break;
-        case 'bulk': Group.bulk(state, a); break;   // fase 29
-        case 'spinoff': Group.spinOff(state, a); break;   // fase 36
-        case 'buybackSub': Group.buyBack(state, a); break;
-        case 'merge': Group.merge(state, a, b); break;
-        case 'patent-file': Patents.file(state, a); break;
-        case 'patent-mode': Patents.setMode(state, a, b); break;
-        case 'groupName': Group.setGroupName(state, a); break;   // fase 45
-      }
-      Achievements.check(state);
-    }, 'konsern'),
+    group: act(groupAction, 'konsern'),
+    // Fase 63: oppkjøp og direktører som kan angres samme dag (store kjøp spør først i visningen).
+    groupUndo: undoable(groupAction, 'konsern', function (action, a) {
+      if (action === 'hireDirector') { var d = state.directorCandidates.find(function (x) { return x.id === a; }); return (d ? d.name : 'Direktøren') + ' er ansatt'; }
+      if (action === 'buy') { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; }
+      if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
+      return 'Gjort';
+    }),
     decide: function (decisionId, choiceId) {
       if (!state) return;
       Engine.resolveDecision(state, decisionId, choiceId);

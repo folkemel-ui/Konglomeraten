@@ -334,18 +334,38 @@ var Group = (function () {
     return { cost: cost, gain: gain, months: gain > 0 ? cost / gain : null, max: false };
   }
 
-  // Fase 45: et selskap til salgs – resultatet uten leder og med direktør (dens egen, ellers den beste som søker,
-  // ellers en vanlig direktør med tre stjerner).
+  // Fase 45: et selskap til salgs – resultatet uten leder og med direktør.
+  // Fase 63: direktøren som følger med; ellers den kandidaten (eller en vanlig direktør med tre stjerner) som gir best
+  // resultat for akkurat dette selskapet. worth = false når selskapet tjener mer uten direktør (lønna er for høy).
+  // withoutOwn: resultatet hvis du kjøper uten direktøren som følger med (= none).
+  function typicalDirector() {
+    return { skill: 3, personality: Object.keys(Config.personalities)[0], salary: cfg().directorBaseSalary + cfg().directorSalaryPerSkill * 3, typical: true };
+  }
+  function bestDirectorFor(state, sub) {
+    var base = Object.assign({}, sub, { management: 'director', boostDays: sub.boostDays || 0 });
+    var best = null, bestV = -Infinity;
+    state.directorCandidates.concat([typicalDirector()]).forEach(function (d) {
+      var v = expectedMonthlyProfit(state, Object.assign({}, base, { director: d }));
+      if (v > bestV + 0.5) { best = d; bestV = v; }
+    });
+    return { director: best, profit: bestV };
+  }
   function forSaleProfit(state, c) {
     var base = { sector: c.sector, market: c.market, level: c.level, reputation: c.reputation, boostDays: 0 };
-    var dir = c.director || bestDirector(state) || { skill: 3, personality: Object.keys(Config.personalities)[0],
-      salary: cfg().directorBaseSalary + cfg().directorSalaryPerSkill * 3, typical: true };
-    return {
-      none: expectedMonthlyProfit(state, Object.assign({}, base, { management: 'none', director: null })),
-      director: expectedMonthlyProfit(state, Object.assign({}, base, { management: 'director', director: dir })),
-      own: !!c.director, typical: !!dir.typical, name: dir.name || null
-    };
+    var none = expectedMonthlyProfit(state, Object.assign({}, base, { management: 'none', director: null }));
+    var dir, withDir;
+    if (c.director) { dir = c.director; withDir = expectedMonthlyProfit(state, Object.assign({}, base, { management: 'director', director: dir })); }
+    else { var b = bestDirectorFor(state, base); dir = b.director; withDir = b.profit; }
+    return { none: none, director: withDir, own: !!c.director, typical: !!dir.typical, name: dir.name || null, skill: dir.skill,
+      salary: dir.salary, worth: withDir > none, withoutOwn: c.director ? none : null };
   }
+
+  // Fase 63: hvorfor et kjøp ikke går (null = det går), og om det er stort nok til å spørre først.
+  function buyProblem(state, price) {
+    if (price === null || price === undefined) return 'Kan ikke kjøpes';
+    return state.money < price ? 'Mangler ' + fmt(price - state.money) : null;
+  }
+  function bigBuy(state, price) { return price > cfg().bigBuyShare * Math.max(0, state.money); }
 
   // ---------- Fase 45: konsernnavnet ----------
   // Nye selskaper heter «<konsernnavn> <bransje> <by>», eller bare «<bransje> <by>» uten navn.
@@ -510,24 +530,42 @@ var Group = (function () {
     };
   }
 
-  function buy(state, id) {
+  // Fase 63: withoutDirector = kjøp uten direktøren som følger med (hun eller han slutter).
+  function buy(state, id, withoutDirector) {
     var c = state.forSale.find(function (x) { return x.id === id; });
     if (!c || state.money < forSalePrice(state, c)) return false;
     c.price = forSalePrice(state, c);
     state.money -= c.price;
     state.forSale = state.forSale.filter(function (x) { return x.id !== id; });
-    addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, city: c.city, level: c.level, director: c.director, reputation: c.reputation, acquired: true });
+    var dir = withoutDirector ? null : c.director;
+    addSubsidiary(state, { name: c.name, sector: c.sector, market: c.market, city: c.city, level: c.level, director: dir, reputation: c.reputation, acquired: true });
+    if (withoutDirector && c.director) Engine.log(state, 'info', c.director.name + ' fulgte ikke med på kjøpet av ' + c.name + '.');
     state.stats.acquisitions += 1;
     Records.deal(state, c.price, c.name);   // fase 36
     Engine.log(state, 'good', 'Oppkjøp! ' + c.name + ' er nå en del av konsernet (' + fmt(c.price) + ').');
     return true;
   }
 
-  // Konkurrenter i hjemmemarkedet kan kjøpes. Oppkjøperen er for stor.
+  // Konkurrenter i hjemmemarkedet kan kjøpes. Oppkjøperen (holding) er for stor – fase 63: til konsernet er verdt
+  // nok (Config.group.holdingTakeover), og da koster den mer.
+  function holdingNeed(state, comp) {
+    if (comp.strategy !== 'holding') return null;
+    var t = cfg().holdingTakeover, value = Engine.valuation(state);
+    return value >= t.minValue ? null : { need: t.minValue, now: value };
+  }
   function competitorPrice(state, comp) {
-    if (comp.strategy === 'holding') return null;
-    var mult = comp.strategy === 'premium' ? 1.3 : 1;
+    if (holdingNeed(state, comp)) return null;
+    var mult = comp.strategy === 'premium' ? 1.3 : comp.strategy === 'holding' ? cfg().holdingTakeover.premium : 1;
     return Math.round((comp.size * 120000 * mult + Math.max(0, comp.cash) * 0.5) * acquisitionFactor(state) / 1000) * 1000;
+  }
+  // Fase 63: hva de to måtene å kjøpe en konkurrent gir. keep = datterselskapet du får (resultat uten leder og med beste direktør).
+  function competitorPlan(state, comp) {
+    var price = competitorPrice(state, comp), need = holdingNeed(state, comp);
+    var sub = { sector: state.industry, market: 'norge', level: Math.max(1, Math.round(comp.size * 1.5)), reputation: comp.reputation, boostDays: 0 };
+    var none = expectedMonthlyProfit(state, Object.assign({}, sub, { management: 'none', director: null }));
+    var best = bestDirectorFor(state, sub);
+    return { price: price, need: need, problem: need ? null : buyProblem(state, price), customers: Math.round(12 * comp.size),
+      keep: { level: sub.level, none: none, director: best.profit, name: best.director.name || null, typical: !!best.director.typical } };
   }
 
   function buyCompetitor(state, compId, merge) {
@@ -540,6 +578,7 @@ var Group = (function () {
     state.competitorNext[comp.strategy] = state.day + Config.competitors.reentryDays * 2;
     state.stats.acquisitions += 1;
     Records.deal(state, price, comp.name);   // fase 36
+    if (comp.strategy === 'holding') Timeline.add(state, '🦈', 'Konsernet kjøpte ' + comp.name + ', oppkjøperen som ville kjøpe deg.', { key: 'holding-bought', big: true });
     if (merge) {
       state.upgrades.marketBoost = (state.upgrades.marketBoost || 0) + 0.12 * comp.size;
       Marketing.changeReputation(state, (comp.reputation - state.reputation) * 0.3);
@@ -679,6 +718,7 @@ var Group = (function () {
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, bulkPlan: bulkPlan, bulk: bulk, buy: buy, competitorPrice: competitorPrice,
+    bestDirectorFor: bestDirectorFor, buyProblem: buyProblem, bigBuy: bigBuy, holdingNeed: holdingNeed, competitorPlan: competitorPlan,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy,
     listedShare: listedShare, marketValue: marketValue, spinOffPlan: spinOffPlan, spinOffProblem: spinOffProblem, spinOff: spinOff,
     buyBackPrice: buyBackPrice, buyBack: buyBack, mergePartners: mergePartners, mergePlan: mergePlan, merge: merge,   // fase 36

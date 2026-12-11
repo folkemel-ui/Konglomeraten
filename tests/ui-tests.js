@@ -1064,6 +1064,35 @@
       report('Fase 45: konsernnavnet vises og brukes', text(w, 'group-name-now') === 'Nordlys' && s45[1].name === 'Nordlys Bank ' + s45[1].city);
       w.UIGroup.showSub('vekst'); w.UI.render(g45, 0);
       report('Fase 45: selskaper til salgs viser resultat uten leder og med direktør', /Uten leder ca\. .*\/mnd · med .* ca\. .*\/mnd/.test(text(w, 'for-sale')), text(w, 'for-sale'));
+      // Fase 63: trygge kjøp og riktige anslag
+      var pers63 = Object.keys(w.Config.personalities)[0];
+      g45.forSale.push({ id: 9003, name: 'Hotell Med Sjef', sector: 'hotell', market: 'japan', city: 'Kyoto', level: 2, reputation: 50, price: 2e6,
+        director: { id: 9004, name: 'Ines Becker', skill: 3, personality: pers63, salary: 27000 } });
+      g45.competitors = [{ id: 9005, strategy: 'lavpris', name: 'KaffeKupp', price: 30, reputation: 45, size: 1.2, cash: 50000, campaignDays: 0, aggressiveDays: 0, monthProfit: 0 },
+        { id: 9006, strategy: 'holding', name: 'Nordlys Holding', price: 45, reputation: 55, size: 1.2, cash: 1e6, campaignDays: 0, aggressiveDays: 0, monthProfit: 0 }];
+      g45.money = 1e6; w.UI.render(g45, 0);
+      report('Fase 63: grå kjøpsknapper sier hva som mangler', /Mangler 1\s000\s000 kr/.test(text(w, 'for-sale-9003')) && w.document.querySelector('#for-sale-9003 [data-action="buy"]').disabled, text(w, 'for-sale-9003'));
+      report('Fase 63: direktøren som følger med kan velges bort', !!w.document.querySelector('#for-sale-9003 [data-arg2="without"]') && /med Ines ★/.test(text(w, 'for-sale-9003')));
+      report('Fase 63: oppkjøperen sier hva som må til', /Kan kjøpes når konsernet er verdt 50 mill\. kr/.test(text(w, 'buy-comp-9006')), text(w, 'buy-comp-9006'));
+      report('Fase 63: «Som datterselskap» forklarer hva du får', /Som datterselskap: eget selskap på nivå 2 i Norge, uten leder/.test(text(w, 'buy-comp-9005')), text(w, 'buy-comp-9005'));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      w.document.querySelector('#buy-comp-9005 [data-arg2="merge"]').click();
+      report('Fase 63: «Kjøp og slå sammen» spør alltid', /og slå det sammen med .* Det kan ikke angres\./.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.__lastQuestion = '';
+      g45.money = 2.5e6; w.UI.render(g45, 0);
+      w.document.querySelector('#for-sale-9003 [data-action="buy"]:not([data-arg2])').click();
+      report('Fase 63: store oppkjøp spør med pris og ventet resultat', /^Kjøpe Hotell Med Sjef for .* Det er 80 % av kassa\. Ventet resultat med Ines Becker ca\. /.test(w.__lastQuestion || ''), w.__lastQuestion);
+      s45[1].director = { id: 9007, name: 'Oskar Ito', skill: 2, personality: pers63, salary: 20000 }; s45[1].management = 'director';
+      g45.directorCandidates = [{ id: 9008, name: 'Ny Sjef', skill: 5, personality: pers63, salary: 40000 }];
+      w.UI.render(g45, 0);
+      var sel63 = w.document.getElementById('director-target-9008');
+      report('Fase 63: nedtrekkslista viser stjernene til den som sitter', !!sel63 && [].some.call(sel63.options, function (o) { return /bytt ut Oskar ★★☆☆☆/.test(o.textContent); }));
+      w.__lastQuestion = '';
+      if (sel63) { sel63.value = String(s45[1].id); w.document.querySelector('[data-action="hire-director"][data-id="9008"]').click(); }
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 63: å bytte ut en direktør spør først', /^Bytte ut Oskar Ito ★★☆☆☆ med Ny Sjef ★★★★★/.test(w.__lastQuestion || '') && s45[1].director.name === 'Oskar Ito', w.__lastQuestion);
+      g45.money = 5e8; w.UI.render(g45, 0);
       report('Fase 45: forfalte regninger kan betales fra Børs', !!w.document.querySelector('#stock-panel [data-action="pay-overdue"]'));
       g45.money = 10; w.UI.render(g45, 0);
       report('Fase 45: uten penger går knappen til regningene', !!w.document.querySelector('#stock-panel [data-action="to-bills"]'));
