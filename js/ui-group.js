@@ -96,6 +96,16 @@ var UIGroup = (function () {
         if (a === 'sub-close') { openSub = null; subPageKey = null; if (lastState) render(lastState); return; }
         if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
         if (a === 'rival') { rivalOpen = rivalOpen === b.dataset.arg ? null : b.dataset.arg; rankKey = null; if (lastState) render(lastState); return; }
+        // Fase 98: bud på hele konsernet spør først (pengene trekkes når styret sier ja)
+        if (a === 'rival-bid' && lastState) {
+          var rb = b.dataset.arg.split(':'), tp = Rivals.takeoverPlan(lastState, rb[0], Number(rb[1])), rr = Rivals.rival(rb[0]);
+          UIKit.ask('By ' + H.fmt(tp.price) + ' for hele ' + rr.name + ' (' + Math.round(tp.premium * 100) + ' % over verdien)?' +
+            (tp.share ? ' Du eier ' + Math.round(tp.share * 1000) / 10 + ' % fra før, så du betaler bare for resten.' : '') +
+            '\n\nStyret svarer innen ' + Config.rivals.takeover.days + ' dager, og sjansen for ja er rundt ' + Math.round(tp.chance * 20) * 5 + ' %. De kan også komme med motbud eller hente en hvit ridder. Pengene trekkes først når handelen er klar.',
+            { title: 'Bud på ' + rr.name, ok: 'Legg inn bud' }, function () { handlers.group('rivalBid', rb[0], rb[1]); });
+          return;
+        }
+        if (a === 'rival-withdraw') { handlers.group('rivalWithdraw'); return; }
         if (a === 'bulk' && lastState) { askBulk(b.dataset.arg); return; }
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
@@ -1674,7 +1684,7 @@ var UIGroup = (function () {
     var lands = Object.keys(World.marketCounts(state)).length;
     UIKit.kpiCards(box, [
       { key: 'value', label: 'Konsernverdi', raw: Engine.valuation(state), format: short, spark: hist(state, 'valuation'),
-        note: 'Nummer ' + Rivals.place(state) + ' av ' + Rivals.total(), title: 'Selskapsverdien til hele konsernet' },
+        note: 'Nummer ' + Rivals.place(state) + ' av ' + Rivals.total(state), title: 'Selskapsverdien til hele konsernet' },
       { key: 'subprofit', label: 'Datterselskapene', raw: subProfit, format: function (v) { return (v >= 0 ? '+' : '−') + short(Math.abs(v)); },
         note: 'resultat forrige måned', noteCls: subProfit >= 0 ? 'good' : 'bad', title: 'Samlet resultat for datterselskapene forrige måned' },
       { key: 'subs', label: 'Selskaper', raw: subs.length, format: function (v) { return String(Math.round(v)); },
@@ -1785,7 +1795,7 @@ var UIGroup = (function () {
   function renderRival(state) {
     var box = $('rival-profile');
     if (!box) return;
-    var p = rivalOpen ? Rivals.profile(state, rivalOpen) : null;
+    var p = rivalOpen && !Rivals.owns(state, rivalOpen) ? Rivals.profile(state, rivalOpen) : null;   // fase 98: kjøpte konsern har ingen profil
     box.hidden = !p;
     box.innerHTML = '';
     if (!p) return;
@@ -1831,6 +1841,56 @@ var UIGroup = (function () {
     } else verdict = h('p', { class: 'warn', text: 'Du vokser ikke raskere enn ' + p.name + ' nå. For å gå forbi innen 3 år trenger du ca. ' +
       (p.needed3y === null ? '–' : pct(p.needed3y)) + ' vekst i året (avstand nå: ' + short(p.gap) + ')' });
     box.appendChild(verdict);
+    box.appendChild(takeoverBox(state, p));
+  }
+
+  // Fase 98: kjøp hele konsernet. Tre påslag å velge mellom, med pris og sjanse; et bud ute vises i stedet.
+  function takeoverBox(state, p) {
+    var h = UIKit.h, short = UIKit.short, t = Config.rivals.takeover, bid = state.ranking.bid;
+    var wrap = h('div', { class: 'rival-takeover', id: 'rival-takeover' }, [h('h3', { text: 'Kjøp hele ' + p.name })]);
+    if (bid && bid.id === p.id) {
+      wrap.appendChild(h('p', { class: 'warn', id: 'rival-bid-status', text: bid.waiting ? 'Styret har svart. Velg hva du gjør i vinduet.' :
+        'Budet på ' + short(bid.price) + ' ligger hos styret. Svar innen ' + Engine.dateText(bid.due) + '.' }));
+      if (!bid.waiting) wrap.appendChild(h('button', { class: 'small secondary', 'data-action': 'rival-withdraw', id: 'rival-withdraw', text: 'Trekk budet' }));
+      return wrap;
+    }
+    var plans = t.premiums.map(function (pr) { return Rivals.takeoverPlan(state, p.id, pr); });
+    var problem = plans[0].problem && plans.every(function (x) { return x.problem; }) ? plans[0].problem : null;
+    var row = h('div', { class: 'takeover-options' });
+    plans.forEach(function (x, i) {
+      var b = h('button', { class: 'takeover-option' + (i === 1 ? ' primary' : ' secondary'), 'data-action': 'rival-bid', 'data-arg': p.id + ':' + x.premium,
+        id: 'rival-bid-' + Math.round(x.premium * 100), title: x.problem || '' }, [
+        h('strong', { text: '+' + Math.round(x.premium * 100) + ' %' }),
+        h('span', { text: short(x.price) }),
+        h('small', { text: x.chanceText })
+      ]);
+      if (x.problem) b.disabled = true;
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    var info = [];
+    if (plans[0].share) info.push('Du eier ' + Math.round(plans[0].share * 1000) / 10 + ' % fra før og betaler bare for resten.');
+    info.push('Du får ' + (plans[0].flagships ? plans[0].flagships + ' datterselskaper med ledere, og ' : '') + 'resten som datterkonsern med ' + short(plans[0].dividend) + ' i utbytte i måneden.');
+    if (problem) wrap.appendChild(h('p', { class: 'warn small', id: 'rival-bid-problem', text: problem + '.' }));
+    wrap.appendChild(h('p', { class: 'muted small', text: info.join(' ') }));
+    return wrap;
+  }
+  // Fase 98: konsernene du har kjøpt
+  function renderOwnedRivals(state) {
+    var box = $('rival-owned');
+    if (!box) return;
+    var list = Rivals.ownedList(state), h = UIKit.h, short = UIKit.short;
+    box.hidden = !list.length;
+    box.innerHTML = '';
+    if (!list.length) return;
+    box.appendChild(h('h3', { text: 'Datterkonsern' }));
+    list.forEach(function (x) {
+      box.appendChild(h('div', { class: 'owned-rival' }, [
+        UIKit.titled(x.name, x.icon),
+        h('span', { class: 'amount', text: short(x.value) }),
+        h('small', { class: 'muted', text: 'kjøpt ' + Engine.dateText(x.day) + ' for ' + short(x.price) + ' · utbytte ' + short(x.monthly) + '/mnd' })
+      ]));
+    });
   }
 
   function render(state) {
@@ -1838,6 +1898,7 @@ var UIGroup = (function () {
     renderKpis(state);
     renderBulk(state);
     renderRival(state);
+    renderOwnedRivals(state);   // fase 98
     renderMap(state);
     renderMarketDetail(state);
     renderSubsidiaries(state);

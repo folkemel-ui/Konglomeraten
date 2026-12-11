@@ -134,6 +134,8 @@
       case 'patent-file': Patents.file(state, a); break;
       case 'patent-mode': Patents.setMode(state, a, b); break;
       case 'groupName': Group.setGroupName(state, a); break;   // fase 45
+      case 'rivalBid': Rivals.bid(state, a, Number(b)); break;   // fase 98: bud på hele rivalen
+      case 'rivalWithdraw': Rivals.withdraw(state); break;
       // Fase 74: flyselskapet (b = «type:avganger:pris»)
       case 'airStart': Airline.start(state); break;
       case 'airBuy': Airline.buyPlane(state, a); break;

@@ -538,6 +538,8 @@ var Events = (function () {
     if (decision.type === 'partner') return Personal.resolvePartner(state, choiceId, decision.data);
     if (decision.type === 'succession') return Personal.resolveSuccession(state, choiceId, decision.data);
     if (decision.type === 'football-coach') return Football.resolveCoach(state, choiceId);   // fase 33
+    if (decision.type === 'rival-counter') return Rivals.resolveCounter(state, choiceId, decision.data);   // fase 98
+    if (decision.type === 'rival-knight') return Rivals.resolveKnight(state, choiceId, decision.data);
     var ev = byId(decision.type);
     if (ev && ev.resolve) ev.resolve(state, choiceId, decision.data, rand);
   }

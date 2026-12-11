@@ -180,7 +180,8 @@ var Engine = (function () {
   // Verdien av driften (uten kassa): resultatet, datterselskapene og leverandørene, med faktorene fra privatliv, prosjekter og romfart.
   function operatingValue(state, full) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state) + Airline.assetValue(state);   // fase 74: flåten
+    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state) + Airline.assetValue(state)   // fase 74: flåten
+      + Rivals.ownedValue(state);   // fase 98: konsern du har kjøpt
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
   function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
@@ -474,7 +475,7 @@ var Engine = (function () {
   }
   // Fase 48: hvilket område logglinjene fra et valg hører til (resten er drift).
   var DECISION_AREAS = { partner: 'privat', succession: 'privat', 'football-coach': 'privat', headhunt: 'ansatte',
-    'greedy-director': 'konsern', shareholders: 'konsern' };
+    'greedy-director': 'konsern', shareholders: 'konsern', 'rival-counter': 'konsern', 'rival-knight': 'konsern' };
 
   function adminOk(state) {
     return state.adminBacklog <= Config.adminBacklogThreshold;

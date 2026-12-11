@@ -1764,6 +1764,29 @@
       w.Pins.unpin(s96, 'cash'); w.Pins.unpin(s96, 'sub:' + sub96.id);
       w.document.querySelector('[data-tab-button="oversikt"]').click(); w.UI.render(s96, 0);
       report('Fase 96: uten festede tall er raden skjult', row96.hidden);
+      // Fase 98: bud på hele rivalen
+      var s98 = w.Engine.newGame('kaffebar', 'Firma98', 'Ola 98');
+      w.DevTools.apply(s98, 'unlock'); s98.money = 1e9; s98.day = 41; w.Rivals.ensure(s98);
+      w.UI.render(s98, 0);
+      w.document.querySelector('[data-tab-button="konsern"]').click(); w.UIGroup.showSub('vekst'); w.UI.render(s98, 0);
+      var row98 = w.document.querySelector('#ranking-all [data-action="rival"][data-arg="tinde"]');
+      if (row98) row98.click();
+      w.UI.render(s98, 0);
+      var opts98 = w.document.querySelectorAll('#rival-takeover [data-action="rival-bid"]');
+      var p98 = w.Rivals.takeoverPlan(s98, 'tinde', 0.35);
+      report('Fase 98: profilen har tre bud med pris og sjanse', opts98.length === 3 && !opts98[1].disabled &&
+        opts98[1].textContent.indexOf(w.UIKit.short(p98.price)) >= 0 && /sjanse|halvparten/.test(opts98[1].textContent), opts98.length ? opts98[1].textContent : 'ingen');
+      w.document.querySelector('#ranking-all [data-action="rival"][data-arg="nordlys"]').click(); w.UI.render(s98, 0);
+      var pr98 = w.document.getElementById('rival-bid-problem');
+      report('Fase 98: for stor rival: knappene er grå med grunnen', !!pr98 && /fjerdedel/.test(pr98.textContent) &&
+        Array.prototype.every.call(w.document.querySelectorAll('#rival-takeover [data-action="rival-bid"]'), function (x) { return x.disabled; }));
+      w.document.querySelector('#ranking-all [data-action="rival"][data-arg="tinde"]').click();
+      w.Rivals.bid(s98, 'tinde', 0.35); w.UI.render(s98, 0);
+      report('Fase 98: et bud ute viser fristen og «Trekk budet»', /ligger hos styret/.test(text(w, 'rival-bid-status')) && !!w.document.getElementById('rival-withdraw'), text(w, 'rival-bid-status'));
+      w.Rivals.complete(s98, 'tinde', s98.ranking.bid.price); w.UI.render(s98, 0);
+      var own98 = w.document.getElementById('rival-owned');
+      report('Fase 98: kjøpte konsern står som datterkonsern, ikke på listen', !own98.hidden && /Tindegruppen/.test(own98.textContent) && /utbytte/.test(own98.textContent) &&
+        !w.document.querySelector('#ranking-all [data-arg="tinde"]'));
       w.UI.render(g49, 0);
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');

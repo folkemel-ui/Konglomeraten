@@ -921,7 +921,7 @@ var Group = (function () {
   }
 
   return {
-    find: find, sector: sector, managementFactor: managementFactor, expected: expected,
+    find: find, sector: sector, managementFactor: managementFactor, expected: expected, makeDirector: makeDirector, addSubsidiary: addSubsidiary,
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,

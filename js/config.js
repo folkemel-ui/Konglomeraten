@@ -901,6 +901,15 @@ var Config = {
     // så de store vokser saktere og krymper over et visst nivå (likevekt = sizeRef × 10^(growth / sizeDrag)).
     // cycle = utslag per år i markedssyklusen (sin, som fondene), ganget med beta: 0,8 ved 1 mrd., +0,1 per tidobling, høyst 1.
     // crisis = ekstra endring per måned under finanskrise og pandemi (også ganget med beta). floor = laveste verdi, andel av startverdien.
+    // Fase 98: bud på hele konsernet. premiums = påslag over verdien (knappene), days = dager til styret svarer,
+    // cooldown = dager før et nytt bud på samme konsern etter nei, minShare = konsernet ditt må være verdt minst
+    // så stor del av rivalen. accept = sjansen for ja (base + perPremium × påslag + seat med styreplass + stake × andelen du eier,
+    // + phase etter markedet). Ellers: counter (andel motbud, +counterAdd i påslag), knight (andel hvit ridder, byr knightAdd mer,
+    // du kan by overbid over den), resten nei. yield = utbytte i året fra datterkonsernet, flagships = datterselskaper du får med.
+    takeover: { premiums: [0.2, 0.35, 0.5], days: 20, cooldown: 180, minShare: 0.25,
+      accept: { base: 0.15, perPremium: 1.2, seat: 0.15, stake: 0.5, min: 0.05, max: 0.95, phase: { bunn: 0.1, ned: 0.05, opp: -0.05, topp: -0.1 } },
+      counter: 0.45, counterAdd: 0.15, knight: 0.3, knightAdd: 0.15, overbid: 0.05, knightLift: 0.1,
+      yield: 0.03, flagships: 6, level: { min: 8, max: 20 } },
     sizeRef: 1e8, sizeDrag: 0.018, cycle: 0.14, beta: { at1e9: 0.8, perDecade: 0.1, min: 0.4, max: 1 }, crisis: -0.015, floor: 0.15,
     // Fase 72: aksjer i rivalene, kjøpt med privat formue. spread = kurtasje begge veier, yield = utbytte i året (månedlig),
     // maxShare = mest du kan eie, seat = andelen som gir styreplass (avis og tidslinje). amounts = kjøpsknappene.
