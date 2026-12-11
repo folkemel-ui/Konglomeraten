@@ -1122,12 +1122,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Begge deler (`Credit.savings`). Gründerlånet vises bare det første året, der det kan tas.
 
 ## Fase 63 – Oppkjøp og direktører: trygge kjøp og riktige anslag
-- [ ] Oppkjøp spør før store kjøp (`UIKit.ask` eller `bigBuy`, med pris og forventet resultat), og mindre kjøp kan angres (`undoable`); «Kjøp og slå sammen» for konkurrenter spør alltid, siden det ikke kan reverseres
-- [ ] Å ansette en direktør som erstatter en annen spør først («Bytte ut Ines Becker ★★★ med Oskar Ito ★★★★★?»), og nedtrekkslista viser stjernene til den som sitter
-- [ ] «Med direktør» for selskaper til salgs regner med kandidaten som gir best resultat for akkurat det selskapet, ikke den dyreste, eller sier «lønner seg ikke med direktør» (nå f.eks. «med Oskar Ito ca. −18 423 kr/mnd» for en liten kaffebar)
-- [ ] Direktøren som følger med på et kjøp kan velges bort («Kjøp uten direktøren»), eller kortet sier at du kan si opp etterpå og hva det koster
-- [ ] Grå kjøpsknapper sier hvorfor: «Mangler 120 000 kr», og for konkurrenter som er «For stor til å kjøpes», hva som må til
-- [ ] «Som datterselskap» for konkurrenter får en kort forklaring (resultat, ledelse, konkurrenten blir værende), som fusjonen har
+- [x] Oppkjøp spør før store kjøp (`UIKit.ask` eller `bigBuy`, med pris og forventet resultat), og mindre kjøp kan angres (`undoable`); «Kjøp og slå sammen» for konkurrenter spør alltid, siden det ikke kan reverseres
+  - Stort = over 30 % av kassa (`Config.group.bigBuyShare`, `Group.bigBuy`). Alle oppkjøp unntatt fusjon går via `handlers.groupUndo` og kan angres samme dag.
+- [x] Å ansette en direktør som erstatter en annen spør først («Bytte ut Ines Becker ★★★ med Oskar Ito ★★★★★?»), og nedtrekkslista viser stjernene til den som sitter
+  - Ansettelser kan også angres samme dag.
+- [x] «Med direktør» for selskaper til salgs regner med kandidaten som gir best resultat for akkurat det selskapet, ikke den dyreste, eller sier «lønner seg ikke med direktør» (nå f.eks. «med Oskar Ito ca. −18 423 kr/mnd» for en liten kaffebar)
+  - `Group.bestDirectorFor` prøver alle som søker og en vanlig direktør med tre stjerner.
+- [x] Direktøren som følger med på et kjøp kan velges bort («Kjøp uten direktøren»), eller kortet sier at du kan si opp etterpå og hva det koster
+  - Knappen «Kjøp uten direktøren», og kortet viser lønna til den som følger med.
+- [x] Grå kjøpsknapper sier hvorfor: «Mangler 120 000 kr», og for konkurrenter som er «For stor til å kjøpes», hva som må til
+  - Oppkjøperen (holding) kan nå kjøpes når konsernet er verdt 50 mill., til dobbel pris (`Config.group.holdingTakeover`). Det blir et stort øyeblikk på tidslinjen.
+- [x] «Som datterselskap» for konkurrenter får en kort forklaring (resultat, ledelse, konkurrenten blir værende), som fusjonen har
+  - Konkurrenten forsvinner fra markedet også når den blir datterselskap (slik koden alltid har gjort), men kundene blir ikke dine. Forklaringen sier det.
 
 ## Fase 64 – Børsen: store valg med tydelige følger
 - [ ] Børsnoteringen spør først med en oppsummering: hva du får, eierandelen etterpå, kravet om 5 % vekst per kvartal, og at du kan bli sparket etter 3 bom på rad om du eier under 50 % (nå skjer den med ett klikk, mens spin-off av et datterselskap spør)
@@ -1215,8 +1221,11 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 ## Fase 76 – Patentene: lisens og eksklusiv i kroner
 - [ ] Lisens og eksklusiv kan sammenlignes: den eksklusive regnes om til kroner med dagens salg («Eksklusivt: ≈ +1 600 kr/mnd i fortjeneste»), og begge tallene vises ved siden av hverandre før du bytter
 
+## Fase 77 – Daglig leder prøver seg fram
+- [ ] Daglig leder tester prisen litt opp og ned i stedet for en fast regel, husker hvordan kundene svarte, og forteller hva den lærte («Prøvde 48 kr: 6 færre kunder, men +300 kr/dag. Beholder 48 kr.»)
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 76. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 77. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
