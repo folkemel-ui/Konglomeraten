@@ -33,6 +33,7 @@
   --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff;
   --sp-steel: #9aa4b2; --sp-rust: #9a5a2c; --sp-patch: #b8a27a; --sp-sign: #1f2a3a;
   --sp-mars: #c1553a; --sp-mars-dark: #8a3622; --sp-rock: #8b7f73; --sp-green: #5fbf6a;   /* fase 38 */
+  --sp-sea: #2d6a9a; --sp-screen: #6fe3c4; --sp-trench: #1b1e24; --sp-cloud: #f4f7fb;   /* fase 61 */
 }
 
 /* Lyst tema: når systemet er lyst (og du ikke har valgt mørkt), eller når du har valgt lyst */
@@ -2437,22 +2438,48 @@ body[data-merged-view] #layout > [data-tab="ansatte"] { order: 2; }
 
 /* Oppskytingen */
 .launch-overlay .launch-cover { fill: transparent; }
-.launch-overlay .smoke circle { fill: var(--sp-smoke); opacity: 0; }
+.launch-overlay .smoke .puff, .launch-overlay .smoke .steam { fill: var(--sp-smoke); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.launch-overlay .smoke .steam { fill: var(--sp-cloud); }
+.launch-overlay .launch-glow { fill: var(--sp-flame); opacity: 0; }
+.launch-overlay .flame-core { fill: var(--sp-snow); opacity: .9; }
+.launch-overlay .flame.launch { fill: var(--sp-flame); }
+.launch-overlay .stage2-flame { opacity: 0; }
 .launch-overlay .countdown text { fill: var(--sp-hull); font: 800 64px system-ui, sans-serif; opacity: 0; }
 .launch-overlay .launch-result { fill: var(--sp-hull); font: 800 22px system-ui, sans-serif; opacity: 0; }
 .launch-overlay .burst { fill: var(--sp-flame); opacity: 0; } .launch-overlay .burst-core { fill: var(--sp-flame-core); opacity: 0; }
 .launch-overlay .flame.go { fill: var(--sp-flame-core); }
 body:not(.no-anim) .launch-overlay .countdown text { animation: sp-count .5s ease-out both; }
-body:not(.no-anim) .launch-overlay .smoke circle { animation: sp-smoke 2.6s ease-out both; }
-body:not(.no-anim) .launch-overlay.ok .mover { animation: sp-lift 3s cubic-bezier(.5, 0, .9, .4) 1.5s both; }
+body:not(.no-anim) .launch-overlay .smoke .puff.west { animation: sp-roll-w 3.2s ease-out both; }
+body:not(.no-anim) .launch-overlay .smoke .puff.east { animation: sp-roll-e 3.2s ease-out both; }
+body:not(.no-anim) .launch-overlay .smoke .steam { animation: sp-steam 3.4s ease-out both; }
+body:not(.no-anim) .launch-overlay .launch-glow { animation: sp-glow 3.6s ease-out 1.4s both; }
+body:not(.no-anim) .launch-overlay.ok .mover { animation: sp-ascent 3.6s 1.5s both; }
+body:not(.no-anim) .launch-overlay.ok .rk-booster { transform-box: fill-box; transform-origin: 50% 0; }
+body:not(.no-anim) .launch-overlay.ok .rk-booster.left { animation: sp-drop-l 1.6s ease-in 3.1s both; }
+body:not(.no-anim) .launch-overlay.ok .rk-booster.right { animation: sp-drop-r 1.6s ease-in 3.1s both; }
+body:not(.no-anim) .launch-overlay.ok.staged .rk-st1 { transform-box: fill-box; transform-origin: 50% 0; animation: sp-drop-stage 1.4s ease-in 3.8s both; }
+body:not(.no-anim) .launch-overlay.ok.staged .stage2-flame { animation: sp-ignite .3s ease-out 3.9s both; }
 body:not(.no-anim) .launch-overlay.fail .mover { animation: sp-shake 1.2s linear 1.5s both; }
 body:not(.no-anim) .launch-overlay .bang .burst, body:not(.no-anim) .launch-overlay .bang .burst-core { animation: sp-bang .9s ease-out 2.6s both; transform-box: fill-box; transform-origin: center; }
 body:not(.no-anim) .launch-overlay.fail { animation: sp-rumble .5s linear 2.6s 2; }
 body:not(.no-anim) .launch-overlay .launch-result { animation: sp-fade 1s ease-out 3.4s both; }
 body:not(.no-anim) .launch-overlay .flame.go { animation: aura-pulse .25s linear infinite; }
 @keyframes sp-count { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-@keyframes sp-smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(0, -24px) scale(2.4); } }
-@keyframes sp-lift { 0% { transform: translateY(0); } 100% { transform: translateY(-520px); } }
+/* Fase 61: røyken ruller ut langs bakken, raketten går sakte og så raskere, og bøyer av mot øst */
+@keyframes sp-roll-w { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 20% { opacity: .95; } 70% { opacity: .8; } 100% { opacity: 0; transform: translate(-150px, -8px) scale(2.2, 1.6); } }
+@keyframes sp-roll-e { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 20% { opacity: .95; } 70% { opacity: .8; } 100% { opacity: 0; transform: translate(150px, -8px) scale(2.2, 1.6); } }
+@keyframes sp-steam { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(40px, -70px) scale(3); } }
+@keyframes sp-glow { 0% { opacity: 0; } 15% { opacity: .5; } 60% { opacity: .3; } 100% { opacity: 0; } }
+@keyframes sp-ascent {
+  0% { transform: translate(0, 0) rotate(0); animation-timing-function: ease-in; }
+  30% { transform: translate(0, -40px) rotate(0); animation-timing-function: linear; }
+  60% { transform: translate(14px, -200px) rotate(6deg); animation-timing-function: linear; }
+  100% { transform: translate(140px, -640px) rotate(22deg); }
+}
+@keyframes sp-drop-l { 0% { transform: none; opacity: 1; } 100% { transform: translate(-26px, 150px) rotate(-35deg); opacity: 0; } }
+@keyframes sp-drop-r { 0% { transform: none; opacity: 1; } 100% { transform: translate(26px, 150px) rotate(35deg); opacity: 0; } }
+@keyframes sp-drop-stage { 0% { transform: none; opacity: 1; } 100% { transform: translate(-8px, 220px) rotate(-14deg); opacity: 0; } }
+@keyframes sp-ignite { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
 @keyframes sp-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-2px, -40px); } 40% { transform: translate(2px, -90px) rotate(4deg); } 70% { transform: translate(-3px, -130px) rotate(-8deg); opacity: 1; } 90% { opacity: 0; } }
 @keyframes sp-bang { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(2.4); } }
 @keyframes sp-rumble { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -2px); } }
@@ -2468,6 +2495,60 @@ body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-o
 @keyframes sp-aurora { from { transform: translateX(-8px) skewX(-3deg); opacity: .25; } to { transform: translateX(8px) skewX(3deg); opacity: .5; } }
 @keyframes sp-blink { 50% { opacity: .15; } }
 @keyframes sp-hook { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+/* Fase 61: rampen, himmelen og romsenteret */
+.space-svg .star.faint { opacity: .3; }
+.space-svg.sky-day .stars .star.faint { opacity: .18; }
+.space-svg .mars { fill: var(--sp-mars); opacity: .95; }
+.space-svg .mars-glow { fill: var(--sp-mars); opacity: .22; }
+.space-svg .planet-name { fill: var(--sp-crater); font-size: 9px; font-family: system-ui, sans-serif; }
+.space-svg .mars-g.reached .planet-name { fill: var(--sp-mars); font-weight: 700; }
+.space-svg .sat { fill: var(--sp-hull); filter: drop-shadow(0 0 1.5px var(--sp-glass)); }
+.space-svg .haze { fill: var(--sp-day-lo); }
+.space-svg .haze.h1 { opacity: .08; } .space-svg .haze.h2 { opacity: .14; }
+.space-svg.sky-night .haze { fill: var(--sp-night-lo); } .space-svg.sky-dusk .haze { fill: var(--sp-dusk-lo); }
+.space-svg .cloud { fill: var(--sp-cloud); opacity: .45; }
+.space-svg.sky-dusk .cloud { fill: var(--sp-dusk-lo); opacity: .35; }
+.space-svg.sky-night .cloud { fill: var(--sp-night-lo); opacity: .6; }
+.space-svg .station .solar { stroke-width: .3; }
+.space-svg .station .radiator { fill: var(--sp-snow); opacity: .85; }
+.space-svg .station .module.node { fill: var(--sp-steel); }
+.space-svg .station .dock-ship { fill: var(--sp-hull); stroke: var(--sp-hull-line); stroke-width: .4; }
+.space-svg .station .dock-ship.tourist { fill: var(--sp-foil); }
+.space-svg .station .ring { fill: none; stroke: var(--sp-foil); stroke-width: 2.2; }
+.space-svg .station .spoke { stroke: var(--sp-steel); stroke-width: .6; }
+.space-svg .vab { fill: var(--sp-hull); stroke: var(--sp-hull-line); stroke-width: .6; }
+.space-svg .vab-roof { fill: var(--sp-hull-line); }
+.space-svg .vab-door { fill: var(--sp-steel); }
+.space-svg .vab-door-line { stroke: var(--sp-hull-line); stroke-width: .5; }
+.space-svg .vab-flag { fill: var(--sp-panel); }
+.space-svg .vab-flag-stripe { fill: var(--sp-stripe); }
+.space-svg .control { fill: var(--sp-steel); }
+.space-svg .screen { fill: var(--sp-screen); filter: drop-shadow(0 0 1.5px var(--sp-screen)); }
+.space-svg .sea { fill: var(--sp-sea); }
+.space-svg .sea-line { stroke: var(--sp-glass); stroke-width: .8; opacity: .7; }
+.space-svg .wave { stroke: var(--sp-glass); stroke-width: .6; opacity: .5; }
+.space-svg .trench { fill: var(--sp-trench); }
+.space-svg .deflector { fill: none; stroke: var(--sp-steel); stroke-width: 1.2; }
+.space-svg .rod { stroke: var(--sp-hull-line); stroke-width: .8; }
+.space-svg .rod-wire { fill: none; stroke: var(--sp-hull-line); stroke-width: .4; opacity: .6; }
+.space-svg .water-tower .wt-legs, .space-svg .fuel-tanks .wt-legs { fill: none; stroke: var(--sp-steel); stroke-width: 1; }
+.space-svg .wt-tank { fill: var(--sp-hull); stroke: var(--sp-hull-line); stroke-width: .5; }
+.space-svg .fuel-sphere { fill: var(--sp-hull); stroke: var(--sp-hull-line); stroke-width: .5; }
+.space-svg .fuel-sphere.lox { fill: var(--sp-glass); }
+.space-svg .fuel-pipe { fill: none; stroke: var(--sp-steel); stroke-width: 1; }
+.space-svg .arm { fill: var(--sp-steel); }
+.space-svg .arm-room { fill: var(--sp-hull); stroke: var(--sp-hull-line); stroke-width: .4; }
+.space-svg .hose { fill: none; stroke: var(--sp-heat); stroke-width: 1.2; }
+.space-svg .vapor .puff { fill: var(--sp-cloud); opacity: .45; transform-box: fill-box; transform-origin: center; }
+.space-svg .floodlights .beam-cone { opacity: 1; }
+.space-svg .fl-hi { stop-color: var(--sp-lit); stop-opacity: .32; } .space-svg .fl-lo { stop-color: var(--sp-lit); stop-opacity: 0; }
+.space-svg .floodlights .lamp { fill: var(--sp-lit); }
+body:not(.no-anim) .space-svg .vapor .puff.west { animation: sp-vapor-w 2.8s ease-out infinite; }
+body:not(.no-anim) .space-svg .vapor .puff.east { animation: sp-vapor-e 2.8s ease-out infinite; }
+body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) infinite; }
+@keyframes sp-vapor-w { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 30% { opacity: .6; } 100% { opacity: 0; transform: translate(-12px, 8px) scale(2); } }
+@keyframes sp-vapor-e { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 30% { opacity: .6; } 100% { opacity: 0; transform: translate(12px, 8px) scale(2); } }
 
 /* Feiringsskjermen og Oversikt */
 .celebrate-icon.has-pic { font-size: 0; display: flex; justify-content: center; }

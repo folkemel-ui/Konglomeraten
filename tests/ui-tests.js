@@ -902,6 +902,35 @@
       report('Fase 60: ferdig rakett har lukket kappe og navnet nedover siden', !ready60.querySelector('.rk-cutbg') &&
         !!ready60.querySelector('[data-space-part="lander"].rk-stowed') && !!name60 && name60.textContent.indexOf(w.Space.name(g60).toUpperCase().slice(0, 3)) === 0,
         name60 && name60.textContent);
+      // Fase 61: rampen, himmelen og romsenteret
+      var tw61 = ready60.querySelector('.site .tower'), half61 = 214 + 7.5 + 7.3;   // v5: halv bredde 7,5 og to sideraketter på 7
+      report('Fase 61: tårnet står tett inntil raketten, med armer, slanger og lynavleder', !!tw61 && parseFloat(tw61.getAttribute('x')) - half61 <= 4 &&
+        !!ready60.querySelector('.arms .arm') && !!ready60.querySelector('.arms .hose') && !!ready60.querySelector('.site .rod'), tw61 && tw61.getAttribute('x'));
+      report('Fase 61: vanntårn, drivstofftanker, flammegrøft og hav ved rampa', !!ready60.querySelector('.water-tower') && ready60.querySelectorAll('.fuel-sphere').length === 2 &&
+        !!ready60.querySelector('.trench') && !!ready60.querySelector('.sea'));
+      report('Fase 61: kald damp (ikke flamme) når raketten står klar', !!ready60.querySelector('.vapor .puff') && !ready60.querySelector('.flame.idle') && !open60.querySelector('.vapor'));
+      report('Fase 61: romsenteret har monteringshall, kontrollbygg med skjermer og skylag', !!ready60.querySelector('.center .vab-door') &&
+        ready60.querySelectorAll('.center .screen').length >= 4 && !!ready60.querySelector('.haze-g .cloud'));
+      var night61 = w.UISpace.scene(g60, { hour: 23 });
+      report('Fase 61: flomlys om natta, ikke om dagen', !!night61.querySelector('.floodlights .beam-cone') && !ready60.querySelector('.floodlights'));
+      var starY61 = Array.prototype.map.call(ready60.querySelectorAll('.stars .star'), function (s) { return +s.getAttribute('cy'); });
+      report('Fase 61: om dagen står stjernene bare i det mørke rommet øverst', starY61.length > 0 && Math.max.apply(null, starY61) < 0.5 * 560 &&
+        night61.querySelectorAll('.stars .star').length > starY61.length, Math.max.apply(null, starY61));
+      var g61 = w.Engine.newGame('kaffebar', 'Rom AS', 'Rut Rom');
+      w.Engine.ensureFields(g61);
+      g61.space.founded = g61.day; g61.space.version = 6;
+      var x61 = w.SpaceBiz.state(g61); x61.sats = 5; x61.tourism = 3;
+      var sky61 = w.UISpace.scene(g61, { hour: 12 }), mars61 = sky61.querySelector('.mars'), moon61 = sky61.querySelector('.moon');
+      report('Fase 61: Mars er en liten prikk med navn, og månen er mindre', !!mars61 && +mars61.getAttribute('r') <= 5 && /Mars/.test(sky61.querySelector('.planet-name').textContent) &&
+        +moon61.getAttribute('r') <= 35);
+      report('Fase 61: satellittene er lysprikker uten linjer', sky61.querySelectorAll('.sats .sat').length === 5 && !sky61.querySelector('.sat-net') && !sky61.querySelector('.sat-wing'));
+      report('Fase 61: romstasjonen har solpaneler i par, kjøleplater, dokket skip og hotellring', sky61.querySelectorAll('.station .solar').length === 8 &&
+        sky61.querySelectorAll('.station .radiator').length === 4 && !!sky61.querySelector('.station .dock-ship') && !!sky61.querySelector('.station .ring'));
+      var ov61 = w.UISpace.launchOverlay(g61, { day: g61.day, version: 'v5', success: true });
+      report('Fase 61: oppskytingen har lys kjerne, røyk til begge sider og trinn som kan falle av', !!ov61.querySelector('.rk-flame .flame-core') &&
+        !!ov61.querySelector('.smoke .puff.east') && !!ov61.querySelector('.smoke .puff.west') && !!ov61.querySelector('.rk-st1') && !!ov61.querySelector('.rk-st2') &&
+        ov61.querySelectorAll('.rk-booster.left').length === 1 && ov61.classList.contains('staged') && !!ov61.querySelector('.stage2-flame'));
+      report('Fase 61: testraketten har bare ett trinn', !w.UISpace.launchOverlay(g61, { day: g61.day, version: 'v1', success: true }).classList.contains('staged'));
       w.UI.showTab('drift');
 
       // Fase 39: underfaner og snarveier på én rad, Nytt som én linje, timeradene kan pekes på

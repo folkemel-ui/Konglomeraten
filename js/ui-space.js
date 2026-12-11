@@ -128,7 +128,8 @@ var UISpace = (function () {
         add(seg, 'circle', { cx: r1(x + w * 0.25), cy: r1(y + h * 0.7), r: 1.2, class: 'rk-rust' });
         add(seg, 'circle', { cx: r1(x + w * 0.7), cy: r1(y + h * 0.8), r: 1, class: 'rk-rust' });
       }
-      if (st.warn) add(seg, 'text', { x: r1(x + w + (opts.side || 6)), y: r1(y + h / 2 + 4), class: 'rk-warn' }, '⚠');
+      // ⚠ til venstre for raketten (tårnet står tett inntil på høyre side)
+      if (st.warn) add(seg, 'text', { x: r1(x - (opts.side || 6)), y: r1(y + h / 2 + 4), 'text-anchor': 'end', class: 'rk-warn' }, '⚠');
     }
     if (layer.part && opts.titles) add(seg, 'title', {}, opts.titles(layer.part));
     return { seg: seg, st: st };
@@ -143,14 +144,17 @@ var UISpace = (function () {
     var cut = !opts.plain && !opts.closed;
     opts.side = (L.boosters ? L.boosters.w * (L.boosters.n > 2 ? 2 : 1) + 4 : 0) + 6;
     // Sideraketter først (bak hovedraketten): to på hver side når det er fire.
-    if (L.boosters) drawBoosters(g, L, cx, base, structSt, opts);
+    if (L.boosters) drawBoosters(add(g, 'g', { class: 'rk-boosters' }), L, cx, base, structSt, opts);
+    // Fase 61: første trinn (til og med overgangen) og resten i hver sin gruppe, så trinnet kan falle av ved oppskyting.
     var body = add(g, 'g', { class: 'rk-body' }), y = base, top = base;
+    var interAt = L.layers.findIndex(function (l) { return l.kind === 'inter'; });
+    var st1 = add(body, 'g', { class: 'rk-st1' }), st2 = interAt >= 0 ? add(body, 'g', { class: 'rk-st2' }) : st1;
     L.layers.forEach(function (layer, i) {
-      var w = layer.w || L.w, x = cx - w / 2;
+      var w = layer.w || L.w, x = cx - w / 2, part = interAt >= 0 && i > interAt ? st2 : st1;
       y -= layer.h;
-      if (layer.kind === 'fairing') drawFairing(body, layer, x, y, w, layer.h, info, opts, vid, cut, i === L.layers.length - 1);
+      if (layer.kind === 'fairing') drawFairing(part, layer, x, y, w, layer.h, info, opts, vid, cut, i === L.layers.length - 1);
       else {
-        var s = segment(body, layer, x, y, w, layer.h, info, opts, vid);
+        var s = segment(part, layer, x, y, w, layer.h, info, opts, vid);
         if (layer.name) drawName(s.seg, cx, y, w, layer.h, opts, s.st);
       }
       top = y;
@@ -182,9 +186,13 @@ var UISpace = (function () {
       var fw = L.w + (L.boosters ? L.boosters.w * (L.boosters.n > 2 ? 4 : 2) : 0);
       var fl = opts.flame === 'idle' ? 8 + fw * 0.25 : 26 + fw;   // på rampa: bare en liten flamme under motorene
       if (opts.flame === 'idle') fw = Math.min(fw, L.w * 1.4);
-      add(g, 'path', { d: 'M' + r1(cx - fw * 0.45) + ' ' + r1(base) + 'q' + r1(fw * 0.45) + ' ' + r1(fl) + ' ' + r1(fw * 0.9) + ' 0z', class: 'flame ' + opts.flame });
+      // Fase 61: ved oppskyting en stor flamme med lys kjerne, som følger første trinn
+      var big = opts.flame === 'launch', fg = big ? add(st1, 'g', { class: 'rk-flame' }) : g;
+      if (big) fl = 60 + fw * 2.2;
+      add(fg, 'path', { d: 'M' + r1(cx - fw * 0.5) + ' ' + r1(base) + 'q' + r1(fw * 0.5) + ' ' + r1(fl) + ' ' + r1(fw) + ' 0z', class: 'flame ' + (big ? 'go launch' : opts.flame) });
+      if (big) add(fg, 'path', { d: 'M' + r1(cx - fw * 0.3) + ' ' + r1(base) + 'q' + r1(fw * 0.3) + ' ' + r1(fl * 0.55) + ' ' + r1(fw * 0.6) + ' 0z', class: 'flame-core' });
     }
-    return { g: g, top: top };
+    return { g: g, top: top, interY: interAt >= 0 ? base - L.layers.slice(0, interAt + 1).reduce(function (s, l) { return s + l.h; }, 0) : null };
   }
 
   // Sideraketter ved første trinn: to, eller fire (de ytre litt bak).
@@ -195,7 +203,7 @@ var UISpace = (function () {
     list.forEach(function (p) {
       [-1, 1].forEach(function (side) {
         var bx = cx + side * p.d - b.w / 2, by = base - b.h;
-        var bg = add(g, 'g', { class: 'rk-seg rk-booster ' + st.st + (p.back ? ' back' : '') });
+        var bg = add(g, 'g', { class: 'rk-seg rk-booster ' + st.st + (p.back ? ' back' : '') + (side < 0 ? ' left' : ' right') });
         rect(bg, bx, by + 4, b.w, b.h - 9, 'rk-outline');
         add(bg, 'path', { d: 'M' + r1(bx) + ' ' + r1(by + 4.5) + 'Q' + r1(bx + b.w / 2) + ' ' + r1(by - b.w * 0.9) + ' ' + r1(bx + b.w) + ' ' + r1(by + 4.5) + 'z', class: 'rk-outline' });
         rect(bg, bx, by + b.h * 0.45, b.w, 2, 'rk-insul');
@@ -412,12 +420,14 @@ var UISpace = (function () {
     rect(root, 0, 0, W, H, 'bg', { fill: 'url(#' + gid + ')', rx: 10 });
 
     // Stjerner som tindrer (punkt 12) – flere jo mørkere det er
+    // Fase 61: om dagen bare i det svarte rommet øverst, og de toner ut mot den lyse himmelen.
     var stars = add(root, 'g', { class: 'stars' });
-    var nStars = sk.time === 'night' ? 70 : 42;
+    var limit = sk.time === 'night' ? 420 : sk.time === 'dusk' ? Math.round((edge + 0.12) * H) : Math.round(edge * H);
+    var nStars = sk.time === 'night' ? 70 : Math.round(70 * limit / 420);
     for (var i = 0; i < nStars; i++) {
-      var sy = (i * 53 + 11) % (sk.time === 'night' ? 420 : 280);
-      add(stars, 'circle', { cx: (i * 97 + 23) % W, cy: sy, r: i % 7 === 0 ? 1.4 : 0.7, class: 'star' + (i % 3 === 0 ? ' tw' : ''),
-        style: i % 3 === 0 ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
+      var sy = (i * 53 + 11) % limit, fade = sy > limit * 0.6 ? ' faint' : '';
+      add(stars, 'circle', { cx: (i * 97 + 23) % W, cy: sy, r: i % 7 === 0 ? 1.4 : 0.7, class: 'star' + fade + (i % 3 === 0 && !fade ? ' tw' : ''),
+        style: i % 3 === 0 && !fade ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
     }
 
     drawMoon(root, state);
@@ -425,6 +435,7 @@ var UISpace = (function () {
     drawAsteroids(root, state);  // fase 38
     drawOrbit(root, state, defs);
     drawSolar(root, state);      // fase 38
+    drawHaze(root, state, sk);   // fase 61: skillet mellom bakken og rommet
     drawGround(root, state, sk);
 
     // Raketten og byggeplassen
@@ -434,9 +445,11 @@ var UISpace = (function () {
       drawSite(root, state, v, info, sk);
       drawRocket(root, v.id, PAD_X, GROUND - 6, info, {
         defs: defs, clickable: true, titles: partTitle(state, v), structure: building || ready ? 'done' : 'none',
-        noseDone: !!(building || ready || Space.allPartsDone(state)), flame: ready ? 'idle' : null,
+        noseDone: !!(building || ready || Space.allPartsDone(state)),
         closed: !!(building || ready), name: Space.name(state)
       });
+      if (ready) drawVapor(root, v);                            // fase 61: kald damp i stedet for flamme på rampa
+      if (sk.time === 'night') drawFloodlights(root, v, defs);
       var doneN = v.parts.filter(function (p) { return Space.partStatus(state, p.id) === 'done'; }).length;
       if (ready && Space.problem(state, 'launch')) label = s.voyage ? 'Venter på at ferden er fram' : 'Venter på vinduet: ' + Space.windowIn(state.day) + ' d';
       else label = building ? 'Raketten bygges: ' + Math.round((1 - s.rocket.daysLeft / v.build.days) * 100) + ' %' :
@@ -460,19 +473,19 @@ var UISpace = (function () {
   function drawMoon(root, state) {
     var x = SpaceBiz.state(state), stage = x.base.stage, building = x.base.daysLeft > 0;
     var landed = Space.reached(state, 'v5');
-    var mx = 278, my = 84, r = 46;
+    var mx = 290, my = 70, r = 32;   // fase 61: mindre måne
     var g = add(root, 'g', { class: 'moon-g' + (landed ? ' reached' : '') });
     add(g, 'circle', { cx: mx, cy: my, r: r, class: 'moon' });
-    [[-16, -10, 7], [12, 8, 9], [-6, 20, 5], [20, -18, 4]].forEach(function (c) { add(g, 'circle', { cx: mx + c[0], cy: my + c[1], r: c[2], class: 'crater' }); });
+    [[-11, -7, 5], [8, 6, 6], [-4, 14, 3.5], [14, -12, 3]].forEach(function (c) { add(g, 'circle', { cx: mx + c[0], cy: my + c[1], r: c[2], class: 'crater' }); });
     if (!landed) return;
     // Flagget fra måneferden
-    add(g, 'path', { d: 'M' + (mx - 30) + ' ' + (my - 34) + 'v-16h10v6h-10', class: 'flag' });
+    add(g, 'path', { d: 'M' + (mx - 20) + ' ' + (my - 24) + 'v-12h8v5h-8', class: 'flag' });
     var top = my - r, stages = Config.space.ventures.moonbase.stages;
     var title = 'Månebasen: ' + (stage ? stages.slice(0, stage).map(function (t) { return t.label.toLowerCase(); }).join(', ') : 'ikke bygget ennå') +
       (building ? ' – ' + stages[stage].label.toLowerCase() + ' bygges' : '');
     add(g, 'title', {}, title);
     // Basen tegnes litt større enn målestokken, så den synes på toppen av månen
-    g = add(g, 'g', { class: 'base', transform: 'translate(' + mx + ' ' + top + ') scale(1.6) translate(' + (-mx) + ' ' + (-top) + ')' });
+    g = add(g, 'g', { class: 'base', transform: 'translate(' + mx + ' ' + (top + 10) + ') scale(0.78) translate(' + (-mx) + ' ' + (-top) + ')' });   // fase 61: litt ned på den mindre månen
     function site(i) { return stage > i ? 'built' : building && stage === i ? 'wip' : null; }
     var pads = site(0), homes = site(1), mine = site(2);
     if (pads) {   // landingsplass med lys
@@ -507,35 +520,26 @@ var UISpace = (function () {
     if (city.name) add(tg, 'text', { x: mx, y: my + r + 14, 'text-anchor': 'middle', class: 'city-name' }, '🏙️ ' + city.name);
   }
 
-  // Fase 38: Mars øverst til venstre, med ferden på vei og basen etter hvert
+  // Fase 38: Mars øverst til venstre. Fase 61: i riktig skala – en liten rød prikk med navn, og hvor langt du har kommet.
   function drawMars(root, state) {
     var vers = Space.versions(), idx = vers.findIndex(function (v) { return v.window; });
     if (idx < 0 || state.space.version < idx) return;   // vises når marsprogrammet har begynt
-    var mx = 58, my = 62, r = 22, s = state.space;
-    var g = add(root, 'g', { class: 'mars-g' + (Space.reached(state, 'v6') ? ' reached' : '') });
-    add(g, 'circle', { cx: mx, cy: my, r: r, class: 'mars' });
-    add(g, 'path', { d: 'M' + (mx - 18) + ' ' + (my - 4) + 'q10 -6 22 2t14 -2', class: 'mars-band' });
-    add(g, 'circle', { cx: mx + 7, cy: my + 9, r: 4, class: 'mars-crater' });
-    var top = my - r;
-    if (Space.reached(state, 'v6')) {   // marsbilen og sporene
-      add(g, 'path', { d: 'M' + (mx - 14) + ' ' + (top + 9) + 'q6 -3 12 0', class: 'rover-track' });
-      rect(g, mx - 3, top + 2, 6, 3, 'rk-rover');
-    }
-    if (Space.reached(state, 'v7')) add(g, 'path', { d: 'M' + (mx + 6) + ' ' + (top + 6) + 'a4 4 0 0 1 8 0z', class: 'dome' });
-    if (Space.reached(state, 'v8')) {
-      [[-12, 5], [-4, 6]].forEach(function (d) { add(g, 'path', { d: 'M' + (mx + d[0] - d[1]) + ' ' + (top + 10) + 'a' + d[1] + ' ' + d[1] + ' 0 0 1 ' + (d[1] * 2) + ' 0z', class: 'dome mars-dome' }); });
-      rect(g, mx - 13, top + 6, 2, 2, 'window-lit');
-      rect(g, mx - 5, top + 5, 2, 2, 'window-lit');
-    }
-    var title = 'Mars' + (Space.reached(state, 'v8') ? ': kolonien' : Space.reached(state, 'v7') ? ': mannskap på overflaten' : Space.reached(state, 'v6') ? ': marsroboten kjører rundt' : '');
+    var mx = 46, my = 46, s = state.space;
+    var stage = Space.reached(state, 'v8') ? 'kolonien' : Space.reached(state, 'v7') ? 'mannskap' : Space.reached(state, 'v6') ? 'robot' : '';
+    var g = add(root, 'g', { class: 'mars-g' + (stage ? ' reached' : '') });
+    if (stage) add(g, 'circle', { cx: mx, cy: my, r: 6, class: 'mars-glow' });
+    add(g, 'circle', { cx: mx, cy: my, r: 3.2, class: 'mars' });
+    if (stage === 'kolonien') add(g, 'circle', { cx: mx + 1.2, cy: my - 1, r: 0.8, class: 'window-lit' });
+    add(g, 'text', { x: mx + 9, y: my + 3.5, class: 'planet-name' }, 'Mars' + (stage ? ' · ' + stage : ''));
+    var title = 'Mars' + (stage === 'kolonien' ? ': kolonien' : stage === 'mannskap' ? ': mannskap på overflaten' : stage === 'robot' ? ': marsroboten kjører rundt' : '');
     // Ferden på vei: en stiplet bane fra jorda og et lite skip
     if (s.voyage) {
       var v = Space.versionById(s.voyage.id), p = 1 - s.voyage.daysLeft / (v.travel || 1);
-      var x0 = 250, y0 = 262, x1 = mx + r, y1 = my + r * 0.6;   // fra banen rundt jorda
-      add(root, 'path', { d: 'M' + x0 + ' ' + y0 + 'Q' + 150 + ' ' + 120 + ' ' + r1(x1) + ' ' + r1(y1), class: 'voyage-path' });
-      var t = p, qx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * 150 + t * t * x1, qy = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * 120 + t * t * y1;
+      var x0 = 250, y0 = 262, x1 = mx + 3, y1 = my + 3, qx0 = 150, qy0 = 130;   // fra banen rundt jorda
+      add(root, 'path', { d: 'M' + x0 + ' ' + y0 + 'Q' + qx0 + ' ' + qy0 + ' ' + r1(x1) + ' ' + r1(y1), class: 'voyage-path' });
+      var t = p, qx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * qx0 + t * t * x1, qy = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * qy0 + t * t * y1;
       var ship = add(root, 'g', { class: 'voyage-ship' });
-      add(ship, 'circle', { cx: r1(qx), cy: r1(qy), r: 3 });
+      add(ship, 'circle', { cx: r1(qx), cy: r1(qy), r: 2.4 });
       add(ship, 'title', {}, v.label + ' på vei til Mars: ' + s.voyage.daysLeft + ' dager igjen');
       title += ' – ' + v.label.toLowerCase() + ' er på vei';
     }
@@ -577,7 +581,8 @@ var UISpace = (function () {
     add(g, 'title', {}, f.plants + ' solkraftverk i bane' + (f.daysLeft > 0 ? ', ett til bygges' : ''));
   }
 
-  // Banen: jordkrumning, satellitter med nettverk og romstasjonen (punkt 8 og 9)
+  // Banen: jordkrumning, satellitter og romstasjonen (punkt 8 og 9).
+  // Fase 61: satellittene er små lysprikker uten linjer, og stasjonen er mindre og høyere opp.
   function drawOrbit(root, state) {
     var ver = state.space.version, x = SpaceBiz.state(state);
     var cx = W / 2, cy = 1120, R = 850;   // jorda er en stor sirkel under bildet
@@ -586,39 +591,63 @@ var UISpace = (function () {
     }
     var n = x.sats;
     if (n > 0) {
-      var orbitR = R + 46, pts = [];
-      for (var i = 0; i < n; i++) {
-        var px = 16 + (W - 32) * (n === 1 ? 0.5 : i / (n - 1));
-        pts.push({ x: px, y: cy - Math.sqrt(orbitR * orbitR - (px - cx) * (px - cx)) - (i % 2 ? 10 : 0) });
-      }
-      var net = add(root, 'g', { class: 'sat-net' });
-      for (var j = 1; j < pts.length; j++) add(net, 'line', { x1: r1(pts[j - 1].x), y1: r1(pts[j - 1].y), x2: r1(pts[j].x), y2: r1(pts[j].y) });
-      var sg = add(root, 'g', { class: 'sats' });
+      var orbitR = R + 60, sg = add(root, 'g', { class: 'sats' });
       var roleOf = [], rs = x.roles || {};
       ['kom', 'obs', 'nav'].forEach(function (id) { for (var q = 0; q < (rs[id] || 0); q++) roleOf.push(id); });
-      pts.forEach(function (p, k) {
-        add(sg, 'rect', { x: r1(p.x - 1.6), y: r1(p.y - 1.6), width: 3.2, height: 3.2, class: 'sat role-' + (roleOf[k] || 'kom') });
-        add(sg, 'line', { x1: r1(p.x - 5), y1: r1(p.y), x2: r1(p.x + 5), y2: r1(p.y), class: 'sat-wing' });
-        if (k % 4 === 0) add(sg, 'circle', { cx: r1(p.x), cy: r1(p.y), r: 1, class: 'sat-blink', style: 'animation-delay:' + (k * 0.3).toFixed(1) + 's' });
-      });
+      for (var i = 0; i < n; i++) {
+        var px = 12 + (W - 24) * (n === 1 ? 0.5 : ((i * 0.618) % 1));   // spredt, ikke på rekke
+        var py = cy - Math.sqrt(orbitR * orbitR - (px - cx) * (px - cx)) - (i % 3) * 9;
+        add(sg, 'circle', { cx: r1(px), cy: r1(py), r: 1.1, class: 'sat role-' + (roleOf[i] || 'kom') + (i % 4 === 0 ? ' sat-blink' : ''),
+          style: i % 4 === 0 ? 'animation-delay:' + (i * 0.3).toFixed(1) + 's' : null });
+      }
       add(sg, 'title', {}, n + (n === 1 ? ' satellitt' : ' satellitter') + ' i bane (' + ['kom', 'obs', 'nav'].map(function (id) {
         return Config.space.frontier.roles[id].label.toLowerCase() + ' ' + (rs[id] || 0); }).join(', ') + ')');
     }
-    if (ver >= 4) {   // romstasjonen (v4 er skutt opp), og hotellet som vokser modul for modul
-      var tl = x.tourism, sx = 96, sy = 196, mods = 2 + tl;
-      var st = add(root, 'g', { class: 'station' });
-      var len = mods * 14;
-      rect(st, sx - len / 2, sy - 1, len, 2, 'truss');
-      for (var m = 0; m < mods; m++) {
-        var hotel = m >= 2;
-        rect(st, sx - len / 2 + m * 14 + 1, sy - 5, 12, 10, 'module' + (hotel ? ' hotel' : ''), { rx: 2 });
-        if (hotel) rect(st, sx - len / 2 + m * 14 + 5, sy - 1.5, 4, 3, 'window-lit');
-      }
-      [-1, 1].forEach(function (d) {
-        rect(st, sx + d * (len / 2 + 4) + (d < 0 ? -26 : 0), sy - 9, 26, 7, 'solar');
-        rect(st, sx + d * (len / 2 + 4) + (d < 0 ? -26 : 0), sy + 2, 26, 7, 'solar');
+    if (ver >= 4) drawStation(root, x.tourism);   // romstasjonen (v4 er skutt opp)
+  }
+
+  // Romstasjonen: lang bjelke, solpaneler i par, kjøleplater, moduler i kors og et dokket romskip.
+  // Turismen: et turistskip ved stasjonen, så en oppblåsbar hotellmodul, og til slutt en hotellring.
+  function drawStation(root, tl) {
+    var sx = 104, sy = 150, st = add(root, 'g', { class: 'station' });
+    if (tl >= 3) {   // hotellringen bak stasjonen
+      add(st, 'ellipse', { cx: sx, cy: sy + 6, rx: 24, ry: 6, class: 'ring' });
+      [-1, 1].forEach(function (d) { add(st, 'line', { x1: sx + d * 4, y1: sy + 6, x2: sx + d * 22, y2: sy + 6, class: 'spoke' }); });
+      [-16, -6, 6, 16].forEach(function (d) { rect(st, sx + d - 1, sy + 6 + (Math.abs(d) > 10 ? 3.4 : 5.2), 2, 1.2, 'window-lit'); });
+    }
+    rect(st, sx - 50, sy - 0.8, 100, 1.6, 'truss');
+    [-46, -37, 37, 46].forEach(function (d) {   // solpanelene i par, over og under bjelken
+      [-1, 1].forEach(function (v) {
+        var y0 = v < 0 ? sy - 19 : sy + 2;
+        rect(st, sx + d - 3.5, y0, 7, 17, 'solar');
+        add(st, 'line', { x1: sx + d, y1: y0, x2: sx + d, y2: y0 + 17, class: 'rk-panel-line' });
       });
-      add(st, 'title', {}, 'Romstasjonen' + (tl ? ' med ' + Config.space.ventures.tourism.levels[tl - 1].label.toLowerCase() : ''));
+    });
+    [-22, -16, 16, 22].forEach(function (d) { rect(st, sx + d - 2, sy - 11, 4, 10, 'radiator'); });   // kjøleplatene
+    // Modulene i kors: tre på tvers under bjelken, én opp og én ned, med en knute i midten
+    [-12, 0, 12].forEach(function (d) { rect(st, sx + d - 5.5, sy + 1, 11, 5, 'module', { rx: 1.5 }); });
+    rect(st, sx - 2.5, sy - 9, 5, 9, 'module', { rx: 1.5 });
+    rect(st, sx - 2.5, sy + 6, 5, 8, 'module', { rx: 1.5 });
+    add(st, 'circle', { cx: sx, cy: sy + 3.5, r: 3.2, class: 'module node' });
+    // Dokket romskip nederst (kapsel med varmeskjold)
+    add(st, 'path', { d: 'M' + (sx - 2.5) + ' ' + (sy + 14) + 'h5l2 6h-9z', class: 'dock-ship' });
+    rect(st, sx - 4.5, sy + 20, 9, 1.4, 'rk-heat');
+    if (tl >= 1) add(st, 'path', { d: 'M' + (sx - 2) + ' ' + (sy - 9) + 'h4l1.6 -5h-7.2z', class: 'dock-ship tourist' });   // turistskipet øverst
+    if (tl >= 2) {   // oppblåsbar hotellmodul på enden
+      add(st, 'ellipse', { cx: sx + 24, cy: sy + 3.5, rx: 6.5, ry: 4.2, class: 'module hotel' });
+      rect(st, sx + 22, sy + 2.5, 4, 2, 'window-lit');
+    }
+    var lv = Config.space.ventures.tourism.levels;
+    add(st, 'title', {}, 'Romstasjonen' + (tl ? ' med ' + lv[Math.min(tl, lv.length) - 1].label.toLowerCase() : ''));
+  }
+
+  // Fase 61: skillet mellom bakken og rommet – dis langs horisonten og et skylag over byggeplassen.
+  function drawHaze(root, state, sk) {
+    var g = add(root, 'g', { class: 'haze-g' });
+    rect(g, 0, 296, W, 22, 'haze h1');
+    rect(g, 0, 312, W, 30, 'haze h2');
+    for (var i = 0; i < 10; i++) {
+      add(g, 'ellipse', { cx: (i * 41 + (i % 2) * 14) % (W + 20) - 6, cy: 330 + (i % 3) * 5, rx: 22 + (i % 4) * 7, ry: 4 + (i % 3) * 1.6, class: 'cloud' });
     }
   }
 
@@ -632,59 +661,150 @@ var UISpace = (function () {
     }
     rect(root, 0, GROUND, W, H - GROUND, 'ground', { rx: 0 });
     if (sk.season === 'winter') rect(root, 0, GROUND, W, 4, 'snow');
-    // Romsenteret: hangar, kontrolltårn og skilt – større for hver versjon
-    var c = add(root, 'g', { class: 'center' });
-    rect(c, 10, GROUND - 26, 46, 26, 'hangar');
-    add(c, 'path', { d: 'M10 ' + (GROUND - 26) + 'Q33 ' + (GROUND - 44) + ' 56 ' + (GROUND - 26) + 'z', class: 'hangar' });
-    rect(c, 24, GROUND - 14, 18, 14, 'door');
-    rect(c, 66, GROUND - 58, 6, 58, 'tower-c');
-    rect(c, 61, GROUND - 70, 16, 12, 'tower-c', { rx: 2 });
-    rect(c, 63, GROUND - 67, 12, 4, 'window-lit' + (sk.time === 'day' ? ' dim' : ''));
+    // Fase 61: en stripe med hav i øst (der rakettene skytes ut over)
+    var sea = add(root, 'g', { class: 'sea-g' });
+    rect(sea, 324, GROUND - 1, W - 324, 9, 'sea');
+    add(sea, 'path', { d: 'M324 ' + (GROUND - 1) + 'H' + W, class: 'sea-line' });
+    add(sea, 'path', { d: 'M332 ' + (GROUND + 3) + 'h6M346 ' + (GROUND + 5) + 'h8', class: 'wave' });
+    // Romsenteret (fase 61): stor monteringshall med høye dører og flagg, lavt kontrollbygg med lysende skjermer,
+    // radar og flere bygg etter hvert. Hallen vokser for hver versjon.
+    var c = add(root, 'g', { class: 'center' }), lit = sk.time === 'day' ? ' dim' : '';
+    var hv = Math.min(104, 62 + ver * 6), vt = GROUND - hv;
+    rect(c, 8, vt, 52, hv, 'vab');
+    rect(c, 8, vt, 52, 3, 'vab-roof');
+    rect(c, 27, vt + 10, 16, hv - 10, 'vab-door');
+    for (var dy = vt + 18; dy < GROUND - 2; dy += 8) add(c, 'line', { x1: 27, y1: dy, x2: 43, y2: dy, class: 'vab-door-line' });
+    // Flagget på veggen: et merke i selskapets farger
+    rect(c, 11, vt + 8, 13, 8, 'vab-flag');
+    rect(c, 11, vt + 10.7, 13, 2.6, 'vab-flag-stripe');
+    rect(c, 46, vt + 8, 11, 3, 'window-lit' + lit);
+    add(c, 'title', {}, 'Monteringshallen: her settes rakettene sammen');
+    // Kontrollbygget: lavt, med skjermer som lyser
+    var kx = 66;
+    rect(c, kx, GROUND - 15, 46, 15, 'control');
+    rect(c, kx - 1, GROUND - 16, 48, 2, 'vab-roof');
+    for (var k = 0; k < 6; k++) rect(c, kx + 4 + k * 7, GROUND - 11, 5, 3.4, 'screen' + (k % 3 === 1 ? ' blink' : ''), { style: 'animation-delay:' + (k * 0.4).toFixed(1) + 's' });
+    add(c, 'line', { x1: kx + 38, y1: GROUND - 16, x2: kx + 38, y2: GROUND - 28, class: 'dish-pole' });
+    add(c, 'title', {}, 'Kontrollsenteret');
     if (ver >= 1) {   // radar
-      add(c, 'path', { d: 'M92 ' + (GROUND - 22) + 'a12 12 0 0 1 18 -12z', class: 'dish' });
-      add(c, 'line', { x1: 100, y1: GROUND - 20, x2: 100, y2: GROUND, class: 'dish-pole' });
+      add(c, 'path', { d: 'M118 ' + (GROUND - 22) + 'a12 12 0 0 1 18 -12z', class: 'dish' });
+      add(c, 'line', { x1: 126, y1: GROUND - 20, x2: 126, y2: GROUND, class: 'dish-pole' });
     }
-    if (ver >= 2) rect(c, 118, GROUND - 40, 28, 40, 'hangar big');
-    if (ver >= 3) add(c, 'path', { d: 'M150 ' + GROUND + 'a14 14 0 0 1 28 0z', class: 'dome-c' });
-    if (ver >= 4) { rect(c, 10, GROUND - 60, 30, 32, 'hangar big'); rect(c, 16, GROUND - 54, 18, 3, 'window-lit' + (sk.time === 'day' ? ' dim' : '')); }
+    if (ver >= 2) {
+      rect(c, 140, GROUND - 24, 26, 24, 'hangar big');
+      add(c, 'path', { d: 'M140 ' + (GROUND - 24) + 'Q153 ' + (GROUND - 34) + ' 166 ' + (GROUND - 24) + 'z', class: 'hangar big' });
+    }
+    if (ver >= 3) add(c, 'path', { d: 'M100 ' + (GROUND - 15) + 'a8 8 0 0 1 16 0z', class: 'dome-c' });
     // Skiltet med navnet
     rect(c, 8, GROUND + 8, 120, 16, 'sign', { rx: 3 });
     var nm = Space.name(state);
     add(c, 'text', { x: 68, y: GROUND + 20, 'text-anchor': 'middle', class: 'sign-text' }, nm.length > 24 ? nm.slice(0, 23) + '…' : nm);
-    // Startrampe
-    rect(root, PAD_X - 34, GROUND - 6, 68, 6, 'pad');
+    // Startrampa med flammegrøft under, som leder flammen ut mot øst
+    add(root, 'path', { d: 'M' + (PAD_X - 10) + ' ' + GROUND + 'V' + (GROUND + 6) + 'H' + (PAD_X + 30) + 'L' + (PAD_X + 36) + ' ' + GROUND + 'z', class: 'trench' });
+    add(root, 'path', { d: 'M' + (PAD_X - 8) + ' ' + GROUND + 'Q' + (PAD_X - 5) + ' ' + (GROUND + 5) + ' ' + (PAD_X + 6) + ' ' + (GROUND + 5.5), class: 'deflector' });
+    rect(root, PAD_X - 34, GROUND - 6, 22, 6, 'pad');
+    rect(root, PAD_X + 12, GROUND - 6, 22, 6, 'pad');
+    rect(root, PAD_X - 12, GROUND - 6, 24, 2, 'pad');
   }
 
-  // Byggeplassen: tårn og kran som løfter neste del, blinkende lys om natta, folk på stillaset (punkt 4)
+  // Fase 61: halve bredden på raketten (med sideraketter), og bredden i en gitt høyde over rampa.
+  function halfWidth(vid) {
+    var L = layout(vid), m = L.w / 2;
+    L.layers.forEach(function (l) { if (l.w) m = Math.max(m, l.w / 2); });
+    if (L.boosters) m = Math.max(m, L.w / 2 + (L.boosters.n > 2 ? L.boosters.w * 2 - 1 : L.boosters.w + 0.3));
+    return m;
+  }
+  function widthAt(vid, up) {
+    var L = layout(vid), y = 0, w = L.w;
+    L.layers.some(function (l) { w = l.w || L.w; y += l.h; return y >= up; });
+    return w;
+  }
+
+  // Byggeplassen: tårnet tett inntil raketten, med mannskapsbro, slanger, lynavleder og varsellys;
+  // vanntårn og drivstofftanker ved rampa, kran og folk på stillaset mens den bygges, kald damp når den er klar (fase 61).
   function drawSite(root, state, v, info, sk) {
-    var s = state.space, rh = rocketHeight(v.id), tx = PAD_X + 40, top = GROUND - 6 - rh - 20;
+    var s = state.space, rh = rocketHeight(v.id), base = GROUND - 6, rTop = base - rh;
+    var tx = r1(PAD_X + halfWidth(v.id) + 2), TW = 12, top = rTop - 16;
     var g = add(root, 'g', { class: 'site' + (sk.time === 'night' ? ' night' : '') });
-    // Tårnet med kryssavstivning
-    rect(g, tx, top, 14, GROUND - top, 'tower');
-    for (var y = top + 6; y < GROUND - 6; y += 14) add(g, 'path', { d: 'M' + tx + ' ' + y + 'l14 12M' + (tx + 14) + ' ' + y + 'l-14 12', class: 'tower-x' });
-    // Varsellys på toppen
-    add(g, 'circle', { cx: tx + 7, cy: top - 3, r: 2.2, class: 'warn-light' });
+    // Vanntårnet (til lyddempingen) og drivstofftankene som kuler
+    var wx = tx + TW + 24, wg = add(g, 'g', { class: 'water-tower' });
+    add(wg, 'path', { d: 'M' + (wx - 6) + ' ' + GROUND + 'L' + (wx - 3) + ' ' + (GROUND - 50) + 'M' + (wx + 6) + ' ' + GROUND + 'L' + (wx + 3) + ' ' + (GROUND - 50) +
+      'M' + (wx - 5) + ' ' + (GROUND - 20) + 'H' + (wx + 5) + 'M' + (wx - 4) + ' ' + (GROUND - 36) + 'H' + (wx + 4), class: 'wt-legs' });
+    rect(wg, wx - 8, GROUND - 62, 16, 12, 'wt-tank', { rx: 3 });
+    add(wg, 'path', { d: 'M' + (wx - 8) + ' ' + (GROUND - 62) + 'Q' + wx + ' ' + (GROUND - 70) + ' ' + (wx + 8) + ' ' + (GROUND - 62) + 'z', class: 'wt-tank' });
+    add(wg, 'line', { x1: wx, y1: GROUND - 67, x2: wx, y2: GROUND - 84, class: 'rod' });
+    add(wg, 'title', {}, 'Vanntårnet: vann over rampa demper lyden ved oppskyting');
+    var fx = wx + 22, fg = add(g, 'g', { class: 'fuel-tanks' });
+    [0, 15].forEach(function (d, k) {
+      var r = k ? 5.5 : 6.5, cy = GROUND - 4 - r;
+      add(fg, 'path', { d: 'M' + (fx + d - r * 0.6) + ' ' + GROUND + 'V' + r1(cy) + 'M' + (fx + d + r * 0.6) + ' ' + GROUND + 'V' + r1(cy), class: 'wt-legs' });
+      add(fg, 'circle', { cx: fx + d, cy: r1(cy), r: r, class: 'fuel-sphere' + (k ? ' lox' : '') });
+    });
+    add(fg, 'path', { d: 'M' + (fx - 6) + ' ' + (GROUND - 2) + 'H' + r1(tx + TW), class: 'fuel-pipe' });
+    add(fg, 'title', {}, 'Drivstofftankene ved rampa');
+    // Tårnet med kryssavstivning, tett inntil raketten
+    rect(g, tx, top, TW, GROUND - top, 'tower');
+    for (var y = top + 6; y < GROUND - 6; y += 12) add(g, 'path', { d: 'M' + tx + ' ' + r1(y) + 'l' + TW + ' 10M' + r1(tx + TW) + ' ' + r1(y) + 'l-' + TW + ' 10', class: 'tower-x' });
+    // Lynavleder og varsellys på toppen
+    add(g, 'line', { x1: tx + TW / 2, y1: top, x2: tx + TW / 2, y2: top - 18, class: 'rod' });
+    add(g, 'path', { d: 'M' + r1(tx + TW / 2) + ' ' + (top - 18) + 'L' + wx + ' ' + (GROUND - 84), class: 'rod-wire' });
+    add(g, 'circle', { cx: tx + TW / 2, cy: top - 2, r: 2, class: 'warn-light' });
+    // Armene inn til raketten: mannskapsbroa øverst og to slanger lenger ned
+    var arms = add(g, 'g', { class: 'arms' });
+    var ay = rTop + Math.min(rh * 0.16, 40), aEdge = PAD_X + widthAt(v.id, base - ay) / 2;
+    rect(arms, aEdge, ay - 1.5, tx - aEdge, 3, 'arm');
+    rect(arms, aEdge, ay - 5, 5, 7, 'arm-room', { rx: 1 });
+    [0.45, 0.72].forEach(function (f) {
+      var hy = rTop + rh * f, edge = PAD_X + widthAt(v.id, base - hy) / 2;
+      if (edge > tx - 1) return;
+      add(arms, 'path', { d: 'M' + r1(tx) + ' ' + r1(hy - 3) + 'Q' + r1((tx + edge) / 2) + ' ' + r1(hy + 5) + ' ' + r1(edge) + ' ' + r1(hy), class: 'hose' });
+    });
+    add(arms, 'title', {}, 'Tårnet med mannskapsbro og slanger inn til raketten');
     var working = v.parts.filter(function (p) { var st = info(p.id).st; return st === 'working' || st === 'retest'; });
     var building = s.rocket && s.rocket.daysLeft > 0;
     // Kranen: armen går ut over raketten, og kroken løfter neste del
     if (working.length || building) {
       var jy = top - 14;
-      add(g, 'line', { x1: tx + 7, y1: top, x2: tx + 7, y2: jy, class: 'crane' });
-      add(g, 'line', { x1: tx + 30, y1: jy, x2: PAD_X - 34, y2: jy, class: 'crane' });
-      var hookX = PAD_X - layout(v.id).w / 2 - 12, cargoY = jy + 26;
+      add(g, 'line', { x1: tx + TW / 2, y1: top, x2: tx + TW / 2, y2: jy, class: 'crane' });
+      var hookX = PAD_X - halfWidth(v.id) - 10, cargoY = jy + 26;
+      add(g, 'line', { x1: tx + 24, y1: jy, x2: hookX - 8, y2: jy, class: 'crane' });
       var hook = add(g, 'g', { class: 'hook' });
       add(hook, 'line', { x1: hookX, y1: jy, x2: hookX, y2: cargoY, class: 'cable' });
       rect(hook, hookX - 7, cargoY, 14, 9, 'cargo-box');
       if (working[0]) add(hook, 'title', {}, 'Kranen løfter: ' + working[0].label.toLowerCase());
-      // Folk på stillaset: én per del i arbeid, to når raketten bygges
+      // Folk på stillaset ved tårnet: én per del i arbeid, tre når raketten bygges
       var people = building ? 3 : working.length;
       for (var p = 0; p < people; p++) {
-        var py = GROUND - 30 - p * 34, px = tx - 6;
-        add(g, 'line', { x1: tx - 12, y1: py + 8, x2: tx, y2: py + 8, class: 'scaffold' });
+        var py = GROUND - 30 - p * 34, px = tx + TW + 5;
+        add(g, 'line', { x1: tx + TW, y1: py + 8, x2: tx + TW + 10, y2: py + 8, class: 'scaffold' });
         add(g, 'circle', { cx: px, cy: py - 2, r: 1.8, class: 'worker' });
         add(g, 'line', { x1: px, y1: py, x2: px, y2: py + 7, class: 'worker-body' });
       }
     }
+  }
+
+  // Kald damp fra tankene når raketten står klar (fase 61), tegnet over raketten.
+  function drawVapor(root, v) {
+    var rh = rocketHeight(v.id), base = GROUND - 6, g = add(root, 'g', { class: 'vapor' });
+    var spots = [[0.3, -1], [0.3, 1], [0.55, -1], [0.62, 1], [0.04, -1], [0.04, 1]];
+    spots.forEach(function (sp, i) {
+      var y = base - rh * sp[0], x = PAD_X + sp[1] * (widthAt(v.id, rh * sp[0]) / 2 + 2);
+      add(g, 'circle', { cx: r1(x), cy: r1(y), r: i >= 4 ? 6 : 3.5, class: 'puff' + (sp[1] > 0 ? ' east' : ' west'), style: 'animation-delay:' + (i * 0.45).toFixed(2) + 's' });
+    });
+    add(g, 'title', {}, 'Kald damp fra drivstofftankene: raketten er fylt og klar');
+  }
+
+  // Flomlys fra rampa som lyser opp raketten nedenfra om natta (fase 61).
+  function drawFloodlights(root, v, defs) {
+    var rh = rocketHeight(v.id), base = GROUND - 6, hw = halfWidth(v.id), g = add(root, 'g', { class: 'floodlights' });
+    var gid = 'spf' + (++uid), gr = add(defs, 'linearGradient', { id: gid, x1: '0', y1: '1', x2: '0', y2: '0' });
+    add(gr, 'stop', { offset: '0', class: 'fl-hi' });
+    add(gr, 'stop', { offset: '1', class: 'fl-lo' });
+    [-1, 1].forEach(function (d) {
+      var lx = PAD_X + d * (hw + 16), reach = base - rh * 0.95;
+      add(g, 'path', { d: 'M' + r1(lx) + ' ' + (GROUND - 4) + 'L' + r1(PAD_X - d * hw * 0.4) + ' ' + r1(reach) + 'L' + r1(PAD_X + d * (hw + 10)) + ' ' + r1(reach + 10) + 'z', class: 'beam-cone', fill: 'url(#' + gid + ')' });
+      rect(g, lx - 3, GROUND - 5, 6, 3, 'lamp', { rx: 1 });
+    });
   }
 
   // ---------- Liste over delene ved siden av bildet (punkt 16) ----------
@@ -710,15 +830,32 @@ var UISpace = (function () {
 
   // ---------- Oppskytingen som animasjon (punkt 5) ----------
   var seen = { state: null, n: 0 };
+  // Fase 61: stor flamme med lys kjerne, røyk og damp som sprer seg langs bakken, raketten går sakte og så raskere,
+  // bøyer av mot øst (høyre), og sidarakettene og første trinn faller av.
   function launchOverlay(state, l) {
     var v = Config.space.versions.find(function (x) { return x.id === l.version; });
     var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg launch-overlay ' + (l.success ? 'ok' : 'fail'), 'aria-hidden': 'true' });
     var defs = add(root, 'defs', {});
     var all = function () { return { st: 'done', fill: 1, q: 1 }; };
+    // Lyset fra flammen på bakken
+    add(root, 'ellipse', { cx: PAD_X, cy: GROUND, rx: 90, ry: 14, class: 'launch-glow' });
+    var mover = add(root, 'g', { class: 'mover', style: 'transform-origin:' + PAD_X + 'px ' + (GROUND - 6) + 'px' });
+    var rk = drawRocket(mover, l.version, PAD_X, GROUND - 6, all, { defs: defs, plain: true, flame: 'launch' });
+    if (rk.interY !== null) {   // andre trinn tenner når første trinn faller av
+      var w2 = layout(l.version).w * 0.7;
+      add(mover, 'path', { d: 'M' + r1(PAD_X - w2 / 2) + ' ' + r1(rk.interY) + 'q' + r1(w2 / 2) + ' ' + r1(30 + w2 * 2) + ' ' + r1(w2) + ' 0z', class: 'flame go stage2-flame' });
+      root.classList.add('staged');
+    }
+    // Røyk og damp som ruller ut langs bakken til begge sider, og en sky fra flammegrøfta mot øst
     var smoke = add(root, 'g', { class: 'smoke' });
-    [-30, -14, 0, 16, 30].forEach(function (d, i) { add(smoke, 'circle', { cx: PAD_X + d, cy: GROUND - 6, r: 10 + (i % 2) * 4, style: 'animation-delay:' + (1.6 + i * 0.08).toFixed(2) + 's' }); });
-    var mover = add(root, 'g', { class: 'mover' });
-    drawRocket(mover, l.version, PAD_X, GROUND - 6, all, { defs: defs, plain: true, flame: 'go' });
+    for (var i = 0; i < 12; i++) {
+      var side = i % 2 ? 'east' : 'west', k = Math.floor(i / 2);
+      add(smoke, 'ellipse', { cx: PAD_X + (side === 'east' ? 6 : -6), cy: GROUND - 4 - (k % 3) * 3, rx: 12 + k * 2, ry: 8 + (k % 3) * 2,
+        class: 'puff ' + side + ' p' + (k % 3), style: 'animation-delay:' + (1.4 + k * 0.12).toFixed(2) + 's' });
+    }
+    [0, 1, 2].forEach(function (k) {
+      add(smoke, 'circle', { cx: PAD_X + 34 + k * 6, cy: GROUND - 2, r: 10 + k * 3, class: 'steam', style: 'animation-delay:' + (1.7 + k * 0.2).toFixed(2) + 's' });
+    });
     if (!l.success) {
       var bang = add(root, 'g', { class: 'bang' });
       add(bang, 'circle', { cx: PAD_X, cy: GROUND - 160, r: 30, class: 'burst' });
@@ -761,7 +898,7 @@ var UISpace = (function () {
       setTimeout(function () {
         var holder = ov.parentNode;
         if (holder) { holder.removeChild(ov); holder.classList.remove('launching'); }
-      }, 5200);
+      }, 5600);
     }
   }
 
@@ -808,5 +945,5 @@ var UISpace = (function () {
   }
 
   return { scene: scene, render: render, legend: legend, rocketPicture: rocketPicture, versionFor: versionFor, overviewNote: overviewNote,
-    sky: sky, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS };
+    sky: sky, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
 })();
