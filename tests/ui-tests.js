@@ -640,6 +640,22 @@
       var cards82 = Array.prototype.slice.call(w.document.querySelectorAll('#layout section.card[data-tab]')).filter(function (c) { return c.querySelector('h2'); });
       report('Fase 82: hvert kort har sitt eget ikon (data-icon)', cards82.every(function (c) { return c.dataset.icon && w.document.getElementById('i-' + c.dataset.icon); }), cards82.filter(function (c) { return !c.dataset.icon; }).map(function (c) { return c.querySelector('h2').textContent; }).join(', '));
 
+      // Fase 83: ikonsettet i korttitler, valgkort, logg og varsler
+      var K83 = w.UIKit, missing83 = Object.keys(K83.EMOJI_ICONS).filter(function (e) { return !w.document.getElementById('i-' + K83.EMOJI_ICONS[e]); });
+      report('Fase 83: hver emoji i oversetteren har et ikon i settet', missing83.length === 0, missing83.join(' '));
+      var t83 = K83.titled('Flyselskap', '✈️');
+      report('Fase 83: korttitler tegner ikonet fra settet (også med U+FE0F)', !!t83.querySelector('svg use') && t83.querySelector('use').getAttribute('href') === '#i-plane' && !/✈/.test(t83.textContent), t83.outerHTML.slice(0, 120));
+      report('Fase 83: emoji uten ikon vises som før', K83.icon('🦄').textContent === '🦄', '');
+      var l83 = K83.leadIcon('👔 Tuva: Prøvde 50 kr'), k83 = K83.leadIcon('🏆 Prestasjon låst opp: X!'), n83 = K83.leadIcon('Ønsker du 3 kr?');
+      report('Fase 83: logglinjer får ikonet foran, prestasjonene beholder pokalen, vanlig tekst røres ikke', !!l83 && l83.id === 'tie' && l83.rest === 'Tuva: Prøvde 50 kr' && !k83 && !n83, JSON.stringify([l83, k83, n83]));
+      var logLines83 = w.document.querySelectorAll('#log li .lead-icon use');
+      report('Fase 83: loggen viser ikoner fra settet', logLines83.length > 0 && Array.prototype.every.call(logLines83, function (u) { return !!w.document.querySelector(u.getAttribute('href')); }), logLines83.length + '');
+      w.UI.toast('🤝 Test av lite varsel', 'good');
+      var toast83 = w.document.querySelector('#toasts .toast.has-lead:last-child');
+      report('Fase 83: små varsler har ikonet foran teksten', !!toast83 && !!toast83.querySelector('use[href="#i-handshake"]') && toast83.textContent === 'Test av lite varsel', toast83 ? toast83.textContent : 'mangler');
+      var areas83 = Array.prototype.slice.call(w.document.querySelectorAll('[data-log-area]:not([data-log-area="all"])'));
+      report('Fase 83: områdene i loggen har ikon, ikke emoji', areas83.length === 4 && areas83.every(function (b) { return b.querySelector('svg.icon') && /^[A-ZÆØÅ]/.test(b.textContent); }), areas83.map(function (b) { return b.textContent; }).join(', '));
+
       // Fase 32: franchise i Drift
       var frs = w.Save.load();
       w.Engine.ensureFields(frs);
@@ -1464,7 +1480,7 @@
       report('Fase 47: porteføljen uten investeringer er én linje', !w.document.getElementById('portfolio-empty').hidden && w.document.getElementById('portfolio-full').hidden);
       report('Fase 47: Fast sparing lenker til lønna', !!w.document.querySelector('#portfolio-save [data-iaction="to-salary"]') && !!w.document.getElementById('salary-control'));
       w.UIPersonal.showSub('engasjement'); w.UI.render(g47, 0);
-      report('Fase 47: Stortinget har et ikon som vises i Windows', text(w, 'society').indexOf('🗳️') >= 0 && text(w, 'society').indexOf('🇳🇴') < 0);
+      report('Fase 47: Stortinget har et ikon som vises i Windows', !!w.document.querySelector('#society use[href="#i-ballot"]') && text(w, 'society').indexOf('🇳🇴') < 0);   // fase 83: ikonet fra settet
       report('Fase 47: verv som krever ledige timer lenker til timene', !!w.document.querySelector('#society [data-go-hours]'));
       w.UIPersonal.showSub('klubb'); w.UI.render(g47, 0);
       var chips47 = w.document.querySelector('.subnav[data-tab="privat"] .subnav-chips');

@@ -255,7 +255,7 @@ var UIMarket = (function () {
       // Fase 43: merkene er små ikoner med forklaring (tegnforklaring under tabellen), så raden ikke blir høy
       var best = [];
       SUP_BADGES.forEach(function (bd) {
-        if (bd.test(r, s)) best.push(h('span', { class: 'sup-badge', role: 'img', title: bd.label, 'aria-label': bd.label, text: bd.icon }));
+        if (bd.test(r, s)) { var bg = K.iconBox(bd.icon, 'sup-badge'); bg.setAttribute('role', 'img'); bg.removeAttribute('aria-hidden'); bg.title = bd.label; bg.setAttribute('aria-label', bd.label); best.push(bg); }
       });
       if (r.owned) best.unshift(K.pill('🏭 Din egen', 'good'));
       // Fase 25: én hovedknapp – bestillingen hos leverandøren du har valgt.
@@ -285,7 +285,7 @@ var UIMarket = (function () {
     });
     el.suppliers.appendChild(table);
     el.suppliers.appendChild(h('p', { class: 'sup-legend muted small' }, SUP_BADGES.map(function (bd) {
-      return h('span', null, [h('span', { class: 'sup-badge', 'aria-hidden': 'true', text: bd.icon }), document.createTextNode(' ' + bd.label.toLowerCase())]);
+      return h('span', null, [K.iconBox(bd.icon, 'sup-badge'), document.createTextNode(' ' + bd.label.toLowerCase())]);
     })));
     K.labelCells(table);
   }

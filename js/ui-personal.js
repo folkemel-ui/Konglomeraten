@@ -311,7 +311,7 @@ var UIPersonal = (function () {
     Config.charity.causes.forEach(function (c) {
       var given = ch.byCause[c.id] || 0;
       grid.appendChild(h('div', { class: 'vcard' + (given ? ' owned' : ' empty') }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: c.icon }),
+        UIKit.iconBox(c.icon, 'vc-icon'),
         h('div', { class: 'vc-main' }, [
           h('div', { class: 'vc-title' }, [h('span', { text: c.label })]),
           h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: given ? short(given) : 'Ingen gaver' })])
@@ -341,7 +341,7 @@ var UIPersonal = (function () {
       var own = amountBox('foundation-amount', 'Opprett med eget beløp', k.minStart, Config.charity.causes[0].id, state.personalWealth < k.minStart);
       sel.addEventListener('change', function () { btn.dataset.arg2 = sel.value; own.querySelector('button').dataset.arg2 = sel.value; });
       fb.appendChild(h('div', { class: 'foundation-box empty' }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '🕊️' }),
+        UIKit.iconBox('🕊️', 'vc-icon'),
         h('div', null, [
           h('strong', { text: 'Stiftelse' }),
           h('p', { class: 'muted small', text: 'Gi en kapital som vokser og deler ut ' + Math.round(k.payout * 100) + ' % i året til et formål – også etter at du er borte. Krever minst ' + dot(short(k.minStart)) +
@@ -365,7 +365,7 @@ var UIPersonal = (function () {
         return b;
       });
       fb.appendChild(h('div', { class: 'foundation-box' }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '🕊️' }),
+        UIKit.iconBox('🕊️', 'vc-icon'),
         h('div', null, [
           h('strong', { text: f.name }),
           h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: short(f.capital) }), UIKit.pill('deler ut ca. ' + short(yearly) + '/år', 'muted')]),
@@ -514,7 +514,7 @@ var UIPersonal = (function () {
           h('button', { class: 'small secondary', 'data-go-hours': '1', text: 'Til timene →', title: 'Frigjør timer ved å bruke færre timer selv i Drift' })]);
       }
       box.appendChild(h('div', { class: 'insure-row opt-row' + (holds ? ' on' : '') }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: r.icon }),
+        UIKit.iconBox(r.icon, 'vc-icon'),
         h('span', { class: 'insure-main' }, [h('strong', { text: r.label + (holds ? ' ✓' : '') }), h('span', { class: 'muted small', text: r.text }),
           h('span', { class: 'muted small', text: facts.join(' · ') })]),
         action

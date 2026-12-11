@@ -1894,7 +1894,7 @@ var UIGroup = (function () {
       ]);
       var advice = cmp.can && cmp.best !== p.mode && cmp.diff >= 1000 ? (cmp.best === 'eksklusiv' ? 'Eksklusivt' : 'Lisens') + ' gir ca. ' + fmt(cmp.diff) + ' mer i måneden nå.' : '';
       box.appendChild(h('div', { class: 'insure-row opt-row on' }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: p.icon || '📜' }),
+        UIKit.iconBox(p.icon || '📜', 'vc-icon'),
         h('span', { class: 'insure-main' }, [h('strong', { text: p.label }), opts,
           h('span', { class: 'muted small', text: years + ' år igjen' + (p.earned ? ' · har gitt ' + fmt(p.earned) + ' i lisens' : '') + ' · eksklusivt er regnet med dagens salg, før skatt' }),
           advice ? h('span', { class: 'small patent-advice', text: advice }) : null]),
@@ -1907,7 +1907,7 @@ var UIGroup = (function () {
         var btn = h('button', { class: 'small', 'data-action': 'patent-file', 'data-arg': c.key, text: 'Søk patent (' + fmt(c.fee) + ')' });
         btn.disabled = state.money < c.fee;
         box.appendChild(h('div', { class: 'insure-row opt-row' }, [
-          h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: c.icon || '💡' }),
+          UIKit.iconBox(c.icon || '💡', 'vc-icon'),
           h('span', { class: 'insure-main' }, [h('strong', { text: c.label }), h('span', { class: 'muted small', text: 'Lisens ca. ' + fmt(c.income) + '/mnd i ti år' +
             (function () { var cc = Patents.compare(state, { key: c.key, kind: c.kind, sector: c.sector, sectors: c.sectors, income: c.income, mode: 'lisens' });   // fase 79
               return cc.can ? ' · eksklusivt ≈ +' + fmt(cc.exclusive) + '/mnd' : ''; })() })]),

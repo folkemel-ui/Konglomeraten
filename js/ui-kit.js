@@ -460,7 +460,62 @@ var UIKit = (function () {
   }
 
   // Ikon foran en tittel (emoji, skjult for skjermlesere).
-  function icon(ch) { return ch ? h('span', { class: 'emoji-icon', 'aria-hidden': 'true', text: ch }) : null; }
+  // Fase 83: emoji i titler, valgkort, logg og varsler tegnes med ikonsettet (index.html, <symbol id="i-…">).
+  // Emoji som ikke står her, vises som før (tekst). Nøklene er uten U+FE0F.
+  var EMOJI_ICONS = {};
+  [['ball', '⚽'], ['plane', '✈ 🛩 🛫 🛬'], ['konsern', '🌍 🌏 🌎 🌐'], ['crane', '🏗 🧱'], ['logg', '🏆'], ['fire', '🔥'],
+    ['handshake', '🤝'], ['trend', '📈 ↗'], ['trenddown', '📉 ↘'], ['alert', '⚠ 🚨'], ['rocket', '🚀 🧑‍🚀 👩‍🚀'], ['shield', '🛡'],
+    ['finans', '🏦 🏛'], ['building', '🏢 🏨 🏬'], ['city', '🏙 🏘'], ['moon', '🌕'], ['sprout', '🌱 🌳'], ['tie', '👔 💼 🧑‍💼 👩‍💼 👨‍💼'],
+    ['party', '🎉 🎂'], ['sun', '☀ 🌅 🏖 🏝'], ['news', '📰'], ['stadium', '🏟'], ['factory', '🏭'], ['book', '📜 📚 📄'],
+    ['ballot', '🗳'], ['candle', '🕯'], ['crown', '👑'], ['heartbreak', '💔'], ['wrench', '🔧 🛠 🔨'], ['medal', '🏅 🥇'],
+    ['cap', '🎓 🧑‍🎓'], ['cart', '🛒'], ['compass', '🧭'], ['home', '🏠 🏡'], ['bars', '📊'], ['ansatte', '👥'],
+    ['flask', '🧪 🔬'], ['coins', '💰 💵 💸'], ['calendar', '📅'], ['card', '💳'], ['dove', '🕊'], ['coffee', '☕'],
+    ['shirt', '👕 👚'], ['phone', '📱 📲'], ['scales', '⚖'], ['bag', '🛍'], ['ship', '🚢 🛥 ⚓'], ['bolt', '⚡ 🔋 🔌'],
+    ['mountain', '🏔 ⛰'], ['sparkle', '✨'], ['image', '🖼'], ['satellite', '🛰 📡'], ['pickaxe', '⛏'], ['burst', '💥'],
+    ['pause', '⏸'], ['person', '👶 🧒'], ['bulb', '💡'], ['bell', '🔔'], ['marked', '🚚'], ['map', '🗺'], ['star', '⭐ 🌟'],
+    ['tv', '📺'], ['drift', '🏪'], ['medical', '🩹 🏥 🩺 💊'], ['gem', '💍 💎'], ['flow', '💱 🔁 ♻'], ['flag', '🪧 🏁'],
+    ['lock', '🔒 🔓'], ['key', '🔑'], ['gift', '🎁'], ['todo', '📋'], ['megaphone', '📣 🎤'], ['hourglass', '⏳'],
+    ['privat', '❤'], ['box', '📦'], ['link', '🔗'], ['list', '🧾'], ['target', '🎯'], ['seal', '📃'],
+    ['wave', '🌊'], ['rock', '🪨'], ['bird', '🦅'], ['snow', '🧊 ❄'], ['comet', '🌠 ☄'], ['sparkle', '🌌'], ['bread', '🥐 🍞']
+  ].forEach(function (row) { row[1].split(' ').forEach(function (e) { EMOJI_ICONS[e] = row[0]; }); });
+  function emojiIcon(ch) { return ch ? EMOJI_ICONS[String(ch).replace(/\uFE0F/g, '')] || null : null; }
+  function svgIcon(id, cls) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(ns, 'svg');
+    s.setAttribute('class', 'icon ' + (cls || ''));
+    s.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '#i-' + id);
+    s.appendChild(use);
+    return s;
+  }
+  function icon(ch) {
+    if (!ch) return null;
+    var id = emojiIcon(ch);
+    return id ? h('span', { class: 'emoji-icon has-svg', 'aria-hidden': 'true', 'data-icon': id }, [svgIcon(id)])
+      : h('span', { class: 'emoji-icon', 'aria-hidden': 'true', text: ch });
+  }
+  // Ikonet i et valgkort (.vc-icon) og i varsler: ikon fra settet når emojien har et, ellers teksten.
+  function iconBox(ch, cls) {
+    var id = emojiIcon(ch);
+    return id ? h('span', { class: cls + ' has-svg', 'aria-hidden': 'true', 'data-icon': id }, [svgIcon(id)])
+      : h('span', { class: cls, 'aria-hidden': 'true', text: ch || '' });
+  }
+  // Tekst som starter med en emoji («👔 Tuva: …»): gir { id, rest } når emojien har et ikon, ellers null.
+  var LEAD_RE = /^([^\s\wæøåÆØÅ«»"'(\[\-–−+.,:;!?0-9]+)\s+([\s\S]*)$/;
+  var LEAD_KEEP = { '🏆': true };   // prestasjonene beholder pokalen i teksten
+  function leadIcon(text) {
+    var m = LEAD_RE.exec(String(text || ''));
+    if (!m || LEAD_KEEP[m[1]]) return null;
+    var id = emojiIcon(m[1]);
+    return id ? { id: id, rest: m[2], emoji: m[1] } : null;
+  }
+  // Tekst med ikonet foran i stedet for emojien (logg og små varsler).
+  function withLead(text, cls) {
+    var l = leadIcon(text);
+    if (!l) return null;
+    return [h('span', { class: (cls || 'lead-icon') + ' has-svg', 'aria-hidden': 'true', 'data-icon': l.id }, [svgIcon(l.id)]), l.rest];
+  }
   // Merke med landkode (flagg-emoji vises ikke på Windows).
   var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU', emiratene: 'AE', nigeria: 'NG', sorafrika: 'ZA', argentina: 'AR' };
   function countryBadge(id) {
@@ -807,7 +862,7 @@ var UIKit = (function () {
   }
 
   return {
-    labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
+    labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, iconBox: iconBox, emojiIcon: emojiIcon, svgIcon: svgIcon, leadIcon: leadIcon, withLead: withLead, EMOJI_ICONS: EMOJI_ICONS, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
     moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange

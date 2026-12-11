@@ -106,7 +106,7 @@ var UIFinance = (function () {
         btn.disabled = !!prob;
       }
       box.appendChild(h('div', { class: 'insure-row opt-row' + (active ? ' on' : '') }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: '💱' }),
+        UIKit.iconBox('💱', 'vc-icon'),
         h('span', { class: 'insure-main' }, [h('strong', { text: m.name + ' (' + m.currency + ')' }), h('span', { class: 'muted small', text: text })]),
         h('span', { class: 'insure-price ' + (diff > 0.005 ? 'good' : diff < -0.005 ? 'bad' : 'muted'), title: 'Hva sikringen gir nå',
           text: !active ? '' : Math.abs(diff) < 0.0005 ? '0 %' : (diff > 0 ? '+' : '−') + String(Math.round(Math.abs(diff) * 1000) / 10).replace('.', ',') + ' %' }),
@@ -198,7 +198,7 @@ var UIFinance = (function () {
       var cb = h('input', { type: 'checkbox', 'data-insure': t.id, 'aria-label': t.label });
       cb.checked = on;
       box.appendChild(h('label', { class: 'insure-row' + (on ? ' on' : '') }, [
-        h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: t.icon }),
+        UIKit.iconBox(t.icon, 'vc-icon'),
         h('span', { class: 'insure-main' }, [
           h('strong', { text: t.label }),
           h('span', { class: 'muted small', text: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.' }),

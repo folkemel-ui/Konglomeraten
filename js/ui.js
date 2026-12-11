@@ -443,7 +443,9 @@ var UI = (function () {
       g.arm();
       return;
     }
-    var t = h('div', { class: 'toast ' + (type || ''), role: 'status', text: text });
+    var lead = UIKit.withLead(text);   // fase 83: emojien først blir et ikon fra settet
+    var t = lead ? h('div', { class: 'toast has-lead ' + (type || ''), role: 'status' }, [lead[0], h('span', { text: lead[1] })])
+      : h('div', { class: 'toast ' + (type || ''), role: 'status', text: text });
     var rec = { el: t, items: [opts.item || text], timers: [] };
     rec.arm = function () {
       rec.timers.forEach(clearTimeout);
@@ -970,7 +972,7 @@ var UI = (function () {
     }
     if (alert) {
       box.appendChild(h('div', { class: st ? 'strip-alert ' + alert.cls : 'strip-main' }, [
-        h('span', { class: st ? 'alert-icon' : 'status-sign', 'aria-hidden': 'true', text: alert.icon }),
+        UIKit.iconBox(alert.icon, st ? 'alert-icon' : 'status-sign'),
         h('div', { class: 'status-text' }, [
           st ? null : h('span', { class: 'status-kicker', text: 'Varsel' }),
           h('span', { class: st ? 'alert-text' : '', text: alert.text, title: alert.text })
@@ -1251,7 +1253,7 @@ var UI = (function () {
     function alertRow(a, compact) {
       var canGo = isUnlocked(state, a.tab) && a.tab !== activeTab;
       return h('div', { class: 'alert ' + a.cls + (compact ? ' compact' : ''), role: compact ? (a.cls === 'bad' ? 'alert' : 'status') : 'group' }, [
-        h('span', { class: 'alert-icon', 'aria-hidden': 'true', text: a.icon }),
+        UIKit.iconBox(a.icon, 'alert-icon'),
         h('span', { class: 'alert-text', text: a.text, title: a.text }),
         a.pay ? h('button', { class: 'small primary', 'data-alert-pay': '1', text: a.pay }) : null,   // fase 55
         canGo || a.focus ? h('button', { class: 'small secondary', 'data-alert-go': a.tab, 'data-alert-focus': a.focus || '', text: a.go || 'Vis' }) : null,

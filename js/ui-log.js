@@ -189,7 +189,7 @@ var UILog = (function () {
         var c = Engine.calendar(e.day), whenText = c.dayOfMonth + '. ' + Config.monthNames[c.month] + (e.gen > 1 ? ' · gen. ' + e.gen : '');
         // Fase 48: datoen lenker til loggen den dagen, så lenge loggen har linjer derfra
         ul.appendChild(h('li', { class: e.big ? 'big' : '' }, [
-          h('span', { class: 'tl-icon', 'aria-hidden': 'true', text: e.icon }),
+          UIKit.iconBox(e.icon, 'tl-icon'),
           h('span', { class: 'tl-text', text: e.text }),
           logDays[e.day] ? h('button', { type: 'button', class: 'when link-btn', 'data-log-day': String(e.day), text: whenText, title: 'Vis loggen ' + Engine.dateText(e.day) })
             : h('span', { class: 'when', text: whenText })
@@ -300,11 +300,13 @@ var UILog = (function () {
 
   function entryItem(entry, query) {
     var a = logIcons()[entry.area || 'drift'];
+    var lead = UIKit.leadIcon(entry.text);   // fase 83: emojien først i linjen blir et ikon fra settet
     // Fase 48: området vises som en farget stripe (teksten har ofte sitt eget ikon), og leses opp for skjermlesere.
     return h('li', { class: 'log-' + entry.type, 'data-area': a.id, title: a.label }, [
       h('span', { class: 'sr-only', text: a.label + ': ' }),
+      lead ? h('span', { class: 'lead-icon has-svg', 'aria-hidden': 'true', 'data-icon': lead.id }, [UIKit.svgIcon(lead.id)]) : null,
       // Ikke klassen «info» alene: den er «i»-knappen (samme kollisjon som før i varslene).
-      highlight(h('span', { class: 'log-text ' + (entry.type === 'info' ? 'quiet' : entry.type) }), entry.text, query)
+      highlight(h('span', { class: 'log-text ' + (entry.type === 'info' ? 'quiet' : entry.type) }), lead ? lead.rest : entry.text, query)
     ]);
   }
 
@@ -476,7 +478,7 @@ var UILog = (function () {
       el.achievements.appendChild(h('li', { class: day ? 'done' : '' }, [
         h('button', { type: 'button', class: 'ach', 'data-ach': a.id, title: tip, 'aria-expanded': String(achOpen === a.id),
           'aria-label': tip }, [
-          h('span', { class: 'ach-icon', 'aria-hidden': 'true', text: day ? '🏆' : '🔒' }),
+          UIKit.iconBox(day ? '🏆' : '🔒', 'ach-icon'),
           h('span', { class: 'ach-name', text: a.title })
         ])
       ]));

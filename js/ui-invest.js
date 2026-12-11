@@ -107,7 +107,7 @@ var UIInvest = (function () {
   //   o = { icon, title, value, pill, side, actions, meta, cls, extra }
   function vcard(o) {
     return h('div', { class: 'vcard' + (o.cls ? ' ' + o.cls : '') }, [
-      h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: o.icon }),
+      UIKit.iconBox(o.icon, 'vc-icon'),
       h('div', { class: 'vc-main' }, [
         h('div', { class: 'vc-title' }, Array.isArray(o.title) ? o.title : [h('span', { text: o.title })]),
         o.value !== undefined ? h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: o.value }), o.pill || null]) : null

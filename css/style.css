@@ -2741,3 +2741,28 @@ table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-floa
   .subnav.has-subtabs .subtabs button { padding: 4px 6px; gap: 3px; font-size: 12.5px; }
   .subnav .subtabs button .icon { width: 13px; height: 13px; }
 }
+
+/* Fase 83: ikonsettet i korttitler, valgkort, logg, tidslinje og varsler (UIKit.iconBox/leadIcon). */
+.emoji-icon.has-svg { display: inline-grid; place-items: center; color: var(--area, var(--accent)); }
+.emoji-icon.has-svg .icon { width: 1.05em; height: 1.05em; vertical-align: 0; }
+.vc-icon.has-svg { color: var(--area, var(--accent)); }
+.vc-icon.has-svg .icon { width: 22px; height: 22px; vertical-align: 0; }
+.tl-icon.has-svg { color: var(--muted); }
+.tl-icon.has-svg .icon { width: 16px; height: 16px; vertical-align: -3px; }
+.tl-items li.big .tl-icon.has-svg { color: var(--accent); }
+.ach-icon.has-svg { color: var(--accent); }
+.ach-icon.has-svg .icon { width: 18px; height: 18px; vertical-align: -4px; }
+.alert-icon.has-svg .icon, .status-sign.has-svg .icon { width: 13px; height: 13px; stroke-width: 2.4; vertical-align: 0; }
+.lead-icon { display: inline-block; margin-right: 6px; color: var(--muted); }
+.lead-icon .icon { width: 15px; height: 15px; vertical-align: -3px; }
+.log-good .lead-icon { color: var(--good); }
+.log-bad .lead-icon { color: var(--bad); }
+.log-warn .lead-icon { color: var(--warn); }
+.toast.has-lead { display: flex; align-items: center; gap: 8px; }
+.toast.has-lead .lead-icon { margin: 0; flex: none; }
+.toast.good .lead-icon { color: var(--good); }
+.toast.bad .lead-icon { color: var(--bad); }
+[data-log-area] .icon { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: var(--muted); }
+[data-log-area][aria-pressed="true"] .icon { color: currentColor; }
+.sup-badge.has-svg { color: var(--accent); }
+.sup-badge.has-svg .icon { width: 15px; height: 15px; vertical-align: -3px; }
