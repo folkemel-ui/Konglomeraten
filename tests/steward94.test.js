@@ -87,3 +87,51 @@ test('Forvalter 94: månedsrapporten har én linje fra forvalteren', function ()
   w.Steward.stop(s);
   assert.equal(w.Advisor.monthReport(s).personal.steward, null);
 });
+
+// Fase 95: forvalteren holder forsikringene og gir en fast gave.
+test('Forvalter 95: forsikringene følger profilen', function () {
+  var w = T.world();
+  var s = setup(w);
+  T.run(w, s, 120);
+  var types = w.Config.insurance.types.map(function (t) { return t.id; });
+  s.steward.invest.profile = 'forsiktig';
+  var careful = types.filter(function (id) { return w.Steward.insureWanted(s, id); }).length;
+  s.steward.invest.profile = 'offensiv';
+  var bold = types.filter(function (id) { return w.Steward.insureWanted(s, id); }).length;
+  assert.ok(careful >= bold, 'forsiktig forsikrer minst like mye: ' + careful + ' mot ' + bold);
+  s.steward.invest.profile = 'forsiktig';
+  assert.ok(w.Steward.setInsure(s, true));
+  types.forEach(function (id) { assert.equal(w.Insurance.has(s, id), w.Steward.insureWanted(s, id), id); });
+  assert.ok(!w.Steward.setInsure(s, true), 'allerede på');
+  // Du sier opp en selv: ved månedsslutt tegner forvalteren den igjen hvis den er verdt det.
+  var want = types.filter(function (id) { return w.Steward.insureWanted(s, id); })[0];
+  if (want) {
+    delete s.insurance.active[want];
+    var r = w.Steward.insureMonthly(s);
+    assert.ok(w.Insurance.has(s, want) && r.added.length === 1);
+    assert.ok(s.log.some(function (l) { return /^📊 Forvalteren tegnet «/.test(l.text); }));
+  }
+  assert.ok(w.Steward.setInsure(s, false));
+  assert.equal(w.Steward.insureMonthly(s), null);
+});
+
+test('Forvalter 95: fast gave hver måned, med linje i månedsrapporten', function () {
+  var w = T.world();
+  var s = setup(w);
+  assert.equal(w.Steward.giveProblem(s, 123, 'helse'), 'Ukjent beløp');
+  assert.ok(!w.Steward.setGive(s, true, 50000, 'nope'));
+  assert.ok(w.Steward.setGive(s, true, 50000, 'helse'));
+  var given = s.charity.given;
+  toMonthEnd(w, s);
+  assert.equal(s.charity.given - given, 50000);
+  assert.equal(s.steward.give.total, 50000);
+  var p = w.Advisor.monthReport(s).personal;
+  assert.ok(p.gift && p.gift.amount === 50000 && p.gift.cause === 'Helse og forskning', JSON.stringify(p.gift));
+  s.personalWealth = 1000;
+  toMonthEnd(w, s);
+  assert.ok(s.steward.give.last.skipped && s.steward.give.total === 50000, 'hoppet over uten penger');
+  assert.ok(w.Advisor.monthReport(s).personal.gift.skipped);
+  assert.ok(w.Steward.setGive(s, false));
+  assert.equal(w.Advisor.monthReport(s).personal.gift, null);
+  T.noNaN(s);
+});

@@ -1719,6 +1719,16 @@
       var save94 = text(w, 'portfolio-save');
       report('Fase 94: med forvalter står profilen valgt, «Ta over selv» og rapporten', w.document.getElementById('steward-balansert').getAttribute('aria-pressed') === 'true' &&
         !!w.document.getElementById('steward-stop') && /Forvalteren: satte inn .+ Fondene er verdt/.test(save94) && w.document.getElementById('save-share').disabled, save94.slice(0, 200));
+      // Fase 95: forsikring og fast gave via forvalteren
+      w.Steward.setInsure(s94, true); w.Steward.setGive(s94, true, 25000, 'klima');
+      w.document.querySelector('[data-tab-button="finans"]').click(); w.UI.render(s94, 0);
+      var si95 = w.document.getElementById('steward-insure');
+      report('Fase 95: forvalteren styrer forsikringene, og bryterne er låst', !!si95 && si95.checked &&
+        Array.prototype.every.call(w.document.querySelectorAll('#insurance [data-insure]'), function (c) { return c.disabled; }));
+      w.document.querySelector('[data-tab-button="privat"]').click(); w.UIPersonal.showSub('engasjement'); w.UI.render(s94, 0);
+      var g95 = w.document.getElementById('steward-give');
+      report('Fase 95: fast gave står i veldedighet med beløp, formål og stopp', !!g95 && w.document.getElementById('steward-give-amount').value === '25000' &&
+        w.document.getElementById('steward-give-cause').value === 'klima' && !!w.document.getElementById('steward-give-stop'), g95 ? g95.innerText.slice(0, 120) : '');
       w.UI.render(g49, 0);
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');

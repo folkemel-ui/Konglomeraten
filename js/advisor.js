@@ -206,7 +206,9 @@ var Advisor = (function () {
     var fc = Focus.on(state, 'football') && state.football, club = fc && fc.lastMonth ? { name: fc.name, net: fc.lastMonth.net, account: fc.account } : null;   // fase 33
     var sr = typeof Steward !== 'undefined' && Steward.active(state) ? Steward.lastReport(state) : null;   // fase 94: forvalterens rapport
     var steward = sr && state.day - sr.day <= 3 ? { text: Steward.reportText(sr), change: sr.change, fee: sr.fee } : null;
-    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club, steward: steward,
+    var gl = typeof Steward !== 'undefined' ? Steward.lastGift(state) : null;   // fase 95: den faste gaven
+    var gift = gl && state.day - gl.day <= 3 ? { amount: gl.amount, skipped: gl.skipped, cause: Charity.cause(gl.cause).label } : null;
+    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club, steward: steward, gift: gift,
       stress: Math.round(state.person.stress), stressTone: state.person.stress >= 70 ? 'bad' : state.person.stress >= 45 ? 'warn' : 'good' };
   }
 

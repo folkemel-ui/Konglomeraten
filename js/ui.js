@@ -1605,6 +1605,8 @@ var UI = (function () {
       text: '⚽ Klubben ' + (p.club.net >= 0 ? '+' : '−') + short(Math.abs(p.club.net)) }));   // fase 33: pengesluk-varsel
     if (p.steward) parts.push(h('span', { class: p.steward.change === null ? 'muted' : p.steward.change >= 0 ? 'good' : 'bad', title: p.steward.text, id: 'report-steward',
       text: '📊 Forvalteren ' + (p.steward.change === null ? 'har startet' : (p.steward.change >= 0 ? '+' : '−') + short(Math.abs(p.steward.change))) }));   // fase 94
+    if (p.gift) parts.push(h('span', { class: p.gift.skipped ? 'warn' : 'good', id: 'report-gift', title: p.gift.cause,
+      text: p.gift.skipped ? '🤝 Gaven ble hoppet over' : '🤝 Gave ' + short(p.gift.amount) + ' til ' + p.gift.cause.toLowerCase() }));   // fase 95
     parts.push(h('span', { class: p.stressTone, text: 'Stress ' + p.stress }));
     parts.forEach(function (x) { box.appendChild(x); });
   }

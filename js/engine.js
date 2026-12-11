@@ -666,6 +666,7 @@ var Engine = (function () {
         addBill(state, 'rent', 'Lagerleie', storage, state.day);
         addCost(state, storage, 'husleie');
       }
+      Steward.insureMonthly(state);   // fase 95: forvalteren holder forsikringene etter profilen
       Insurance.monthly(state);   // fase 30: forsikringspremien
       var salaries = Staff.monthEndSalary(state);
       if (salaries > 0) {

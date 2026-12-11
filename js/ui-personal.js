@@ -292,7 +292,8 @@ var UIPersonal = (function () {
     if (!ch) return;
     var f = ch.foundation, opts = Charity.options(state);
     var key = [Math.round(state.personalWealth / 1000), ch.given, Charity.cooldownLeft(state), f ? f.capital + f.cause : 0,
-      f ? [f.prize, f.prizes, JSON.stringify(f.building), (f.built || []).join(), f.building ? state.day : ''].join(':') : ''].join('|');   // fase 72
+      f ? [f.prize, f.prizes, JSON.stringify(f.building), (f.built || []).join(), f.building ? state.day : ''].join(':') : '',
+      state.steward ? JSON.stringify(state.steward.give) : ''].join('|');   // fase 72; fase 95: fast gave
     if (key === charityKey) return;
     var act59 = document.activeElement;
     if (act59 && act59.id === 'foundation-amount' && act59.value) return;   // ikke tegn bort et beløp du skriver inn
@@ -327,6 +328,7 @@ var UIPersonal = (function () {
         h('p', { class: 'vc-meta', text: c.text })
       ]));
     });
+    renderGiftPlan(state, grid);
     var fb = $('charity-foundation');
     fb.innerHTML = '';
     var k = Config.charity.foundation;
@@ -455,6 +457,37 @@ var UIPersonal = (function () {
 
   function pctOf(x) { var v = x * 100; return (v < 1 ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v))) + ' %'; }
   // Fase 59: felt for eget beløp til stiftelsen (knappen leser feltet, se klikket på data-amount-from).
+  // Fase 95: fast gave hver måned via forvalteren (beløp og formål, start og stopp).
+  function renderGiftPlan(state, grid) {
+    var h = H.h, short = H.short, x = Steward.ensure(state).give;
+    var box = document.getElementById('steward-give');
+    if (!box) { box = h('div', { id: 'steward-give', class: 'steward-give' }); grid.parentNode.insertBefore(box, grid.nextSibling); }
+    box.innerHTML = '';
+    var amount = h('select', { id: 'steward-give-amount', 'aria-label': 'Beløp i måneden' }, Config.investments.steward.giveBudgets.map(function (v) {
+      var o = h('option', { value: String(v), text: short(v) + ' i måneden' }); if (v === x.budget) o.selected = true; return o;
+    }));
+    var cause = h('select', { id: 'steward-give-cause', 'aria-label': 'Formål' }, Config.charity.causes.map(function (c) {
+      var o = h('option', { value: c.id, text: c.icon + ' ' + c.label }); if (c.id === x.cause) o.selected = true; return o;
+    }));
+    var go = h('button', { class: 'small' + (x.on ? ' secondary' : ''), id: 'steward-give-go', 'data-paction': 'stewardGive', 'data-arg': String(x.budget), 'data-arg2': x.cause,
+      text: x.on ? 'Endre' : 'Start fast gave' });
+    var sync = function () { go.dataset.arg = amount.value; go.dataset.arg2 = cause.value; };
+    amount.addEventListener('change', sync); cause.addEventListener('change', sync);
+    var actions = [amount, cause, go];
+    if (x.on) actions.push(h('button', { class: 'small secondary', id: 'steward-give-stop', 'data-paction': 'stewardGiveStop', text: 'Stopp' }));
+    var last = x.on && x.last ? (x.last.skipped ? 'Sist hoppet over: for lite på konto.' : 'Sist: ' + short(x.last.amount) + ' til ' + Charity.cause(x.last.cause).label.toLowerCase() + ' (' + Engine.dateText(x.last.day) + ').') : '';
+    box.appendChild(h('div', { class: 'vcard' + (x.on ? ' owned' : ' empty') }, [
+      UIKit.iconBox('📊', 'vc-icon'),
+      h('div', { class: 'vc-main' }, [
+        h('div', { class: 'vc-title' }, [h('span', { text: 'Fast gave' })]),
+        h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: x.on ? short(x.budget) + '/mnd' : 'Av' })])
+      ]),
+      h('div', { class: 'vc-actions' }, actions),
+      last ? h('p', { class: 'vc-note', text: last }) : null,
+      h('p', { class: 'vc-meta', text: 'Forvalteren gir beløpet hver månedsslutt fra den private formuen' + (x.on ? '. Gitt i alt: ' + short(x.total) + '.' : ', så lenge du har pengene.') })
+    ]));
+  }
+
   function amountBox(id, label, min, cause, disabled) {
     var h = H.h;
     var input = h('input', { id: id, class: 'amount-input', type: 'number', min: String(min), step: '100000', inputmode: 'numeric', placeholder: 'Eget beløp i kr', 'aria-label': label });

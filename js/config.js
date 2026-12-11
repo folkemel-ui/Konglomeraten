@@ -1011,12 +1011,14 @@ var Config = {
       feeYear: 0.006,
       band: 0.05,
       reports: 12,
+      // Fase 95: insure = forsikringen tegnes når den i snitt dekker minst denne andelen av premien (0 = alle, 1,6 = bare de som lønner seg godt).
+      giveBudgets: [10000, 25000, 50000, 100000, 250000, 1000000],
       profiles: [
-        { id: 'forsiktig', icon: '🛡️', label: 'Forsiktig', text: 'Mest rentefond og obligasjoner. Lite svingning, lav avkastning.', save: 0.1,
+        { id: 'forsiktig', icon: '🛡️', label: 'Forsiktig', text: 'Mest rentefond og obligasjoner. Lite svingning, lav avkastning.', save: 0.1, insure: 0,
           weights: { rente: 0.45, obligasjon: 0.3, indeks: 0.2, gull: 0.05 } },
-        { id: 'balansert', icon: '⚖️', label: 'Balansert', text: 'Halvparten aksjefond, resten trygt. Passer de fleste.', save: 0.2,
+        { id: 'balansert', icon: '⚖️', label: 'Balansert', text: 'Halvparten aksjefond, resten trygt. Passer de fleste.', save: 0.2, insure: 0.9,
           weights: { rente: 0.2, obligasjon: 0.15, indeks: 0.4, bransje: 0.1, fremvoksende: 0.1, gull: 0.05 } },
-        { id: 'offensiv', icon: '🚀', label: 'Offensiv', text: 'Nesten bare aksjefond. Store svingninger, høyest avkastning over tid.', save: 0.3,
+        { id: 'offensiv', icon: '🚀', label: 'Offensiv', text: 'Nesten bare aksjefond. Store svingninger, høyest avkastning over tid.', save: 0.3, insure: 1.6,
           weights: { rente: 0.05, indeks: 0.45, bransje: 0.2, fremvoksende: 0.3 } }
       ]
     },

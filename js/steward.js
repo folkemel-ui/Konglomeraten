@@ -1,7 +1,8 @@
 // Fase 94: forvalteren. Tar seg av fondene og den faste sparingen etter en profil (Config.investments.steward),
 // mot et lite honorar, og gir én kort rapport i måneden i stedet for mange små valg. Ren logikk.
-// state.steward = { invest: { on, profile, since, fees, reports: [{ day, saved, moved, fee, value, change }] } }
-//   Fase 95 legger til forsikring og veldedighet ved siden av invest.
+// state.steward = { invest: { on, profile, since, fees, reports: [{ day, saved, moved, fee, value, change }] },
+//                   insure: { on, last: { day, added, dropped } },            fase 95: forsikringene etter profilen
+//                   give:   { on, cause, budget, total, last: { day, amount, cause, skipped } } }   fase 95: fast gave hver måned
 var Steward = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
   function cfg() { return Config.investments.steward; }
@@ -13,6 +14,8 @@ var Steward = (function () {
     var s = state.steward;
     if (!s.invest) s.invest = { on: false, profile: 'balansert', since: null, fees: 0, reports: [] };
     if (!s.invest.reports) s.invest.reports = [];
+    if (!s.insure) s.insure = { on: false, last: null };
+    if (!s.give) s.give = { on: false, cause: 'lokal', budget: cfg().giveBudgets[1], total: 0, last: null };
     return s;
   }
   function inv(state) { return ensure(state).invest; }
@@ -142,6 +145,88 @@ var Steward = (function () {
     }).filter(function (r) { return r.target > 0 || r.now > 0; });
   }
 
-  return { ensure: ensure, profiles: profiles, profile: profile, active: active, start: start, startProblem: startProblem, stop: stop,
+  // ---------- Fase 95: forsikringene ----------
+  // En forsikring er verdt det når den i snitt dekker minst profile.insure × premien (Insurance.risk).
+  function insureWanted(state, id) {
+    var p = profile(inv(state).profile) || profile('balansert'), r = Insurance.risk(state, id);
+    return r.premiumYear > 0 && r.covered >= r.premiumYear * p.insure;
+  }
+  function insurePlan(state) {
+    return Config.insurance.types.map(function (t) {
+      var want = insureWanted(state, t.id), has = Insurance.has(state, t.id);
+      return { id: t.id, label: t.label, want: want, has: has, change: want !== has };
+    });
+  }
+  // Tegner og sier opp etter planen. Gir { added, dropped } (navn).
+  function insureCheck(state) {
+    var s = Insurance.ensure(state), added = [], dropped = [];
+    insurePlan(state).forEach(function (r) {
+      if (!r.change) return;
+      if (r.want) { s.active[r.id] = state.day; added.push(r.label); } else { delete s.active[r.id]; dropped.push(r.label); }
+    });
+    var x = ensure(state).insure;
+    if (added.length || dropped.length) {
+      x.last = { day: state.day, added: added, dropped: dropped };
+      Engine.log(state, 'info', '📊 Forvalteren ' + [added.length ? 'tegnet «' + added.join('» og «') + '»' : '',
+        dropped.length ? 'sa opp «' + dropped.join('» og «') + '»' : ''].filter(Boolean).join(' og ') + '.');
+    }
+    return { added: added, dropped: dropped };
+  }
+  function setInsure(state, on) {
+    var x = ensure(state).insure;
+    if (!!x.on === !!on) return false;
+    x.on = !!on;
+    if (on) insureCheck(state);
+    else Engine.log(state, 'info', '📊 Du styrer forsikringene selv igjen.');
+    return true;
+  }
+  // Ved månedsslutt, før premien (fra Engine.tick).
+  function insureMonthly(state) {
+    if (!(state.steward && state.steward.insure && state.steward.insure.on)) return null;
+    return insureCheck(state);
+  }
+
+  // ---------- Fase 95: fast gave ----------
+  function giveProblem(state, budget, causeId) {
+    if (cfg().giveBudgets.indexOf(Number(budget)) < 0) return 'Ukjent beløp';
+    if (!Config.charity.causes.some(function (c) { return c.id === causeId; })) return 'Ukjent formål';
+    return null;
+  }
+  function setGive(state, on, budget, causeId) {
+    var x = ensure(state).give;
+    if (on) {
+      budget = Number(budget || x.budget); causeId = causeId || x.cause;
+      if (giveProblem(state, budget, causeId)) return false;
+      var was = x.on;
+      x.on = true; x.budget = budget; x.cause = causeId;
+      Engine.inArea('privat', function () {
+        Engine.log(state, 'info', '📊 Forvalteren gir ' + fmt(budget) + ' i måneden til ' + Charity.cause(causeId).label.toLowerCase() + (was ? ' fra nå.' : ', første gang ved månedsslutt.'));
+      });
+      return true;
+    }
+    if (!x.on) return false;
+    x.on = false;
+    Engine.inArea('privat', function () { Engine.log(state, 'info', '📊 Den faste gaven er stoppet. Forvalteren ga ' + fmt(x.total) + ' i alt.'); });
+    return true;
+  }
+  // Ved månedsslutt (fra Personal, privat område). Gir beløpet som ble gitt (0 når det ikke var penger).
+  function giveMonthly(state) {
+    var x = state.steward && state.steward.give;
+    if (!x || !x.on) return 0;
+    if (state.personalWealth < x.budget) {
+      x.last = { day: state.day, amount: 0, cause: x.cause, skipped: true };
+      Engine.log(state, 'warn', '📊 Forvalteren hoppet over gaven denne måneden. Du har ikke ' + fmt(x.budget) + ' på konto.');
+      return 0;
+    }
+    if (!Charity.give(state, x.cause, x.budget)) return 0;
+    x.total += x.budget;
+    x.last = { day: state.day, amount: x.budget, cause: x.cause, skipped: false };
+    return x.budget;
+  }
+  function lastGift(state) { var x = state.steward && state.steward.give; return x && x.on && x.last ? x.last : null; }
+
+  return { insureWanted: insureWanted, insurePlan: insurePlan, insureCheck: insureCheck, setInsure: setInsure, insureMonthly: insureMonthly,
+    giveProblem: giveProblem, setGive: setGive, giveMonthly: giveMonthly, lastGift: lastGift,
+    ensure: ensure, profiles: profiles, profile: profile, active: active, start: start, startProblem: startProblem, stop: stop,
     monthly: monthly, rebalance: rebalance, saveAmount: saveAmount, feeMonth: feeMonth, reportText: reportText, lastReport: lastReport, mix: mix };
 })();

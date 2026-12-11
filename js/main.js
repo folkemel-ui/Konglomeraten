@@ -199,6 +199,8 @@
       case 'autoSave': Investments.setAutoSave(state, a, b); break;
       case 'stewardStart': Steward.start(state, a); break;   // fase 94
       case 'stewardStop': Steward.stop(state); break;
+      case 'stewardGive': Steward.setGive(state, true, Number(a), b); break;   // fase 95
+      case 'stewardGiveStop': Steward.setGive(state, false); break;
       case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
       case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
       case 'startBuild': Build.start(state, Number(a)); break;
@@ -262,6 +264,7 @@
       return 'Byggingen av raketten har startet';
     }),
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
+    stewardInsure: act(function (on) { Steward.setInsure(state, on); }),   // fase 95
     // Fase 36: valutasikring og samfunnsrolle
     hedge: act(function (id, on) { if (on) World.hedge(state, id); else World.unhedge(state, id); }, 'konsern'),
     role: act(function (action, id) { if (action === 'quit') Society.quit(state, id); else Society.take(state, id); Achievements.check(state); }, 'privat'),

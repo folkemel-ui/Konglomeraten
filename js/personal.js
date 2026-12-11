@@ -234,6 +234,7 @@ var Personal = (function () {
       if (ch.trainee) ch.talent = Math.min(5, ch.talent + traitOf(ch).trainGrowth);
     });
     Investments.monthly(state, rand);
+    if (typeof Steward !== 'undefined') Steward.giveMonthly(state);   // fase 95: fast gave fra forvalteren
     if (rand() < Config.lifeEventChance) lifeEvent(state, rand);
   }
 

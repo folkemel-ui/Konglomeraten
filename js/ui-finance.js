@@ -36,6 +36,7 @@ var UIFinance = (function () {
     $('insurance').addEventListener('change', function (e) {
       var cb = e.target.closest('[data-insure]');
       if (cb) handlers.insure(cb.dataset.insure, cb.checked);
+      if (e.target.id === 'steward-insure') handlers.stewardInsure(e.target.checked);   // fase 95
     });
     // Fase 36: valutasikring
     $('hedges').addEventListener('click', function (e) {
@@ -184,7 +185,8 @@ var UIFinance = (function () {
   function renderInsurance(state) {
     if (!state.insurance) return;
     var ins = state.insurance;
-    var key = [JSON.stringify(ins.active), Insurance.totalPremium(state), ins.covered, ins.incidents.length, ins.claims.length,
+    var sti = state.steward && state.steward.insure, stOn = !!(sti && sti.on);
+    var key = [JSON.stringify(ins.active), stOn, sti && sti.last ? sti.last.day : 0, state.steward ? state.steward.invest.profile : '', Insurance.totalPremium(state), ins.covered, ins.incidents.length, ins.claims.length,
       Config.insurance.types.map(function (t) { return Insurance.premium(state, t.id) + ':' + Insurance.risk(state, t.id).text; }).join(',')].join('|');
     if (key === insureKey) return;
     insureKey = key;
@@ -197,6 +199,7 @@ var UIFinance = (function () {
       var on = Insurance.has(state, t.id), r = Insurance.risk(state, t.id);
       var cb = h('input', { type: 'checkbox', 'data-insure': t.id, 'aria-label': t.label });
       cb.checked = on;
+      if (stOn) { cb.disabled = true; cb.title = 'Forvalteren styrer forsikringene'; }
       box.appendChild(h('label', { class: 'insure-row' + (on ? ' on' : '') }, [
         UIKit.iconBox(t.icon, 'vc-icon'),
         h('span', { class: 'insure-main' }, [
@@ -210,6 +213,24 @@ var UIFinance = (function () {
         h('span', { class: 'switch' }, [cb, h('span', { class: 'switch-ui', 'aria-hidden': 'true' })])
       ]));
     });
+    // Fase 95: forvalteren kan holde forsikringene etter profilen.
+    var prof = Steward.profile(state.steward ? state.steward.invest.profile : 'balansert');
+    var scb = h('input', { type: 'checkbox', id: 'steward-insure', 'aria-label': 'La forvalteren styre forsikringene' });
+    scb.checked = stOn;
+    var names = function (l) { return l.length === 1 ? l[0].toLowerCase() : l.length + ' forsikringer'; };
+    var stLast = stOn && sti.last ? 'Sist ' + Engine.dateText(sti.last.day) + ': ' + [sti.last.added.length ? 'tegnet ' + names(sti.last.added) : '',
+      sti.last.dropped.length ? 'sa opp ' + names(sti.last.dropped) : ''].filter(Boolean).join(', ') + '.' : '';
+    box.appendChild(h('label', { class: 'insure-row steward-row' + (stOn ? ' on' : ''), id: 'steward-insure-row' }, [
+      UIKit.iconBox('📊', 'vc-icon'),
+      h('span', { class: 'insure-main' }, [
+        h('strong', { text: 'La forvalteren styre' }),
+        h('span', { class: 'small', text: 'Profil «' + prof.label + '» (velges under Forvalter i Portefølje): ' + (prof.insure <= 0 ? 'tegner alle.' : prof.insure < 1 ? 'tegner de som dekker omtrent det de koster.' : 'bare de som lønner seg godt.') +
+          ' Sjekkes ved månedsslutt.' }),
+        stLast ? h('span', { class: 'muted small', text: stLast }) : null
+      ]),
+      h('span', { class: 'insure-price', text: '' }),
+      h('span', { class: 'switch' }, [scb, h('span', { class: 'switch-ui', 'aria-hidden': 'true' })])
+    ]));
     var all = Config.insurance.types.length;
     box.appendChild(h('p', { class: 'insure-credit ' + (n === all ? 'good' : 'muted'), id: 'insurance-credit',
       text: '🏦 Alle ' + all + ' gir +' + Config.credit.insuredBonus + ' kredittpoeng' + (n === all ? '. Det har du nå.' : ' (du har ' + n + ' av ' + all + ').') }));
