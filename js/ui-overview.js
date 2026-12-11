@@ -192,20 +192,29 @@ var UIOverview = (function () {
     var wasOpen = !!box.querySelector('details.more[open]');
     box.innerHTML = '';
     var date = function (d) { var c = Engine.calendar(d); return c.dayOfMonth + '. ' + Config.monthNames[c.month] + ' år ' + c.year; };
-    box.appendChild(h('div', { class: 'paper-head' }, [
-      h('span', { class: 'muted small', text: 'Nyheter om deg, rivalene og verden' }),
-      h('span', { class: 'muted small', text: Engine.dateText(state.day) })
+    // Fase 86: avishode som på en ekte avis – navnet, dato, nummer og hvem den skriver for.
+    var cal = Engine.calendar(state.day);
+    box.appendChild(h('header', { class: 'paper-mast' }, [
+      h('div', { class: 'paper-ears' }, [
+        h('span', { text: 'Lokalavis for ' + News.street(state) + ' og omegn' }),
+        h('span', { text: 'Nr. ' + Engine.num(state.day) })
+      ]),
+      h('div', { class: 'paper-name', text: Config.news.name }),
+      h('div', { class: 'paper-dateline' }, [
+        h('span', { text: cal.weekday.charAt(0).toUpperCase() + cal.weekday.slice(1) + ' ' + date(state.day) }),
+        h('span', { class: 'paper-motto', text: 'Næringsliv · Byen · Verden' })
+      ])
     ]));
     box.appendChild(h('article', { class: 'paper-lead tone-' + f.lead.tone }, [
       h('span', { class: 'paper-tag', text: f.lead.tag }),
-      h('h3', null, [h('span', { 'aria-hidden': 'true', text: f.lead.icon + ' ' }), document.createTextNode(f.lead.head)]),
-      h('span', { class: 'muted small', text: date(f.lead.day) })
+      h('h3', { text: f.lead.head }),
+      h('span', { class: 'paper-by', text: date(f.lead.day) })
     ]));
     if (!f.rest.length) return;
     var item = function (n) {
       return h('li', { class: 'tone-' + n.tone }, [
-        h('span', { class: 'paper-icon', 'aria-hidden': 'true', text: n.icon }),
-        h('span', null, [h('span', { class: 'paper-tag', text: n.tag }), document.createTextNode(n.head)]),
+        h('span', { class: 'paper-tag', text: n.tag }),
+        h('span', { class: 'paper-head-line', text: n.head }),
         h('span', { class: 'when', text: date(n.day) })
       ]);
     };

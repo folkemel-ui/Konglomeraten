@@ -142,6 +142,16 @@
       report('Fase 49: avisen får hele bredden når romselskapet ikke vises', !w.document.getElementById('ov-space-card').hidden ||
         w.document.getElementById('ov-news-card').classList.contains('wide'));
       report('Avisen viser høyst tre saker under hovedsaken', w.document.querySelectorAll('#ov-news > .paper-list li').length <= 3);
+      // Fase 86: avisen ser ut som en avis – avishode med navn og dato, serif i overskriftene, spalter med strek
+      var mast86 = w.document.querySelector('#ov-news .paper-mast');
+      var lead86 = w.document.querySelector('#ov-news .paper-lead h3');
+      report('Fase 86: avisen har avishode med navn, dato og nummer', !!mast86 && mast86.querySelector('.paper-name').textContent === w.Config.news.name &&
+        /år \d+/.test(mast86.querySelector('.paper-dateline').textContent) && /Nr\. /.test(mast86.textContent), mast86 ? mast86.textContent : 'mangler');
+      report('Fase 86: avisnavn og overskrifter har serif', !!lead86 && /Georgia|serif/i.test(w.getComputedStyle(lead86).fontFamily) &&
+        /Georgia|serif/i.test(w.getComputedStyle(mast86.querySelector('.paper-name')).fontFamily), lead86 ? w.getComputedStyle(lead86).fontFamily : '');
+      var cols86 = w.document.querySelector('#ov-news > .paper-list');
+      report('Fase 86: sakene står i spalter med strek mellom', !cols86 || (w.getComputedStyle(cols86).columnRuleStyle === 'solid'), cols86 ? w.getComputedStyle(cols86).columnRuleStyle : '');
+      report('Fase 86: kortets egen tittel er skjult (avishodet er tittelen)', w.document.querySelector('#ov-news-card > h2').getBoundingClientRect().height <= 1);
       // Fase 34: Din tid og Vekst er faner i samme kort
       w.document.querySelector('[data-tab-button="drift"]').click();
       var growthBtn = w.document.querySelector('[data-pane-btn="growth-pane"]');
@@ -545,9 +555,17 @@
       // Fase 30: årsrapporten er en egen skjerm
       w.UIYear.show(ys, undefined, { browse: true });
       report('Årsrapporten vises som egen skjerm', visible(w, 'year-report') && /År 1/.test(text(w, 'year-title')) &&
-        w.document.querySelectorAll('#year-cards .kpi-card').length >= 7, text(w, 'year-title'));
+        w.document.querySelectorAll('#year-cards .year-table tbody tr').length >= 7, text(w, 'year-title'));
       report('Årsrapporten har resultat per måned', w.document.querySelectorAll('#year-chart rect').length === 12);
       report('Årsrapporten har høydepunkter', w.document.querySelectorAll('#year-highlights li').length > 0 && text(w, 'year-summary').length > 10);
+      // Fase 86: årsrapporten ser trykt ut – lys side i begge temaer, tabell med kolonner, bunntekst
+      var lum86 = function (el) { var m = w.getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+      var yd86 = w.document.querySelector('#year-report .dialog');
+      var head86 = w.document.querySelectorAll('#year-cards thead th');
+      report('Fase 86: årsrapporten er en lys side med nøkkeltall i tabell', lum86(yd86) > 0.85 && head86.length === 4 &&
+        /^År 1$/.test(head86[1].textContent) && text(w, 'year-foot').indexOf('Årsrapport år 1') >= 0, lum86(yd86).toFixed(2) + ' ' + text(w, 'year-foot'));
+      report('Fase 86: overskriften i årsrapporten har serif', /Georgia|serif/i.test(w.getComputedStyle(w.document.getElementById('year-title')).fontFamily),
+        w.getComputedStyle(w.document.getElementById('year-title')).fontFamily);
       // Fase 53: alle måneder negative → nullinja øverst, og aksen har verdier
       var negYs = JSON.parse(JSON.stringify(ys));
       negYs.monthHistory.forEach(function (m, i) { m.profit = -1000 * (i + 1); });

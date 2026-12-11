@@ -44,16 +44,19 @@ var UIYear = (function () {
     var t = trend(now, before);
     var d = now - before;
     var txt = money ? (d >= 0 ? '+' : '−') + short(Math.abs(d)) : (d >= 0 ? '+' : '−') + Engine.num(Math.abs(d));
-    return { text: t.sign + ' ' + txt + ' mot året før', cls: t.cls };
+    return { text: t.sign + ' ' + txt, cls: t.cls };
   }
 
-  function card(label, value, cls, note, noteCls) {
-    return h('div', { class: 'kpi-card' }, [
-      h('span', { class: 'kpi-label', text: label }),
-      h('span', { class: 'kpi-big ' + (cls || ''), text: value }),
-      note ? h('span', { class: 'kpi-trend ' + (noteCls || 'muted'), text: note }) : null
+  // Fase 86: nøkkeltallene som en tabell i et trykt dokument – i år, året før og endringen.
+  function row(label, value, cls, before, note, noteCls) {
+    return h('tr', null, [
+      h('th', { scope: 'row', text: label }),
+      h('td', { class: 'num ' + (cls || ''), text: value }),
+      h('td', { class: 'num prev', text: before || '–' }),
+      h('td', { class: 'num chg ' + (noteCls || 'muted'), text: note || '' })
     ]);
   }
+  function signed(n) { return (n >= 0 ? '+' : '−') + short(Math.abs(n)); }
 
   // Resultat per måned som søyler (SVG, farger fra temaet).
   // Fase 53: søylene bruker hele høyden – nullinja står øverst når alle måneder er negative – og aksen har verdier.
@@ -134,21 +137,30 @@ var UIYear = (function () {
 
     var cards = $('year-cards');
     cards.innerHTML = '';
-    var c;
-    c = vs(n.revenue, p && p.revenue, true); cards.appendChild(card('Omsetning', short(n.revenue), '', c.text, c.cls));
-    c = vs(n.profit, p && p.profit, true); cards.appendChild(card('Resultat', (n.profit >= 0 ? '+' : '−') + short(Math.abs(n.profit)), n.profit >= 0 ? 'good' : 'bad', c.text, c.cls));
-    c = vs(n.valuation, p && p.valuation, true); cards.appendChild(card('Selskapsverdi', short(n.valuation), '', c.text, c.cls));
-    c = vs(n.cash, p && p.cash, true); cards.appendChild(card('Kassa', short(n.cash), n.cash < 0 ? 'bad' : '', c.text, c.cls));
-    c = vs(n.employees, p && p.employees, false); cards.appendChild(card('Ansatte', Engine.num(n.employees), '', c.text, c.cls));
-    c = vs(n.subsidiaries, p && p.subsidiaries, false); cards.appendChild(card('Datterselskaper', String(n.subsidiaries), '', c.text, c.cls));
-    c = vs(n.personalWealth, p && p.personalWealth, true); cards.appendChild(card('Privat formue', short(n.personalWealth), '', c.text, c.cls));
+    var body = h('tbody'), c;
+    var add = function (tr) { body.appendChild(tr); };
+    c = vs(n.revenue, p && p.revenue, true); add(row('Omsetning', short(n.revenue), '', p && short(p.revenue), c.text, c.cls));
+    c = vs(n.profit, p && p.profit, true); add(row('Resultat', signed(n.profit), n.profit >= 0 ? 'good' : 'bad', p && signed(p.profit), c.text, c.cls));
+    c = vs(n.valuation, p && p.valuation, true); add(row('Selskapsverdi', short(n.valuation), '', p && short(p.valuation), c.text, c.cls));
+    c = vs(n.cash, p && p.cash, true); add(row('Kassa', short(n.cash), n.cash < 0 ? 'bad' : '', p && short(p.cash), c.text, c.cls));
+    c = vs(n.employees, p && p.employees, false); add(row('Ansatte', Engine.num(n.employees), '', p && Engine.num(p.employees), c.text, c.cls));
+    c = vs(n.subsidiaries, p && p.subsidiaries, false); add(row('Datterselskaper', String(n.subsidiaries), '', p && String(p.subsidiaries), c.text, c.cls));
+    c = vs(n.personalWealth, p && p.personalWealth, true); add(row('Privat formue', short(n.personalWealth), '', p && short(p.personalWealth), c.text, c.cls));
     if (n.credit) {
       var gNow = Config.credit.grades.findIndex(function (g) { return g.id === n.credit; });
       var gPrev = p && p.credit ? Config.credit.grades.findIndex(function (g) { return g.id === p.credit; }) : -1;
-      cards.appendChild(card('Kredittvurdering', n.credit, gNow <= 2 ? 'good' : gNow >= 5 ? 'bad' : '',
-        gPrev < 0 ? '' : gPrev === gNow ? '▬ som året før' : (gNow < gPrev ? '▲ opp fra ' : '▼ ned fra ') + p.credit, gPrev < 0 || gPrev === gNow ? 'muted' : gNow < gPrev ? 'good' : 'bad'));
+      add(row('Kredittvurdering', n.credit, gNow <= 2 ? 'good' : gNow >= 5 ? 'bad' : '', p && p.credit,
+        gPrev < 0 ? '' : gPrev === gNow ? '▬' : gNow < gPrev ? '▲ opp' : '▼ ned', gPrev < 0 || gPrev === gNow ? 'muted' : gNow < gPrev ? 'good' : 'bad'));
     }
-    if (r.given) cards.appendChild(card('Gitt bort', short(r.given), 'good', n.foundation ? 'stiftelsen har ' + short(n.foundation) : ''));
+    if (r.given) add(row('Gitt bort', short(r.given), 'good', '', n.foundation ? 'stiftelsen: ' + short(n.foundation) : ''));
+    cards.appendChild(h('table', { class: 'year-table' }, [
+      h('caption', { class: 'sr-only', text: 'Nøkkeltall år ' + r.year + (p ? ' mot år ' + p.year : '') }),
+      h('thead', null, [h('tr', null, [h('th', { scope: 'col', text: 'Nøkkeltall' }), h('th', { scope: 'col', class: 'num', text: 'År ' + r.year }),
+        h('th', { scope: 'col', class: 'num', text: p ? 'År ' + p.year : 'Året før' }), h('th', { scope: 'col', class: 'num', text: 'Endring' })])]),
+      body
+    ]));
+    // Bunnteksten på «siden»
+    $('year-foot').textContent = (state.groupName || state.business.name) + ' · Årsrapport år ' + r.year;
 
     var chart = $('year-chart');
     chart.innerHTML = '';
