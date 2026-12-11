@@ -42,6 +42,13 @@ var UISettings = (function () {
     $('speed-select').value = String(settings.defaultSpeed);
 
     $('open-settings').addEventListener('click', open);
+    $('systems-list').addEventListener('change', function (e) {
+      var id = e.target.dataset && e.target.dataset.system;
+      if (!id) return;
+      var want = e.target.checked;
+      renderSystems();   // bryteren står som før til valget er gjort (spørsmålet kan avbrytes)
+      handlers.setSystem(id, want, renderSystems);
+    });
     $('close-settings').addEventListener('click', close);
     $('settings').addEventListener('click', function (e) { if (e.target.id === 'settings') close(); });
     document.addEventListener('keydown', function (e) {
@@ -145,8 +152,18 @@ var UISettings = (function () {
     $('anim-toggle').checked = settings.animations !== false;
     $('import-status').textContent = '';
     renderSlots();
+    renderSystems();
     $('settings').classList.remove('hidden');
     $('close-settings').focus();
+  }
+
+  // Fase 90: systemene i spillet som er i gang. Et system i bruk spør før det skrus av (handlers.setSystem).
+  function renderSystems() {
+    var box = $('systems-list');
+    if (!box) return;
+    var state = handlers.currentState();
+    if (!state) { box.innerHTML = ''; box.appendChild(H.h('p', { class: 'muted small', text: 'Start et spill først.' })); return; }
+    UIKit.systemRows(box, function (id) { return Focus.on(state, id); }, function (id) { return Focus.inUse(state, id); }, 'sys');
   }
 
   function close() {

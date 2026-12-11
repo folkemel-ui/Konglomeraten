@@ -345,13 +345,29 @@
         render();
       }
     },
-    startGame: function (industryId, name, playerName) {
+    startGame: function (industryId, name, playerName, systems) {
       if (pendingSlot) { Save.setActive(pendingSlot); pendingSlot = null; }   // fase 54
       state = Engine.newGame(industryId, name, playerName);
+      Focus.apply(state, systems);   // fase 90: systemene som er skrudd av fra start
       catchStart = null;
       UI.showStart(false);
       setSpeed(0);
       persist();
+    },
+    // Fase 90: skru et system av eller på. Et system i bruk spør først. done() tegner bryterne på nytt.
+    setSystem: function (id, on, done) {
+      if (!state) return;
+      var run = function () {
+        if (Focus.set(state, id, on)) {
+          UI.toast((Focus.system(id).label) + (on ? ' er skrudd på.' : ' er skrudd av.'), 'info');
+          persist();
+          UI.render(state, speed);
+        }
+        if (done) done();
+      };
+      var q = on ? null : Focus.offQuestion(state, id);
+      if (q) UIKit.ask(q, { title: 'Skru av ' + Focus.system(id).label.toLowerCase() + '?', ok: 'Skru av' }, run);
+      else run();
     },
     newGame: function () {
       pendingSlot = null;

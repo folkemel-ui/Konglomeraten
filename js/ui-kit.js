@@ -583,6 +583,21 @@ var UIKit = (function () {
   }
   function asking() { var b = $('confirm'); return !!b && !b.classList.contains('hidden'); }
 
+  // Fase 90: bryterne for systemene (innstillingene og startskjermen). isOn(id) → bool, note(id) → tekst eller null.
+  function systemRows(box, isOn, note, prefix) {
+    box.innerHTML = '';
+    Focus.list().forEach(function (x) {
+      var id = prefix + '-' + x.id, on = isOn(x.id), n = note ? note(x.id) : null;
+      var cb = h('input', { type: 'checkbox', id: id, 'data-system': x.id });
+      cb.checked = on;
+      box.appendChild(h('label', { class: 'system-row' + (on ? '' : ' off'), for: id }, [
+        iconBox(x.icon, 'vc-icon'),
+        h('span', { class: 'system-main' }, [h('strong', { text: x.label }), h('span', { class: 'muted small', text: n || x.text })]),
+        cb
+      ]));
+    });
+  }
+
   // Fase 47: kjøp for mer enn 10 % av formuen spør først. Mindre kjøp kjøres med en gang (og kan angres).
   var BIG_BUY = 0.1;
   function bigBuy(state, price, what, run) {
@@ -880,6 +895,6 @@ var UIKit = (function () {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, iconBox: iconBox, emojiIcon: emojiIcon, svgIcon: svgIcon, leadIcon: leadIcon, withLead: withLead, EMOJI_ICONS: EMOJI_ICONS, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, setHint: setHint, cardNote: cardNote, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, cardNote: cardNote, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, systemRows: systemRows, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

@@ -1619,6 +1619,15 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
 .industry-level.level-krevende { color: var(--warn); border-color: var(--warn); }
 .start-load { margin-top: 14px; }
 .start-load textarea { width: 100%; margin-top: 8px; }
+/* Fase 90: fokusmodus, bryterne for systemene (innstillingene og startskjermen) */
+.start-systems { margin-top: 14px; }
+.systems-list { display: grid; gap: 6px; margin-top: 8px; }
+.systems-list label.system-row { display: grid; margin: 0; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.systems-list .system-row:hover { border-color: var(--accent); }
+.systems-list .system-row.off { opacity: .6; }
+.systems-list .system-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.system-main { display: grid; gap: 2px; min-width: 0; }
 body.on-start .tabs { display: none; }
 @media (max-width: 720px) {
   /* «Start bedriften» står fast nederst i dialogen, så den synes uten å rulle */

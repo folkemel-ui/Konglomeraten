@@ -1619,11 +1619,36 @@
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'i', bubbles: true }));
       report('Fase 50: tasten I åpner innstillingene', visible(w, 'settings'));
       w.UIKit.showPane('settings-game');
-      report('Fase 50: innstillingene har fanene Spill, Lagring og Avansert', w.document.querySelectorAll('#settings [data-pane-btn]').length === 3 &&
+      report('Fase 50: innstillingene har fanene Spill, Systemer, Lagring og Avansert', w.document.querySelectorAll('#settings [data-pane-btn]').length === 4 &&
         !w.document.getElementById('settings-game').hidden && w.document.getElementById('settings-save').hidden &&
         w.document.getElementById('settings-game').contains(w.document.getElementById('sound-toggle')));
       w.document.querySelector('[data-pane-btn="settings-save"]').click();
       report('Fase 50: Lagring viser lagringsplassene', !w.document.getElementById('settings-save').hidden && w.document.getElementById('settings-game').hidden);
+      // Fase 90: fokusmodus i innstillingene og på startskjermen
+      w.document.querySelector('[data-pane-btn="settings-systems"]').click();
+      var sys90 = w.document.querySelectorAll('#systems-list input[data-system]');
+      report('Fase 90: Systemer har en bryter per system, alle på', sys90.length === w.Focus.list().length && [].every.call(sys90, function (c) { return c.checked; }),
+        sys90.length + ' brytere');
+      // Spillet i innstillingene er spillet som går (lagres med en gang), ikke g49.
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      var used90 = w.Focus.list().filter(function (x) { return w.Focus.inUse(w.Save.load(), x.id); })[0];
+      var free90 = w.Focus.list().filter(function (x) { return !w.Focus.inUse(w.Save.load(), x.id); })[0];
+      if (free90) {
+        w.document.getElementById('sys-' + free90.id).click();
+        report('Fase 90: et system som ikke er i bruk, skrus av uten spørsmål (' + free90.label + ')', !w.Focus.on(w.Save.load(), free90.id) && !w.__lastQuestion &&
+          !w.document.getElementById('sys-' + free90.id).checked && w.document.getElementById('sys-' + free90.id).closest('.system-row').classList.contains('off'));
+        w.document.getElementById('sys-' + free90.id).click();
+        report('Fase 90: og på igjen', w.Focus.on(w.Save.load(), free90.id) && w.document.getElementById('sys-' + free90.id).checked);
+      }
+      if (used90) {
+        w.document.getElementById('sys-' + used90.id).click();
+        report('Fase 90: et system i bruk spør først, og «Avbryt» lar det stå på (' + used90.label + ')', w.__lastQuestion === w.Focus.offQuestion(w.Save.load(), used90.id) &&
+          w.Focus.on(w.Save.load(), used90.id) && w.document.getElementById('sys-' + used90.id).checked, w.__lastQuestion);
+      }
+      w.localStorage.removeItem('konglomerat-test-answer');
+      var start90 = w.document.querySelectorAll('#start-systems-list input[data-system]');
+      report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');
       w.document.getElementById('close-settings').click();
       var sel50 = w.document.getElementById('speed-select'), play50 = w.document.getElementById('play'), before50 = sel50.selectedIndex;

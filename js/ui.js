@@ -229,7 +229,7 @@ var UI = (function () {
       el.industries.appendChild(card);
     });
     $('start-game').addEventListener('click', function () {
-      handlers.startGame(selectedIndustry, el['company-name'].value, $('player-name').value);
+      handlers.startGame(selectedIndustry, el['company-name'].value, $('player-name').value, startSystems);
     });
     // Fase 54: tilbake til spillet du hadde, når du startet et nytt på en annen plass (også med Esc).
     $('start-back').addEventListener('click', function () { handlers.backFromStart(); });
@@ -240,6 +240,21 @@ var UI = (function () {
       handlers.backFromStart();
     }, true);
     selectIndustry(Object.keys(Config.industries)[0]);
+    // Fase 90: velg systemene ved start (alle er på til du skrur noen av).
+    renderStartSystems();
+    $('start-systems-list').addEventListener('change', function (e) {
+      var id = e.target.dataset && e.target.dataset.system;
+      if (!id) return;
+      if (e.target.checked) delete startSystems[id]; else startSystems[id] = false;
+      renderStartSystems();
+    });
+  }
+
+  var startSystems = {};
+  function renderStartSystems() {
+    K.systemRows($('start-systems-list'), function (id) { return startSystems[id] !== false; }, null, 'start-sys');
+    var off = Focus.list().filter(function (x) { return startSystems[x.id] === false; });
+    $('start-systems-sum').textContent = off.length ? 'Systemer: ' + off.length + ' av ' + Focus.list().length + ' er av' : 'Systemer: alle er på';
   }
 
   function selectIndustry(id) {

@@ -770,6 +770,7 @@
       <!-- Fase 50: innstillingene i tre faner, det du endrer oftest først -->
       <div class="pane-tabs" role="tablist" aria-label="Innstillinger">
         <button type="button" role="tab" data-pane-btn="settings-game">Spill</button>
+        <button type="button" role="tab" data-pane-btn="settings-systems">Systemer</button>
         <button type="button" role="tab" data-pane-btn="settings-save">Lagring</button>
         <button type="button" role="tab" data-pane-btn="settings-advanced">Avansert</button>
       </div>
@@ -826,6 +827,11 @@
           </div>
         </div>
 
+      </div>
+      <!-- Fase 90: fokusmodus, velg systemene du vil bruke (lagres i spillet, state.ui.systems) -->
+      <div class="pane" id="settings-systems" role="tabpanel" hidden>
+        <p class="muted small">Skru av det du ikke vil bruke. Valget gjelder dette spillet og kan endres når som helst.</p>
+        <div class="systems-list" id="systems-list"></div>
       </div>
       <div class="pane" id="settings-save" role="tabpanel" hidden>
         <h3>Lagringsplasser</h3>
@@ -892,6 +898,11 @@
       <input id="company-name" type="text" maxlength="40">
       <label for="player-name">Ditt navn</label>
       <input id="player-name" type="text" maxlength="40" placeholder="Alex Berg">
+      <details class="more start-systems" id="start-systems">
+        <summary id="start-systems-sum">Systemer: alle er på</summary>
+        <p class="muted small">Skru av det du ikke vil bruke. Du kan endre det senere i Innstillinger.</p>
+        <div class="systems-list" id="start-systems-list"></div>
+      </details>
       <p class="muted small" id="start-slot-note" hidden></p>
       <button id="start-game" class="primary">Start bedriften</button>
       <!-- Fase 51: en ny enhet kan hente inn en lagring uten å starte et spill først -->
@@ -1076,6 +1087,7 @@
   <script src="js/products.js"></script>
   <script src="js/investments.js"></script>
   <script src="js/build.js"></script>
+  <script src="js/focus.js"></script>
   <script src="js/collect.js"></script>
   <script src="js/score.js"></script>
   <script src="js/advisor.js"></script>
