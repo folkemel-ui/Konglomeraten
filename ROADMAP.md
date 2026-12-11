@@ -1231,14 +1231,22 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - `Football.seasonReport` (i `finalize`, lagret i `c.reports`), `reportDue`/`report`. Dialogen `#season-report` pauser spillet 30. november, med «Se november» til månedsrapporten, bla mellom sesongene og et feiringsbanner ved opprykk eller trofé. Knappen «📋 Sesongrapport» i klubbkortet. Resten av troppen har faste navn gjennom sesongen, så toppscoreren blir riktig
 
 ## Fase 74 – Flyselskapet: kjernen
-- [ ] Konsernet starter «[Konsernnavn] Air» med penger fra kassa (ikke privat formue), låst opp når konsernet har selskaper i f.eks. tre land; hovedkontorlandet er knutepunktet (eget `state.airline`, `Config.airline`, egen logikkfil)
-- [ ] Flåten: tre flytyper (regionalfly, mellomdistanse, langdistanse) med seter og rekkevidde; rekkevidden bestemmer hvilke ruter flyet kan fly
-- [ ] Ruter fra knutepunktet til land på kartet: avstand fra `lon`/`lat`, etterspørsel = størrelsen på begge landene + turister + forretningsreiser (flere med datterselskaper i landet); du velger avganger per uke og billettpris
-- [ ] Belegget (andel fulle seter) er nøkkeltallet; lavt belegg gir tap. Tynne marginer: jevn inntekt og prestisje, men ingen gullgruve
-- [ ] Kostnader: drivstoff med egen pris som svinger, mannskap og landingsavgifter etter `costLevel` i landet
-- [ ] Kort i «Børs og vekst» med nøkkeltall (passasjerer per måned, belegg, resultat, flåte) og en rutetabell (rute, avstand, avganger, pris, belegg, resultat, ⋯ for å legge ned)
-- [ ] Rutene på kartet som buer fra knutepunktet: tykkelse = avganger, farge = belegg eller resultat, i en egen kartmodus «Ruter»
-- [ ] Flyselskapets verdi i `Engine.valuation`, og tester i `tests/` (lønnsomhet, belegg, ingen NaN)
+- [x] Konsernet starter «[Konsernnavn] Air» med penger fra kassa (ikke privat formue), låst opp når konsernet har selskaper i f.eks. tre land; hovedkontorlandet er knutepunktet (eget `state.airline`, `Config.airline`, egen logikkfil)
+  - `js/airline.js` (Airline): 50 mill. fra kassa (`Engine.addInvest`), krever tre land med hjemlandet medregnet. Navnet er konsernnavnet (eller hjemmebedriften) + «Air». Knutepunkt i Oslo
+- [x] Flåten: tre flytyper (regionalfly, mellomdistanse, langdistanse) med seter og rekkevidde; rekkevidden bestemmer hvilke ruter flyet kan fly
+  - 80/180/300 seter, 2 500/6 000/14 000 km (Australia er for langt for alle). Hvert fly har 90 flytimer i uka; tur-retur pluss snutid bestemmer hvor mange avganger flyene rekker. Fly kan selges for 70 % når de ikke trengs
+- [x] Ruter fra knutepunktet til land på kartet: avstand fra `lon`/`lat`, etterspørsel = størrelsen på begge landene + turister + forretningsreiser (flere med datterselskaper i landet); du velger avganger per uke og billettpris
+  - Storsirkelavstand, etterspørsel = base × √(størrelsene) × turisme × (1 + 15 % per datterselskap i landet) / avstand, og færre passasjerer med høyere pris (elastisitet 3). «Foreslå» gir avganger etter etterspørselen og prisen som gir mest (`Airline.suggest`/`bestPrice`)
+- [x] Belegget (andel fulle seter) er nøkkeltallet; lavt belegg gir tap. Tynne marginer: jevn inntekt og prestisje, men ingen gullgruve
+  - Kostnaden per sete er ca. 75–80 % av vanlig pris med fullt fly, så under ca. 70 % belegg taper ruten. Et godt rutenett gir rundt 10 mill. i måneden mot flere hundre millioner i fly. Prestisje per rute (`Airline.prestige` i `Personal.prestige`)
+- [x] Kostnader: drivstoff med egen pris som svinger, mannskap og landingsavgifter etter `costLevel` i landet
+  - Drivstoffprisen (`airline.fuel`, 0,6–1,6) svinger daglig mot 1 med egen tilfeldighet. Mannskap per flytime, landingsavgift per sete etter snittet av `costLevel` i begge ender, pluss administrasjon og vedlikehold per fly hver måned, og 22 % skatt
+- [x] Kort i «Børs og vekst» med nøkkeltall (passasjerer per måned, belegg, resultat, flåte) og en rutetabell (rute, avstand, avganger, pris, belegg, resultat, ⋯ for å legge ned)
+  - Kortet «Flyselskap» (`#airline-card`): nøkkeltall, flåten med kjøp og salg, skjema for ny rute med anslag, og rutetabellen med − / + avganger, «Pris …» (beste pris) og ⋯ Legg ned
+- [x] Rutene på kartet som buer fra knutepunktet: tykkelse = avganger, farge = belegg eller resultat, i en egen kartmodus «Ruter»
+  - Kartmodusen «Flyruter» (`routes` i `World.MAP_MODES`): buer fra Oslo, tykkelse etter avganger, farge etter belegg (over 80 %, 60–80 %, under 60 %), og landene farget på samme måte
+- [x] Flyselskapets verdi i `Engine.valuation`, og tester i `tests/` (lønnsomhet, belegg, ingen NaN)
+  - Resultatet føres som konsern (`subRevenue`/`subCost`/`subNet`), så det er med i snittresultatet. Flåten (70 % av prisen) legges til i `operatingValue` (`Airline.assetValue`). Tester i tests/airline74.test.js
 
 ## Fase 75 – Flyselskapet: drift og koblinger til konsernet
 - [ ] Kjøpe eller leie fly: kjøp koster mye med en gang, leie lite i starten men mer hver måned
