@@ -726,65 +726,8 @@ var Engine = (function () {
     state.totals.revenue += t.revenue;
     state.totals.sold += t.sold;
 
-    if (state.day % Config.monthLength === 0 && !state.gameOver) {
-      // Rente på penger i kassa
-      if (state.money > 0) {
-        var interestIn = Math.round(state.money * Config.cashInterestRate / 12);
-        state.money += interestIn;
-        state.month.revenue += interestIn;
-        state.totals.revenue += interestIn;
-      }
-      // Skatt på overskuddet i hjemmebedriften (datterselskapene skattes i sine land).
-      // Underskudd kan trekkes fra senere.
-      var homeProfit = state.month.revenue - state.month.cost - (state.month.subNet || 0) + (state.month.subTax || 0);
-      if (homeProfit < 0) {
-        state.taxLossCarry += -homeProfit;
-      } else if (homeProfit > 0) {
-        var deduct = Math.min(state.taxLossCarry, homeProfit);
-        state.taxLossCarry -= deduct;
-        var homeTax = Math.round((homeProfit - deduct) * Config.tax.homeRate);
-        if (homeTax > 0) {
-          addBill(state, 'tax', 'Skatt i Norge', homeTax, state.day + 30);
-          addCost(state, homeTax, 'skatt');
-        }
-      }
-      var profit = state.month.revenue - state.month.cost;
-      var cashChange = state.money - state.month.startCash;
-      var cal = calendar(state.day);
-      addLog(state, profit >= 0 ? 'good' : 'bad',
-        capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
-        ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
-      state.prevMonthProfit = state.lastMonthProfit;
-      state.lastMonthProfit = profit;
-      var invest = state.month.invest || 0;   // fase 70
-      state.lastMonthOperating = profit + invest;
-      var costs = {};
-      Object.keys(state.month.costs || {}).forEach(function (k) { costs[k] = Math.round(state.month.costs[k]); });
-      state.monthHistory.push({
-        month: state.day / Config.monthLength, endDay: state.day,
-        revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
-        cash: Math.round(state.money), cashChange: Math.round(cashChange), debt: Math.round(debt(state)),   // debt: fase 20
-        // Fase 20: til statistikkgrafen måned for måned i det første året
-        valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), netWorth: Math.round(Personal.netWorth(state)),
-        // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
-        costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
-        subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
-        records: monthRecords(state, profit, state.month.revenue),
-        invest: Math.round(invest), operating: Math.round(profit + invest)   // fase 70
-      });
-      Records.monthly(state, profit, state.month.revenue);   // fase 36: rekordtavla
-      if (state.monthHistory.length > 36) state.monthHistory.shift();
-      Credit.monthly(state);   // fase 30
-      inArea('privat', function () { Charity.monthly(state); });
-      if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
-      state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {} };
-    }
 
-    if (state.day === state.investorNextDay && investorOffer(state)) {
-      addLog(state, 'info', 'En investor vil gjerne snakke med deg. Se «Finansiering».');
-    }
-
-    // 10. Ansatte, markedsføring, hendelser og prestasjoner
+    // 10. Ansatte, markedsføring, hendelser og privatlivet
     if (!state.gameOver) {
       inArea('ansatte', function () { Staff.tick(state, rand); });
       Marketing.tick(state, t);
@@ -792,8 +735,19 @@ var Engine = (function () {
       Events.tick(state, rand);
       Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
       Competitors.tick(state, rand);
-      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
       inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); Society.tick(state); });
+    }
+
+    // 11. Månedsslutt (fase 71: etter alt som kan koste eller gi penger i dag)
+    if (state.day % Config.monthLength === 0 && !state.gameOver) closeMonth(state);
+
+    if (state.day === state.investorNextDay && investorOffer(state)) {
+      addLog(state, 'info', 'En investor vil gjerne snakke med deg. Se «Finansiering».');
+    }
+
+    // 12. Det som leser den avsluttede måneden: børsen (kvartalet), rangeringen og avisen. Så prestasjonene.
+    if (!state.gameOver) {
+      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
       Achievements.check(state);
     }
 
@@ -813,6 +767,62 @@ var Engine = (function () {
 
     if (!state.gameOver) state.day += 1;
     return state;
+  }
+
+  // Fase 71: månedsslutt – rente på kassa, skatt, månedens tall i historikken og en ny måned.
+  // Kjøres helt til slutt i tick (etter lønn, sponsorer og markedsføring), så alt fra siste dag havner i riktig måned.
+  function closeMonth(state) {
+    // Rente på penger i kassa
+    if (state.money > 0) {
+      var interestIn = Math.round(state.money * Config.cashInterestRate / 12);
+      state.money += interestIn;
+      state.month.revenue += interestIn;
+      state.totals.revenue += interestIn;
+    }
+    // Skatt på overskuddet i hjemmebedriften (datterselskapene skattes i sine land).
+    // Underskudd kan trekkes fra senere.
+    var homeProfit = state.month.revenue - state.month.cost - (state.month.subNet || 0) + (state.month.subTax || 0);
+    if (homeProfit < 0) {
+      state.taxLossCarry += -homeProfit;
+    } else if (homeProfit > 0) {
+      var deduct = Math.min(state.taxLossCarry, homeProfit);
+      state.taxLossCarry -= deduct;
+      var homeTax = Math.round((homeProfit - deduct) * Config.tax.homeRate);
+      if (homeTax > 0) {
+        addBill(state, 'tax', 'Skatt i Norge', homeTax, state.day + 30);
+        addCost(state, homeTax, 'skatt');
+      }
+    }
+    var profit = state.month.revenue - state.month.cost;
+    var cashChange = state.money - state.month.startCash;
+    var cal = calendar(state.day);
+    addLog(state, profit >= 0 ? 'good' : 'bad',
+      capitalize(Config.monthNames[cal.month]) + ' år ' + cal.year + ': ' + (profit >= 0 ? 'overskudd ' : 'underskudd ') + formatMoney(Math.abs(profit)) +
+      ', kassa ' + (cashChange >= 0 ? 'økte ' : 'sank ') + formatMoney(Math.abs(cashChange)) + '.');
+    state.prevMonthProfit = state.lastMonthProfit;
+    state.lastMonthProfit = profit;
+    var invest = state.month.invest || 0;   // fase 70
+    state.lastMonthOperating = profit + invest;
+    var costs = {};
+    Object.keys(state.month.costs || {}).forEach(function (k) { costs[k] = Math.round(state.month.costs[k]); });
+    state.monthHistory.push({
+      month: state.day / Config.monthLength, endDay: state.day,
+      revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
+      cash: Math.round(state.money), cashChange: Math.round(cashChange), debt: Math.round(debt(state)),   // debt: fase 20
+      // Fase 20: til statistikkgrafen måned for måned i det første året
+      valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), netWorth: Math.round(Personal.netWorth(state)),
+      // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
+      costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
+      subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
+      records: monthRecords(state, profit, state.month.revenue),
+      invest: Math.round(invest), operating: Math.round(profit + invest)   // fase 70
+    });
+    Records.monthly(state, profit, state.month.revenue);   // fase 36: rekordtavla
+    if (state.monthHistory.length > 36) state.monthHistory.shift();
+    Credit.monthly(state);   // fase 30
+    inArea('privat', function () { Charity.monthly(state); });
+    if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
+    state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {} };
   }
 
   // Rekorder (fase 19): første overskudd, beste resultat og høyeste omsetning noensinne.
