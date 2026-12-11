@@ -1194,9 +1194,12 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 
 ## Fase 69 – Selskapsverdien hopper ikke
 Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én måned til den neste, fordi `Engine.valuation` bygger på `lastMonthProfit` (én måned med underskudd gir minsteverdien), og kassa (39 mrd.) var ikke med.
-- [ ] `Engine.valuation` bruker snittresultatet for de siste 12 månedene (eller så mange som finnes), ikke bare forrige måned
-- [ ] Netto kassa (kassa minus gjeld) legges til i verdien
-- [ ] Test: én måned med stort underskudd flytter verdien lite; rangering, poeng og lånegrense svinger ikke; balansetesten (`tests/balance.js`) justeres bevisst hvis grensene flytter seg
+- [x] `Engine.valuation` bruker snittresultatet for de siste 12 månedene (eller så mange som finnes), ikke bare forrige måned
+  - `Engine.avgProfit`: forrige måned (`lastMonthProfit`) + opptil 11 før fra `monthHistory`; `Config.investor.profitMonths`
+- [x] Netto kassa (kassa minus gjeld) legges til i verdien
+  - Bare når den er positiv (`Engine.netCash`, `cashShare`). `Engine.operatingValue` er verdien uten kassa – den brukes av megaprosjektenes nytte, så +10 % ikke ganges med kassa. «i»-forklaring på Selskapets verdi og Konsernverdi
+- [x] Test: én måned med stort underskudd flytter verdien lite; rangering, poeng og lånegrense svinger ikke; balansetesten (`tests/balance.js`) justeres bevisst hvis grensene flytter seg
+  - tests/value69.test.js. Grensene er ikke endret: app er nå innenfor, verksted år 1–2 er fortsatt under (som før). Verdien i vekstfasen blir lavere fordi snittet henger etter (bakeri år 3: 156 mill. mot 244 mill.)
 
 ## Fase 70 – Finans og privat: refinansiering, obligasjoner, aksjer i rivaler og stiftelsen som aktør
 - [ ] Refinansiering: bytt et dyrt lån mot et billigere når kredittkarakteren blir bedre, mot et gebyr (nå beholder lånene renta de fikk)
