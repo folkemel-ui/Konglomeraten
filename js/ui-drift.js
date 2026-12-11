@@ -172,7 +172,8 @@ var UIDrift = (function () {
         UIKit.titled('Daglig leder: ' + m.name, '👔'),
         UIKit.moreMenu('manager', [h('button', { class: 'small secondary danger', 'data-growth': 'manager-fire', 'data-name': m.name, text: 'Si opp' })]),
         h('span', { class: 'meta', text: fmt(Manager.salary(state)) + '/mnd · styrer pris, produksjon og innkjøp · jobber ' +
-          m.hours.production + ' t produksjon, ' + m.hours.sales + ' t salg og ' + m.hours.admin + ' t administrasjon' })
+          m.hours.production + ' t produksjon, ' + m.hours.sales + ' t salg og ' + m.hours.admin + ' t administrasjon' }),
+        managerTrial(state)
       ]));
     } else if (isUnlocked(state, 'ansatte')) {
       var mb = h('button', { class: 'small', 'data-growth': 'manager-hire', text: fmt(Manager.salary(state)) + '/mnd' });
@@ -183,6 +184,38 @@ var UIDrift = (function () {
           ' timer om dagen der det trengs. Dine egne timer blir frigjort til konsernet og familien.' })
       ]));
     }
+  }
+
+  // Fase 80: hva lederen prøver med prisen nå, siste lærdom, og prisene den husker.
+  var mgrMemOpen = false;   // visningsvalg: listen holdes åpen når kortet tegnes på nytt
+  function managerTrial(state) {
+    var st = Manager.trialStatus(state);
+    if (!st) return null;
+    var kids = [h('span', { class: 'mgr-now', id: 'mgr-trial-now', text: '🧪 ' + st.now })];
+    if (st.lesson) kids.push(h('span', { class: 'mgr-lesson' + (st.lesson.kept ? ' good' : ''), id: 'mgr-lesson',
+      text: '💡 ' + st.lesson.text + ' (' + Engine.dateText(st.lesson.day, true) + ')' }));
+    if (st.memory.length >= 2) {
+      var best = st.memory.reduce(function (b, x) { return x.profit > b.profit ? x : b; });
+      var det = h('details', { class: 'more mgr-memory', id: 'mgr-memory' }, [
+        h('summary', { text: 'Det lederen har lært om prisen (' + st.memory.length + ' priser)' }),
+        h('table', { class: 'outlet-table' }, [
+          h('thead', null, [h('tr', null, ['Pris', 'Kunder/dag', 'Fortjeneste/dag', 'Målt'].map(function (x) { return h('th', { text: x }); }))]),
+          h('tbody', null, st.memory.map(function (x) {
+            return h('tr', { class: x === best ? 'best' : '' }, [
+              h('td', { text: Engine.num(x.price) + ' kr' + (x.price === state.business.price ? ' (nå)' : '') }),
+              h('td', { text: Engine.num(Math.round(x.customers)) }),
+              h('td', { text: fmt(Math.round(x.profit)) }),
+              h('td', { text: x.days + ' d' })
+            ]);
+          }))
+        ])
+      ]);
+      UIKit.labelCells(det.querySelector('table'));
+      det.open = mgrMemOpen;
+      det.addEventListener('toggle', function () { mgrMemOpen = det.open; });
+      kids.push(det);
+    }
+    return h('div', { class: 'meta mgr-trial' }, kids);
   }
 
   // Fase 68: tall per utsalgssted (forrige måned) med «Flytt» og «Legg ned».
@@ -457,7 +490,7 @@ var UIDrift = (function () {
       priceMore.push('Konkurrentene tar i snitt ' + fmt(avg) + ' (du er ' + (diff === 0 ? 'likt' : (diff > 0 ? fmt(diff) + ' dyrere' : fmt(-diff) + ' billigere')) + ')');
     }
     var mgr = Manager.get(state);
-    if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (justeres hver uke)');
+    if (mgr) priceParts.unshift('👔 Prisen styres av ' + mgr.name + ' (prøver seg fram uke for uke – se Daglig leder under Tid og vekst)');   // fase 80
     el.price.disabled = !!mgr;
     document.querySelectorAll('[data-step="price"]').forEach(function (bt) { bt.disabled = !!mgr; });
     el['price-hint'].innerHTML = '';

@@ -610,6 +610,17 @@
       w.UIPersonal.render(fs);
       report('Fase 59: halv effekt står på kortet', visible(w, 'charity-cool') && /om 25 dager/.test(text(w, 'charity-cool')), text(w, 'charity-cool'));
 
+      // Fase 80: daglig leder prøver seg fram med prisen
+      var g80 = w.Engine.newGame('kaffebar', 'Bønna', 'Kari Berg');
+      w.Engine.ensureFields(g80);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'logg'].forEach(function (k) { g80.ui.unlocked[k] = 1; });
+      g80.money = 1e6; w.Manager.hire(g80);
+      for (var d80 = 0; d80 < 14; d80++) w.Manager.record(g80, { demand: 100, sold: d80 < 7 ? 100 : 98 });
+      w.UI.showTab('drift'); w.UI.render(g80, 0);
+      report('Fase 80: lederen sier hva den prøver nå', /Måler hvordan kundene svarer|Prøver \d+ kr/.test(text(w, 'mgr-trial-now')), text(w, 'mgr-trial-now'));
+      report('Fase 80: lederen forteller hva den lærte', /^💡 Prøvde \d+ kr: /.test(text(w, 'mgr-lesson')), text(w, 'mgr-lesson'));
+      report('Fase 80: prisene lederen husker, med kunder og fortjeneste', !!w.document.getElementById('mgr-memory') && w.document.querySelectorAll('#mgr-memory tbody tr').length === 2, '');
+
       // Fase 32: franchise i Drift
       var frs = w.Save.load();
       w.Engine.ensureFields(frs);

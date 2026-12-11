@@ -1,7 +1,7 @@
 // Daglig leder for hjemmebedriften (fase 14). Ren logikk.
 // state.business.manager = null | { name, hiredDay, hours: { production, sales, admin } }
 // Lederen jobber selv (Config.manager.hours), fordeler timene sine hver dag dit de gir mest,
-// justerer prisen hver uke, og holder produksjon og innkjøp på automatikk. Dine egne timer i
+// prøver seg fram med prisen uke for uke (fase 80), og holder produksjon og innkjøp på automatikk. Dine egne timer i
 // hjemmebedriften kan da settes til null, så du får tid til konsernet og familien.
 var Manager = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
@@ -40,7 +40,7 @@ var Manager = (function () {
     state.business.autoProduction = true;
     Supply.setAuto(state, true);
     plan(state);
-    tunePrice(state);
+    tunePrice(state);   // et første grovt anslag; deretter prøver lederen seg fram (fase 80)
     Engine.log(state, 'good', '👔 ' + state.business.manager.name + ' er ansatt som daglig leder (' + fmt(salary(state)) +
       '/mnd) og styrer pris, produksjon, innkjøp og timene i ' + state.business.name + '.');
     return true;
@@ -111,7 +111,6 @@ var Manager = (function () {
     state.business.autoProduction = true;
     Supply.setAuto(state, true);
     plan(state);
-    if ((state.day - m.hiredDay) % cfg().priceEvery === 0) tunePrice(state);
     if (state.day % Config.monthLength === 0) {
       // Bare dagene lederen har jobbet denne måneden.
       var worked = state.day - Math.max(state.day - Config.monthLength + 1, m.hiredDay) + 1;
@@ -121,6 +120,101 @@ var Manager = (function () {
     }
   }
 
+  // ---------- Fase 80: lederen prøver seg fram med prisen ----------
+  function tc() { return cfg().trial; }
+  function pricing(m, state) {
+    if (!m.pricing) m.pricing = { phase: 'base', price: state.business.price, dir: 1, acc: null, base: null, misses: 0, rest: 0, memory: [], lesson: null };
+    return m.pricing;
+  }
+  function fairPrice(state) { return Engine.industry(state).referencePrice * Products.priceFactor(state); }
+  function newAcc() { return { days: 0, customers: 0, sold: 0, profit: 0 }; }
+  function avg(a) { return { customers: a.customers / a.days, sold: a.sold / a.days, profit: a.profit / a.days, days: a.days }; }
+  function remember(pr, price, r) {
+    var e = pr.memory.find(function (x) { return x.price === price; });
+    if (!e) { e = { price: price, customers: 0, profit: 0, days: 0 }; pr.memory.push(e); }
+    var n = e.days + r.days;
+    e.customers = (e.customers * e.days + r.customers * r.days) / n;
+    e.profit = (e.profit * e.days + r.profit * r.days) / n;
+    e.days = n;
+    pr.memory.sort(function (a, b) { return a.price - b.price; });
+    while (pr.memory.length > tc().memory) {   // glem prisen lengst unna dagens
+      var far = pr.memory.reduce(function (w, x) { return Math.abs(x.price - pr.price) > Math.abs(w.price - pr.price) ? x : w; });
+      pr.memory.splice(pr.memory.indexOf(far), 1);
+    }
+  }
+  function kr(n) { return Engine.num(Math.round(n)) + ' kr'; }
+  function signedKr(n) { return (n >= 0 ? '+' : '−') + kr(Math.abs(n)); }
+  function customersText(d) {
+    var n = Math.round(Math.abs(d));
+    return n === 0 ? 'like mange kunder' : n + (d > 0 ? ' flere' : ' færre') + (n === 1 ? ' kunde' : ' kunder');
+  }
+  // Etter salget hver dag (fra Engine.tick): legg dagen til målingen, og bestem når uka er over.
+  function record(state, t) {
+    var m = get(state);
+    if (!m) return;
+    var pr = pricing(m, state), k = tc(), biz = state.business;
+    if (pr.rest > state.day) return;
+    if (biz.price !== (pr.phase === 'test' ? pr.test : pr.price)) {   // du (eller noe annet) endret prisen: begynn på nytt fra den
+      pr.phase = 'base'; pr.price = biz.price; pr.acc = null; pr.base = null;
+    }
+    if (!pr.acc) pr.acc = newAcc();
+    pr.acc.days += 1;
+    pr.acc.customers += t.demand || 0;
+    pr.acc.sold += t.sold || 0;
+    pr.acc.profit += (t.sold || 0) * (biz.price - Engine.unitCost(state));
+    if (pr.acc.days < cfg().priceEvery) return;
+    var r = avg(pr.acc);
+    pr.acc = null;
+    if (pr.phase === 'base') {
+      pr.base = r;
+      remember(pr, pr.price, r);
+      // Langt unna en rimelig pris: rett den med regnestykket først.
+      var fair = fairPrice(state);
+      if (pr.price < fair * k.farLow || pr.price > fair * k.farHigh) {
+        tunePrice(state);
+        pr.price = biz.price; pr.base = null;
+        pr.lesson = { day: state.day, text: 'Prisen var langt unna det kundene er vant til. Satte den til ' + kr(biz.price) + ' og måler videre.' };
+        return;
+      }
+      var next = Math.max(1, Math.round(pr.price * (1 + pr.dir * k.step)));
+      if (next === pr.price) next = pr.price + pr.dir;
+      pr.test = Math.max(1, next);
+      pr.phase = 'test';
+      Engine.setPrice(state, pr.test);
+      return;
+    }
+    // Testuka er over: sammenlign med målingen.
+    remember(pr, pr.test, r);
+    var base = pr.base, gain = r.profit - base.profit, keep = r.profit > base.profit * (1 + k.keepGain) && gain > 0;
+    var text = 'Prøvde ' + kr(pr.test) + ': ' + customersText(r.customers - base.customers) + ' om dagen, ' +
+      (keep ? (r.customers < base.customers ? 'men ' : 'og ') + signedKr(gain) + '/dag. Beholder ' + kr(pr.test) + '.'
+        : signedKr(gain) + '/dag. Går tilbake til ' + kr(pr.price) + '.');
+    if (keep) { pr.price = pr.test; pr.misses = 0; }
+    else {
+      Engine.setPrice(state, pr.price);
+      pr.dir = -pr.dir;   // neste gang prøver lederen motsatt vei
+      pr.misses += 1;
+      if (pr.misses >= 2) {
+        pr.rest = state.day + k.restDays;
+        pr.misses = 0;
+        text += ' Prisen ser ut til å sitte – prøver igjen om en måned.';
+      }
+    }
+    pr.lesson = { day: state.day, text: text, kept: keep, from: base, to: r, tried: pr.test };
+    pr.phase = 'base'; pr.base = null; pr.test = null;
+    Engine.log(state, keep ? 'good' : 'info', '👔 ' + m.name + ': ' + text);
+  }
+  // Til visningen: hva lederen holder på med nå.
+  function trialStatus(state) {
+    var m = get(state);
+    if (!m) return null;
+    var pr = pricing(m, state), left = pr.acc ? cfg().priceEvery - pr.acc.days : cfg().priceEvery;
+    var now = pr.rest > state.day ? 'Prisen sitter – prøver igjen om ' + (pr.rest - state.day) + ' dager.'
+      : pr.phase === 'test' ? 'Prøver ' + kr(pr.test) + ' (fra ' + kr(pr.price) + ') i ' + left + (left === 1 ? ' dag' : ' dager') + ' til.'
+      : 'Måler hvordan kundene svarer på ' + kr(pr.price) + ' i ' + left + (left === 1 ? ' dag' : ' dager') + ' til.';
+    return { now: now, lesson: pr.lesson, memory: pr.memory.slice() };
+  }
+
   return { get: get, has: has, salary: salary, hours: hours, problem: problem, hire: hire, fire: fire,
-    plan: plan, tunePrice: tunePrice, dayValue: dayValue, tick: tick };
+    plan: plan, tunePrice: tunePrice, dayValue: dayValue, tick: tick, record: record, trialStatus: trialStatus };
 })();

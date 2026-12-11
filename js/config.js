@@ -1083,7 +1083,7 @@ var Config = {
   ],
 
   // Daglig leder for hjemmebedriften (fase 14): jobber selv (hours), fordeler timene sine dit de gir mest,
-  // justerer prisen hver uke (priceSteps rundt dagens pris), og slår på automatisk produksjon og innkjøp.
+  // prøver seg fram med prisen (trial, fase 80; priceSteps brukes bare når prisen er langt unna), og slår på automatisk produksjon og innkjøp.
   manager: {
     salaryBase: 25000,        // lønn per måned (en vanlig ansatt koster 6–19 000)
     salaryPerOutlet: 3000,    // + dette per utsalgssted ut over det første
@@ -1091,6 +1091,10 @@ var Config = {
     efficiency: 1,
     priceEvery: 7,
     priceSteps: [0.9, 0.95, 1.05, 1.1],
+    // Fase 80: lederen prøver seg fram. En uke med dagens pris (måling), en uke med en ny pris (test), så beholdes den som
+    // tjente mest per dag (minst keepGain bedre). Etter to forsøk på rad som ikke lønte seg, hviler prisen i restDays dager.
+    // Er prisen langt unna (under farLow eller over farHigh × vanlig pris), retter lederen den med regnestykket først.
+    trial: { step: 0.05, keepGain: 0.01, restDays: 30, memory: 6, farLow: 0.6, farHigh: 1.6 },
     names: ['Kari Nordby', 'Sander Lie', 'Maja Eide', 'Omar Haugen', 'Tuva Berge', 'Even Dahl', 'Nora Vik', 'Jonas Rød']
   },
 

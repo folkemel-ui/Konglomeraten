@@ -735,6 +735,7 @@ var Engine = (function () {
     if (!state.gameOver) {
       inArea('ansatte', function () { Staff.tick(state, rand); });
       Marketing.tick(state, t);
+      Manager.record(state, t);   // fase 80: daglig leder lærer av dagens salg
       Satisfaction.tick(state, t);   // fase 36
       Events.tick(state, rand);
       Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)

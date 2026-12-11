@@ -2705,3 +2705,8 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .patent-compare .pc-opt.on { color: var(--text); }
 .patent-compare .pc-opt.best b { color: var(--good); }
 .patent-advice { color: var(--good); display: block; }
+
+/* Fase 80 */
+.mgr-trial { display: flex; flex-direction: column; gap: 2px; grid-column: 1 / -1; }
+.mgr-lesson.good { color: var(--good); }
+.mgr-memory tr.best td { color: var(--good); font-weight: 600; }
