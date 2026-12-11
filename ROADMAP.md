@@ -1360,8 +1360,12 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Poengsummen viser bare deler du har fått, så den trengte ingen endring.
 
 ## Fase 92 – Søk og hurtigmeny (Ctrl+K)
-- [ ] Et søkefelt som finner kort, handlinger og selskaper («forsikring», «lån», «direktør») og hopper dit med `UI.goTo`
-- [ ] Piltaster og Enter, Esc lukker; virker også fra knapp i toppfeltet på mobil
+- [x] Et søkefelt som finner kort, handlinger og selskaper («forsikring», «lån», «direktør») og hopper dit med `UI.goTo`
+  - `js/ui-search.js` (UISearch): rundt 30 handlinger med egne søkeord (`ACTIONS`, for eksempel «Ta opp lån», «Ansett direktør», «Kjøp et selskap», «Lagre og eksporter»), alle kort med overskrift (uten Oversikt) og datterselskapene. Et kort som en handling peker inn i, står bare som handlingen, med kortets navn som søkeord.
+  - Bare det du kan bruke: låste faner, skjulte kort og avskrudde systemer (fase 90–91) er ikke med. Selskapene åpnes på siden sin (`UIGroup.showCompany`).
+- [x] Piltaster og Enter, Esc lukker; virker også fra knapp i toppfeltet på mobil
+  - Ctrl+K (Cmd+K) åpner og lukker, også mens du skriver i et felt. ↑ ↓ og Tab velger, Enter går dit, Esc lukker, og søket tar tastene før andre vinduer. Uten søkeord står handlingene.
+  - Knappen med forstørrelsesglass står i toppfeltet, også i den lukkede raden på mobil.
 
 ## Fase 93 – Forvalter: investeringene
 - [ ] En forvalter kan ta seg av fond og fast sparing etter en profil (forsiktig, balansert, offensiv), med et lite honorar
