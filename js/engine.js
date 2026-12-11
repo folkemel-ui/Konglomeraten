@@ -85,6 +85,7 @@ var Engine = (function () {
     if (state.business.outlets === undefined) state.business.outlets = 1;
     if (state.business.outletList === undefined) state.business.outletList = [];   // fase 22: beliggenhet
     if (state.regions === undefined) state.regions = {};   // fase 68: regionkontorer
+    if (state.rivalStakes === undefined) state.rivalStakes = {};   // fase 72: aksjer i rivalene
     if (state.programs === undefined) state.programs = {};   // fase 22: faste markedsføringsprogrammer
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
@@ -670,11 +671,12 @@ var Engine = (function () {
         var r = (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12;
         var interest = Math.round(loan.remaining * r);
         var payment = Math.min(loan.payment, loan.remaining + interest);
+        if (loan.bullet) payment = loan.paymentsLeft <= 1 ? loan.remaining + interest : interest;   // fase 72: obligasjon
         loan.remaining = Math.max(0, loan.remaining - (payment - interest));
         loan.paymentsLeft -= 1;
         loan.nextDueDay += Config.monthLength;
         if (loan.paymentsLeft <= 0) loan.remaining = 0;
-        addBill(state, 'loan', (loan.label || 'Banklån') + ' – avdrag og renter', payment, state.day);
+        addBill(state, 'loan', (loan.label || 'Banklån') + (loan.bullet ? (loan.remaining <= 0 ? ' – innfrielse og renter' : ' – renter') : ' – avdrag og renter'), payment, state.day);
         addCost(state, interest, 'renter');
       }
     });
@@ -735,7 +737,7 @@ var Engine = (function () {
       Events.tick(state, rand);
       Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
       Competitors.tick(state, rand);
-      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); Society.tick(state); });
+      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); Society.tick(state); Charity.tick(state); });
     }
 
     // 11. Månedsslutt (fase 71: etter alt som kan koste eller gi penger i dag)
@@ -925,7 +927,80 @@ var Engine = (function () {
         .reduce(function (sum, l) { return sum + l.principal; }, 0);
       if (taken + amount > t.maxTotal) return false;
     }
-    return debt(state) + amount <= maxDebt(state);
+    return bankDebt(state) + amount <= maxDebt(state);   // fase 72: obligasjonene har egen grense
+  }
+
+  // ---------- Fase 72: refinansiering og obligasjoner ----------
+  function annuity(amount, rate, n) {
+    var r = rate / 12;
+    n = Math.max(1, n);
+    return Math.round(r > 0 ? amount * r / (1 - Math.pow(1 + r, -n)) : amount / n);
+  }
+  function bankDebt(state) { return state.loans.reduce(function (s, l) { return s + (l.bullet ? 0 : l.remaining); }, 0); }
+  function bondDebt(state) { return state.loans.reduce(function (s, l) { return s + (l.bullet ? l.remaining : 0); }, 0); }
+  // Hva du sparer på å bytte lånet mot renta du får nå (etter gebyret), og hvorfor det ikke går.
+  function refinancePlan(state, id) {
+    var loan = state.loans.find(function (l) { return l.id === id; });
+    if (!loan) return null;
+    var k = Config.loan.refinance, oldRate = loan.rate !== undefined ? loan.rate : Config.loan.annualRate;
+    var newRate = loan.bullet ? oldRate : loanRate(state, loan.type);
+    var fee = Math.max(k.minFee, Math.round(loan.remaining * k.fee / 1000) * 1000);
+    var newPay = annuity(loan.remaining, newRate, loan.paymentsLeft);
+    var saving = Math.round((loan.payment - newPay) * loan.paymentsLeft - fee);
+    var problem = loan.bullet ? 'Obligasjoner kan ikke refinansieres'
+      : newRate > oldRate - k.minGain ? 'Renta du får nå (' + pct(newRate) + ') er ikke lavere enn lånets (' + pct(oldRate) + ')'
+      : saving <= 0 ? 'Gebyret (' + formatMoney(fee) + ') er større enn det du sparer'
+      : state.money < fee ? 'Mangler ' + formatMoney(fee - state.money) + ' til gebyret' : null;
+    return { oldRate: oldRate, newRate: newRate, fee: fee, oldPayment: loan.payment, newPayment: newPay, saving: saving, problem: problem,
+      grade: Credit.grade(state).id };
+  }
+  function pct(r) { return String(Math.round(r * 1000) / 10).replace('.', ',') + ' %'; }
+  function refinance(state, id) {
+    var p = refinancePlan(state, id), loan = state.loans.find(function (l) { return l.id === id; });
+    if (!p || p.problem) return false;
+    state.money -= p.fee;
+    addCost(state, p.fee, 'renter');
+    loan.rate = p.newRate;
+    loan.grade = p.grade;
+    loan.payment = p.newPayment;
+    loan.refinanced = state.day;
+    addLog(state, 'good', (loan.label || 'Banklån') + ' er refinansiert: renta gikk fra ' + pct(p.oldRate) + ' til ' + pct(p.newRate) + ' (gebyr ' +
+      formatMoney(p.fee) + '). Avdraget er nå ' + formatMoney(p.newPayment) + ' i måneden, og du sparer ca. ' + formatMoney(p.saving) + '.');
+    return true;
+  }
+  function bondLimit(state) {
+    var k = Config.bonds;
+    return Math.max(0, Math.round(creditValue(state) * k.maxShare / 1e6) * 1e6);
+  }
+  function bondRate(state) { return Math.round(Config.bonds.rate * Credit.rateFactor(state) * 10000) / 10000; }
+  // Valgene: andeler av verdien banken ser, rundet til hele millioner, innenfor det som er ledig.
+  function bondPlan(state, amount) {
+    var k = Config.bonds, value = creditValue(state), room = bondLimit(state) - bondDebt(state);
+    var rate = bondRate(state), fee = Math.round(amount * k.fee / 1000) * 1000;
+    var problem = value < k.minValue ? 'Selskapet må være verdt minst ' + formatMoney(k.minValue)
+      : amount > room ? 'Høyst ' + formatMoney(Math.max(0, room)) + ' til (grensen er ' + Math.round(k.maxShare * 100) + ' % av verdien)'
+      : amount <= 0 ? 'Velg et beløp' : null;
+    return { amount: amount, rate: rate, fee: fee, net: amount - fee, interest: Math.round(amount * rate / 12), months: k.months, room: room, problem: problem,
+      grade: Credit.grade(state).id };
+  }
+  function bondOptions(state) {
+    var value = creditValue(state), seen = {};
+    return Config.bonds.sizes.map(function (s) { return Math.max(1e6, Math.round(value * s / 1e6) * 1e6); })
+      .filter(function (a) { if (seen[a]) return false; seen[a] = true; return true; })
+      .map(function (a) { return bondPlan(state, a); });
+  }
+  function issueBond(state, amount) {
+    var p = bondPlan(state, amount);
+    if (p.problem) return false;
+    state.loans.push({ id: state.nextId++, type: 'bond', label: 'Obligasjonslån', rate: p.rate, grade: p.grade, bullet: true,
+      principal: amount, remaining: amount, payment: p.interest, paymentsLeft: p.months, nextDueDay: state.day + Config.monthLength });
+    state.money += p.net;
+    addCost(state, p.fee, 'renter');
+    state.stats.loansTaken += 1;
+    addLog(state, 'info', '📜 Du solgte obligasjoner for ' + formatMoney(amount) + ' (' + pct(p.rate) + ' rente, kredittvurdering ' + p.grade + '). Du betaler ' +
+      formatMoney(p.interest) + ' i renter i måneden og hele beløpet tilbake om ' + Math.round(p.months / 12) + ' år.');
+    if (typeof News !== 'undefined') News.add(state, state.business.name + ' henter ' + formatMoney(amount) + ' i obligasjonsmarkedet', { icon: '📜', tag: 'Finans', tone: 'info' });
+    return true;
   }
 
   // Fase 30: renta du får på et nytt lån nå (egen bank og kredittvurdering).
@@ -973,7 +1048,7 @@ var Engine = (function () {
       addLog(state, 'good', label + ' er innfridd før tiden (' + formatMoney(pay) + ').');
     } else {
       var r = (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12, n = Math.max(1, loan.paymentsLeft);
-      loan.payment = Math.round(r > 0 ? loan.remaining * r / (1 - Math.pow(1 + r, -n)) : loan.remaining / n);
+      loan.payment = loan.bullet ? Math.round(loan.remaining * r) : Math.round(r > 0 ? loan.remaining * r / (1 - Math.pow(1 + r, -n)) : loan.remaining / n);   // fase 72: obligasjon = bare renter
       addLog(state, 'good', 'Du betalte ned ' + formatMoney(pay) + ' på ' + label.toLowerCase() + '. Avdraget er nå ' + formatMoney(loan.payment) + ' i måneden.');
     }
     return pay;
@@ -1065,6 +1140,8 @@ var Engine = (function () {
     log: addLog,
     inArea: inArea,
     addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
+    bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
+    bondPlan: bondPlan, bondOptions: bondOptions, issueBond: issueBond,
     addBill: addBill,
     addDecision: addDecision,
     resolveDecision: resolveDecision,

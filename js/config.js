@@ -472,8 +472,14 @@ var Config = {
     maxDebt: 50000,        // minste lånegrense
     maxDebtShare: 0.3,     // større selskaper kan låne opp til 30 % av selskapsverdien
     annualRate: 0.09,
-    months: 12
+    months: 12,
+    // Fase 72: bytt et dyrt lån mot renta du får nå. Gebyret er en andel av restgjelden (minst minFee);
+    // renta må være minst minGain lavere.
+    refinance: { fee: 0.01, minFee: 2000, minGain: 0.005 }
   },
+  // Fase 72: obligasjoner – lån fra markedet. Bare renter hver måned, hele beløpet tilbake til slutt.
+  // Renta = rate × kredittvurderingen (Credit.rateFactor). Egen grense: maxShare av verdien banken ser (Engine.creditValue).
+  bonds: { minValue: 50000000, rate: 0.055, months: 60, fee: 0.015, maxShare: 0.25, sizes: [0.05, 0.1, 0.25] },
 
   // Låntyper. Alle lån teller mot samme lånegrense (loan.maxDebt / maxDebtShare).
   loanTypes: [
@@ -535,7 +541,17 @@ var Config = {
       { id: 'klima', icon: '🌱', label: 'Klima og natur', leader: 0.7, company: 0.7, stress: 0,
         text: 'Skog, hav og fornybar energi. Litt for alle.', thanks: 'Avisene skriver pent om deg.' }
     ],
-    foundation: { minStart: 1000000, payout: 0.05, growth: 0.06, effect: 0.25 }
+    foundation: { minStart: 1000000, payout: 0.05, growth: 0.06, effect: 0.25 },
+    // Fase 72: stiftelsen som aktør. Prisen deles ut i desember (share av kapitalen, minst min), byggene betales av kapitalen.
+    prize: { minCapital: 5000000, share: 0.01, min: 100000, leader: 3, company: 1.5 },
+    buildings: [
+      { id: 'park', label: 'Bypark', named: 'parken', icon: '🌳', cost: 10000000, days: 120, leader: 4, company: 4, cause: 'klima',
+        text: 'En park midt i byen, åpen for alle.' },
+      { id: 'bibliotek', label: 'Bibliotek', named: 'biblioteket', icon: '📚', cost: 25000000, days: 240, leader: 7, company: 3, cause: 'utdanning',
+        text: 'Et nytt hovedbibliotek med lesesaler og verksteder for barn.' },
+      { id: 'sykehus', label: 'Sykehus', named: 'sykehuset', icon: '🏥', cost: 200000000, days: 540, leader: 14, company: 6, cause: 'helse',
+        text: 'Et nytt sykehus med navnet ditt over inngangen.' }
+    ]
   },
 
   // Skatt og rente
@@ -858,6 +874,9 @@ var Config = {
   // Fase 21: rangering mot de største (oppdiktede) konsernene. Verdien vokser med growth per år, med svingninger.
   rivals: {
     volatility: 0.12,
+    // Fase 72: aksjer i rivalene, kjøpt med privat formue. spread = kurtasje begge veier, yield = utbytte i året (månedlig),
+    // maxShare = mest du kan eie, seat = andelen som gir styreplass (avis og tidslinje). amounts = kjøpsknappene.
+    stakes: { min: 10000, spread: 0.01, yield: 0.02, maxShare: 0.49, seat: 0.1, amounts: [100000, 1000000, 10000000, 100000000] },
     list: [
       { id: 'tinde', name: 'Tindegruppen', owner: 'Ruth Tinde', icon: '⛰️', value: 5e6, growth: 0.12, home: 'norge', sectors: ['kaffebar', 'matbil'], markets: ['norge', 'sverige'] },
       { id: 'kyst', name: 'Kystlinjen AS', owner: 'Even Strøm', icon: '🌊', value: 15e6, growth: 0.11, home: 'norge', sectors: ['rederi', 'dagligvare'], markets: ['norge', 'danmark'] },

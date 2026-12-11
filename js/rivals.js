@@ -86,6 +86,74 @@ var Rivals = (function () {
     return out;
   }
 
+  // ---------- Fase 72: aksjer i rivalene (privat formue) ----------
+  function sk() { return cfg().stakes; }
+  function stakes(state) { return state.rivalStakes || (state.rivalStakes = {}); }
+  function rival(id) { return cfg().list.find(function (r) { return r.id === id; }) || null; }
+  function value(state, id) { ensure(state); return state.ranking.values[id] || 0; }
+  function stake(state, id) { return stakes(state)[id] || null; }
+  function stakeValue(state, id) { var s = stake(state, id); return s ? Math.round(s.share * value(state, id)) : 0; }
+  function stakesValue(state) {
+    if (!state.rivalStakes) return 0;
+    return Object.keys(state.rivalStakes).reduce(function (t, id) { return t + stakeValue(state, id); }, 0);
+  }
+  // Hva du får for pengene (andel etter kurtasjen), og hvorfor det ikke går.
+  function buyPlan(state, id, amount) {
+    var k = sk(), v = value(state, id), now = stake(state, id), have = now ? now.share : 0;
+    var share = v > 0 ? amount * (1 - k.spread) / v : 0, room = Math.max(0, k.maxShare - have);
+    var problem = !rival(id) ? 'Ukjent konsern' : amount < k.min ? 'Minst ' + fmt(k.min)
+      : amount > state.personalWealth ? 'Mangler ' + fmt(amount - state.personalWealth) + ' i privat formue'
+      : share > room + 1e-9 ? (room <= 1e-6 ? 'Du eier så mye du kan (' + Math.round(k.maxShare * 100) + ' %)' : 'Høyst ' + fmt(Math.floor(room * v / (1 - k.spread))) + ' til')
+      : null;
+    return { amount: amount, share: share, after: have + share, value: v, problem: problem };
+  }
+  function buyStake(state, id, amount) {
+    var p = buyPlan(state, id, amount), r = rival(id);
+    if (p.problem) return false;
+    var s = stakes(state)[id] || (stakes(state)[id] = { share: 0, paid: 0, day: state.day, dividends: 0 });
+    var before = s.share;
+    s.share += p.share;
+    s.paid += amount;
+    state.personalWealth -= amount;
+    Engine.inArea('privat', function () {
+      Engine.log(state, 'info', r.icon + ' Du kjøpte aksjer i ' + r.name + ' for ' + fmt(amount) + ' og eier nå ' + pctText(s.share) + '.');
+    });
+    if (before < sk().seat && s.share >= sk().seat) {
+      News.add(state, (state.person ? state.person.name : 'Eieren av ' + state.business.name) + ' kjøper seg inn i ' + r.name + ' og får plass i styret', { icon: r.icon, tag: 'Børs', tone: 'info' });
+      Timeline.add(state, r.icon, 'Fikk plass i styret i ' + r.name + ' med ' + pctText(s.share) + ' av aksjene.', { key: 'stake-' + id });
+    }
+    return true;
+  }
+  // Selg hele posten (eller en andel av den). Gir beløpet du fikk.
+  function sellStake(state, id, part) {
+    var s = stake(state, id), r = rival(id);
+    if (!s || s.share <= 0) return 0;
+    part = part === undefined ? 1 : Math.max(0, Math.min(1, part));
+    var share = s.share * part, got = Math.round(share * value(state, id) * (1 - sk().spread));
+    var cost = s.paid * part, gain = got - cost;
+    s.share -= share; s.paid -= cost;
+    state.personalWealth += got;
+    if (s.share < 1e-9) delete stakes(state)[id];
+    Engine.inArea('privat', function () {
+      Engine.log(state, gain >= 0 ? 'good' : 'warn', r.icon + ' Du solgte aksjer i ' + r.name + ' for ' + fmt(got) + ' (' + (gain >= 0 ? 'gevinst ' : 'tap ') + fmt(Math.abs(gain)) + ').');
+    });
+    return got;
+  }
+  function stakeGain(state, id) { var s = stake(state, id); return s ? Math.round(stakeValue(state, id) * (1 - sk().spread) - s.paid + (s.dividends || 0)) : 0; }
+  function pctText(x) { return String(Math.round(x * 1000) / 10).replace('.', ',') + ' %'; }
+  // Utbyttet hver måned, til den private formuen.
+  function stakeDividends(state) {
+    if (!state.rivalStakes) return 0;
+    var total = 0;
+    Object.keys(state.rivalStakes).forEach(function (id) {
+      var s = state.rivalStakes[id], d = Math.round(stakeValue(state, id) * sk().yield / 12);
+      s.dividends = (s.dividends || 0) + d;
+      total += d;
+    });
+    state.personalWealth += total;
+    return total;
+  }
+
   // Hver måned: rivalene vokser, og plassen din oppdateres.
   function monthly(state) {
     ensure(state);
@@ -95,6 +163,7 @@ var Rivals = (function () {
       var change = r.growth / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12);
       state.ranking.values[r.id] = Math.max(r.value * 0.3, state.ranking.values[r.id] * (1 + change));
     });
+    stakeDividends(state);   // fase 72
     var vh = state.ranking.valueHistory || (state.ranking.valueHistory = {});
     c.list.forEach(function (r) { vh[r.id] = (vh[r.id] || []).concat([Math.round(state.ranking.values[r.id])]).slice(-24); });
     vh.you = (vh.you || []).concat([Math.round(yourValue(state))]).slice(-24);
@@ -119,5 +188,6 @@ var Rivals = (function () {
   }
 
   return { newState: newState, ensure: ensure, yourValue: yourValue, table: table, place: place, next: next, total: total, monthly: monthly, tick: tick,
-    yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP };
+    yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP,
+    stake: stake, stakeValue: stakeValue, stakesValue: stakesValue, buyPlan: buyPlan, buyStake: buyStake, sellStake: sellStake, stakeGain: stakeGain, rival: rival };
 })();

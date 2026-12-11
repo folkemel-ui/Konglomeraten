@@ -137,7 +137,99 @@ var Charity = (function () {
     record(state, c.id, out, true);
     // Små, jevne gaver: en firedel av effekten av en vanlig gave.
     effect(state, c, Math.max(0.2, Math.min(cfg().maxGain, Math.log10(out) * 2 - 6)) * k.effect);
+    if (Engine.calendar(state.day).month === 11) awardPrize(state);   // fase 72: prisen i desember
     return out;
+  }
+
+  // ---------- Fase 72: stiftelsen som aktør – en pris i navnet ditt og bygg som synes ----------
+  function surname(state) {
+    var f = foundation(state), base = f ? f.name.replace(/-stiftelsen$/, '') : (state.person ? state.person.name.trim().split(/\s+/).pop() : '');
+    return base;
+  }
+  function prizeName(state) { return surname(state) + '-prisen'; }
+  function prizeAmount(state) {
+    var f = foundation(state), k = cfg().prize;
+    return f ? Math.max(k.min, nice(f.capital * k.share)) : 0;
+  }
+  function prizeProblem(state) {
+    var f = foundation(state), k = cfg().prize;
+    if (!f) return 'Opprett en stiftelse først';
+    if (f.capital < k.minCapital) return 'Stiftelsen trenger minst ' + fmt(k.minCapital) + ' i kapital';
+    return null;
+  }
+  function setPrize(state, on) {
+    var f = foundation(state);
+    if (!f || (on && prizeProblem(state))) return false;
+    f.prize = !!on;
+    return true;
+  }
+  // Prisen deles ut i desember, til en vinner innen stiftelsens formål.
+  var WINNERS = ['Ingrid Solberg', 'Amir Haddad', 'Sofie Lunde', 'Jonas Myhre', 'Maja Aune', 'Elias Brekke', 'Nora Vik', 'Kasper Lie'];
+  function awardPrize(state) {
+    var f = foundation(state), k = cfg().prize;
+    if (!f || !f.prize || prizeProblem(state)) return null;
+    var amount = Math.min(prizeAmount(state), f.capital), c = cause(f.cause), year = Engine.calendar(state.day).year;
+    var rnd = Investments.dayNoise(state.day, 7200), who = WINNERS[Math.floor(rnd() * WINNERS.length)];
+    f.capital -= amount;
+    f.paidOut += amount;
+    f.prizes = (f.prizes || 0) + 1;
+    f.lastPrize = { year: year, who: who, amount: amount };
+    record(state, c.id, amount, true);
+    Personal.changeRep(state, k.leader);
+    Marketing.changeReputation(state, k.company);
+    var name = prizeName(state);
+    Engine.inArea('privat', function () {
+      Engine.log(state, 'good', '🏅 ' + name + ' for ' + c.label.toLowerCase() + ' gikk til ' + who + ' (' + fmt(amount) + ').');
+    });
+    News.add(state, who + ' får ' + name + ' – ' + fmt(amount) + ' til ' + c.label.toLowerCase(), { icon: '🏅', tag: 'Samfunn', tone: 'good' });
+    Timeline.add(state, '🏅', (f.prizes === 1 ? 'Den første ' : '') + name + ' ble delt ut til ' + who + '.', { key: 'prize-' + year });
+    return f.lastPrize;
+  }
+
+  function building(id) { return cfg().buildings.find(function (b) { return b.id === id; }) || null; }
+  function buildingName(state, b) { return surname(state) + '-' + b.named; }
+  function buildProblem(state, id) {
+    var f = foundation(state), b = building(id);
+    if (!b) return 'Ukjent bygg';
+    if (!f) return 'Opprett en stiftelse først';
+    if ((f.built || []).indexOf(id) >= 0) return 'Allerede bygget';
+    if (f.building) return 'Stiftelsen bygger ' + building(f.building.id).label.toLowerCase() + ' nå';
+    if (f.capital < b.cost) return 'Stiftelsen mangler ' + fmt(b.cost - f.capital);
+    return null;
+  }
+  function build(state, id) {
+    if (buildProblem(state, id)) return false;
+    var f = foundation(state), b = building(id);
+    f.capital -= b.cost;
+    f.paidOut += b.cost;
+    f.building = { id: id, start: state.day, end: state.day + b.days };
+    record(state, b.cause, b.cost, true);
+    var name = buildingName(state, b);
+    Engine.inArea('privat', function () {
+      Engine.log(state, 'good', b.icon + ' ' + f.name + ' bygger ' + name + ' for ' + fmt(b.cost) + '. Det står ferdig om ' + Math.round(b.days / 30) + ' måneder.');
+    });
+    News.add(state, f.name + ' bygger ' + name + ' for ' + fmt(b.cost), { icon: b.icon, tag: 'Samfunn', tone: 'good' });
+    return true;
+  }
+  function buildingProgress(state) {
+    var f = foundation(state);
+    if (!f || !f.building) return null;
+    var b = building(f.building.id), total = f.building.end - f.building.start;
+    return { id: b.id, label: b.label, icon: b.icon, name: buildingName(state, b), daysLeft: Math.max(0, f.building.end - state.day),
+      pct: Math.min(99, Math.floor((state.day - f.building.start) / total * 100)) };
+  }
+  // Ser etter ferdige bygg (kalles hver dag fra Personal via tick).
+  function tick(state) {
+    var f = state.charity && state.charity.foundation;
+    if (!f || !f.building || state.day < f.building.end) return;
+    var b = building(f.building.id), name = buildingName(state, b);
+    f.building = null;
+    f.built = (f.built || []).concat([b.id]);
+    Personal.changeRep(state, b.leader);
+    Marketing.changeReputation(state, b.company);
+    Engine.inArea('privat', function () { Engine.log(state, 'good', b.icon + ' ' + name + ' er åpnet. ' + b.text); });
+    News.add(state, name + ' er åpnet', { icon: b.icon, tag: 'Samfunn', tone: 'good' });
+    Timeline.add(state, b.icon, name + ' ble åpnet.', { key: 'building-' + b.id, big: true });
   }
 
   // Poengene i Score.calc: gitt bort teller mer enn kroner i formuen, kapitalen teller som formue.
@@ -149,5 +241,7 @@ var Charity = (function () {
   }
 
   return { ensure: ensure, cause: cause, gain: gain, options: options, nice: nice, giftEffect: giftEffect, cooldownLeft: cooldownLeft, give: give, fund: fund, foundation: foundation,
-    foundationName: foundationName, setCause: setCause, monthly: monthly, legacy: legacy };
+    foundationName: foundationName, setCause: setCause, monthly: monthly, legacy: legacy,
+    prizeName: prizeName, prizeAmount: prizeAmount, prizeProblem: prizeProblem, setPrize: setPrize, awardPrize: awardPrize,
+    building: building, buildingName: buildingName, buildProblem: buildProblem, build: build, buildingProgress: buildingProgress, tick: tick };
 })();

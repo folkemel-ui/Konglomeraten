@@ -12,7 +12,17 @@ var UIFinance = (function () {
 
   function init(hd) {
     handlers = hd;
-    grab(['loan-types', 'loan-info', 'loan-buttons', 'loans', 'loans-title', 'ownership-box', 'investor', 'finance-kpis', 'debt-chart', 'debt-summary']);
+    grab(['loan-types', 'loan-info', 'loan-buttons', 'loans', 'loans-title', 'ownership-box', 'investor', 'finance-kpis', 'debt-chart', 'debt-summary', 'bonds']);
+    // Fase 72: obligasjoner
+    el.bonds.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-bond]');
+      if (!b || b.disabled || !lastState) return;
+      var p = Engine.bondPlan(lastState, Number(b.dataset.bond));
+      if (p.problem) return;
+      UIKit.ask('Selge obligasjoner for ' + fmt(p.amount) + '? Du får ' + fmt(p.net) + ' etter gebyret, betaler ' + fmt(p.interest) + ' i renter hver måned (' +
+        pctText(p.rate) + '), og hele ' + fmt(p.amount) + ' forfaller om ' + Math.round(p.months / 12) + ' år.', { title: 'Obligasjonslån', ok: 'Selg obligasjoner' },
+        function () { handlers.issueBond(p.amount); });
+    });
     K.chartTip(el['debt-chart'], $('debt-tip'), $('debt-dot'), function () { return chartGeom; });
     el['loan-buttons'].addEventListener('click', function (e) {
       var b = e.target.closest('[data-loan]');
@@ -44,6 +54,8 @@ var UIFinance = (function () {
     });
     // Fase 46: betal ned lån før tiden
     el.loans.addEventListener('click', function (e) {
+      var rf = e.target.closest('[data-refinance]');   // fase 72
+      if (rf && !rf.disabled) { handlers.refinance(Number(rf.dataset.refinance)); return; }
       var b = e.target.closest('[data-repay]');
       if (!b || b.disabled) return;
       handlers.repayLoan(Number(b.dataset.repay), b.dataset.amount ? Number(b.dataset.amount) : undefined);
@@ -251,7 +263,8 @@ var UIFinance = (function () {
 
   // Ett kort per lån (fase 20): restgjeld, rente, måneder igjen og hvor mye som er nedbetalt.
   function renderLoans(state) {
-    var key = JSON.stringify(state.loans.map(function (l) { return [l.id, Math.round(l.remaining), l.paymentsLeft, state.money >= Engine.repayStep(l), state.money >= l.remaining]; }));
+    var key = JSON.stringify(state.loans.map(function (l) { return [l.id, Math.round(l.remaining), l.paymentsLeft, state.money >= Engine.repayStep(l), state.money >= l.remaining, l.rate,
+      !Engine.refinancePlan(state, l.id).problem]; }));   // fase 72: refinansiering
     if (key === loansKey) return;
     loansKey = key;
     var box = el.loans;
@@ -263,7 +276,7 @@ var UIFinance = (function () {
     }
     state.loans.forEach(function (loan) {
       var t = Engine.loanType(loan.type || 'bank'), rate = loan.rate !== undefined ? loan.rate : t.annualRate;
-      var total = t.months || loan.paymentsLeft, paid = loan.principal ? 1 - loan.remaining / loan.principal : 0;
+      var total = loan.bullet ? Config.bonds.months : t.months || loan.paymentsLeft, paid = loan.principal ? 1 - loan.remaining / loan.principal : 0;
       var dueIn = Math.max(0, loan.nextDueDay - state.day);
       box.appendChild(h('div', { class: 'loan-card' }, [
         h('div', { class: 'loan-head' }, [
@@ -278,8 +291,8 @@ var UIFinance = (function () {
             h('span', { class: 'muted small', text: loan.paymentsLeft + ' av ' + total + ' mnd igjen · neste om ' + dueIn + ' d' })
           ])
         ]),
-        bar(paid * 100, 'good', Math.round(paid * 100) + ' % nedbetalt'),
-        h('span', { class: 'muted small', text: Math.round(paid * 100) + ' % nedbetalt' }),
+        loan.bullet ? null : bar(paid * 100, 'good', Math.round(paid * 100) + ' % nedbetalt'),
+        h('span', { class: 'muted small', text: loan.bullet ? 'Bare renter hver måned – hele beløpet forfaller om ' + loan.paymentsLeft + ' mnd' : Math.round(paid * 100) + ' % nedbetalt' }),
         repayButtons(state, loan)
       ]));
     });
@@ -298,7 +311,40 @@ var UIFinance = (function () {
     all.disabled = state.money < loan.remaining;
     if (all.disabled) all.title = 'Du har ikke nok i kassa';
     row.appendChild(all);
+    // Fase 72: bytt til renta du får nå, når det lønner seg
+    var rp = Engine.refinancePlan(state, loan.id);
+    if (rp && !rp.problem) {
+      row.appendChild(h('button', { class: 'small', 'data-refinance': loan.id, id: 'refinance-' + loan.id,
+        title: 'Gebyr ' + fmt(rp.fee) + ' · avdraget blir ' + fmt(rp.newPayment) + ' i måneden',
+        text: 'Refinansier: ' + pctText(rp.oldRate) + ' → ' + pctText(rp.newRate) + ' (spar ' + short(rp.saving) + ')' }));
+    }
     return row;
+  }
+  function pctText(r) { return String(Math.round(r * 1000) / 10).replace('.', ',') + ' %'; }
+
+  // Fase 72: obligasjoner – tredje valg mellom banklån og emisjon.
+  var bondsKey = null;
+  function renderBonds(state) {
+    var k = Config.bonds, value = Engine.creditValue(state), opts = value >= k.minValue ? Engine.bondOptions(state) : [];
+    var key = [value >= k.minValue, Credit.grade(state).id, opts.map(function (o) { return o.amount + (o.problem ? 'x' : ''); }).join(','), Math.round(Engine.bondDebt(state))].join('|');
+    if (key === bondsKey) return;
+    bondsKey = key;
+    var box = el.bonds;
+    box.innerHTML = '';
+    if (value < k.minValue) {
+      box.appendChild(h('p', { class: 'muted small', text: 'Når selskapet er verdt ' + fmt(k.minValue) + ', kan du låne i obligasjonsmarkedet: bare renter hver måned, og hele beløpet tilbake etter ' +
+        Math.round(k.months / 12) + ' år. Kredittvurderingen bestemmer renta.' }));
+      return;
+    }
+    var rate = Engine.bondRate(state);
+    box.appendChild(h('p', { class: 'muted small', id: 'bond-info', text: 'Rente ' + pctText(rate) + ' med kredittvurdering ' + Credit.grade(state).id + ' · ' + Math.round(k.months / 12) +
+      ' år, bare renter til slutt · gebyr ' + String(k.fee * 100).replace('.', ',') + ' % · ledig ' + short(Math.max(0, Engine.bondLimit(state) - Engine.bondDebt(state))) +
+      ' (egen grense, banklånene påvirkes ikke)' }));
+    box.appendChild(h('div', { class: 'buttons' }, opts.map(function (o) {
+      var b = h('button', { 'data-bond': o.amount, text: short(o.amount) + ' · ' + short(o.interest) + '/mnd' });
+      if (o.problem) { b.disabled = true; b.title = o.problem; }
+      return b;
+    })));
   }
 
   // Eierskapet som ring (fase 20): din andel mot investorer og aksjonærer.
@@ -374,9 +420,9 @@ var UIFinance = (function () {
   }
 
   function renderFinance(state) {
-    var debt = Engine.debt(state);
-    $('finance-summary').textContent = (debt > 0 ? 'Gjeld ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) : 'Ingen lån · du kan låne inntil ' +
-      fmt(Engine.maxDebt(state))) + ' · du eier ' + Math.round(state.ownership) + ' % av selskapet';
+    var debt = Engine.debt(state), bank = Engine.bankDebt(state), bonds = Engine.bondDebt(state);   // fase 72: obligasjonene for seg
+    $('finance-summary').textContent = (bank > 0 ? 'Banklån ' + fmt(bank) + ' av maks ' + fmt(Engine.maxDebt(state)) : 'Ingen banklån · du kan låne inntil ' +
+      fmt(Engine.maxDebt(state))) + (bonds > 0 ? ' · obligasjoner ' + fmt(bonds) : '') + ' · du eier ' + Math.round(state.ownership) + ' % av selskapet';
     var t = Engine.loanType(loanTypeId);
     if (Engine.loanTypeBlocked(state, t.id)) { loanTypeId = 'bank'; t = Engine.loanType('bank'); }
     el['loan-types'].innerHTML = '';
@@ -390,7 +436,7 @@ var UIFinance = (function () {
     });
     var myRate = Engine.loanRate(state, t.id);
     el['loan-info'].textContent = t.text + ' ' + rateText(myRate) + ' rente' + (myRate !== t.annualRate ? ' (vanlig ' + rateText(t.annualRate) + ', kredittvurdering ' + Credit.grade(state).id + ')' : '') + ', ' + t.months +
-      ' måneder. Gjeld nå: ' + fmt(debt) + ' av maks ' + fmt(Engine.maxDebt(state)) + '.';
+      ' måneder. Banklån nå: ' + fmt(bank) + ' av maks ' + fmt(Engine.maxDebt(state)) + '.';
     el['loan-buttons'].innerHTML = '';
     Config.loan.options.forEach(function (amount) {
       if (amount > Engine.maxDebt(state)) return;
@@ -403,6 +449,7 @@ var UIFinance = (function () {
     });
     renderKpis(state, debt);
     renderLoans(state);
+    renderBonds(state);   // fase 72
     renderOwnership(state);
     el.investor.innerHTML = '';
     var offer = Engine.investorOffer(state);

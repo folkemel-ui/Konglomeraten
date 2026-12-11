@@ -194,6 +194,11 @@
       case 'sellCollectible': Collect.sell(state, Number(a)); break;
       case 'cancelSale': Collect.cancelSale(state, Number(a)); break;
       case 'startup': Investments.invest(state); break;
+      // Fase 72: aksjer i rivalene og stiftelsen som aktør
+      case 'stakeBuy': Rivals.buyStake(state, a, Number(b)); break;   // a = rival, b = beløp
+      case 'stakeSell': Rivals.sellStake(state, a); break;
+      case 'prize': Charity.setPrize(state, a === 'on'); break;
+      case 'fbuild': Charity.build(state, a); break;
     }
     Achievements.check(state);
   }
@@ -214,6 +219,9 @@
     takeLoan: undoable(function (amount, typeId) { Engine.takeLoan(state, amount, typeId); }, 'drift', function (amount) { return 'Lånt ' + Engine.formatMoney(amount); }),   // fase 46
     repayLoan: undoable(function (id, amount) { Engine.repayLoan(state, id, amount); }, 'drift', function (id, amount) {
       return amount ? 'Betalt ned ' + Engine.formatMoney(amount) : 'Lånet er innfridd'; }),
+    // Fase 72: refinansiering og obligasjoner
+    refinance: undoable(function (id) { Engine.refinance(state, id); }, 'drift', 'Lånet er refinansiert'),
+    issueBond: undoable(function (amount) { Engine.issueBond(state, amount); }, 'drift', function (amount) { return 'Obligasjoner for ' + Engine.formatMoney(amount); }),
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
     sellFranchise: undoable(function () { Franchise.sell(state); }, 'drift', 'Franchise solgt'),
@@ -290,7 +298,7 @@
       }
       var x = action === 'buy' && Config.possessions.find(function (q) { return q.id === a; });
       return x ? 'Du kjøpte ' + x.label.toLowerCase() : ({ buyProperty: 'Boligen er kjøpt', buyPlot: 'Tomten er kjøpt', buyLot: 'Samleobjektet er kjøpt',
-        startup: 'Pengene er investert', startBuild: 'Byggingen er i gang' })[action] || 'Gjort';
+        startup: 'Pengene er investert', startBuild: 'Byggingen er i gang', stakeBuy: 'Aksjene er kjøpt' })[action] || 'Gjort';
     }),
     // Fase 4: én handler for konsern, oppkjøp og børs.
     group: act(groupAction, 'konsern'),

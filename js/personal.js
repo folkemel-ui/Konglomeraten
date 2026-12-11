@@ -84,7 +84,7 @@ var Personal = (function () {
 
   function netWorth(state) {
     var company = state.gameOverKind === 'sold' || state.gameOverKind === 'bankrupt' ? 0 : Engine.valuation(state) * state.ownership / 100;
-    return state.personalWealth + possessionValue(state) + Investments.value(state) + company + Football.netWorth(state);
+    return state.personalWealth + possessionValue(state) + Investments.value(state) + company + Football.netWorth(state) + Rivals.stakesValue(state);   // fase 72: aksjer i rivalene
   }
 
   // Omdømmet ditt som leder påvirker selskapets omdømme og verdi.

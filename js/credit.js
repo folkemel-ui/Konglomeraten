@@ -27,7 +27,7 @@ var Credit = (function () {
     var k = cfg();
     var parts = [];
     // Gjeld: hvor nær lånetaket du er.
-    var debt = Engine.debt(state), max = Engine.maxDebt(state);
+    var debt = Engine.debt(state), max = Engine.maxDebt(state) + Engine.bondLimit(state);   // fase 72: obligasjonene har egen grense
     var use = max > 0 ? debt / max : 0;
     var debtPts = Math.round(clamp(k.debtMax - use * k.debtSlope, k.debtMin, k.debtMax));
     parts.push({ id: 'debt', label: 'Gjeld', points: debtPts,

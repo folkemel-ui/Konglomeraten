@@ -2657,3 +2657,7 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .sat-replied { display: block; margin-top: 2px; }
 .region-auto { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .region-auto label { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Fase 72: obligasjoner og stiftelsen som aktør */
+.bonds .buttons { margin-top: 6px; }
+.foundation-acts { display: grid; gap: 8px; margin-top: 12px; }

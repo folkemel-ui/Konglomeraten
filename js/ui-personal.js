@@ -93,6 +93,22 @@ var UIPersonal = (function () {
             function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
           return;
         }
+        // Fase 72: aksjer i rivalene og stiftelsens bygg
+        if (a === 'stakeBuy') {
+          var pl72 = Rivals.buyPlan(lastState, b.dataset.arg, Number(b.dataset.arg2)), r72 = Rivals.rival(b.dataset.arg);
+          UIKit.bigBuy(lastState, Number(b.dataset.arg2), 'aksjer i ' + r72.name + ' (' + pctOf(pl72.share) + ')', function () { handlers.personalUndo(a, b.dataset.arg, b.dataset.arg2); });
+          return;
+        }
+        if (a === 'stakeSell') {
+          UIKit.ask('Selge alle aksjene i ' + b.dataset.name + ' for ca. ' + b.dataset.value + '?', { title: 'Selg aksjer', ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg); });
+          return;
+        }
+        if (a === 'fbuild') {
+          var bd72 = Charity.building(b.dataset.arg);
+          UIKit.ask('La stiftelsen bygge ' + Charity.buildingName(lastState, bd72) + ' for ' + H.fmt(bd72.cost) + '? Pengene tas fra kapitalen, og bygget står ferdig om ' +
+            Math.round(bd72.days / 30) + ' måneder.', { title: bd72.label, ok: 'Bygg' }, function () { handlers.personal(a, b.dataset.arg); });
+          return;
+        }
         if (a === 'retire') { UIKit.ask('Vil du gi fra deg ledelsen av selskapet?', { title: 'Gå av', ok: 'Gå av', danger: true }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
         handlers.personal(a, b.dataset.arg, b.dataset.arg2);
       });
@@ -275,7 +291,8 @@ var UIPersonal = (function () {
     var ch = state.charity;
     if (!ch) return;
     var f = ch.foundation, opts = Charity.options(state);
-    var key = [Math.round(state.personalWealth / 1000), ch.given, Charity.cooldownLeft(state), f ? f.capital + f.cause : 0].join('|');
+    var key = [Math.round(state.personalWealth / 1000), ch.given, Charity.cooldownLeft(state), f ? f.capital + f.cause : 0,
+      f ? [f.prize, f.prizes, JSON.stringify(f.building), (f.built || []).join(), f.building ? state.day : ''].join(':') : ''].join('|');   // fase 72
     if (key === charityKey) return;
     var act59 = document.activeElement;
     if (act59 && act59.id === 'foundation-amount' && act59.value) return;   // ikke tegn bort et beløp du skriver inn
@@ -357,8 +374,84 @@ var UIPersonal = (function () {
         h('div', { class: 'buttons' }, [sel2].concat(adds)),
         amountBox('foundation-amount', 'Fyll på', Config.charity.minGift, f.cause, state.personalWealth < Config.charity.minGift)
       ]));
+      fb.appendChild(foundationActs(state, f));
     }
   }
+
+  // Fase 72: stiftelsen som aktør – prisen i navnet ditt og bygg som synes.
+  function foundationActs(state, f) {
+    var h = H.h, short = H.short, box = h('div', { class: 'foundation-acts', id: 'foundation-acts' });
+    var pp = Charity.prizeProblem(state), name = Charity.prizeName(state);
+    var pb = h('button', { class: 'small' + (f.prize ? ' secondary' : ''), 'data-paction': 'prize', 'data-arg': f.prize ? 'off' : 'on', id: 'prize-toggle',
+      text: f.prize ? 'Stopp prisen' : 'Del ut ' + name });
+    if (!f.prize && pp) { pb.disabled = true; pb.title = pp; }
+    box.appendChild(h('div', { class: 'channel' + (f.prize ? ' running' : '') }, [
+      UIKit.titled(name, '🏅'), pb,
+      h('span', { class: 'meta', text: f.prize ? 'Deles ut hver desember: ca. ' + short(Charity.prizeAmount(state)) + ' fra kapitalen' +
+        (f.lastPrize ? ' · sist til ' + f.lastPrize.who + ' (år ' + f.lastPrize.year + ')' : '') + '. Gir omdømme til deg og selskapet, og kommer i avisen.'
+        : pp ? pp + '.' : 'En årlig pris i navnet ditt, delt ut i desember (ca. ' + short(Charity.prizeAmount(state)) + '). Gir omdømme og kommer i avisen.' })
+    ]));
+    var prog = Charity.buildingProgress(state);
+    Config.charity.buildings.forEach(function (b) {
+      var built = (f.built || []).indexOf(b.id) >= 0, now = prog && prog.id === b.id, prob = Charity.buildProblem(state, b.id);
+      var act = built || now ? null : h('button', { class: 'small', 'data-paction': 'fbuild', 'data-arg': b.id, text: 'Bygg (' + short(b.cost) + ')' });
+      if (act && prob) { act.disabled = true; act.title = prob; }
+      box.appendChild(h('div', { class: 'channel' + (built ? ' running' : ''), id: 'fbuild-' + b.id }, [
+        UIKit.titled(built || now ? Charity.buildingName(state, b) : b.label, b.icon), act,
+        h('span', { class: 'meta', text: built ? 'Åpnet. ' + b.text : now ? 'Bygges: ' + prog.pct + ' % · ' + prog.daysLeft + ' dager igjen' :
+          b.text + ' ' + Math.round(b.days / 30) + ' måneder å bygge.' + (prob && !/bygger/.test(prob) ? ' ' + prob + '.' : '') })
+      ]));
+    });
+    return box;
+  }
+
+  // Fase 72: aksjer i rivalene (privat formue).
+  var stakesKey = null;
+  function renderStakes(state) {
+    var box = $('stakes');
+    if (!box) return;
+    Rivals.ensure(state);
+    var h = H.h, short = H.short, k = Config.rivals.stakes;
+    var key = [Math.round(state.personalWealth / 1e4), JSON.stringify(state.rivalStakes || {}), JSON.stringify(state.ranking.values), stakePick].join('|');
+    if (key === stakesKey) return;
+    stakesKey = key;
+    var total = Rivals.stakesValue(state), owned = Object.keys(state.rivalStakes || {});
+    $('stakes-summary').textContent = owned.length ? 'Aksjer for ' + short(total) + ' i ' + owned.length + (owned.length === 1 ? ' konsern' : ' konsern') : 'Ingen aksjer ennå.';
+    box.innerHTML = '';
+    // Postene du eier
+    owned.forEach(function (id) {
+      var r = Rivals.rival(id), st = Rivals.stake(state, id), v = state.ranking.values[id], gain = Rivals.stakeGain(state, id);
+      var worth = Rivals.stakeValue(state, id) * (1 - k.spread);
+      box.appendChild(h('div', { class: 'channel running', id: 'stake-' + id }, [
+        UIKit.titled(r.name, r.icon),
+        h('button', { class: 'small secondary', 'data-paction': 'stakeSell', 'data-arg': id, 'data-name': r.name, 'data-value': H.fmt(Math.round(worth)), text: 'Selg (' + short(worth) + ')' }),
+        h('span', { class: 'meta', text: 'Du eier ' + pctOf(st.share) + ' av ' + short(v) + (st.share >= k.seat ? ' · styreplass' : '') + ' · ' +
+          (gain >= 0 ? 'gevinst ' : 'tap ') + short(Math.abs(gain)) + ' med utbytte (' + short(st.dividends || 0) + ')' })
+      ]));
+    });
+    // Kjøp: velg konsern, så beløp
+    if (!Config.rivals.list.some(function (r) { return r.id === stakePick; })) stakePick = Config.rivals.list[0].id;
+    var sel = h('select', { id: 'stake-pick', 'aria-label': 'Konsern' }, Config.rivals.list.map(function (r) {
+      var st = Rivals.stake(state, r.id), o = h('option', { value: r.id, text: r.icon + ' ' + r.name + ' · ' + short(state.ranking.values[r.id]) + (st ? ' · du eier ' + pctOf(st.share) : '') });
+      if (r.id === stakePick) o.selected = true;
+      return o;
+    }));
+    sel.addEventListener('change', function () { stakePick = sel.value; stakesKey = null; renderStakes(lastState); });
+    var buys = k.amounts.map(function (amt) {
+      var p = Rivals.buyPlan(state, stakePick, amt), b = h('button', { class: 'small', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(amt),
+        text: '+' + short(amt) + (p.problem ? '' : ' (' + pctOf(p.share) + ')') });
+      if (p.problem) { b.disabled = true; b.title = p.problem; }
+      return b;
+    });
+    var pr = Rivals.rival(stakePick);
+    box.appendChild(h('div', { class: 'channel', id: 'stake-buy' }, [
+      UIKit.titled('Kjøp aksjer', '📈'), h('div', { class: 'actions' }, [sel]),
+      h('div', { class: 'buttons' }, buys),
+      h('span', { class: 'meta', text: pr.name + ' eies av ' + pr.owner + ' og vokser ca. ' + Math.round(pr.growth * 100) + ' % i året, men svinger. Utbytte ' +
+        Math.round(k.yield * 100) + ' % i året.' })
+    ]));
+  }
+  var stakePick = null;
 
   function pctOf(x) { var v = x * 100; return (v < 1 ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v))) + ' %'; }
   // Fase 59: felt for eget beløp til stiftelsen (knappen leser feltet, se klikket på data-amount-from).
@@ -380,6 +473,7 @@ var UIPersonal = (function () {
     UIFootball.render(state);
     renderCharity(state);
     renderSociety(state);
+    renderStakes(state);   // fase 72
   }
 
   // Fase 36: samfunnsrolle – verv og politikk.

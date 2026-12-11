@@ -827,6 +827,30 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 72: refinansiering, obligasjoner, aksjer i rivalene og stiftelsen
+      var g72 = w.Engine.newGame('kaffebar', 'Finans AS', 'Kari Berg');
+      w.Engine.ensureFields(g72);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g72.ui.unlocked[k] = 1; });
+      g72.money = 2e7; g72.lastMonthProfit = 1e7; g72.lastMonthOperating = 1e7; g72.personalWealth = 1e8;
+      g72.loans.push({ id: 9701, type: 'bank', label: 'Banklån', rate: 0.15, principal: 2e6, remaining: 2e6, payment: 180000, paymentsLeft: 12, nextDueDay: g72.day + 30 });
+      w.UI.showTab('finans'); w.UI.render(g72, 0);
+      report('Fase 72: «Refinansier» på det dyre lånet', /Refinansier: 15 % → /.test(text(w, 'refinance-9701').replace(/\s/g, ' ')), text(w, 'refinance-9701'));
+      report('Fase 72: obligasjonene har knapper med renter per måned', w.document.querySelectorAll('#bonds [data-bond]').length >= 2 && /kredittvurdering/.test(text(w, 'bond-info')));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.querySelector('#bonds [data-bond]').click();
+      report('Fase 72: obligasjoner spør først', /Selge obligasjoner for/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.Engine.issueBond(g72, w.Engine.bondOptions(g72)[0].amount);
+      w.UI.render(g72, 0);
+      report('Fase 72: obligasjonslånet vises med bare renter', /Bare renter hver måned/.test(text(w, 'loans')) && /60 av 60 mnd/.test(text(w, 'loans').replace(/\s/g, ' ')), text(w, 'loans'));
+      w.Rivals.ensure(g72); w.Rivals.buyStake(g72, 'tinde', 1e6);
+      w.Charity.fund(g72, 4e7, 'utdanning'); w.Charity.setPrize(g72, true); w.Charity.build(g72, 'bibliotek');
+      w.UI.showTab('privat'); w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
+      report('Fase 72: aksjene i rivalene vises med styreplass og salg', /styreplass/.test(text(w, 'stake-tinde')) && !!w.document.querySelector('#stake-tinde [data-paction="stakeSell"]') &&
+        w.document.querySelectorAll('#stake-buy [data-paction="stakeBuy"]').length === 4, text(w, 'stakes'));
+      w.UIPersonal.showSub('engasjement'); w.UI.render(g72, 0);
+      report('Fase 72: stiftelsen har prisen og byggene', /Berg-prisen/.test(text(w, 'foundation-acts')) && /Berg-biblioteket/.test(text(w, 'fbuild-bibliotek')) &&
+        /Bygges/.test(text(w, 'fbuild-bibliotek')), text(w, 'foundation-acts'));
+      w.localStorage.removeItem('konglomerat-test-answer');
       // Fase 68: tall per sted, svar på anmeldelser, regionkontor og franchise i utlandet
       var g68 = w.Engine.newGame('kaffebar', 'Sted AS', 'Siri Sted');
       w.Engine.ensureFields(g68);
