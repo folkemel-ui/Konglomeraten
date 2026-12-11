@@ -1249,12 +1249,12 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Resultatet føres som konsern (`subRevenue`/`subCost`/`subNet`), så det er med i snittresultatet. Flåten (70 % av prisen) legges til i `operatingValue` (`Airline.assetValue`). Tester i tests/airline74.test.js
 
 ## Fase 75 – Flyselskapet: drift og koblinger til konsernet
-- [ ] Kjøpe eller leie fly: kjøp koster mye med en gang, leie lite i starten men mer hver måned
-- [ ] Alder på flyene: eldre fly krever mer vedlikehold og står oftere på bakken
-- [ ] Sesonger: sommer og jul er topper, vinteren er lav (`Engine.calendar`)
-- [ ] Konkurranse på hver rute fra lokale flyselskap, og et lavprisselskap som dukker opp på de mest lønnsomme rutene og presser prisene
-- [ ] Sikring av drivstoffprisen, med samme mønster som valutasikringen (`World.hedge`)
-- [ ] Koblinger i verdikjeden (`Config.group.chains`): flere hotellgjester i landene du flyr til, litt lavere kostnader og mer omsetning for datterselskaper med rute til landet, billigere vedlikehold med verksted, billigere flyfinansiering med bank, bedre omtale med media
+- [x] Kjøpe eller leie fly: kjøp koster mye med en gang, leie lite i starten men mer hver måned (leie 0,8 % av prisen i måneden, +2 % av startleien per måned; tilbakelevering koster to måneders leie; leide fly teller ikke i verdien)
+- [x] Alder på flyene: eldre fly krever mer vedlikehold og står oftere på bakken (+6 % vedlikehold per år, verdien faller 4 % av prisen per år, fly på bakken gir færre avganger; det eldste flyet selges først)
+- [x] Sesonger: sommer og jul er topper, vinteren er lav (`Engine.calendar`) (januar 75 %, juli 140 %, desember 120 %; vises i oppsummeringen)
+- [x] Konkurranse på hver rute fra lokale flyselskap, og et lavprisselskap som dukker opp på de mest lønnsomme rutene og presser prisene (SkyBudget priser seg til 70 % og tar mer jo dyrere du er; kan gi opp når du matcher prisen; nyhet i avisen)
+- [x] Sikring av drivstoffprisen, med samme mønster som valutasikringen (`World.hedge`) (ett år, 3 % av ventet drivstoffkostnad, fornyes automatisk)
+- [x] Koblinger i verdikjeden (`Config.group.chains`): flere hotellgjester i landene du flyr til, litt lavere kostnader og mer omsetning for datterselskaper med rute til landet, billigere vedlikehold med verksted, billigere flyfinansiering med bank, bedre omtale med media (rute til landet: +3 % omsetning og −2 % varekostnad, hoteller +10 %; verksted −20 % vedlikehold, bank −20 % leie, media +6 % passasjerer ved full styrke; liste i flykortet)
 
 ## Fase 76 – Flyselskapet: flåten og kartet lever
 - [ ] Flyene kan døpes (f.eks. etter familiemedlemmer) og dukker opp på tidslinjen og i avisen
