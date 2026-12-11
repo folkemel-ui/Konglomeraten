@@ -20,6 +20,77 @@ var Projects = (function () {
     return !!p && !has(state, id) && !building(state, id) && state.money >= p.cost;
   }
 
+  // Fase 65: hvorfor «Bygg» er grå.
+  function buildProblem(state, id) {
+    var p = find(id);
+    if (!p) return 'Finnes ikke';
+    if (has(state, id)) return 'Bygget';
+    if (building(state, id)) return 'Bygges nå';
+    if (state.money < p.cost) return 'Mangler ' + Engine.formatMoney(p.cost - state.money);
+    return null;
+  }
+
+  // Fase 65: nytten i kroner med dagens tall. Er prosjektet bygget, er det effekten det gir nå.
+  // value = mer i selskapsverdi, monthly = mer resultat i måneden, hours = timer papirarbeid spart per dag,
+  // applies = { n, total } for prosjekter som bare gjelder noen selskaper, payback = måneder (bare fra monthly).
+  function lastCosts(state) {
+    var m = state.monthHistory && state.monthHistory[state.monthHistory.length - 1];
+    return (m && m.costs) || {};
+  }
+  function subsGain(state, pick, gainOf) {
+    var n = 0, monthly = 0, ml = Config.monthLength;
+    state.subsidiaries.forEach(function (sub) {
+      if (!pick(sub)) return;
+      n += 1;
+      var e = Group.expected(state, sub), rev = e.revenue * ml, margin = 1 - Group.varCostRate(state, sub);
+      monthly += gainOf(sub, rev, margin);
+    });
+    return { n: n, monthly: monthly };
+  }
+  function gain(state, id) {
+    var p = find(id);
+    if (!p) return null;
+    var built = has(state, id), V = Engine.valuation(state), total = state.subsidiaries.length;
+    var g = { value: 0, monthly: 0, hours: 0, applies: null, heir: null };
+    // Fra en faktor f: hva den gir (bygget: allerede med i tallet, så x − x/f; ellers x·(f − 1)).
+    var by = function (x, f) { return built ? x - x / f : x * (f - 1); };
+    if (id === 'hovedkontor') g.value = by(V, 1.1);
+    else if (id === 'skyskraper') { g.value = by(V, 1.15); g.monthly = 1500000; }
+    else if (id === 'forskning') {
+      var fo = subsGain(state, function () { return true; }, function (s, rev, m) { return by(rev, 1.1) * m; });
+      g.monthly = fo.monthly; g.applies = { n: fo.n, total: total };
+    } else if (id === 'havn') {
+      var hv = subsGain(state, function (s) { return s.market !== 'norge'; }, function (s, rev, m) { return by(rev, 1.08) * m; });
+      g.monthly = hv.monthly; g.applies = { n: hv.n, total: total };
+    } else if (id === 'akademi') {
+      var ak = subsGain(state, function (s) { return s.management === 'director' && s.director; }, function (s, rev, m) {
+        return rev * 0.06 / Group.managementFactor(s, state) * m;
+      });
+      g.monthly = ak.monthly; g.applies = { n: ak.n, total: total };
+    } else if (id === 'logistikk') {
+      var home = (lastCosts(state).varer || 0);
+      var lg = subsGain(state, function () { return true; }, function (s, rev) {
+        var vc = rev * Group.varCostRate(state, s);
+        return built ? vc / 0.95 * 0.05 : vc * 0.05;
+      });
+      g.monthly = (built ? home / 0.8 * 0.2 : home * 0.2) + lg.monthly;
+    } else if (id === 'mediehus') {
+      var mk = lastCosts(state).markedsforing || 0;
+      g.monthly = built ? mk : mk * 0.5;
+    } else if (id === 'datasenter') {
+      var adm = Engine.adminNeeded(state);
+      g.hours = built ? adm / 0.6 * 0.4 : adm * 0.4;
+    } else if (id === 'stiftelse') {
+      var kids = state.person && state.person.children ? state.person.children.length : 0;
+      g.heir = { children: kids, extra: kids > 1 ? Math.round(state.personalWealth * (1 - 1 / kids)) : 0 };
+    }
+    g.value = Math.round(g.value); g.monthly = Math.round(g.monthly); g.hours = Math.round(g.hours * 10) / 10;
+    g.payback = g.monthly > 0 ? p.cost / g.monthly : null;
+    // Poeng til sorteringen «passer best»: fem års resultat pluss verdien, per krone.
+    g.fit = (g.monthly * 60 + g.value) / p.cost;
+    return g;
+  }
+
   // Betaler alt med en gang; effekten kommer når bygget står ferdig.
   function build(state, id) {
     if (!canBuild(state, id)) return false;
@@ -66,6 +137,7 @@ var Projects = (function () {
   function keepsWealthTogether(state) { return has(state, 'stiftelse'); }
 
   return {
+    buildProblem: buildProblem, gain: gain,
     list: list, find: find, has: has, canBuild: canBuild, build: build, building: building, progress: progress, daysLeft: daysLeft, finish: finish, tick: tick,
     valuationFactor: valuationFactor, subRevenueFactor: subRevenueFactor, unitCostFactor: unitCostFactor,
     subVarCostFactor: subVarCostFactor, campaignCostFactor: campaignCostFactor, brandDecayFactor: brandDecayFactor,

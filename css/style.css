@@ -453,6 +453,11 @@ button.danger { background: transparent; color: var(--bad); border-color: var(--
 .mega-tile.done .mega-status { color: var(--good); }
 .mega-tile.building .mega-status { color: var(--warn); }
 .mega-tile .bar { width: 100%; height: 4px; margin-top: 2px; }
+.mega-gain { font-size: 11px; line-height: 1.25; color: var(--good); }
+.mega-tile.no-effect { opacity: .6; }
+.mega-tile.no-effect .mega-gain, .mega-gain.muted { color: var(--muted); }
+.mega-sort { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.mega-value.good { color: var(--good); }
 /* Fase 34: faner inne i et kort */
 .pane-tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
 .pane-tabs [data-pane-btn] {

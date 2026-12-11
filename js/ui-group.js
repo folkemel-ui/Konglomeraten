@@ -84,8 +84,17 @@ var UIGroup = (function () {
         if (a === 'group-name') { handlers.group('groupName', $('group-name').value); return; }   // fase 45
         if (a === 'subs-more') { subsLimit = Infinity; subsKey = null; if (lastState) render(lastState); return; }   // fase 31
         if (a === 'mega-pick') { megaPick = b.dataset.arg; projectsKey = null; if (lastState) render(lastState); return; }   // fase 34
+        if (a === 'mega-sort') { try { localStorage.setItem('konglomerat-mega-sort', b.dataset.arg); } catch (e) {} projectsKey = null; if (lastState) render(lastState); return; }   // fase 65
         if (a === 'build-project') {
-          UIKit.ask('Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Nytt megaprosjekt', ok: 'Bygg' }, function () { handlers.buildProject(b.dataset.arg); });
+          // Fase 65: spørsmålet tar med nytten og kassa etterpå
+          var mp = Projects.find(b.dataset.arg), sh65 = UIKit.short, q65 = 'Bygge ' + b.dataset.name + ' for ' + b.dataset.value + '?';
+          if (mp && lastState) {
+            var gt65 = gainText(lastState, mp, true);
+            q65 = 'Bygge ' + mp.label.toLowerCase() + ' for ' + sh65(mp.cost) + '? Kassa går fra ' + sh65(lastState.money) + ' til ' + sh65(lastState.money - mp.cost).replace(/\.$/, '') + '.' +
+              (gt65 ? '\n\nVentet nytte med dagens tall: ' + gt65.replace(/\.$/, '') + '.' : '') +
+              '\n\nEffekten kommer først når bygget står ferdig om ' + (mp.days || 60) + ' dager.';
+          }
+          UIKit.ask(q65, { title: 'Nytt megaprosjekt', ok: 'Bygg' }, function () { handlers.buildProject(b.dataset.arg); });
           return;
         }
         if (a.indexOf('space-') === 0) {
@@ -1803,6 +1812,40 @@ var UIGroup = (function () {
   // ---------- Megaprosjekter ----------
 
   var projectsKey = null, megaPick = null;   // fase 34: valgt rute (visningsvalg)
+  // Fase 65: nytten i kroner. Regnes én gang per dag (og når antallet selskaper endres).
+  var gainCache = { key: null, gains: {} };
+  function projectGain(state, id) {
+    var k = state.day + ':' + state.subsidiaries.length + ':' + Object.keys(state.megaprojects || {}).length;
+    if (gainCache.key !== k) gainCache = { key: k, gains: {} };
+    if (!gainCache.gains[id]) gainCache.gains[id] = Projects.gain(state, id);
+    return gainCache.gains[id];
+  }
+  var APPLIES_WHAT = { akademi: 'med direktør', havn: 'utenfor Norge' };
+  // Kortform til rutene: verdi, tilbakebetaling eller hva prosjektet gjør.
+  function gainShort(state, p) {
+    var g = projectGain(state, p.id), s = UIKit.short;
+    if (g.applies && g.applies.n === 0) return APPLIES_WHAT[p.id] ? 'ingen ' + APPLIES_WHAT[p.id] + ' ennå' : 'ingen selskaper ennå';
+    if (g.value > 0 && g.value >= g.monthly * 12) return '+' + s(g.value) + ' verdi';   // det største av verdien og et års resultat
+    if (g.monthly > 0) {
+      if (Projects.has(state, p.id)) return '+' + s(g.monthly) + '/mnd';
+      var y = g.payback / 12;
+      return y > 30 ? '+' + s(g.monthly) + '/mnd' : 'betaler seg på ' + (y < 1 ? Math.max(1, Math.round(g.payback)) + ' mnd' : 'ca. ' + Math.round(y) + ' år');
+    }
+    if (g.hours > 0) return '−' + Engine.num(g.hours) + ' t papirarbeid/dag';
+    if (g.heir) return g.heir.children > 1 ? 'arvingen får alt' : 'trengs ved flere barn';
+    return p.id === 'mediehus' ? 'ingen kampanjer nå' : Projects.has(state, p.id) ? '' : 'ingen effekt nå';
+  }
+  // Lang form til detaljen og spørsmålet: «≈ +4 mill. i verdi · +180 k/mnd · betaler seg på ca. 4 år».
+  function gainText(state, p, withPayback) {
+    var g = projectGain(state, p.id), s = UIKit.short, parts = [];
+    if (g.value > 0) parts.push('≈ +' + s(g.value) + ' i verdi');
+    if (g.monthly > 0) parts.push((parts.length ? '' : '≈ ') + '+' + s(g.monthly) + '/mnd');
+    if (g.hours > 0) parts.push('≈ ' + Engine.num(g.hours) + ' timer mindre papirarbeid om dagen');
+    if (g.heir) parts.push(g.heir.children > 1 ? 'arvingen får ca. ' + s(g.heir.extra) + ' mer av formuen din' : 'gjør noe først når du har flere barn');
+    if (withPayback && g.payback && g.payback / 12 <= 30) parts.push('betaler seg på ca. ' + (g.payback < 12 ? Math.max(1, Math.round(g.payback)) + ' mnd' : Math.round(g.payback / 12) + ' år'));
+    return parts.join(' · ');
+  }
+  function megaSort() { try { return localStorage.getItem('konglomerat-mega-sort') === 'cost' ? 'cost' : 'fit'; } catch (e) { return 'fit'; } }
   function renderProjects(state) {
     var built = Projects.list().filter(function (p) { return Projects.has(state, p.id); }).length;
     var busy = Projects.list().filter(function (p) { return Projects.building(state, p.id); }).length;
@@ -1810,29 +1853,43 @@ var UIGroup = (function () {
     document.getElementById('projects-summary').textContent = 'Bygget ' + built + ' av ' + Projects.list().length +
       (busy ? ' · ' + busy + ' under bygging' : '') + (vf > 1.001 ? ' · selskapet er verdt ' + Math.round((vf - 1) * 100) + ' % mer' : '');
     // Fase 34: prosjektene som små ruter (ikon, navn, pris eller status); detaljene for den valgte står under.
-    var all = Projects.list();
+    // Fase 65: sortert etter hva som passer konsernet (nytte per krone) eller etter pris; ferdige til slutt.
+    var sortBy = megaSort();
+    var all = Projects.list().slice().sort(function (a, b) {
+      var da = Projects.has(state, a.id) ? 1 : 0, db = Projects.has(state, b.id) ? 1 : 0;
+      if (da !== db) return da - db;
+      return sortBy === 'cost' ? a.cost - b.cost : (projectGain(state, b.id).fit - projectGain(state, a.id).fit) || a.cost - b.cost;
+    });
     if (!all.some(function (p) { return p.id === megaPick; })) {
       var first = all.find(function (p) { return Projects.building(state, p.id); }) ||
         all.find(function (p) { return !Projects.has(state, p.id) && Projects.canBuild(state, p.id); }) ||
         all.find(function (p) { return !Projects.has(state, p.id); }) || all[0];
       megaPick = first && first.id;
     }
-    var key = megaPick + '|' + all.map(function (p) {
-      return p.id + (Projects.has(state, p.id) ? 'x' : Projects.building(state, p.id) ? 'b' + Math.round(Projects.progress(state, p.id) * 50) : Projects.canBuild(state, p.id) ? 'y' : 'n');
+    var key = megaPick + '|' + sortBy + '|' + Math.round(state.money / 1e5) + '|' + all.map(function (p) {
+      return p.id + (Projects.has(state, p.id) ? 'x' : Projects.building(state, p.id) ? 'b' + Math.round(Projects.progress(state, p.id) * 50) : Projects.canBuild(state, p.id) ? 'y' : 'n') + gainShort(state, p);
     }).join();
     if (key === projectsKey) return;
     projectsKey = key;
     var h = UIKit.h, fmt = UIKit.fmt;
     el.megaprojects.innerHTML = '';
+    var seg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Sorter prosjektene' }, [['fit', 'Passer best'], ['cost', 'Pris']].map(function (o) {
+      return h('button', { type: 'button', 'data-action': 'mega-sort', 'data-arg': o[0], 'aria-pressed': String(sortBy === o[0]), text: o[1] });
+    }));
+    var sortRow = h('div', { class: 'mega-sort' }, [h('span', { class: 'muted small', text: 'Sorter' }), seg]);
+    el.megaprojects.appendChild(sortRow);
     var tiles = h('div', { class: 'mega-tiles', role: 'group', 'aria-label': 'Megaprosjekter' });
     all.forEach(function (p) {
       var done = Projects.has(state, p.id), b = Projects.building(state, p.id), can = !done && !b && Projects.canBuild(state, p.id);
-      var pct = Math.round(Projects.progress(state, p.id) * 100);
-      tiles.appendChild(h('button', { type: 'button', class: 'mega-tile' + (done ? ' done' : b ? ' building' : can ? ' can' : '') + (p.id === megaPick ? ' selected' : ''),
-        'data-action': 'mega-pick', 'data-arg': p.id, 'aria-pressed': String(p.id === megaPick), title: p.label }, [
+      var pct = Math.round(Projects.progress(state, p.id) * 100), g = projectGain(state, p.id), gs = gainShort(state, p);
+      var none = !done && g.applies && g.applies.n === 0;
+      var weak = !(g.value > 0 || g.monthly > 0 || g.hours > 0 || (g.heir && g.heir.children > 1));
+      tiles.appendChild(h('button', { type: 'button', id: 'mega-tile-' + p.id, class: 'mega-tile' + (done ? ' done' : b ? ' building' : can ? ' can' : '') + (none ? ' no-effect' : '') +
+        (p.id === megaPick ? ' selected' : ''), 'data-action': 'mega-pick', 'data-arg': p.id, 'aria-pressed': String(p.id === megaPick), title: p.label }, [
         h('span', { class: 'mega-icon', 'aria-hidden': 'true', text: p.icon }),
         h('span', { class: 'mega-name', text: p.label }),
         h('span', { class: 'mega-status', text: done ? '✓ Bygget' : b ? Projects.daysLeft(state, p.id) + ' d igjen' : UIKit.short(p.cost) }),
+        gs ? h('span', { class: 'mega-gain' + (weak ? ' muted' : ''), text: (done ? 'gir ' : '') + gs }) : null,
         b ? UIKit.bar(pct, 'warn', 'Bygget er ' + pct + ' % ferdig') : null
       ]));
     });
@@ -1844,11 +1901,19 @@ var UIGroup = (function () {
       : b ? UIKit.pill(Projects.daysLeft(state, p.id) + ' d igjen', 'warn')
       : h('button', { class: 'small', 'data-action': 'build-project', 'data-arg': p.id, 'data-name': p.label,
           'data-value': fmt(p.cost) + ' (' + (p.days || 60) + ' dagers bygging)', text: 'Bygg (' + fmt(p.cost) + ')' });
-    if (!done && !b && !Projects.canBuild(state, p.id)) btn.disabled = true;
+    var problem = !done && !b ? Projects.buildProblem(state, p.id) : null;
+    if (problem && state.money < p.cost) problem = 'Mangler ' + UIKit.short(p.cost - state.money);   // runde tall
+    if (problem) { btn.disabled = true; btn.title = problem; }
     var pct = Math.round(Projects.progress(state, p.id) * 100);
-    el.megaprojects.appendChild(h('div', { class: 'channel mega-detail' + (done || b ? ' running' : '') }, [
+    // Fase 65: nytten i kroner, hvor mange selskaper det gjelder, og hvorfor «Bygg» er grå
+    var g = projectGain(state, p.id), gt = gainText(state, p, !done);
+    var applies = g.applies ? 'Gjelder ' + g.applies.n + ' av ' + g.applies.total + ' datterselskaper' + (APPLIES_WHAT[p.id] ? ' (' + APPLIES_WHAT[p.id] + ')' : '') + '.' : '';
+    el.megaprojects.appendChild(h('div', { class: 'channel mega-detail' + (done || b ? ' running' : ''), id: 'mega-detail' }, [
       UIKit.titled(p.label, p.icon), btn,
       h('span', { class: 'meta', text: p.text + (done ? '' : b ? ' Bygges nå: ' + pct + ' %.' : ' Byggetid ' + (p.days || 60) + ' dager.') }),
+      gt || applies ? h('span', { class: 'meta mega-value' + (done ? ' good' : ''), id: 'mega-value',
+        text: (gt ? (done ? 'Gir nå: ' : 'Med dagens tall: ') + gt.replace(/\.$/, '') + '.' : '') + (applies ? (gt ? ' ' : '') + applies : '') }) : null,
+      problem ? h('span', { class: 'meta buy-problem', text: problem }) : null,
       b ? UIKit.bar(pct, 'warn', 'Bygget er ' + pct + ' % ferdig') : null
     ]));
   }

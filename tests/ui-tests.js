@@ -1127,6 +1127,25 @@
       var pat45 = w.document.getElementById('patents').closest('.card'), mega45 = w.document.getElementById('megaprojects').closest('.card');
       report('Fase 45: Patenter skjules til noe kan patenteres', pat45.hasAttribute('data-gone') && w.getComputedStyle(pat45).display === 'none' && !mega45.classList.contains('pair'));
       var rank45 = w.document.getElementById('ranking').closest('.card');
+      // Fase 65: megaprosjektene – nytten i kroner
+      var sort65 = w.localStorage.getItem('konglomerat-mega-sort');
+      g45.money = 1e8; w.UI.render(g45, 0);
+      w.document.querySelector('[data-action="mega-pick"][data-arg="forskning"]').click();
+      report('Fase 65: detaljen viser nytten i kroner og hvor mange selskaper det gjelder', /Med dagens tall: ≈ \+.* k\/mnd.*Gjelder 3 av 3 datterselskaper\./.test(text(w, 'mega-detail')), text(w, 'mega-detail'));
+      report('Fase 65: rutene viser nytten i kortform', /verdi|k\/mnd|betaler seg/.test(text(w, 'mega-tile-hovedkontor') + text(w, 'mega-tile-forskning')), text(w, 'mega-tile-forskning'));
+      report('Fase 65: akademiet grås ut uten direktører', w.document.getElementById('mega-tile-akademi').classList.contains('no-effect') === !g45.subsidiaries.some(function (x) { return x.director; }));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      w.document.querySelector('#mega-detail [data-action="build-project"]').click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 65: bekreftelsen tar med kassa etterpå og når effekten kommer', /^Bygge forskningssenter for 75 mill\.\? Kassa går fra 100 mill\. til 25 mill\.\n\nVentet nytte[\s\S]*om 90 dager\.$/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      g45.money = 5e7; w.UI.render(g45, 0);
+      report('Fase 65: grå «Bygg» sier hva som mangler', w.document.querySelector('#mega-detail [data-action="build-project"]').disabled && /Mangler 25 mill\./.test(text(w, 'mega-detail')), text(w, 'mega-detail'));
+      w.document.querySelector('[data-action="mega-sort"][data-arg="cost"]').click();
+      var tiles65 = [].map.call(w.document.querySelectorAll('#megaprojects .mega-tile[data-arg]'), function (t) { return w.Projects.find(t.dataset.arg).cost; });
+      report('Fase 65: rutene kan sorteres etter pris', tiles65.every(function (c, i) { return !i || c >= tiles65[i - 1]; }), tiles65.join(','));
+      if (sort65 === null) w.localStorage.removeItem('konglomerat-mega-sort'); else w.localStorage.setItem('konglomerat-mega-sort', sort65);
+      g45.money = 5e8; w.UI.render(g45, 0);
       report('Fase 45: kortene i Børs og vekst pakkes tett på PC', w.innerWidth < 1000 || /^span \d+/.test(rank45.style.gridRowEnd), rank45.style.gridRowEnd);
       var mn45 = w.document.querySelector('.mega-name');
       report('Fase 45: navnene på megaprosjektene kuttes ikke', !!mn45 && w.getComputedStyle(mn45).whiteSpace !== 'nowrap' && mn45.scrollWidth <= mn45.clientWidth + 1);
