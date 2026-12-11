@@ -1275,7 +1275,7 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 - [x] Stamkundene vises uten desimaler: hele kunder, eller per måned («ca. 33 besøk i måneden») i stedet for «ca. 1,1 stamkunder om dagen»
 
 ## Fase 79 – Patentene: lisens og eksklusiv i kroner
-- [ ] Lisens og eksklusiv kan sammenlignes: den eksklusive regnes om til kroner med dagens salg («Eksklusivt: ≈ +1 600 kr/mnd i fortjeneste»), og begge tallene vises ved siden av hverandre før du bytter
+- [x] Lisens og eksklusiv kan sammenlignes: den eksklusive regnes om til kroner med dagens salg («Eksklusivt: ≈ +1 600 kr/mnd i fortjeneste»), og begge tallene vises ved siden av hverandre før du bytter (produkter: ekstra kunder du har varer til × margin; forskning: mer omsetning i datterselskapene × bidrag × eierandel; det beste valget er uthevet, og patentene du kan søke på viser også eksklusivt i kroner)
 
 ## Fase 80 – Daglig leder prøver seg fram
 - [ ] Daglig leder tester prisen litt opp og ned i stedet for en fast regel, husker hvordan kundene svarte, og forteller hva den lærte («Prøvde 48 kr: 6 færre kunder, men +300 kr/dag. Beholder 48 kr.»)
