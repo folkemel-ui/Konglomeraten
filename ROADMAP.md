@@ -1150,13 +1150,18 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] Kursgrafen rett etter noteringen viser «Kursgrafen fylles ut fra i morgen» i stedet for en flat linje med tre etiketter
 
 ## Fase 65 – Megaprosjektene: nytten i kroner
-- [ ] Gevinsten regnes ut i kroner med dagens tall («≈ +4 mill. i verdi · +180 k/mnd»), ikke bare i prosent, så prosjektene kan sammenlignes
-- [ ] Rutene viser nytten i kortform («+10 % verdi», «+10 % omsetning datter») eller tilbakebetalingstiden («betaler seg på ca. 4 år»), ikke bare prisen
-- [ ] Bekreftelsen tar med nytten og kassa etterpå: «Kassa går fra 100 mill. til 75 mill. Effekten kommer først når bygget står ferdig om 60 dager»
-- [ ] Grå «Bygg» sier hvorfor: «Mangler 15 mill.» (`Projects.canBuild`)
-- [ ] Rutene sorteres etter pris eller etter hva som passer konsernet, ikke i rekkefølgen fra `Config.megaprojects` (25, 40, 60, 75, 100, 30, 50, 120, 250 mill.)
-- [ ] Prosjekter som bare gjelder noen selskaper sier hvor mange («gjelder 3 av 5 datterselskaper»: akademiet med direktør, havna utenfor Norge), og grås litt ut når de ikke gjelder noen ennå
-- [ ] Ferdige prosjekter viser hva de har gitt («har spart 2,3 mill. til nå») eller den faktiske effekten i dag, ikke bare «✓ Bygget»
+- [x] Gevinsten regnes ut i kroner med dagens tall («≈ +4 mill. i verdi · +180 k/mnd»), ikke bare i prosent, så prosjektene kan sammenlignes
+  - `Projects.gain(state, id)`: verdi, resultat per måned, timer papirarbeid (datasenteret) og hva arvingen får (stiftelsen). Logistikk og mediehus regner fra forrige måneds kostnader.
+- [x] Rutene viser nytten i kortform («+10 % verdi», «+10 % omsetning datter») eller tilbakebetalingstiden («betaler seg på ca. 4 år»), ikke bare prisen
+  - Det største av verdien og et års resultat vises; tilbakebetaling når den er under 30 år.
+- [x] Bekreftelsen tar med nytten og kassa etterpå: «Kassa går fra 100 mill. til 75 mill. Effekten kommer først når bygget står ferdig om 60 dager»
+- [x] Grå «Bygg» sier hvorfor: «Mangler 15 mill.» (`Projects.canBuild`)
+  - `Projects.buildProblem`.
+- [x] Rutene sorteres etter pris eller etter hva som passer konsernet, ikke i rekkefølgen fra `Config.megaprojects` (25, 40, 60, 75, 100, 30, 50, 120, 250 mill.)
+  - Bryter «Passer best | Pris» (visningsvalg i `konglomerat-mega-sort`); «passer best» = fem års resultat pluss verdi per krone. Ferdige prosjekter står sist.
+- [x] Prosjekter som bare gjelder noen selskaper sier hvor mange («gjelder 3 av 5 datterselskaper»: akademiet med direktør, havna utenfor Norge), og grås litt ut når de ikke gjelder noen ennå
+- [x] Ferdige prosjekter viser hva de har gitt («har spart 2,3 mill. til nå») eller den faktiske effekten i dag, ikke bare «✓ Bygget»
+  - Effekten i dag («gir +322 k verdi», «Gir nå: …»), ikke summen til nå.
 
 ## Fase 66 – Datterselskapene: forklarte tall og en side per selskap
 - [ ] Når forrige måned og forventet resultat spriker, står grunnen under tallet («nytt selskap, bygger opp kunder», «engangskostnad i februar»)
@@ -1229,8 +1234,45 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 ## Fase 77 – Daglig leder prøver seg fram
 - [ ] Daglig leder tester prisen litt opp og ned i stedet for en fast regel, husker hvordan kundene svarte, og forteller hva den lærte («Prøvde 48 kr: 6 færre kunder, men +300 kr/dag. Beholder 48 kr.»)
 
+## Fase 78 – Mindre AI-preg: font og tall
+- [ ] Én font med personlighet til overskrifter og store tall (smal grotesk eller serif med finansavis-preg); brødteksten beholder systemfonten
+- [ ] Tall med fast bredde (`font-variant-numeric: tabular-nums`) i tabeller, nøkkeltall og toppfeltet
+
+## Fase 79 – Mindre AI-preg: eget ikonsett
+- [ ] Et lite sett strekikoner i SVG (samme strektykkelse og stil, ca. 40) som virker i mørkt og lyst tema
+- [ ] Fanene og undermenyen bruker de nye ikonene i stedet for emoji
+
+## Fase 80 – Mindre AI-preg: ikonene i kort, logg og varsler
+- [ ] Korttitlene (`K.titled`) og valgkortene bruker ikonsettet
+- [ ] Logglinjer, varsler og små varsler (`UI.toast`) bruker ikonsettet; emoji beholdes bare der de passer i tekst (som 🏆 for prestasjoner)
+
+## Fase 81 – Mindre AI-preg: anmeldelser med stemme
+- [ ] Anmeldelsene bygges fra produktene, prisen, hyllene og bransjen («Kanelbollene er tilbake! Men 52 kr?»), ikke tre faste setninger
+- [ ] Stort nok utvalg til at samme tekst sjelden kommer to ganger på rad
+
+## Fase 82 – Mindre AI-preg: avisen og loggen med stemme
+- [ ] Avisen skriver som en lokalavis, med varierte overskrifter («Kaffebaren i Storgata utvider – igjen»)
+- [ ] Logglinjene blir kortere og mer direkte, uten å forklare det spilleren allerede ser
+
+## Fase 83 – Mindre AI-preg: avisen og årsrapporten får eget uttrykk
+- [ ] Avisen ser ut som en avis (spalter, avisnavn, dato, serif), ikke som et vanlig kort
+- [ ] Årsrapporten ser ut som et trykt dokument (lys side, linjer, tabeller)
+
+## Fase 84 – Mindre AI-preg: børsen og fotballklubben får eget uttrykk
+- [ ] Børsen ser ut som en terminal (tett, tall med fast bredde, rød/grønn)
+- [ ] Fotballklubben ser ut som en kampplakat (klubbfarger, stort resultat)
+- [ ] Vanlige kort forblir enkle
+
+## Fase 85 – Mindre AI-preg: færre forklaringer på skjermen
+- [ ] Tall som kan stå alene, står alene; lange forklaringer flyttes til «i»-knappen
+- [ ] Færre meta-linjer, «≈»-anslag og «Vis mer» per kort – bare der de hjelper et valg
+
+## Fase 86 – Mindre AI-preg: færre tankestreker og faste mønstre
+- [ ] Gå gjennom spilltekstene og bytt «X – Y»-setninger med punktum eller vanlige setninger der det passer
+- [ ] Varier «≈ +N»-linjer og «·»-lister, så teksten ikke har samme rytme overalt
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 77. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 86. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
