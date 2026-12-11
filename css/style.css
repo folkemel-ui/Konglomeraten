@@ -1619,6 +1619,28 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
 .industry-level.level-krevende { color: var(--warn); border-color: var(--warn); }
 .start-load { margin-top: 14px; }
 .start-load textarea { width: 100%; margin-top: 8px; }
+/* Fase 92: søk og hurtigmeny (Ctrl+K) */
+.search-overlay { align-items: flex-start; padding-top: 12vh; z-index: 68; }   /* over feiringen (65), under spørsmålene (70) */
+.dialog.search { max-width: 560px; padding: 0; text-align: left; overflow: hidden; }
+.search-field { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.search-field .icon { width: 20px; height: 20px; color: var(--muted); flex: none; }
+.search-field input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: transparent; border: 0; outline: none; padding: 4px 0; }
+.search-esc { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+.search-results { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.search-item { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.search-item.active { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
+.search-kind { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.search-kind.action { color: var(--accent); }
+.search-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-where { white-space: nowrap; }
+.search-empty { padding: 12px 10px; }
+.search-help { margin: 0; padding: 6px 14px 10px; border-top: 1px solid var(--border); }
+@media (max-width: 719px) {
+  .search-overlay { padding: 8px; }
+  .search-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .search-kind { display: none; }
+  .search-help { display: none; }
+}
 /* Fase 91: kort og knapper fra systemer som er skrudd av, forsvinner */
 [data-system-off] { display: none !important; }
 /* Fase 90: fokusmodus, bryterne for systemene (innstillingene og startskjermen) */

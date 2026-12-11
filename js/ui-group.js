@@ -2776,5 +2776,15 @@ var UIGroup = (function () {
     return list;
   }
 
-  return { init: init, render: render, miniMap: miniMap, showSub: showSub, releaseOrder: releaseOrder };
+  // Fase 92: åpne siden for et selskap fra søket (Ctrl+K).
+  function showCompany(id) {
+    if (!lastState) return;
+    UI.goTo('konsern', 'subsidiaries');
+    openSub = Number(id); subPageKey = null;
+    render(lastState);
+    var page = $('sub-page');
+    if (page && !page.hidden) page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  return { init: init, render: render, miniMap: miniMap, showSub: showSub, releaseOrder: releaseOrder, showCompany: showCompany };
 })();

@@ -126,6 +126,7 @@ var UI = (function () {
     var p = panels();
     Object.keys(p).forEach(function (k) { if (p[k]) p[k].init(handlers); });
     if (window.UISettings) UISettings.init(handlers);
+    if (window.UISearch) UISearch.init(handlers);   // fase 92: Ctrl+K
     K.initAsk();   // fase 25: bekreftelse i spillets stil
     $('celebrate-close').addEventListener('click', closeCelebration);
     document.addEventListener('keydown', function (e) {
@@ -818,6 +819,7 @@ var UI = (function () {
     ['V', 'Vis alle varsler'],
     ['Esc', 'Lukk vinduer, varsler og forklaringer'],
     ['I', 'Innstillinger'],
+    ['Ctrl+K', 'Søk etter kort, handlinger og selskaper'],
     ['F9', 'Utviklerpanelet'],
     ['?', 'Denne hjelpen']
   ];

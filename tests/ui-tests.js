@@ -1661,6 +1661,37 @@
       w.Focus.set(g49, 'space', true); w.Focus.set(g49, 'football', true);
       w.UI.render(g49, 0);
       report('Fase 91: og kommer tilbake når de skrus på', !gone91('space-card') && !gone91('football-card') && !klubb91.hasAttribute('data-system-off'));
+      // Fase 92: søket (Ctrl+K)
+      var s92 = w.Engine.newGame('kaffebar', 'Firma92', 'Ola 92');
+      w.DevTools.apply(s92, 'unlock');
+      s92.money = 1e9;
+      w.Group.establish(s92, Object.keys(w.Config.sectors)[0], 'norge');
+      var first92 = function (q) { var r = w.UISearch.find(s92, q)[0]; return r ? r.label : ''; };
+      report('Fase 92: «lån», «forsikring» og «direktør» finner handlingene', first92('lån') === 'Ta opp lån' && first92('forsikring') === 'Forsikring' &&
+        first92('direktør') === 'Ansett direktør', [first92('lån'), first92('forsikring'), first92('direktør')].join(' | '));
+      var sub92 = s92.subsidiaries[0];
+      var co92 = sub92 && w.UISearch.find(s92, sub92.name.split(' ')[0]).filter(function (r) { return r.kind === 'company'; })[0];
+      report('Fase 92: søket finner selskapene', !!co92 && co92.id === sub92.id, sub92 && sub92.name);
+      var labels92 = w.UISearch.index(s92).map(function (r) { return r.label; });
+      report('Fase 92: korttitlene er uten «i»-knappen og merkelapper', labels92.indexOf('Kundetilfredshet') >= 0 &&
+        !labels92.some(function (l) { return /^(Børsi|Patenteri|Megaprosjekteri)$|Garasjefasen/.test(l); }), labels92.join(', '));
+      w.Focus.set(s92, 'football', false);
+      report('Fase 92: avskrudde systemer finnes ikke', !w.UISearch.find(s92, 'fotball').length && !w.UISearch.index(s92).some(function (r) { return /Fotball/.test(r.label); }));
+      var s92b = w.Engine.newGame('kaffebar', 'Firma92b', 'Ola 92');
+      report('Fase 92: låste faner finnes ikke', !w.UISearch.find(s92b, 'direktør').length && !!w.UISearch.find(s92b, 'lån').length);
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+      var in92 = w.document.getElementById('search-input');
+      report('Fase 92: Ctrl+K åpner søket med fokus i feltet', w.UISearch.isOpen() && w.document.activeElement === in92);
+      in92.value = 'forsikring'; in92.dispatchEvent(new w.Event('input'));
+      in92.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      report('Fase 92: Enter hopper til kortet', !w.UISearch.isOpen() && w.UI.activeTab() === 'finans', w.UI.activeTab());
+      w.document.getElementById('open-search').click();
+      in92.value = 'lån'; in92.dispatchEvent(new w.Event('input'));
+      in92.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      var act92 = w.document.querySelector('.search-item.active');
+      report('Fase 92: piltastene velger', !!act92 && act92.id === 'search-opt-1' && in92.getAttribute('aria-activedescendant') === 'search-opt-1');
+      in92.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      report('Fase 92: Esc lukker, også over andre vinduer, og knappen står i toppfeltet', !w.UISearch.isOpen() && !!w.document.querySelector('.topbar #open-search'));
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');
       w.document.getElementById('close-settings').click();
