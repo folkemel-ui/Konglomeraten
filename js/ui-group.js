@@ -577,7 +577,7 @@ var UIGroup = (function () {
       }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
       Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
       Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',') +
-      (mapMode === 'routes' && state.airline ? '|' + state.airline.routes.map(function (r) { return r.to + r.weekly + ':' + r.price + ':' + r.type; }).join(',') + Math.round(state.airline.fuel * 50) : '');   // fase 74
+      (mapMode === 'routes' && state.airline ? '|' + state.airline.routes.map(function (r) { return r.to + r.weekly + ':' + r.price + ':' + r.type; }).join(',') + Math.round(state.airline.fuel * 50) + (UISettings.animations() ? 'a' : '') : '');   // fase 74 (fase 76: flyene)
     if (key === mapKey) return;
     mapKey = key;
 
@@ -791,6 +791,24 @@ var UIGroup = (function () {
         path.appendChild(svg('title', {})).textContent = World.market(rt.to).city + ': ' + rt.weekly + ' avganger i uka, belegg ' + Math.round(wk.load * 100) + ' %, ' +
           (wk.profit >= 0 ? '+' : '−') + UIKit.short(Math.abs(wk.profit * 30 / 7)) + '/mnd før faste kostnader';
         el.lines.appendChild(path);
+        // Fase 76: små fly ut og hjem langs ruten (ikke når animasjonene er av).
+        if (UISettings.animations()) {
+          path.setAttribute('id', 'air-path-' + rt.to);
+          var dur = (4 + Airline.km(rt.to) / 1500).toFixed(1) + 's';
+          var dirs = rt.weekly >= 4 ? [false, true] : [false];
+          dirs.forEach(function (back, j) {
+            var g = svg('g', { class: 'air-plane' + (back ? ' back' : ''), 'data-air-plane': rt.to });
+            g.appendChild(svg('path', { d: 'M6 0 L1 -1 L-2 -6 L-4 -6 L-2 -1 L-5 -1 L-7 -3 L-8 -3 L-7 0 L-8 3 L-7 3 L-5 1 L-2 1 L-4 6 L-2 6 L1 1 Z',
+              transform: 'scale(' + (0.9 * k).toFixed(3) + ')' }));
+            var mo = svg('animateMotion', { dur: dur, repeatCount: 'indefinite', rotate: back ? 'auto-reverse' : 'auto', keyPoints: back ? '1;0' : '0;1', keyTimes: '0;1',
+              calcMode: 'linear', begin: (-(j * 0.5 + (rt.id % 5) * 0.37) * parseFloat(dur)).toFixed(1) + 's' });
+            var mp = svg('mpath', {});
+            mp.setAttribute('href', '#air-path-' + rt.to);
+            mo.appendChild(mp);
+            g.appendChild(mo);
+            el.lines.appendChild(g);
+          });
+        }
       });
     }
     // Verdikjeden: ruter fra land med leverandøren til land med kundene (høyst 12, ingen dobbelt).
@@ -2288,6 +2306,7 @@ var UIGroup = (function () {
 
   // ---------- Fase 74: flyselskapet ----------
   var airKey = null, airTo = null, airType = null, airWeekly = null, airPrice = null;
+  var airNaming = null, airFleetOpen = false;   // fase 76: flyet som døpes, og om flåtelisten er åpen (visningsvalg)
   function h() { return UIKit.h.apply(null, arguments); }
   function fmt(n) { return UIKit.fmt(n); }
   function short(n) { return UIKit.short(n); }
@@ -2325,6 +2344,18 @@ var UIGroup = (function () {
       return;
     }
     if (a === 'air-unhedge') { handlers.group('airUnhedge'); return; }
+    if (a === 'air-name') { airNaming = Number(b.dataset.arg); airFleetOpen = true; airKey = null; renderAirline(st);
+      var inp = $('air-name-input'); if (inp) inp.focus(); return; }
+    if (a === 'air-name-cancel') { blurName(); airNaming = null; airKey = null; renderAirline(st); return; }
+    if (a === 'air-name-ok') {
+      var nm = ($('air-name-input') || {}).value || '', np = Airline.nameProblem(st, airNaming, nm);
+      if (np) { UI.toast(np, 'warn'); return; }
+      var pid = airNaming;
+      blurName();
+      airNaming = null; airKey = null;
+      handlers.groupUndo('airName', pid + ':' + nm.trim());
+      return;
+    }
     if (a === 'air-sell') {
       var ts = A.type(b.dataset.arg);
       UIKit.ask('Selge det eldste egne ' + ts.label.toLowerCase() + 'et?', { title: 'Selg fly', ok: 'Selg', danger: true },
@@ -2365,12 +2396,63 @@ var UIGroup = (function () {
     }
     if (btn) btn.disabled = !!p.problem;
   }
+  // Navnefeltet holder kortet fast mens det har fokus (se renderAirline); slipp det når dåpen er ferdig eller avbrutt.
+  function blurName() { var i = $('air-name-input'); if (i && document.activeElement === i) i.blur(); }
+  // Fase 76: flåtelisten – hvert fly med navn, type, alder, eie/leie, rutene det flyr og knappen «Døp».
+  function airFleetList(state) {
+    var A = Airline, list = A.fleetList(state);
+    var det = h('details', { class: 'more air-fleet-list', id: 'air-fleet-list' });
+    det.open = airFleetOpen;
+    det.addEventListener('toggle', function () { airFleetOpen = det.open; });
+    var named = list.filter(function (f) { return f.plane.name; }).length;
+    det.appendChild(h('summary', { text: 'Flåteliste · ' + list.length + ' fly' + (named ? ', ' + named + ' med navn' : '') }));
+    var rows = list.map(function (f) {
+      var p = f.plane, cities = f.routes.map(function (id) { return World.market(id).city; });
+      var status = f.down ? h('span', { class: 'pill bad', text: 'på bakken ' + f.down + ' d' }) : f.routes.length ? h('span', { class: 'pill good', text: Math.round(f.use * 100) + ' % i bruk' })
+        : h('span', { class: 'pill', text: 'ledig' });
+      return h('tr', { id: 'air-plane-' + p.id, class: p.id === airNaming ? 'row-flash' : '' }, [
+        h('td', null, [h('strong', { text: p.name || p.reg }), p.name ? h('span', { class: 'muted small', text: ' ' + p.reg }) : null]),
+        h('td', { text: f.type.icon + ' ' + f.type.label.replace(/fly$/, '') }),
+        h('td', { text: String(Math.round(f.age * 10) / 10).replace('.', ',') + ' år' }),
+        h('td', { text: f.leased ? 'leid' : 'eid · ' + short(f.value) }),
+        h('td', { text: cities.length ? cities.join(', ') : '–' }),
+        h('td', null, [status]),
+        h('td', null, [h('button', { class: 'small secondary', 'data-action': 'air-name', 'data-arg': String(p.id), id: 'air-name-' + p.id, text: p.name ? 'Gi nytt navn' : 'Døp' })])
+      ]);
+    });
+    var table = h('table', { class: 'outlet-table air-fleet-table' }, [
+      h('thead', null, [h('tr', null, ['Fly', 'Type', 'Alder', 'Eie', 'Ruter', 'Status', ''].map(function (x) { return h('th', { text: x }); }))]),
+      h('tbody', null, rows)
+    ]);
+    UIKit.labelCells(table);
+    det.appendChild(table);
+    var np = airNaming !== null && A.plane(state, airNaming);
+    if (np) {
+      var dl = h('datalist', { id: 'air-name-list' }, A.nameSuggestions(state).filter(function (x) { return !x.used; }).map(function (x) {
+        return h('option', { value: x.name, label: x.who === 'sted' ? 'sted' : x.who === 'deg' ? 'deg selv' : x.who });
+      }));
+      var input = h('input', { type: 'text', id: 'air-name-input', class: 'amount-input', maxlength: String(Config.airline.nameMax), list: 'air-name-list', placeholder: 'Navn på flyet' });
+      input.value = np.name || '';
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var ok = $('air-name-ok'); if (ok) ok.click(); } if (e.key === 'Escape') { var c = $('air-name-cancel'); if (c) c.click(); } });
+      var fam = A.nameSuggestions(state).filter(function (x) { return x.who !== 'sted' && !x.used; }).slice(0, 4);
+      det.appendChild(h('div', { class: 'air-name-form', id: 'air-name-form' }, [
+        h('label', { for: 'air-name-input', text: (np.name ? 'Nytt navn på «' + np.name + '»' : 'Døp ' + np.reg) + ':' }), input, dl,
+        h('button', { class: 'small primary', 'data-action': 'air-name-ok', id: 'air-name-ok', text: 'Døp' }),
+        h('button', { class: 'small secondary', 'data-action': 'air-name-cancel', id: 'air-name-cancel', text: 'Avbryt' }),
+        h('p', { class: 'muted small', text: fam.length ? 'Forslag fra familien: ' + fam.map(function (x) { return x.name; }).join(', ') + '. Dåpen kommer på tidslinjen og i avisen.'
+          : 'Dåpen kommer på tidslinjen og i avisen.' })
+      ]));
+    }
+    return det;
+  }
+
   function renderAirline(state) {
     var box = $('airline'), card = $('airline-card');
     if (!box) return;
     var a = state.airline, A = Airline, sum = $('airline-summary');
     var key = a ? JSON.stringify([a.planes.map(function (p) { return [p.id, p.down > state.day]; }), a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit, r.lcc && r.lcc.price]; }),
-      a.last && a.last.day, Math.round(a.fuel * 100), a.hedge, airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length, Engine.calendar(state.day).month])
+      a.last && a.last.day, Math.round(a.fuel * 100), a.hedge, airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length, Engine.calendar(state.day).month,
+      a.planes.map(function (p) { return p.name; }), airNaming, Math.floor(state.day / 30)])
       : 'none|' + (A.startProblem(state) || '') + Math.floor(state.money / 1e7);
     var act74 = document.activeElement;
     if (act74 && box.contains(act74) && act74.tagName === 'INPUT') return;   // ikke tegn bort det du skriver
@@ -2431,6 +2513,7 @@ var UIGroup = (function () {
       ]));
     });
     box.appendChild(fleet);
+    if (a.planes.length) box.appendChild(airFleetList(state));   // fase 76
     // Fase 75: drivstoff og sikring
     var hp = A.hedgeProblem(state), hd = a.hedge;
     var hedgeBtn = hd ? UIKit.moreMenu('air-hedge', [h('button', { class: 'small secondary', 'data-action': 'air-unhedge', text: hd.auto ? 'Ikke forny' : 'Fornyes ikke' })])

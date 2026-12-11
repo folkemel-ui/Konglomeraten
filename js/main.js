@@ -145,6 +145,7 @@
       case 'airReturn': Airline.returnLease(state, a); break;
       case 'airHedge': Airline.hedgeFuel(state); break;
       case 'airUnhedge': Airline.unhedgeFuel(state); break;
+      case 'airName': { var ci = a.indexOf(':'); Airline.namePlane(state, Number(a.slice(0, ci)), a.slice(ci + 1)); break; }   // fase 76
     }
     Achievements.check(state);
   }
@@ -324,6 +325,7 @@
       if (action === 'airBuy') return 'Flyet er kjøpt';
       if (action === 'airLease') return 'Flyet er leid';   // fase 75
       if (action === 'airHedge') return 'Drivstoffet er sikret';
+      if (action === 'airName') return 'Flyet er døpt';
       if (action === 'airRoute') return 'Ruten er åpnet';
       if (action === 'airSet') return 'Ruten er endret';
       return 'Gjort';

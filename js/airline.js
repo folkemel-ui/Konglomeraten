@@ -23,6 +23,7 @@ var Airline = (function () {
     if (a.nextPlane === undefined) a.nextPlane = a.planes.length + 1;
     if (a.hedge === undefined) a.hedge = null;
     a.routes.forEach(function (r) { if (r.lcc === undefined) r.lcc = null; });
+    a.planes.forEach(function (p) { if (p.name === undefined) p.name = null; if (!p.reg) p.reg = registration(p.id); });   // fase 76
     recount(a);
   }
   function recount(a) {
@@ -76,7 +77,7 @@ var Airline = (function () {
     var a = air(state), t = type(id);
     state.money -= t.price;
     Engine.addInvest(state, t.price);
-    a.planes.push({ id: a.nextPlane++, type: id, day: state.day, lease: null, down: 0 });
+    a.planes.push(newPlane(a, id, state.day, null));
     recount(a);
     a.bought += 1;
     log(state, 'good', '✈️ ' + a.name + ' kjøpte et ' + t.label.toLowerCase() + ' for ' + fmt(t.price) + '. Flåten: ' + fleetText(state) + '.');
@@ -84,6 +85,110 @@ var Airline = (function () {
   }
   // ---------- Fase 75: leie, alder og verdi per fly ----------
   function age(state, p) { return Math.max(0, (state.day - p.day) / 360); }
+  // ---------- Fase 76: navn, registrering og flåtelisten ----------
+  function newPlane(a, typeId, day, lease) {
+    var id = a.nextPlane++;
+    return { id: id, type: typeId, day: day, lease: lease, down: 0, name: null, reg: registration(id) };
+  }
+  // Norske registreringer: LN- og tre bokstaver, fast per fly.
+  function registration(id) {
+    var L = 'ABCDEFGHJKLMNOPRSTUVWXY', n = (id * 7919 + 211) % (L.length * L.length * L.length);
+    return 'LN-' + L[Math.floor(n / (L.length * L.length))] + L[Math.floor(n / L.length) % L.length] + L[n % L.length];
+  }
+  function plane(state, id) { var a = air(state); return a ? a.planes.find(function (p) { return p.id === id; }) || null : null; }
+  function planeLabel(p) { return p.name ? '«' + p.name + '»' : p.reg; }
+  // Forslag: familien først (deg, partneren, barna, forfedrene), så norske steder. Navn som er i bruk, er med, men merket.
+  function nameSuggestions(state) {
+    var a = air(state), pr = state.person || {}, out = [], used = {};
+    if (a) a.planes.forEach(function (p) { if (p.name) used[p.name] = true; });
+    function add(n, who) {
+      n = (n || '').trim();
+      if (!n || out.some(function (x) { return x.name === n; })) return;
+      out.push({ name: n, who: who, used: !!used[n] });
+    }
+    (state.dynasty || []).forEach(function (g) { add(g.name, 'forfar'); });
+    add(pr.name, 'deg');
+    if (pr.partner) add(pr.partner.name, 'partner');
+    (pr.children || []).forEach(function (c) { add(c.name, 'barn'); });
+    cfg().planeNames.forEach(function (n) { add(n, 'sted'); });
+    return out;
+  }
+  function nameProblem(state, id, name) {
+    var p = plane(state, id), n = (name || '').trim();
+    if (!p) return 'Finner ikke flyet';
+    if (!n) return 'Skriv et navn';
+    if (n.length > cfg().nameMax) return 'Høyst ' + cfg().nameMax + ' tegn';
+    if (air(state).planes.some(function (x) { return x !== p && x.name === n; })) return 'Et annet fly heter allerede «' + n + '»';
+    if (p.name === n) return 'Flyet heter allerede det';
+    return null;
+  }
+  function namePlane(state, id, name) {
+    if (nameProblem(state, id, name)) return false;
+    var a = air(state), p = plane(state, id), n = name.trim(), old = p.name, t = type(p.type);
+    p.name = n;
+    var family = nameSuggestions(state).find(function (x) { return x.name === n && x.who !== 'sted'; });
+    var text = old ? a.name + ' døpte om flyet «' + old + '» til «' + n + '».'
+      : a.name + ' døpte ' + t.label.toLowerCase() + 'et ' + p.reg + ' «' + n + '»' + (family ? ' – etter ' + (family.who === 'deg' ? 'eieren selv' : family.who === 'partner' ? 'eierens partner' : family.who === 'barn' ? 'et av eierens barn' : 'en av forfedrene') : '') + '.';
+    Timeline.add(state, '🛩️', text);   // tidslinjen sender den videre til avisen
+    return true;
+  }
+  // Hvilket fly flyr hvilken rute: rutene fylles på flyene av samme type i rekkefølge (flyene på bakken sist).
+  function assignments(state) {
+    var a = air(state), out = {};
+    if (!a) return out;
+    a.planes.forEach(function (p) { out[p.id] = []; });
+    cfg().types.forEach(function (t) {
+      var list = a.planes.filter(function (p) { return p.type === t.id; })
+        .sort(function (x, y) { return (x.down > state.day) - (y.down > state.day) || x.id - y.id; });
+      if (!list.length) return;
+      var i = 0, left = cfg().weekHours;
+      a.routes.filter(function (r) { return r.type === t.id; }).forEach(function (r) {
+        var need = routeHours(r);
+        while (need > 1e-9 && i < list.length) {
+          var take = Math.min(need, left);
+          if (take > 1e-9) out[list[i].id].push({ to: r.to, hours: take });
+          need -= take; left -= take;
+          if (left <= 1e-9) { i++; left = cfg().weekHours; }
+        }
+      });
+    });
+    return out;
+  }
+  function fleetList(state) {
+    var a = air(state), as = assignments(state);
+    if (!a) return [];
+    return a.planes.map(function (p) {
+      var routes = as[p.id] || [], hours = routes.reduce(function (s, r) { return s + r.hours; }, 0);
+      return { plane: p, label: planeLabel(p), type: type(p.type), age: age(state, p), leased: !!p.lease, down: p.down > state.day ? p.down - state.day : 0,
+        routes: routes.map(function (r) { return r.to; }), hours: hours, use: hours / cfg().weekHours, value: planeValue(state, p) };
+    }).sort(function (x, y) { return x.type.seats - y.type.seats || x.plane.id - y.plane.id; });
+  }
+  // ---------- Fase 76: milepæler (store øyeblikk i tidslinjen: feiring og avis) ----------
+  function continentOf(id) { var c = cfg().continents.find(function (x) { return x.markets.indexOf(id) >= 0; }); return c ? c.id : null; }
+  function reachableContinents() {
+    var range = Math.max.apply(null, cfg().types.map(function (t) { return t.range; }));
+    return cfg().continents.filter(function (c) { return c.markets.some(function (m) { return km(m) <= range; }); });
+  }
+  function continents(state) {
+    var a = air(state), have = {};
+    if (a) a.routes.forEach(function (r) { var c = continentOf(r.to); if (c) have[c] = true; });
+    var reach = reachableContinents();
+    return { have: reach.filter(function (c) { return have[c.id]; }), all: reach, missing: reach.filter(function (c) { return !have[c.id]; }) };
+  }
+  function milestones(state) {
+    var a = air(state);
+    if (!a) return;
+    var hub = World.market(cfg().hub).city;
+    if (a.routes.length) {
+      var r0 = a.routes[0];
+      Timeline.add(state, '🛫', a.name + ' fløy sin første rute: ' + hub + ' – ' + World.market(r0.to).city + '.', { key: 'air-first-route', big: true });
+    }
+    var long = a.routes.find(function (r) { return r.type === 'long'; });
+    if (long) Timeline.add(state, '🌏', a.name + ' åpnet sin første langdistanserute: ' + hub + ' – ' + World.market(long.to).city + '.', { key: 'air-first-long', big: true });
+    if (a.totalPax >= cfg().paxMilestone) Timeline.add(state, '🎉', a.name + ' har fløyet ' + Engine.num(cfg().paxMilestone) + ' passasjerer.', { key: 'air-million', big: true });
+    var c = continents(state);
+    if (c.all.length && !c.missing.length) Timeline.add(state, '🗺️', a.name + ' flyr til alle kontinenter innen rekkevidde fra ' + hub + '.', { key: 'air-continents', big: true });
+  }
   function linkStrength(state, sector) { return Group.chainStrength(state, { from: sector }); }
   // Månedsleie for et leid fly: billig i starten, dyrere for hver måned. Egen bank i konsernet gir billigere flyfinansiering.
   function leaseRent(state, p, months) {
@@ -101,7 +206,7 @@ var Airline = (function () {
   }
   function leasePlane(state, id) {
     if (leaseProblem(state, id)) return false;
-    var a = air(state), t = type(id), p = { id: a.nextPlane++, type: id, day: state.day, lease: { start: state.day }, down: 0 };
+    var a = air(state), t = type(id), p = newPlane(a, id, state.day, { start: state.day });
     a.planes.push(p);
     recount(a);
     log(state, 'good', '✈️ ' + a.name + ' leier et ' + t.label.toLowerCase() + ' for ' + fmt(leaseRent(state, p, 0)) + ' i måneden (stiger ' +
@@ -283,7 +388,8 @@ var Airline = (function () {
     a.routes.push(r);
     var m = World.market(to);
     log(state, 'good', '✈️ Ny rute: ' + World.market(cfg().hub).city + ' – ' + m.city + ' (' + Engine.num(p.km) + ' km), ' + p.weekly + ' avganger i uka à ' + fmt(p.price) + '.');
-    if (a.routes.length === 1 || p.km > 5000) News.add(state, a.name + ' åpner rute til ' + m.city, { icon: '✈️', tag: 'Næringsliv', tone: 'info', market: to });
+    if (a.routes.length > 1 && p.km > 5000) News.add(state, a.name + ' åpner rute til ' + m.city, { icon: '✈️', tag: 'Næringsliv', tone: 'info', market: to });
+    milestones(state);   // fase 76: første rute og første langdistanse er store øyeblikk
     return true;
   }
   function route(state, id) { var a = air(state); return a ? a.routes.find(function (r) { return r.id === id; }) || null : null; }
@@ -307,6 +413,7 @@ var Airline = (function () {
     if (p.problem) return false;
     var r = route(state, id);
     r.type = p.type; r.weekly = p.weekly; r.price = p.price;
+    milestones(state);   // fase 76: en rute som bytter til langdistansefly
     return true;
   }
   function closeRoute(state, id) {
@@ -490,6 +597,7 @@ var Airline = (function () {
     a.last = { rev: Math.round(a.month.rev), cost: Math.round(a.month.cost + fixed), fixed: fixed, tax: tax, pax: Math.round(a.month.pax), seats: Math.round(a.month.seats),
       load: a.month.seats ? a.month.pax / a.month.seats : 0, profit: Math.round(profit - tax), day: state.day, fuel: a.fuel, planes: planes(state), routes: a.routes.length };
     a.totalPax += a.last.pax;
+    milestones(state);   // fase 76
     a.history.push({ day: state.day, pax: a.last.pax, load: Math.round(a.last.load * 1000) / 1000, profit: a.last.profit });
     if (a.history.length > cfg().history) a.history.shift();
     a.month = emptyMonth();
@@ -529,6 +637,9 @@ var Airline = (function () {
     upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,
     returnCost: returnCost, returnProblem: returnProblem, returnLease: returnLease, season: season, lccShare: lccShare, fuelPrice: fuelPrice,
     availability: availability, hedgeFee: hedgeFee, hedgeProblem: hedgeProblem, hedgeFuel: hedgeFuel, unhedgeFuel: unhedgeFuel,
-    subFactor: subFactor, costFactor: costFactor, links: links, linkStrength: linkStrength, lccMonthly: lccMonthly
+    subFactor: subFactor, costFactor: costFactor, links: links, linkStrength: linkStrength, lccMonthly: lccMonthly,
+    // Fase 76
+    registration: registration, plane: plane, planeLabel: planeLabel, nameSuggestions: nameSuggestions, nameProblem: nameProblem, namePlane: namePlane,
+    assignments: assignments, fleetList: fleetList, continents: continents, milestones: milestones
   };
 })();

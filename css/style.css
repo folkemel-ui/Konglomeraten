@@ -2683,3 +2683,11 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .air-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .air-links li { display: flex; gap: 8px; }
 .air-links li.on { color: var(--text); }
+
+/* Fase 76 */
+.air-fleet-list { margin: 8px 0; }
+.air-fleet-table td:nth-child(5) { max-width: 260px; }
+.air-name-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.air-name-form p { flex-basis: 100%; margin: 0; }
+.map .air-plane { fill: var(--text); stroke: var(--map-bg); stroke-width: .6; pointer-events: none; }
+.map .air-plane.back { fill: var(--accent); }

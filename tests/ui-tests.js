@@ -827,6 +827,33 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 76: flåtelisten, dåpen og flyene på kartet
+      var g76 = w.Engine.newGame('kaffebar', 'Flybaren', 'Kari Berg');
+      w.Engine.ensureFields(g76);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g76.ui.unlocked[k] = 1; });
+      g76.money = 3e9; g76.day = 120;
+      w.Group.establish(g76, 'kaffebar', 'sverige'); w.Group.establish(g76, 'kaffebar', 'uk');
+      w.Airline.start(g76); w.Airline.buyPlane(g76, 'regional'); w.Airline.buyPlane(g76, 'medium');
+      w.Airline.openRoute(g76, 'uk', 'regional', 6, 1480); w.Airline.openRoute(g76, 'usa', 'medium', 2, 5030);
+      w.Airline.namePlane(g76, g76.airline.planes[0].id, 'Kari Berg');
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g76, 0);
+      var fl76 = w.document.getElementById('air-fleet-list');
+      report('Fase 76: flåtelisten viser navn, registrering og ruten flyet flyr', !!fl76 && /Kari Berg/.test(fl76.textContent) && /LN-[A-Z]{3}/.test(fl76.textContent) && /London/.test(text(w, 'air-plane-' + g76.airline.planes[0].id)),
+        fl76 && fl76.textContent.slice(0, 200));
+      w.document.getElementById('air-name-' + g76.airline.planes[1].id).click();
+      var in76 = w.document.getElementById('air-name-input');
+      report('Fase 76: «Døp» åpner et navnefelt med forslag', !!in76 && w.document.querySelectorAll('#air-name-list option').length > 3 && w.document.getElementById('air-fleet-list').open,
+        in76 ? w.document.querySelectorAll('#air-name-list option').length : 'mangler');
+      w.document.getElementById('air-name-cancel').click();
+      report('Fase 76: «Avbryt» lukker navnefeltet', !w.document.getElementById('air-name-input'), '');
+      report('Fase 76: dåpen og de første milepælene står på tidslinjen', g76.timeline.list.some(function (e) { return /døpte/.test(e.text); }) && g76.timeline.list.some(function (e) { return e.big && /første rute/.test(e.text); }), '');
+      var oldMode76 = w.localStorage.getItem('konglomerat-map-mode');
+      w.UIGroup.showSub('konsern');
+      var ms76 = w.document.getElementById('map-mode'); ms76.value = 'routes'; ms76.dispatchEvent(new w.Event('change')); w.UI.render(g76, 0);
+      var anim76 = w.UISettings.animations(), planes76 = w.document.querySelectorAll('.map .air-plane').length;
+      report('Fase 76: små fly langs rutene på kartet (bare med animasjoner)', anim76 ? planes76 >= 2 : planes76 === 0, 'animasjoner ' + anim76 + ', fly ' + planes76);
+      ms76.value = oldMode76 || 'profit'; ms76.dispatchEvent(new w.Event('change'));
+      if (oldMode76 === null) w.localStorage.removeItem('konglomerat-map-mode'); else w.localStorage.setItem('konglomerat-map-mode', oldMode76);
       // Fase 75: leie, sikring, lavprisselskapet og koblingene
       var g75 = w.Engine.newGame('kaffebar', 'Flybaren', 'Kari Berg');
       w.Engine.ensureFields(g75);

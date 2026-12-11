@@ -1425,7 +1425,20 @@ var Config = {
     // Fase 75: sikring av drivstoffprisen (som valutasikringen): låst pris i days dager mot premium av ventet drivstoffkostnad i perioden.
     fuelHedge: { days: 360, premium: 0.03 },
     // Fase 75: koblinger i konsernet. Styrken følger verdikjeden (Group.chainStrength, nivåer i bransjen).
-    links: { routeRevenue: 0.03, routeCost: 0.02, hotel: 0.1, workshop: 0.2, bank: 0.2, media: 0.06 }
+    links: { routeRevenue: 0.03, routeCost: 0.02, hotel: 0.1, workshop: 0.2, bank: 0.2, media: 0.06 },
+    // Fase 76: navn på flyene (forslag når familien ikke strekker til) og kontinentene til milepælen «ruter til alle kontinenter».
+    // Bare kontinenter med et land innen rekkevidde for det største flyet teller.
+    planeNames: ['Nordkapp', 'Lofoten', 'Hardanger', 'Jotunheimen', 'Geiranger', 'Senja', 'Røros', 'Trollheimen', 'Rondane', 'Helgeland', 'Varanger', 'Dovre'],
+    nameMax: 24,
+    paxMilestone: 1e6,
+    continents: [
+      { id: 'europa', label: 'Europa', markets: ['sverige', 'danmark', 'tyskland', 'uk'] },
+      { id: 'nordamerika', label: 'Nord-Amerika', markets: ['usa'] },
+      { id: 'soramerika', label: 'Sør-Amerika', markets: ['brasil', 'argentina'] },
+      { id: 'asia', label: 'Asia', markets: ['japan', 'emiratene'] },
+      { id: 'afrika', label: 'Afrika', markets: ['nigeria', 'sorafrika'] },
+      { id: 'oseania', label: 'Oseania', markets: ['australia'] }
+    ]
   },
 
   costCategories: [
