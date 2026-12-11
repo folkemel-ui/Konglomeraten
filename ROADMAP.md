@@ -1175,9 +1175,12 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [x] Mindre tette rader: «Ansett direktør» som ikon når massehandlingen finnes, og tilbakebetalingen som `title` på PC (under knappen bare på mobil)
 
 ## Fase 67 – Romselskapet: angre, riktige tall og neste steg ved delene
-- [ ] «Utvikle (8 mill. kr)» kan angres samme dag (`undoable`), som andre kjøp – nå starter og betaler den med en gang
-- [ ] Prosent og dager stemmer rett etter start: ikke «Utvikles 4 % · 50 d igjen» for en del som tar 50 dager (rund prosenten eller dagene ned)
-- [ ] Rakettraden («Rakett: Testrakett · Bygg (15 mill. kr)») står oppe ved delene ved bildet, ikke nederst i kortet under versjonslappene og nøkkeltallene
+- [x] «Utvikle (8 mill. kr)» kan angres samme dag (`undoable`), som andre kjøp – nå starter og betaler den med en gang
+  - Også «Test på nytt» og «Bygg» raketten (`handlers.spaceUndo`).
+- [x] Prosent og dager stemmer rett etter start: ikke «Utvikles 4 % · 50 d igjen» for en del som tar 50 dager (rund prosenten eller dagene ned)
+  - `Space.partProgress`: prosenten rundes ned (0 % ved start, høyst 99 % før delen er ferdig). Bildet viser fortsatt litt av delen fra start.
+- [x] Rakettraden («Rakett: Testrakett · Bygg (15 mill. kr)») står oppe ved delene ved bildet, ikke nederst i kortet under versjonslappene og nøkkeltallene
+  - Delene og raketten står i én kolonne (`.space-side`): ved siden av bildet på PC, under det ellers.
 
 ## Fase 68 – Drift og konsern: tall per sted, anmeldelser, regioner og franchise i utlandet
 - [ ] Tall per utsalgssted: omsetning og resultat for hvert sted (`business.outletList`), så dårlige steder kan flyttes eller legges ned
@@ -1275,8 +1278,32 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Gå gjennom spilltekstene og bytt «X – Y»-setninger med punktum eller vanlige setninger der det passer
 - [ ] Varier «≈ +N»-linjer og «·»-lister, så teksten ikke har samme rytme overalt
 
+## Fase 87 – Fokusmodus: velg systemene
+- [ ] Innstilling (og valg ved start) for å skru av systemer du ikke vil bruke: fotballklubben, romselskapet, franchisen, samfunnsrollene og investeringene
+- [ ] Valget lagres i `state.ui` og kan endres når som helst; et system som er i bruk, spør før det skrus av
+
+## Fase 88 – Fokusmodus: skjulte systemer forsvinner
+- [ ] Kort, undermeny-chips, varsler, råd og fanemerker for avskrudde systemer skjules
+- [ ] Låste prestasjoner og poeng fra avskrudde systemer vises ikke som mangler
+
+## Fase 89 – Søk og hurtigmeny (Ctrl+K)
+- [ ] Et søkefelt som finner kort, handlinger og selskaper («forsikring», «lån», «direktør») og hopper dit med `UI.goTo`
+- [ ] Piltaster og Enter, Esc lukker; virker også fra knapp i toppfeltet på mobil
+
+## Fase 90 – Forvalter: investeringene
+- [ ] En forvalter kan ta seg av fond og fast sparing etter en profil (forsiktig, balansert, offensiv), med et lite honorar
+- [ ] Kort månedsrapport fra forvalteren i stedet for mange små valg; du kan ta over igjen når som helst
+
+## Fase 91 – Forvalter: forsikring og veldedighet
+- [ ] Forvalteren kan holde forsikringene oppdatert etter profilen (dekke det som er verdt det)
+- [ ] Og gi til veldedighet etter et fast budsjett og formål, med linje i månedsrapporten
+
+## Fase 92 – Fest egne nøkkeltall i Oversikt
+- [ ] Et tall eller en minigraf fra hvilket som helst kort (fotballtabellen, kursen, kassa i et datterselskap) kan festes til Oversikt
+- [ ] De festede tallene kan flyttes og fjernes, og lagres i `state.ui`
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 86. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 92. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
