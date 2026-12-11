@@ -1288,8 +1288,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Gjelder nå alle tabeller, hele toppfeltet, nøkkeltallskortene, sammendragene og fanemerkene.
 
 ## Fase 82 – Mindre AI-preg: eget ikonsett
-- [ ] Et lite sett strekikoner i SVG (samme strektykkelse og stil, ca. 40) som virker i mørkt og lyst tema
-- [ ] Fanene og undermenyen bruker de nye ikonene i stedet for emoji
+- [x] Et lite sett strekikoner i SVG (samme strektykkelse og stil, ca. 40) som virker i mørkt og lyst tema
+  - 54 ikoner (de 9 fra før og 45 nye) i `index.html`, 24×24 med 2 px strek og runde ender, farget med `currentColor`.
+- [x] Fanene og undermenyen bruker de nye ikonene i stedet for emoji
+  - Underfanene i Konsern, Privat og Logg har ikon i stedet for emoji. Hvert kort har sitt eget ikon (`data-icon`) i overskriften, og snarveiene i undermenyen viser det samme. På mobil er underfanene strammet inn så alle fire i Privat får plass.
 
 ## Fase 83 – Mindre AI-preg: ikonene i kort, logg og varsler
 - [ ] Korttitlene (`K.titled`) og valgkortene bruker ikonsettet
