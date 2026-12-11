@@ -897,6 +897,11 @@ var Config = {
   // Fase 21: rangering mot de største (oppdiktede) konsernene. Verdien vokser med growth per år, med svingninger.
   rivals: {
     volatility: 0.12,
+    // Fase 97: growth er veksten for et lite konsern. Over sizeRef trekkes sizeDrag fra per tidobling av verdien,
+    // så de store vokser saktere og krymper over et visst nivå (likevekt = sizeRef × 10^(growth / sizeDrag)).
+    // cycle = utslag per år i markedssyklusen (sin, som fondene), ganget med beta: 0,8 ved 1 mrd., +0,1 per tidobling, høyst 1.
+    // crisis = ekstra endring per måned under finanskrise og pandemi (også ganget med beta). floor = laveste verdi, andel av startverdien.
+    sizeRef: 1e8, sizeDrag: 0.018, cycle: 0.14, beta: { at1e9: 0.8, perDecade: 0.1, min: 0.4, max: 1 }, crisis: -0.015, floor: 0.15,
     // Fase 72: aksjer i rivalene, kjøpt med privat formue. spread = kurtasje begge veier, yield = utbytte i året (månedlig),
     // maxShare = mest du kan eie, seat = andelen som gir styreplass (avis og tidslinje). amounts = kjøpsknappene.
     stakes: { min: 10000, spread: 0.01, yield: 0.02, maxShare: 0.49, seat: 0.1, amounts: [100000, 1000000, 10000000, 100000000] },

@@ -53,6 +53,7 @@ var Rivals = (function () {
   // Måneder da verdien var under en tidel av den nå, telles ikke (starten gir ellers urimelig høy vekst),
   // og svaret holdes mellom −90 % og +300 % i året.
   var GROWTH_CAP = 3;
+  var MAX_PASS_MONTHS = 360;
   function yourGrowth(state) {
     var all = state.monthHistory.map(function (m) { return m.valuation; }).slice(-13);
     var last = all[all.length - 1];
@@ -70,7 +71,7 @@ var Rivals = (function () {
     if (!r) return null;
     var value = state.ranking.values[id], you = yourValue(state), g = yourGrowth(state);
     var out = {
-      id: r.id, name: r.name, owner: r.owner, icon: r.icon, value: value, growth: r.growth,
+      id: r.id, name: r.name, owner: r.owner, icon: r.icon, value: value, growth: growthOf(state, r, value), trend: trend(r, value),
       home: r.home || 'norge', sectors: r.sectors || [], markets: r.markets || [],
       history: (state.ranking.valueHistory[id] || []).slice(), youHistory: (state.ranking.valueHistory.you || []).slice(),
       you: you, gap: value - you, yourGrowth: g, ahead: you >= value, monthsToPass: null, needed3y: null
@@ -78,11 +79,12 @@ var Rivals = (function () {
     if (out.ahead) return out;
     // Med farten du har nå: når går du forbi? (null = aldri, hvis rivalen vokser like fort)
     if (g !== null && you > 0) {
-      var gm = Math.pow(1 + g, 1 / 12), rm = Math.pow(1 + r.growth, 1 / 12);
-      if (gm > rm) out.monthsToPass = Math.ceil(Math.log(value / you) / Math.log(gm / rm));
+      var gm = Math.pow(1 + g, 1 / 12), rm = Math.pow(1 + out.growth, 1 / 12);
+      var months = gm > rm ? Math.ceil(Math.log(value / you) / Math.log(gm / rm)) : null;
+      out.monthsToPass = months !== null && months <= MAX_PASS_MONTHS ? months : null;   // fase 97: «om 300 år» sier ingenting
     }
     // Veksten du trenger per år for å gå forbi innen 3 år.
-    if (you > 0) out.needed3y = Math.pow(value * Math.pow(1 + r.growth, 3) / you, 1 / 3) - 1;
+    if (you > 0) out.needed3y = Math.pow(value * Math.pow(1 + out.trend, 3) / you, 1 / 3) - 1;   // fase 97: over tre år jevner syklusen seg ut
     return out;
   }
 
@@ -154,14 +156,36 @@ var Rivals = (function () {
     return total;
   }
 
-  // Hver måned: rivalene vokser, og plassen din oppdateres.
+  // ---------- Fase 97: veksten følger størrelsen og markedet ----------
+  function decades(v) { return Math.log(Math.max(v, 1) / cfg().sizeRef) / Math.LN10; }
+  // Den underliggende veksten i året: lavere jo større konsernet er (kan bli negativ for de største).
+  function trend(r, v) { return r.growth - cfg().sizeDrag * Math.max(0, decades(v)); }
+  // Hvor mye markedssyklusen biter: mer for de store, som er mer avhengige av konjunkturene.
+  function beta(v) {
+    var b = cfg().beta, x = b.at1e9 + b.perDecade * Math.log(Math.max(v, 1) / 1e9) / Math.LN10;
+    return Math.max(b.min, Math.min(b.max, x));
+  }
+  function cycleNow(state) { var mk = state.investments && state.investments.market; return mk ? Math.sin(mk.pos) : 0; }
+  // Forventet vekst i året akkurat nå (uten støy): trend + syklus (+ krise).
+  function growthOf(state, r, v) {
+    var c = cfg(), b = beta(v);
+    return trend(r, v) + b * c.cycle * cycleNow(state) + (Investments.inCrisis(state) ? b * c.crisis * 12 : 0);
+  }
+  function growthNow(state, id) {
+    var r = rival(id);
+    if (!r) return null;
+    ensure(state);
+    return growthOf(state, r, state.ranking.values[id]);
+  }
+
+  // Hver måned: rivalene vokser eller krymper, og plassen din oppdateres.
   function monthly(state) {
     ensure(state);
     var c = cfg(), month = Math.floor(state.day / Config.monthLength);
     c.list.forEach(function (r, i) {
-      var n = Investments.dayNoise(month, 1300 + i);
-      var change = r.growth / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12);
-      state.ranking.values[r.id] = Math.max(r.value * 0.3, state.ranking.values[r.id] * (1 + change));
+      var n = Investments.dayNoise(month, 1300 + i), v = state.ranking.values[r.id];
+      var change = growthOf(state, r, v) / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12);
+      state.ranking.values[r.id] = Math.max(r.value * c.floor, v * (1 + change));
     });
     stakeDividends(state);   // fase 72
     var vh = state.ranking.valueHistory || (state.ranking.valueHistory = {});
@@ -187,6 +211,6 @@ var Rivals = (function () {
   }
 
   return { newState: newState, ensure: ensure, yourValue: yourValue, table: table, place: place, next: next, total: total, monthly: monthly, tick: tick,
-    yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP,
+    yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP, trend: trend, beta: beta, growthNow: growthNow,
     stake: stake, stakeValue: stakeValue, stakesValue: stakesValue, buyPlan: buyPlan, buyStake: buyStake, sellStake: sellStake, stakeGain: stakeGain, rival: rival };
 })();

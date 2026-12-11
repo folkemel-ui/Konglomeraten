@@ -1821,7 +1821,9 @@ var UIGroup = (function () {
       box.appendChild(wrap);
     }
     var verdict;
-    if (p.ahead) verdict = h('p', { class: 'good', text: '✓ Du er større enn ' + p.name + ' (' + short(p.you - p.value) + ' foran). Hold farten, de vokser ' + pct(p.growth) + ' i året.' });
+    // Fase 97: rivalene kan også krympe
+    var pace = p.growth >= 0 ? 'de vokser ' + pct(p.growth) + ' i året nå' : 'de krymper ' + Math.abs(Math.round(p.growth * 100)) + ' % i året nå';
+    if (p.ahead) verdict = h('p', { class: 'good', text: '✓ Du er større enn ' + p.name + ' (' + short(p.you - p.value) + ' foran). Hold farten, ' + pace + '.' });
     else if (p.monthsToPass !== null) {
       var y = Math.floor(p.monthsToPass / 12), mo = p.monthsToPass % 12;
       verdict = h('p', { class: p.monthsToPass <= 24 ? 'good' : 'warn', text: 'Med farten du har nå går du forbi om ca. ' +
