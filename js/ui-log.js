@@ -465,12 +465,13 @@ var UILog = (function () {
   // De du har låst opp, står først.
   var achOpen = null;
   function renderAchievements(state) {
-    var ak = Object.keys(state.achievements).length + '|' + Achievements.LIST.length + '|' + achOpen;
+    var shownList = Focus.achievements(state);   // fase 91: uten låste prestasjoner fra avskrudde systemer
+    var ak = Object.keys(state.achievements).length + '|' + shownList.length + '|' + achOpen;
     if (ak === achKey) return;
     achKey = ak;
     var done = 0;
     el.achievements.innerHTML = '';
-    var list = Achievements.LIST.slice().sort(function (a, b) { return (state.achievements[b.id] ? 1 : 0) - (state.achievements[a.id] ? 1 : 0); });
+    var list = shownList.slice().sort(function (a, b) { return (state.achievements[b.id] ? 1 : 0) - (state.achievements[a.id] ? 1 : 0); });
     list.forEach(function (a) {
       var day = state.achievements[a.id];
       if (day) done++;
@@ -483,13 +484,13 @@ var UILog = (function () {
         ])
       ]));
     });
-    el['achievement-count'].textContent = done + ' / ' + Achievements.LIST.length;
+    el['achievement-count'].textContent = done + ' / ' + shownList.length;
     var detail = $('achievement-detail');
     if (!detail) {
       detail = h('p', { class: 'ach-detail muted', id: 'achievement-detail', 'aria-live': 'polite' });
       el.achievements.parentNode.appendChild(detail);
     }
-    var open = Achievements.LIST.find(function (a) { return a.id === achOpen; });
+    var open = shownList.find(function (a) { return a.id === achOpen; });
     detail.hidden = !open;
     detail.textContent = open ? (state.achievements[open.id] ? '🏆 ' : '🔒 ') + open.title + ': ' + open.text +
       (state.achievements[open.id] ? ' Låst opp ' + Engine.dateText(state.achievements[open.id], true) + '.' : '') : '';

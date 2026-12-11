@@ -493,7 +493,7 @@
         // Ved nyttår vises rapporten alltid (med årsoppsummering).
         // Fase 30: ved nyttår kommer årsrapporten som egen skjerm (med «Se desember»).
         // Fase 73: sesongrapporten for fotballklubben 30. november («Se november» viser månedsrapporten etterpå).
-        var season73 = Football.reportDue(state);
+        var season73 = Focus.on(state, 'football') ? Football.reportDue(state) : null;   // fase 91: ikke når klubben er skrudd av
         if (season73) {
           state.ui.seasonSeen = season73.year;
           speedAfterReport = speed;

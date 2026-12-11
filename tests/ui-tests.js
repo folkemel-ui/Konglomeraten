@@ -1648,6 +1648,19 @@
       }
       w.localStorage.removeItem('konglomerat-test-answer');
       var start90 = w.document.querySelectorAll('#start-systems-list input[data-system]');
+      // Fase 91: avskrudde systemer forsvinner (testspillet g49 tegnes med rom og fotball av)
+      w.Focus.set(g49, 'space', false); w.Focus.set(g49, 'football', false);
+      w.UI.render(g49, 0);
+      var gone91 = function (id) { var n = w.document.getElementById(id); return !!n && n.hasAttribute('data-system-off'); };
+      var klubb91 = w.document.querySelector('[data-psub-btn="klubb"]');
+      report('Fase 91: kortene for romselskapet og fotballklubben er borte', gone91('space-card') && gone91('ov-space-card') && gone91('football-card') &&
+        gone91('football-team-card') && !gone91('investments-card'));
+      report('Fase 91: underfanen Klubben er borte', !!klubb91 && klubb91.hasAttribute('data-system-off') && w.getComputedStyle(w.document.getElementById('space-card')).display === 'none');
+      var achN91 = w.Focus.achievements(g49).length;
+      report('Fase 91: prestasjonene fra rom og fotball telles ikke', achN91 < w.Achievements.LIST.length);
+      w.Focus.set(g49, 'space', true); w.Focus.set(g49, 'football', true);
+      w.UI.render(g49, 0);
+      report('Fase 91: og kommer tilbake når de skrus på', !gone91('space-card') && !gone91('football-card') && !klubb91.hasAttribute('data-system-off'));
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');
       w.document.getElementById('close-settings').click();

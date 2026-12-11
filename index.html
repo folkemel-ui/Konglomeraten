@@ -180,7 +180,7 @@
       <button type="button" class="ov-map" id="ov-map" aria-label="Til verdenskartet i Konsern"></button>
       <p class="ov-map-figures" id="ov-map-figures"></p>
     </section>
-    <section data-tab="oversikt" class="card ov-space-card" id="ov-space-card" hidden data-icon="rocket">
+    <section data-tab="oversikt" class="card ov-space-card" id="ov-space-card" hidden data-icon="rocket" data-system="space">
       <h2>Romselskapet</h2>
       <button type="button" class="ov-space" id="ov-space" aria-label="Til romselskapet i Konsern"></button>
     </section>
@@ -269,7 +269,7 @@
           </div>
         </section>
 
-        <section data-tab="drift" class="card" id="franchise-card" hidden data-icon="copies">
+        <section data-tab="drift" class="card" id="franchise-card" hidden data-icon="copies" data-system="franchise">
           <h2>Franchise</h2>
           <div class="card-summary" id="franchise-summary"></div>
           <div class="channels" id="franchise"></div>
@@ -498,7 +498,7 @@
       <p class="hint">Store prosjekter som gir hele konsernet en varig fordel. Du betaler når byggingen starter, og effekten kommer når bygget står ferdig.</p>
     </section>
 
-    <section data-tab="konsern" data-sub="vekst" class="card wide group-panel" data-icon="rocket">
+    <section data-tab="konsern" data-sub="vekst" class="card wide group-panel" id="space-card" data-icon="rocket" data-system="space">
       <h2>Romselskap</h2>
       <p class="card-summary" id="space-summary"></p>
       <button class="small ghost space-scene-toggle" id="space-scene-toggle" aria-controls="space-scene" hidden>Skjul bildet</button>
@@ -573,7 +573,7 @@
     <div class="subtabs wide" data-tab="privat" id="privat-subtabs" role="tablist" aria-label="Deler av Privat">
       <button type="button" role="tab" data-psub-btn="liv"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Liv og familie</button>
       <button type="button" role="tab" data-psub-btn="penger"><svg class="icon" aria-hidden="true"><use href="#i-coins"/></svg>Penger</button>
-      <button type="button" role="tab" data-psub-btn="klubb"><svg class="icon" aria-hidden="true"><use href="#i-ball"/></svg>Klubben</button>
+      <button type="button" role="tab" data-psub-btn="klubb" data-system="football"><svg class="icon" aria-hidden="true"><use href="#i-ball"/></svg>Klubben</button>
       <button type="button" role="tab" data-psub-btn="engasjement"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>Samfunn</button>
     </div>
 
@@ -592,7 +592,7 @@
       <div class="channels possessions" id="possessions"></div>
     </section>
 
-    <section data-tab="privat" data-sub="penger" class="card wide personal-panel" data-icon="pie">
+    <section data-tab="privat" data-sub="penger" class="card wide personal-panel" id="portfolio-card" data-icon="pie" data-system="investments">
       <h2>Portefølje</h2>
       <p class="portfolio-empty" id="portfolio-empty" hidden>Ingen investeringer ennå. <button class="small secondary" data-iaction="to-investments">Til investeringene →</button></p>
       <div class="portfolio-full" id="portfolio-full">
@@ -610,7 +610,7 @@
       <p class="hint">Avkastning = hva investeringene er verdt nå, minus det du har satt inn. Leie og salg regnes som penger tatt ut. Boliglån trekkes fra verdien.</p>
     </section>
 
-    <section data-tab="privat" data-sub="penger" class="card wide personal-panel" data-icon="coins">
+    <section data-tab="privat" data-sub="penger" class="card wide personal-panel" id="investments-card" data-icon="coins" data-system="investments">
       <h2>Investeringer</h2>
       <p class="card-summary" id="investments-summary"></p>
       <div id="investments"></div>
@@ -624,7 +624,7 @@
       <p class="hint">Kjøp aksjer i konsernene på rangeringen med din private formue. Verdien følger konsernet, og du får utbytte hver måned. Kjøp og salg koster 1 % i kurtasje. Med 10 % får du plass i styret. Du kan eie opptil 49 %.</p>
     </section>
 
-    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-card" data-icon="ball">
+    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-card" data-icon="ball" data-system="football">
       <h2>Fotballklubb</h2>
       <p class="card-summary" id="football-summary"></p>
       <div class="kpi-cards fb-kpis" id="football-kpis"></div>
@@ -633,7 +633,7 @@
       <p class="hint" id="football-hint"></p>
     </section>
 
-    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-team-card" hidden data-icon="shirt">
+    <section data-tab="privat" data-sub="klubb" class="card wide football-panel" id="football-team-card" hidden data-icon="shirt" data-system="football">
       <h2>Laget og klubben</h2>
       <div class="pane-tabs" role="tablist" aria-label="Laget og klubben">
         <button type="button" role="tab" data-pane-btn="fb-pane-team">Laget</button>
@@ -647,7 +647,7 @@
       <div class="pane" id="fb-pane-eco" role="tabpanel"><div id="football-eco"></div></div>
     </section>
 
-    <section data-tab="privat" data-sub="engasjement" class="card wide personal-panel" data-icon="flag">
+    <section data-tab="privat" data-sub="engasjement" class="card wide personal-panel" id="society-card" data-icon="flag" data-system="society">
       <h2>Samfunnsrolle</h2>
       <p class="card-summary" id="society-summary"></p>
       <div class="insure-list" id="society"></div>

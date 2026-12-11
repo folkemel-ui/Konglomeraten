@@ -9,7 +9,22 @@ var Focus = (function () {
     { id: 'investments', icon: '📈', label: 'Investeringer', text: 'Fond, boliger, tomter, oppstartsselskaper og samleobjekter.' }
   ];
 
+  // Fase 91: elementene (id) som hører til et system. Råd og varsler som peker hit, vises ikke når systemet er av.
+  var TARGETS = {
+    'football-card': 'football', 'football-team-card': 'football',
+    space: 'space', 'ov-space-card': 'space',
+    'space-card': 'space', 'franchise-card': 'franchise',
+    society: 'society', 'society-card': 'society',
+    investments: 'investments', portfolio: 'investments', 'investments-card': 'investments', 'portfolio-card': 'investments'
+  };
+
   function list() { return SYSTEMS; }
+  // Sann når elementet hører til et system som er skrudd av.
+  function hides(state, target) { var id = target && TARGETS[target]; return !!id && !on(state, id); }
+  // Fase 91: prestasjoner fra avskrudde systemer telles ikke som mangler (de du alt har, står).
+  function achievements(state) {
+    return Achievements.LIST.filter(function (a) { return !a.system || on(state, a.system) || (state.achievements && state.achievements[a.id]); });
+  }
   function system(id) { return SYSTEMS.find(function (s) { return s.id === id; }) || null; }
 
   function ensure(state) {
@@ -71,5 +86,5 @@ var Focus = (function () {
     return what + ' Det du eier, beholder du, og det går videre som før. Du kan skru ' + x.label.toLowerCase() + ' på igjen når som helst.';
   }
 
-  return { list: list, system: system, ensure: ensure, on: on, set: set, apply: apply, offCount: offCount, inUse: inUse, offQuestion: offQuestion };
+  return { list: list, system: system, hides: hides, achievements: achievements, TARGETS: TARGETS, ensure: ensure, on: on, set: set, apply: apply, offCount: offCount, inUse: inUse, offQuestion: offQuestion };
 })();

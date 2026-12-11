@@ -202,8 +202,8 @@ var Advisor = (function () {
     if (!state.ui || !state.ui.unlocked.privat || !state.person) return null;
     var hist = state.investments ? state.investments.history : [];
     var a = hist[hist.length - 1], b = hist[hist.length - 2];
-    var invest = a && b && a.gain !== undefined && b.gain !== undefined ? a.gain - b.gain : null;
-    var fc = state.football, club = fc && fc.lastMonth ? { name: fc.name, net: fc.lastMonth.net, account: fc.account } : null;   // fase 33
+    var invest = a && b && a.gain !== undefined && b.gain !== undefined && Focus.on(state, 'investments') ? a.gain - b.gain : null;
+    var fc = Focus.on(state, 'football') && state.football, club = fc && fc.lastMonth ? { name: fc.name, net: fc.lastMonth.net, account: fc.account } : null;   // fase 33
     return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club,
       stress: Math.round(state.person.stress), stressTone: state.person.stress >= 70 ? 'bad' : state.person.stress >= 45 ? 'warn' : 'good' };
   }
@@ -519,6 +519,7 @@ var Advisor = (function () {
     if (!rules) return null;
     for (var i = 0; i < rules.length; i++) {
       var r = rules[i](state);
+      if (r && r.action && Focus.hides(state, r.action.focus)) continue;   // fase 91: råd om et avskrudd system
       if (r) return r;
     }
     return null;
@@ -648,7 +649,7 @@ var Advisor = (function () {
       list.push({ id: 'health', topic: 'health', cls: 'bad', icon: '!', tab: 'privat', focus: 'person',
         text: 'Helsa di er dårlig (' + Math.round(s.person.health) + '/100).' });
     }
-    return list;
+    return list.filter(function (a) { return !Focus.hides(s, a.focus); });   // fase 91: ikke varsler fra avskrudde systemer
   }
 
   // Rådet som vises øverst i en fane. Drift gir det viktigste rådet for hele spillet – men når Oversikt

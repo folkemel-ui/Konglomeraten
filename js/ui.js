@@ -752,8 +752,24 @@ var UI = (function () {
     try { renderAll(state, opts); } finally { Advisor.endRender(); }
   }
 
+  // Fase 91: kort og knapper med data-system forsvinner når systemet er skrudd av (data-system-off, CSS).
+  var systemsKey = null;
+  function applySystems(state) {
+    var off = Focus.list().filter(function (x) { return !Focus.on(state, x.id); }).map(function (x) { return x.id; });
+    var key = off.join(',');
+    if (key === systemsKey) return;
+    systemsKey = key;
+    document.querySelectorAll('[data-system]').forEach(function (n) {
+      var gone = off.indexOf(n.dataset.system) >= 0;
+      if (gone) n.setAttribute('data-system-off', ''); else n.removeAttribute('data-system-off');
+    });
+    document.body.dataset.systemsOff = key;
+    if (off.indexOf('football') >= 0 && document.body.dataset.privatSub === 'klubb' && typeof UIPersonal !== 'undefined') UIPersonal.showSub('liv');
+  }
+
   function renderAll(state, opts) {
     checkUnlocks(state);
+    applySystems(state);
     renderTopbar(state, lastSpeed);
     checkAchievementToasts(state);
     checkCelebration(state);
@@ -919,7 +935,7 @@ var UI = (function () {
     var current = null, currentTop = -Infinity;
     nav.querySelectorAll('[data-subnav]').forEach(function (b) {
       var card = $(b.dataset.subnav);
-      var gone = !!(card && (card.hidden || card.hasAttribute('data-gone')));   // fase 32: kort som ikke er låst opp ennå (Franchise); fase 45: data-gone
+      var gone = !!(card && (card.hidden || card.hasAttribute('data-gone') || card.hasAttribute('data-system-off')));   // fase 32: kort som ikke er låst opp ennå (Franchise); fase 45: data-gone; fase 91: avskrudd system
       if (b.hidden !== gone) b.hidden = gone;
       // Fase 42: kortet som sist rullet forbi linjen (i to kolonner er det ikke det siste i rekkefølgen)
       var top = card && card.offsetParent ? card.getBoundingClientRect().top : null;
@@ -1065,7 +1081,7 @@ var UI = (function () {
       ['Tid i drift', years + ' år og ' + (state.day % Config.person.daysPerYear) + ' dager'],
       ['Generasjoner', String(state.person.generation)],
       ['Ansatte i konsernet', Engine.num(Group.employeeCount(state))],
-      ['Prestasjoner', Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length],
+      ['Prestasjoner', Object.keys(state.achievements).length + ' av ' + Focus.achievements(state).length],   // fase 91
       ['Familiens formue', fmt(Personal.netWorth(state)), 'good total']
     ]);
     // Poengsum, og plass på dynastitavlen (registreres én gang per spill).

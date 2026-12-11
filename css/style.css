@@ -1619,6 +1619,8 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
 .industry-level.level-krevende { color: var(--warn); border-color: var(--warn); }
 .start-load { margin-top: 14px; }
 .start-load textarea { width: 100%; margin-top: 8px; }
+/* Fase 91: kort og knapper fra systemer som er skrudd av, forsvinner */
+[data-system-off] { display: none !important; }
 /* Fase 90: fokusmodus, bryterne for systemene (innstillingene og startskjermen) */
 .start-systems { margin-top: 14px; }
 .systems-list { display: grid; gap: 6px; margin-top: 8px; }

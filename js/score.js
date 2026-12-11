@@ -112,7 +112,7 @@ var Score = (function () {
         { label: 'Land', value: String(Object.keys(markets).length) }
       ],
       generations: gens.slice(-5),
-      achievements: Object.keys(state.achievements).length + ' av ' + Achievements.LIST.length + ' prestasjoner'
+      achievements: Object.keys(state.achievements).length + ' av ' + Focus.achievements(state).length + ' prestasjoner'   // fase 91
     };
   }
 
