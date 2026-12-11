@@ -827,6 +827,33 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 74: flyselskapet
+      var g74 = w.Engine.newGame('kaffebar', 'Flybaren', 'Kari Berg');
+      w.Engine.ensureFields(g74);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g74.ui.unlocked[k] = 1; });
+      g74.money = 2e9;
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g74, 0);
+      report('Fase 74: flyselskapet er låst til konsernet er i tre land', w.document.getElementById('air-start').disabled && /minst 3 land/.test(w.document.getElementById('air-start').title));
+      w.Group.establish(g74, 'kaffebar', 'sverige'); w.Group.establish(g74, 'kaffebar', 'tyskland');
+      w.UI.render(g74, 0);
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.getElementById('air-start').click();
+      report('Fase 74: oppstarten spør først', /Starte .* Air for/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.Airline.start(g74); w.Airline.buyPlane(g74, 'regional');
+      var sg74 = w.Airline.suggest(g74, 'tyskland', 'regional');
+      w.Airline.openRoute(g74, 'tyskland', 'regional', sg74.weekly, sg74.price);
+      w.Airline.openRoute(g74, 'sverige', 'regional', 6, 3000);
+      w.UI.render(g74, 0);
+      report('Fase 74: nøkkeltall, flåte og skjema for ny rute', /Belegg/.test(text(w, 'air-kpis')) && !!w.document.getElementById('air-buy-long') && !!w.document.getElementById('air-to') &&
+        /passasjerer i uka/.test(text(w, 'air-plan')), text(w, 'air-plan'));
+      report('Fase 74: rutetabellen viser belegg, og den dyre ruten er merket', /Berlin/.test(text(w, 'air-row-tyskland')) && w.document.getElementById('air-row-sverige').classList.contains('warn-row'),
+        text(w, 'air-row-sverige'));
+      w.UIGroup.showSub('konsern');
+      var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
+      mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);
+      report('Fase 74: kartmodusen «Flyruter» tegner rutene', w.document.querySelectorAll('.air-route').length === 2 && !!w.document.querySelector('.air-route.lv-bad'));
+      mm74.value = old74; mm74.dispatchEvent(new w.Event('change'));
+      w.localStorage.removeItem('konglomerat-test-answer');
       // Fase 73: konserter på stadion, fotballskole og sesongrapport
       var g73 = w.Engine.newGame('kaffebar', 'Ballbaren', 'Kari Berg');
       w.Engine.ensureFields(g73);

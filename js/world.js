@@ -112,7 +112,8 @@ var World = (function () {
     { id: 'count', label: 'Selskaper' },
     { id: 'fit', label: 'Passer for bransjen' },
     { id: 'risk', label: 'Risiko' },
-    { id: 'tax', label: 'Skatt' }
+    { id: 'tax', label: 'Skatt' },
+    { id: 'routes', label: 'Flyruter' }   // fase 74
   ];
   // Fase 27: styrken på fargen i fire trinn (0.25, 0.5, 0.75, 1), så nyansene er lette å skille.
   function step(x) { return Math.max(1, Math.min(4, Math.ceil(x * 4 - 1e-9))) / 4; }
@@ -142,6 +143,13 @@ var World = (function () {
       if (!r) return { level: m.fxVolatility > 0.004 ? 'warn' : 'good', t: 0.5, text: m.fxVolatility > 0.004 ? 'Valutaen svinger mye' : 'Lav risiko' };
       var high = r.crisis >= 0.02 || r.unrest >= 0.03;
       return { level: high ? 'bad' : 'warn', t: high ? 0.9 : 0.6, text: high ? 'Høy risiko for krise og uro' : 'Noe risiko for krise og uro' };
+    }
+    if (mode === 'routes') {   // fase 74: belegget på flyruten til landet
+      var rt = state.airline && state.airline.routes.find(function (x) { return x.to === id; });
+      if (id === Config.airline.hub && state.airline) return { level: 'neutral', t: 0.5, text: 'Knutepunktet' };
+      if (!rt) return { level: 'none', t: 0, text: 'Ingen flyrute' };
+      var wk = Airline.week(state, rt), ld = wk.load;
+      return { level: ld >= 0.8 ? 'good' : ld >= 0.6 ? 'warn' : 'bad', t: Math.min(1, 0.4 + rt.weekly / 14), text: 'Belegg ' + Math.round(ld * 100) + ' % · ' + rt.weekly + ' avganger i uka' };
     }
     if (mode === 'tax') {
       return { level: m.tax <= 0.2 ? 'good' : m.tax <= 0.28 ? 'warn' : 'bad', t: 0.4 + Math.min(0.6, Math.abs(m.tax - 0.24) * 4), text: 'Skatt ' + Math.round(m.tax * 100) + ' %' };

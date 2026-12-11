@@ -134,6 +134,13 @@
       case 'patent-file': Patents.file(state, a); break;
       case 'patent-mode': Patents.setMode(state, a, b); break;
       case 'groupName': Group.setGroupName(state, a); break;   // fase 45
+      // Fase 74: flyselskapet (b = «type:avganger:pris»)
+      case 'airStart': Airline.start(state); break;
+      case 'airBuy': Airline.buyPlane(state, a); break;
+      case 'airSell': Airline.sellPlane(state, a); break;
+      case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
+      case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
+      case 'airClose': Airline.closeRoute(state, Number(a)); break;
     }
     Achievements.check(state);
   }
@@ -309,6 +316,10 @@
       if (action === 'buy') { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; }
       if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
       if (action === 'dividend') return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')';   // fase 64
+      if (action === 'airStart') return 'Flyselskapet er startet';   // fase 74
+      if (action === 'airBuy') return 'Flyet er kjøpt';
+      if (action === 'airRoute') return 'Ruten er åpnet';
+      if (action === 'airSet') return 'Ruten er endret';
       return 'Gjort';
     }),
     decide: function (decisionId, choiceId) {

@@ -62,7 +62,7 @@ var Personal = (function () {
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state);
+    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state) + Airline.prestige(state);   // fase 74: flyselskapet
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.

@@ -2664,3 +2664,16 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 
 /* Fase 73: sesongrapporten */
 .season-party { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); font-weight: 600; }
+
+/* Fase 74: flyselskapet */
+.air-kpis { margin-bottom: 8px; }
+.air-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.air-form label { display: flex; flex-direction: column; gap: 2px; }
+.air-form select { font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; max-width: 260px; }
+.amount-input.short { width: 96px; }
+.air-step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.air-step button { min-width: 28px; padding-left: 6px; padding-right: 6px; }
+.map .air-route { fill: none; stroke: var(--accent); opacity: .85; vector-effect: non-scaling-stroke; stroke-linecap: round; pointer-events: stroke; }
+.map .air-route.lv-good { stroke: var(--good); }
+.map .air-route.lv-warn { stroke: var(--warn); }
+.map .air-route.lv-bad { stroke: var(--bad); }

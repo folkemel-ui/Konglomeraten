@@ -1391,6 +1391,27 @@ var Config = {
   },
   // Fase 36: valutasikring – låser kursen i ett år mot en premie av forventet omsetning i landet.
   hedge: { premium: 0.012, days: 360 },
+  // Fase 74: flyselskapet (js/airline.js). Startes med penger fra kassa når konsernet er i minst minCountries land (hjemlandet medregnet).
+  // Knutepunktet er hjemlandet (hub). Kostnad per flyging (én vei): drivstoff fuelPerKm × km × drivstoffpris, mannskap crewPerHour × timer,
+  // landingsavgift landing × seter × costLevel i landet. Belegg = passasjerer / seter. Tynne marginer: ca. 70–80 % belegg trengs for å gå i pluss.
+  airline: {
+    minCountries: 3, hub: 'norge', startCost: 50000000, overhead: 1000000, valueShare: 0.7, tax: 0.22,
+    weekHours: 90, turnaround: 1, minWeekly: 1, maxWeekly: 28, weeklyStep: 1,
+    types: [
+      { id: 'regional', label: 'Regionalfly', icon: '🛩️', seats: 80, range: 2500, speed: 650, price: 40000000, fuelPerKm: 35, crewPerHour: 16250, landing: 450, maintenance: 400000 },
+      { id: 'medium', label: 'Mellomdistansefly', icon: '✈️', seats: 180, range: 6000, speed: 820, price: 120000000, fuelPerKm: 80, crewPerHour: 34000, landing: 450, maintenance: 900000 },
+      { id: 'long', label: 'Langdistansefly', icon: '🛫', seats: 300, range: 14000, speed: 900, price: 300000000, fuelPerKm: 120, crewPerHour: 59400, landing: 450, maintenance: 2000000 }
+    ],
+    // Billettpris som folk regner som vanlig (fare.base + fare.perKm × km). Høyere pris gir færre passasjerer (elasticity).
+    fare: { base: 600, perKm: 0.9, elasticity: 3, min: 0.5, max: 2 },
+    // Passasjerer per uke (begge veier) = base × √(størrelse hjemme × størrelse der) × turisme × forretningsreiser / (1 + km / decayKm).
+    demand: { base: 500, decayKm: 8000, perSub: 0.15, maxBusiness: 2 },
+    tourism: { brasil: 1.3, australia: 1.2, emiratene: 1.4, sorafrika: 1.2, japan: 1.1, usa: 1.2, uk: 1.1, argentina: 1.1 },
+    fuel: { start: 1, min: 0.6, max: 1.6, pull: 0.01, swing: 0.03 },
+    prestige: { perRoute: 0.15, max: 1.5 },
+    history: 24
+  },
+
   costCategories: [
     { id: 'lonn', label: 'Lønn', color: 'accent' },
     { id: 'varer', label: 'Varer', color: 'good' },

@@ -91,6 +91,8 @@ var UIGroup = (function () {
           UIKit.ask('Legge ned regionkontoret for ' + b.dataset.name + '? Regiondirektøren slutter.', { title: 'Regionkontor', ok: 'Legg ned', danger: true }, function () { handlers.group('regionClose', b.dataset.arg); });
           return;
         }
+        // Fase 74: flyselskapet
+        if (a.indexOf('air-') === 0 && lastState) { airlineClick(a, b); return; }
         if (a === 'sub-close') { openSub = null; subPageKey = null; if (lastState) render(lastState); return; }
         if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
         if (a === 'rival') { rivalOpen = rivalOpen === b.dataset.arg ? null : b.dataset.arg; rankKey = null; if (lastState) render(lastState); return; }
@@ -574,7 +576,8 @@ var UIGroup = (function () {
         return st.count + ':' + st.levels + ':' + Math.round(st.profit / 1000) + ':' + (mod ? mod.label : '');
       }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
       Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
-      Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',');
+      Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',') +
+      (mapMode === 'routes' && state.airline ? '|' + state.airline.routes.map(function (r) { return r.to + r.weekly + ':' + r.price + ':' + r.type; }).join(',') + Math.round(state.airline.fuel * 50) : '');   // fase 74
     if (key === mapKey) return;
     mapKey = key;
 
@@ -735,7 +738,8 @@ var UIGroup = (function () {
       count: [['good', 'Flest selskaper (sterkest farge)'], ['none', 'Ingen selskaper']],
       fit: [['good', 'Passer godt'], ['warn', 'Middels'], ['bad', 'Passer dårlig']],
       risk: [['good', 'Lav'], ['warn', 'Noe'], ['bad', 'Høy risiko']],
-      tax: [['good', 'Lav skatt'], ['warn', 'Middels'], ['bad', 'Høy skatt']]
+      tax: [['good', 'Lav skatt'], ['warn', 'Middels'], ['bad', 'Høy skatt']],
+      routes: [['good', 'Belegg over 80 %'], ['warn', '60–80 %'], ['bad', 'Under 60 %'], ['none', 'Ingen rute']]
     }[mapMode];
     if (modeText) {
       var label = World.MAP_MODES.find(function (m) { return m.id === mapMode; }).label;
@@ -775,6 +779,20 @@ var UIGroup = (function () {
         el.cities.appendChild(g);
       });
     });
+    // Fase 74: flyrutene i kartmodusen «Flyruter» – buer fra knutepunktet, tykkelse = avganger, farge = belegg.
+    if (mapMode === 'routes' && state.airline) {
+      var hub74 = World.anchor(Config.airline.hub);
+      state.airline.routes.forEach(function (rt) {
+        var pb = World.anchor(rt.to), wk = Airline.week(state, rt);
+        var mx = (hub74.x + pb.x) / 2, my = Math.min(hub74.y, pb.y) - Math.abs(hub74.x - pb.x) * 0.25 - 20;
+        var lv = wk.load >= 0.8 ? 'good' : wk.load >= 0.6 ? 'warn' : 'bad';
+        var path = svg('path', { d: 'M' + hub74.x + ' ' + hub74.y + ' Q' + mx + ' ' + my + ' ' + pb.x + ' ' + pb.y, class: 'air-route lv-' + lv, 'data-air-route': rt.to });
+        path.style.strokeWidth = (1.2 + Math.min(4, rt.weekly / 3)).toFixed(1) + 'px';
+        path.appendChild(svg('title', {})).textContent = World.market(rt.to).city + ': ' + rt.weekly + ' avganger i uka, belegg ' + Math.round(wk.load * 100) + ' %, ' +
+          (wk.profit >= 0 ? '+' : '−') + UIKit.short(Math.abs(wk.profit * 30 / 7)) + '/mnd før faste kostnader';
+        el.lines.appendChild(path);
+      });
+    }
     // Verdikjeden: ruter fra land med leverandøren til land med kundene (høyst 12, ingen dobbelt).
     // Fase 26: med bryteren av vises bare rutene til og fra landet du har valgt.
     var pairs = {}, n = 0;
@@ -1779,6 +1797,7 @@ var UIGroup = (function () {
     renderStock(state);
     renderProjects(state);
     renderSpace(state);
+    renderAirline(state);   // fase 74
     renderResearch(state);
     renderRanking(state);
     renderChains(state);
@@ -2265,6 +2284,193 @@ var UIGroup = (function () {
       'Hver oppskyting gir romteknologi, og laben på månen gir mer. Du har ' + pts + ' poeng, og hvert ' + tc.per + '. poeng gir et nytt nivå. ' +
       (lv ? 'Du kan søke patent på materialer, energi og medisin under Patenter i Børs og vekst.' : 'Fra nivå 1 kan du søke patent på den.'), lv > 0);
     box.appendChild(list);
+  }
+
+  // ---------- Fase 74: flyselskapet ----------
+  var airKey = null, airTo = null, airType = null, airWeekly = null, airPrice = null;
+  function h() { return UIKit.h.apply(null, arguments); }
+  function fmt(n) { return UIKit.fmt(n); }
+  function short(n) { return UIKit.short(n); }
+  function pctTxt(x) { return Math.round(x * 100) + ' %'; }
+  function signed(n) { return (n >= 0 ? '+' : '−') + UIKit.short(Math.abs(n)); }
+  function airlineClick(a, b) {
+    var st = lastState, A = Airline;
+    if (a === 'air-start') {
+      UIKit.ask('Starte ' + A.name(st) + ' for ' + fmt(Config.airline.startCost) + ' fra kassa? Deretter kjøper du fly og åpner ruter. Faste kostnader: ' +
+        fmt(Config.airline.overhead) + ' i måneden pluss vedlikehold per fly.', { title: 'Flyselskap', ok: 'Start' }, function () { handlers.groupUndo('airStart'); });
+      return;
+    }
+    if (a === 'air-buy') {
+      var t = A.type(b.dataset.arg);
+      UIKit.ask('Kjøpe et ' + t.label.toLowerCase() + ' for ' + fmt(t.price) + '? ' + t.seats + ' seter, rekkevidde ' + Engine.num(t.range) + ' km, vedlikehold ' + fmt(t.maintenance) + '/mnd.',
+        { title: 'Kjøp fly', ok: 'Kjøp' }, function () { handlers.groupUndo('airBuy', t.id); });
+      return;
+    }
+    if (a === 'air-sell') {
+      var ts = A.type(b.dataset.arg);
+      UIKit.ask('Selge et ' + ts.label.toLowerCase() + ' for ' + fmt(Math.round(ts.price * Config.airline.valueShare)) + '?', { title: 'Selg fly', ok: 'Selg', danger: true },
+        function () { handlers.group('airSell', ts.id); });
+      return;
+    }
+    if (a === 'air-suggest') { var sg = A.suggest(st, airTo, airType); airType = sg.type; airWeekly = sg.weekly; airPrice = sg.price; airKey = null; render(st); return; }
+    if (a === 'air-open') {
+      var p = A.routePlan(st, airTo, airType, airWeekly, airPrice);
+      if (p.problem) return;
+      handlers.groupUndo('airRoute', airTo, [p.type, p.weekly, p.price].join(':'));
+      airTo = null; airWeekly = null; airPrice = null; airKey = null;
+      return;
+    }
+    if (a === 'air-more' || a === 'air-less') {
+      var r = A.route(st, Number(b.dataset.arg));
+      if (r) handlers.groupUndo('airSet', r.id, [r.type, r.weekly + (a === 'air-more' ? 1 : -1), r.price].join(':'));
+      return;
+    }
+    if (a === 'air-price') {
+      var r2 = A.route(st, Number(b.dataset.arg));
+      if (r2) handlers.groupUndo('airSet', r2.id, [r2.type, r2.weekly, A.bestPrice(st, r2.to, r2.type, r2.weekly)].join(':'));
+      return;
+    }
+    if (a === 'air-close') {
+      UIKit.ask('Legge ned ruten til ' + b.dataset.name + '?', { title: 'Legg ned rute', ok: 'Legg ned', danger: true }, function () { handlers.group('airClose', b.dataset.arg); });
+    }
+  }
+  // Teksten under skjemaet for ny rute (oppdateres når du skriver, uten å tegne kortet på nytt).
+  function airPlanText(state) {
+    var p = Airline.routePlan(state, airTo, airType, airWeekly, airPrice), out = $('air-plan'), btn = $('air-open');
+    if (!out) return;
+    if (p.problem) { out.textContent = p.problem + '.'; out.className = 'small bad'; }
+    else {
+      out.textContent = 'Ca. ' + Engine.num(Math.round(p.week.pax)) + ' passasjerer i uka · belegg ' + pctTxt(p.week.load) + ' · ' + signed(p.monthly) + '/mnd før faste kostnader' +
+        (p.week.load < 0.7 ? '. Lavt belegg – fly sjeldnere eller sett ned prisen.' : '.');
+      out.className = 'small ' + (p.monthly >= 0 ? 'good' : 'bad');
+    }
+    if (btn) btn.disabled = !!p.problem;
+  }
+  function renderAirline(state) {
+    var box = $('airline'), card = $('airline-card');
+    if (!box) return;
+    var a = state.airline, A = Airline, sum = $('airline-summary');
+    var key = a ? JSON.stringify([a.fleet, a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit]; }), a.last && a.last.day,
+      Math.round(a.fuel * 100), airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length])
+      : 'none|' + (A.startProblem(state) || '') + Math.floor(state.money / 1e7);
+    var act74 = document.activeElement;
+    if (act74 && box.contains(act74) && act74.tagName === 'INPUT') return;   // ikke tegn bort det du skriver
+    if (key === airKey) return;
+    airKey = key;
+    box.innerHTML = '';
+    card.classList.toggle('strip', !a);
+    if (!a) {
+      var prob = A.startProblem(state), btn = h('button', { class: 'primary small', 'data-action': 'air-start', id: 'air-start', text: 'Start ' + A.name(state) + ' · ' + short(Config.airline.startCost) });
+      if (prob) { btn.disabled = true; btn.title = prob; }
+      sum.textContent = 'Ikke startet' + (prob ? ' · ' + prob.toLowerCase() : '');
+      box.appendChild(h('div', { class: 'channel' }, [UIKit.titled(A.name(state), '✈️'), btn,
+        h('span', { class: 'meta', text: 'Et flyselskap med knutepunkt i ' + World.market(Config.airline.hub).city + '. Jevn inntekt og prestisje, men tynne marginer. Krever at konsernet er i minst ' +
+          Config.airline.minCountries + ' land (nå ' + A.countries(state) + ').' })]));
+      return;
+    }
+    var f = A.figures(state), last = a.last;
+    sum.textContent = a.name + ' · ' + A.fleetText(state) + ' · ' + a.routes.length + (a.routes.length === 1 ? ' rute' : ' ruter') +
+      (last ? ' · forrige måned ' + signed(last.profit) : '');
+    // Nøkkeltall
+    var ld74 = last ? last.load : f.load;
+    box.appendChild(h('div', { class: 'kpi-cards air-kpis', id: 'air-kpis' }, [
+      kpi('Passasjerer/mnd', Engine.num(last ? last.pax : f.paxMonth), last ? 'forrige måned' : 'anslag'),
+      kpi('Belegg', pctTxt(ld74), ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt – halvtomme fly taper penger', ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
+      kpi('Resultat/mnd', signed(last ? last.profit : f.profitMonth), last ? 'etter skatt' : 'anslag med faste kostnader', (last ? last.profit : f.profitMonth) >= 0 ? 'good' : 'bad'),
+      kpi('Flåte', String(f.planes), 'drivstoff ' + pctTxt(a.fuel) + ' av normalt', a.fuel > 1.15 ? 'bad' : a.fuel < 0.9 ? 'good' : '')
+    ]));
+    // Flåten
+    box.appendChild(h('h3', { class: 'section-title', text: 'Flåten' }));
+    var fleet = h('div', { class: 'channels air-fleet' });
+    Config.airline.types.forEach(function (t) {
+      var n = a.fleet[t.id] || 0, used = A.hoursUsed(state, t.id), cap = n * Config.airline.weekHours, bp = A.buyProblem(state, t.id);
+      var buy = h('button', { class: 'small', 'data-action': 'air-buy', 'data-arg': t.id, id: 'air-buy-' + t.id, text: 'Kjøp · ' + short(t.price) });
+      if (bp) { buy.disabled = true; buy.title = bp; }
+      var sp = A.sellProblem(state, t.id), sellBtn = h('button', { class: 'small secondary danger', 'data-action': 'air-sell', 'data-arg': t.id,
+        text: 'Selg ett (' + short(t.price * Config.airline.valueShare) + ')' });
+      if (sp) { sellBtn.disabled = true; sellBtn.title = sp; }
+      var sell = n ? UIKit.moreMenu('air-sell-' + t.id, [sellBtn]) : null;
+      fleet.appendChild(h('div', { class: 'channel' + (n ? ' running' : '') }, [
+        UIKit.titled(t.label + (n ? ' × ' + n : ''), t.icon), h('div', { class: 'buttons' }, [buy, sell]),
+        h('span', { class: 'meta', text: t.seats + ' seter · rekkevidde ' + Engine.num(t.range) + ' km · vedlikehold ' + short(t.maintenance) + '/mnd' +
+          (n ? ' · flytimer ' + Math.round(used) + ' av ' + cap + ' i uka' : '') })
+      ]));
+    });
+    box.appendChild(fleet);
+    // Ny rute
+    var dest = A.destinations(state).filter(function (d) { return !d.open; });
+    if (!dest.some(function (d) { return d.id === airTo; })) { airTo = dest.length ? dest[0].id : null; airWeekly = null; airPrice = null; }
+    if (airTo) {
+      var dd = dest.find(function (d) { return d.id === airTo; });
+      if (!airType || dd.types.indexOf(airType) < 0) airType = A.bestType(state, airTo);
+      if (!airWeekly || !airPrice) { var sg = A.suggest(state, airTo, airType); airWeekly = sg.weekly; airPrice = sg.price; }
+      box.appendChild(h('h3', { class: 'section-title', text: 'Ny rute' }));
+      var selTo = h('select', { id: 'air-to', 'aria-label': 'Til' }, dest.map(function (d) {
+        var o = h('option', { value: d.id, text: d.city + ', ' + d.name + ' · ' + Engine.num(d.km) + ' km' + (d.types.length ? '' : ' (for langt)') });
+        if (d.id === airTo) o.selected = true;
+        if (!d.types.length) o.disabled = true;
+        return o;
+      }));
+      var selType = h('select', { id: 'air-type', 'aria-label': 'Flytype' }, Config.airline.types.map(function (t) {
+        var o = h('option', { value: t.id, text: t.icon + ' ' + t.label + ' (' + (a.fleet[t.id] || 0) + ')' });
+        if (t.id === airType) o.selected = true;
+        if (dd.types.indexOf(t.id) < 0) o.disabled = true;
+        return o;
+      }));
+      var inW = h('input', { id: 'air-weekly', type: 'number', min: '1', max: '28', step: '1', value: String(airWeekly), class: 'amount-input short', 'aria-label': 'Avganger i uka' });
+      var inP = h('input', { id: 'air-price', type: 'number', min: '100', step: '10', value: String(airPrice), class: 'amount-input short', 'aria-label': 'Billettpris' });
+      selTo.addEventListener('change', function () { airTo = selTo.value; airType = null; airWeekly = null; airPrice = null; airKey = null; render(lastState); });
+      selType.addEventListener('change', function () { airType = selType.value; airWeekly = null; airPrice = null; airKey = null; render(lastState); });
+      inW.addEventListener('input', function () { airWeekly = Number(inW.value) || 1; airPlanText(lastState); });
+      inP.addEventListener('input', function () { airPrice = Number(inP.value) || 1; airPlanText(lastState); });
+      [inW, inP].forEach(function (x) { x.addEventListener('change', function () { airKey = null; }); });
+      box.appendChild(h('div', { class: 'air-form' }, [
+        h('label', null, [h('span', { class: 'muted small', text: 'Til' }), selTo]),
+        h('label', null, [h('span', { class: 'muted small', text: 'Fly' }), selType]),
+        h('label', null, [h('span', { class: 'muted small', text: 'Avganger/uke' }), inW]),
+        h('label', null, [h('span', { class: 'muted small', text: 'Pris (vanlig ' + Engine.num(dd.fair) + ')' }), inP]),
+        h('div', { class: 'buttons' }, [h('button', { class: 'small secondary', 'data-action': 'air-suggest', text: 'Foreslå' }),
+          h('button', { class: 'small primary', 'data-action': 'air-open', id: 'air-open', text: 'Åpne rute' })])
+      ]));
+      box.appendChild(h('p', { id: 'air-plan', class: 'small' }));
+      airPlanText(state);
+    }
+    // Rutetabellen
+    if (a.routes.length) {
+      box.appendChild(h('h3', { class: 'section-title', text: 'Ruter' + (last ? ' · resultat forrige måned' : ' · anslag per måned') }));
+      var table = h('table', { class: 'outlet-table air-table' }, [h('thead', null, [h('tr', null, ['Rute', 'Avstand', 'Fly', 'Avganger', 'Pris', 'Belegg', 'Resultat', ''].map(function (t) { return h('th', { text: t }); }))])]);
+      var body = h('tbody');
+      a.routes.slice().sort(function (x, y) { return A.km(x.to) - A.km(y.to); }).forEach(function (r) {
+        var wk = A.week(state, r), ld = r.last ? r.last.load : wk.load, pr = r.last ? r.last.profit : Math.round(wk.profit * 30 / 7), t = A.type(r.type), m = World.market(r.to);
+        var more = A.changePlan(state, r.id, { weekly: r.weekly + 1 }), less = A.changePlan(state, r.id, { weekly: r.weekly - 1 });
+        var plus = h('button', { class: 'small secondary', 'data-action': 'air-more', 'data-arg': String(r.id), 'aria-label': 'Flere avganger til ' + m.city, text: '+' });
+        var minus = h('button', { class: 'small secondary', 'data-action': 'air-less', 'data-arg': String(r.id), 'aria-label': 'Færre avganger til ' + m.city, text: '−' });
+        if (more.problem) { plus.disabled = true; plus.title = more.problem; }
+        if (less.problem) { minus.disabled = true; minus.title = less.problem; }
+        var best = A.bestPrice(state, r.to, r.type, r.weekly);
+        body.appendChild(h('tr', { id: 'air-row-' + r.to, class: ld < 0.6 ? 'warn-row' : '' }, [
+          h('td', { text: m.city }),
+          h('td', { class: 'muted', text: Engine.num(A.km(r.to)) + ' km' }),
+          h('td', { text: t.icon + ' ' + t.label.replace(/fly$/, '') }),
+          h('td', null, [h('div', { class: 'air-step' }, [minus, h('span', { text: r.weekly + '/uke' }), plus])]),
+          h('td', { text: Engine.num(r.price) + ' kr' }),
+          h('td', { class: ld >= 0.8 ? 'good' : ld < 0.6 ? 'bad' : 'warn', text: pctTxt(ld) }),
+          h('td', { class: pr >= 0 ? 'good' : 'bad', text: signed(pr) }),
+          h('td', null, [h('div', { class: 'actions' }, [
+            Math.abs(best - r.price) >= 10 ? h('button', { class: 'small secondary', 'data-action': 'air-price', 'data-arg': String(r.id), title: 'Prisen som gir best resultat nå', text: 'Pris ' + Engine.num(best) }) : null,
+            UIKit.moreMenu('air-route-' + r.id, [h('button', { class: 'small secondary danger', 'data-action': 'air-close', 'data-arg': String(r.id), 'data-name': m.city, text: 'Legg ned ruten' })])
+          ])])
+        ]));
+      });
+      table.appendChild(body);
+      UIKit.labelCells(table);
+      box.appendChild(h('div', { class: 'table-wrap' }, [table]));
+      box.appendChild(h('p', { class: 'muted small', text: 'Faste kostnader: ' + fmt(A.fixedMonthly(state)) + '/mnd (administrasjon og vedlikehold), fordelt på rutene etter antall seter. ' +
+        'Se rutene på kartet med kartmodusen «Flyruter».' }));
+    }
+  }
+  function kpi(label, value, note, cls) {
+    return h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: label }), h('span', { class: 'kpi-big ' + (cls || ''), text: value }), note ? h('span', { class: 'kpi-trend muted', text: note }) : null]);
   }
 
   function renderSpace(state) {

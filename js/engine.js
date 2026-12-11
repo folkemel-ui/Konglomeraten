@@ -135,6 +135,7 @@ var Engine = (function () {
     Franchise.ensure(state);   // fase 32
     Club.ensure(state);
     Football.ensure(state);   // fase 33
+    Airline.ensure(state);    // fase 74
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -176,7 +177,7 @@ var Engine = (function () {
   // Verdien av driften (uten kassa): resultatet, datterselskapene og leverandørene, med faktorene fra privatliv, prosjekter og romfart.
   function operatingValue(state, full) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state);
+    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state) + Airline.assetValue(state);   // fase 74: flåten
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
   function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
@@ -623,6 +624,7 @@ var Engine = (function () {
       GroupRD.tick(state);
       Patents.tick(state);   // fase 36: lisensinntekter
       Space.tick(state, rand);
+      Airline.tick(state);    // fase 74: flyselskapet
       Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
     });
 
