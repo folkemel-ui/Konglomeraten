@@ -1164,11 +1164,15 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Effekten i dag («gir +322 k verdi», «Gir nå: …»), ikke summen til nå.
 
 ## Fase 66 – Datterselskapene: forklarte tall og en side per selskap
-- [ ] Når forrige måned og forventet resultat spriker, står grunnen under tallet («nytt selskap, bygger opp kunder», «engangskostnad i februar»)
-- [ ] «Problemer først» viser problemet på raden som en kort merkelapp («ingen leder», «taper 3 mnd på rad», «svak valuta»)
-- [ ] En side per selskap (skuff eller dialog, som landskuffen): historikk, hendelser, direktørens stjerner og personlighet, verdi, hvorfor resultatet går opp og ned, og plass til knappene som nå ligger i ⋯
-- [ ] «Deg selv (2 t/dag)» viser ledige timer og hvor mange du leder selv («du har 3 t ledig»), og grås ut når du ikke har tid
-- [ ] Mindre tette rader: «Ansett direktør» som ikon når massehandlingen finnes, og tilbakebetalingen som `title` på PC (under knappen bare på mobil)
+- [x] Når forrige måned og forventet resultat spriker, står grunnen under tallet («nytt selskap, bygger opp kunder», «engangskostnad i februar»)
+  - `Group.profitGap`: nytt selskap (dager med forrige måned), utvidet, ny ledelse eller mistet leder, kampanje, uro eller oppsving i markedet. Spillet har ingen engangskostnader i datterselskapene, så den grunnen finnes ikke.
+- [x] «Problemer først» viser problemet på raden som en kort merkelapp («ingen leder», «taper 3 mnd på rad», «svak valuta»)
+  - `Group.subTags`: også «underskudd forrige mnd», «uro i …», «svakt omdømme» og «grådig direktør».
+- [x] En side per selskap (skuff eller dialog, som landskuffen): historikk, hendelser, direktørens stjerner og personlighet, verdi, hvorfor resultatet går opp og ned, og plass til knappene som nå ligger i ⋯
+  - Skuffen `#sub-page` under tabellen åpnes med navnet eller «Mer ›». `Group.subPage`/`subFactors`. «⋯»-menyen på raden er borte; børsnotering, fusjon og salg står på siden.
+- [x] «Deg selv (2 t/dag)» viser ledige timer og hvor mange du leder selv («du har 3 t ledig»), og grås ut når du ikke har tid
+  - `Group.manualInfo`.
+- [x] Mindre tette rader: «Ansett direktør» som ikon når massehandlingen finnes, og tilbakebetalingen som `title` på PC (under knappen bare på mobil)
 
 ## Fase 67 – Romselskapet: angre, riktige tall og neste steg ved delene
 - [ ] «Utvikle (8 mill. kr)» kan angres samme dag (`undoable`), som andre kjøp – nå starter og betaler den med en gang
