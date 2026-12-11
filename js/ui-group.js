@@ -1288,7 +1288,7 @@ var UIGroup = (function () {
     if (!box) return;
     var sub = openSub && Group.find(state, openSub);
     if (!sub) { if (!box.hidden) { box.hidden = true; box.innerHTML = ''; } openSub = null; subPageKey = null; return; }
-    var key = [sub.id, sub.level, sub.management, sub.director ? sub.director.id : '', sub.name, sub.listed ? 'L' : '', state.day, Math.round(state.money / 1e4), state.log.length ? state.log[0].day + state.log[0].text.length : 0].join('|');
+    var key = [sub.id, sub.level, sub.management, sub.director ? sub.director.id : '', sub.name, sub.listed ? 'L' : '', Pins.isPinned(state, 'sub:' + sub.id) ? 'P' : '', state.day, Math.round(state.money / 1e4), state.log.length ? state.log[0].day + state.log[0].text.length : 0].join('|');
     if (key === subPageKey) return;
     subPageKey = key;
     var h = UIKit.h, fmt = UIKit.fmt, short = UIKit.short, p = Group.subPage(state, sub), m = World.market(sub.market);
@@ -1296,6 +1296,14 @@ var UIGroup = (function () {
     box.innerHTML = '';
     box.appendChild(h('div', { class: 'drawer-head' }, [
       h('h3', { class: 'with-icon' }, [h('span', { 'aria-hidden': 'true', text: Config.sectors[sub.sector].icon }), h('span', { text: sub.name })]),
+      // Fase 96: resultatet for selskapet kan festes i Oversikt
+      (function () {
+        var on = Pins.isPinned(state, 'sub:' + sub.id), why = on ? null : Pins.problem(state, 'sub:' + sub.id);
+        var b = h('button', { class: 'small secondary sub-pin' + (on ? ' on' : ''), type: 'button', 'data-pin-toggle': 'sub:' + sub.id, 'aria-pressed': String(on),
+          title: why || (on ? 'Fjern resultatet fra Oversikt' : 'Fest resultatet i Oversikt'), text: on ? '✓ Festet' : 'Fest i Oversikt' });
+        if (why) b.disabled = true;
+        return b;
+      })(),
       h('button', { class: 'alert-close', 'data-action': 'sub-close', 'aria-label': 'Lukk siden', title: 'Lukk', text: '×' })
     ]));
     box.appendChild(h('p', { class: 'muted small', text: Config.sectors[sub.sector].label + ' · ' + (sub.city ? sub.city + ', ' : '') + m.name + ' · nivå ' + sub.level + ' · ' +

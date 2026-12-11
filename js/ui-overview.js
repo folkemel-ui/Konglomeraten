@@ -139,6 +139,7 @@ var UIOverview = (function () {
 
   function render(state) {
     renderKpis(state);
+    UIPins.renderPinned(state);   // fase 96: tallene du har festet
     renderTodo(state);
     renderTabs(state);
     renderNews(state);

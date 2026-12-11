@@ -359,6 +359,21 @@
       setSpeed(0);
       persist();
     },
+    // Fase 96: fest, fjern og flytt tall i Oversikt (state.ui.pins).
+    pins: function (action, id, dir) {
+      if (!state) return false;
+      var why = action === 'toggle' && !Pins.isPinned(state, id) ? Pins.problem(state, id) : null;
+      if (why) { UI.toast(why + '.', 'warn'); return false; }
+      var ok = action === 'move' ? Pins.move(state, id, dir) : action === 'unpin' ? Pins.unpin(state, id) : Pins.toggle(state, id);
+      if (!ok) return false;
+      if (action === 'toggle') {
+        var f = Pins.figure(state, id), name = f ? f.label : 'Tallet';
+        UI.toast(Pins.isPinned(state, id) ? name + ' er festet i Oversikt.' : name + ' er fjernet fra Oversikt.', 'info', { group: 'pins' });
+      }
+      persist();
+      UI.render(state, speed);
+      return true;
+    },
     // Fase 90: skru et system av eller på. Et system i bruk spør først. done() tegner bryterne på nytt.
     setSystem: function (id, on, done) {
       if (!state) return;

@@ -2956,3 +2956,31 @@ table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-floa
 }
 /* Kampprogrammet presset siden bredere enn skjermen på mobil (kolonnen fulgte innholdet) */
 @media (max-width: 899px) { .fb-main-row { grid-template-columns: minmax(0, 1fr); } }
+/* Fase 96: festede tall. Nåla står til høyre i kortets overskrift; tallene under nøkkeltallene i Status. */
+h2 > details.pin-menu { float: right; margin: -4px 0 0 8px; }
+.card-head > details.pin-menu { margin-left: auto; }
+details.pin-menu > summary.pin-btn { min-width: 28px; min-height: 26px; padding: 2px 6px; letter-spacing: 0; }
+details.pin-menu > summary.pin-btn .icon { width: 15px; height: 15px; }
+details.pin-menu.has-pinned > summary.pin-btn { color: var(--accent); border-color: var(--accent); }
+details.pin-menu .more-menu-list { min-width: 220px; max-height: 60vh; overflow-y: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; color: var(--text); }
+details.pin-menu .more-menu-list p { margin: 2px 4px 4px; }
+details.pin-menu .menu-item.on { color: var(--accent); }
+.ov-pins { margin-top: 10px; }
+.ov-pins[hidden] { display: none; }
+.ov-pins .kpi-card { cursor: pointer; }
+.ov-pins .kpi-card:hover { border-color: var(--muted); }
+.pin-controls { display: flex; gap: 4px; justify-content: flex-end; }
+.pin-ctl { min-height: 24px; min-width: 26px; padding: 0 6px; font-size: 14px; line-height: 1; background: transparent; border-color: var(--border); color: var(--muted); }
+.pin-ctl:hover:not(:disabled) { color: var(--text); }
+.pin-ctl:disabled { opacity: .35; }
+/* Med mus: knappene ligger over hjørnet og vises når du peker på tallet (eller har fokus i det), så kortene er like lave som nøkkeltallene */
+@media (hover: hover) and (pointer: fine) {
+  .ov-pins .kpi-card { position: relative; }
+  .ov-pins .kpi-card .kpi-extra { position: absolute; top: 6px; right: 6px; margin: 0; padding: 2px; border-radius: 8px; background: var(--panel-2);
+    opacity: 0; transition: opacity .12s; }
+  .ov-pins .kpi-card:hover .kpi-extra, .ov-pins .kpi-card:focus-within .kpi-extra { opacity: 1; }
+}
+/* På mobil står knappene nederst, under minigrafen */
+@media (max-width: 720px) { .ov-pins .kpi-card .kpi-extra { order: 10; } }
+.drawer-head .sub-pin { margin-left: auto; }
+.drawer-head .sub-pin.on { color: var(--accent); border-color: var(--accent); }

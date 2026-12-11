@@ -1729,6 +1729,41 @@
       var g95 = w.document.getElementById('steward-give');
       report('Fase 95: fast gave står i veldedighet med beløp, formål og stopp', !!g95 && w.document.getElementById('steward-give-amount').value === '25000' &&
         w.document.getElementById('steward-give-cause').value === 'klima' && !!w.document.getElementById('steward-give-stop'), g95 ? g95.innerText.slice(0, 120) : '');
+      // Fase 96: festede tall i Oversikt
+      var s96 = w.Engine.newGame('kaffebar', 'Firma96', 'Ola 96');
+      w.DevTools.apply(s96, 'unlock'); s96.money = 1e9;
+      w.Group.establish(s96, 'kaffebar', 'sverige');
+      for (var d96 = 0; d96 < 35; d96++) { w.Engine.tick(s96); while (s96.decisions.length) w.Engine.resolveDecision(s96, s96.decisions[0].id, s96.decisions[0].choices[s96.decisions[0].choices.length - 1].id); }
+      w.UI.render(s96, 0);
+      w.document.querySelector('[data-tab-button="drift"]').click(); w.UI.render(s96, 0);
+      var cards96 = w.document.querySelectorAll('section.card[data-pin]');
+      report('Fase 96: kortene med tall har en nål', cards96.length >= 13 && Array.prototype.every.call(cards96, function (c) { return !!c.querySelector('details.pin-menu'); }), cards96.length);
+      var menu96 = w.document.querySelector('#chart-card details.pin-menu');
+      menu96.open = true; menu96.dispatchEvent(new w.Event('toggle'));
+      var items96 = Array.prototype.map.call(menu96.querySelectorAll('[data-pin-toggle]'), function (b) { return b.dataset.pinToggle; });
+      report('Fase 96: nåla i grafkortet viser kassa, omsetning og resultat', items96.join() === 'cash,revenue,profit' && !menu96.hidden, items96.join());
+      menu96.open = false;
+      var sub96 = s96.subsidiaries[0];
+      w.Pins.pin(s96, 'employees'); w.Pins.pin(s96, 'cash'); w.Pins.pin(s96, 'sub:' + sub96.id);
+      w.document.querySelector('[data-tab-button="oversikt"]').click(); w.UI.render(s96, 0);
+      var row96 = w.document.getElementById('ov-pins'), pins96 = row96.querySelectorAll('.kpi-card');
+      var lab96 = Array.prototype.map.call(pins96, function (c) { return c.querySelector('.kpi-label').textContent; });
+      report('Fase 96: de festede tallene står i Status i rekkefølgen de ble festet', !row96.hidden && lab96.join('|') === 'Ansatte i alt|Kassa|' + sub96.name, lab96.join('|'));
+      report('Fase 96: hvert tall kan flyttes, fjernes og åpnes', pins96.length === 3 && pins96[0].querySelector('[data-dir="-1"]').disabled &&
+        !pins96[0].querySelector('[data-dir="1"]').disabled && pins96[2].querySelector('[data-dir="1"]').disabled &&
+        !!pins96[1].querySelector('[data-pin-remove="cash"]') && !!pins96[1].querySelector('[data-pin-open="cash"]'));
+      var all96 = w.document.querySelector('#ov-kpis').closest('section').querySelector('details.pin-menu');
+      report('Fase 96: Status har en nål med alle tallene, og den er fylt når noe er festet', !!all96 && all96.dataset.pinMenu === '*' && all96.classList.contains('has-pinned'));
+      w.Pins.move(s96, 'cash', -1); w.Pins.unpin(s96, 'employees'); w.UI.render(s96, 0);
+      lab96 = Array.prototype.map.call(row96.querySelectorAll('.kpi-label'), function (c) { return c.textContent; });
+      report('Fase 96: flyttet og fjernet', lab96.join('|') === 'Kassa|' + sub96.name, lab96.join('|'));
+      row96.querySelector('[data-pin-open="sub:' + sub96.id + '"]').click();
+      var page96 = w.document.getElementById('sub-page'), pb96 = page96.querySelector('[data-pin-toggle="sub:' + sub96.id + '"]');
+      report('Fase 96: «→» åpner siden for selskapet, som sier at resultatet er festet', w.UI.activeTab() === 'konsern' && !page96.hidden && !!pb96 &&
+        pb96.getAttribute('aria-pressed') === 'true' && /Festet/.test(pb96.textContent), w.UI.activeTab());
+      w.Pins.unpin(s96, 'cash'); w.Pins.unpin(s96, 'sub:' + sub96.id);
+      w.document.querySelector('[data-tab-button="oversikt"]').click(); w.UI.render(s96, 0);
+      report('Fase 96: uten festede tall er raden skjult', row96.hidden);
       w.UI.render(g49, 0);
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');

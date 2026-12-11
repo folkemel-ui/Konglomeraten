@@ -127,6 +127,7 @@ var UI = (function () {
     Object.keys(p).forEach(function (k) { if (p[k]) p[k].init(handlers); });
     if (window.UISettings) UISettings.init(handlers);
     if (window.UISearch) UISearch.init(handlers);   // fase 92: Ctrl+K
+    if (window.UIPins) UIPins.init(handlers);   // fase 96: festede tall
     K.initAsk();   // fase 25: bekreftelse i spillets stil
     $('celebrate-close').addEventListener('click', closeCelebration);
     document.addEventListener('keydown', function (e) {
@@ -783,6 +784,7 @@ var UI = (function () {
       renderAlerts(state);
       // Bare fanen som vises tegnes – de andre tegnes når du bytter til dem.
       var panel = panels()[activeTab];
+      if (window.UIPins) UIPins.render(state);   // fase 96: nåla på kortene
       if (panel) panel.render(state);
       if (activeTab === 'drift' && merged(state)) {   // fase 36: den samlede fanen
         Object.keys(MERGED_TABS).forEach(function (t) {
