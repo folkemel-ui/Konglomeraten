@@ -570,6 +570,14 @@ var Advisor = (function () {
       list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', level: 3 - Supply.daysLeft(s),
         text: 'Råvarene rekker ' + (Supply.daysLeft(s) <= 0 ? 'ikke en dag til' : Supply.daysLeft(s) === 1 ? '1 dag til' : '2 dager til') + ', og ingenting er på vei.' });
     }
+    // Fase 78: stamkundene i kundeklubben går tomhendte hjem
+    var clubLost = s.club ? Club.emptyLoss(s) : 0;
+    if (clubLost >= Config.club.alertMin && Club.members(s) >= 10) {
+      list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'], focus: 'production', go: 'Til produksjonen',
+        level: Math.ceil(clubLost),
+        text: 'Medlemmer i kundeklubben går tomhendte hjem – ' + (clubLost < 1.5 ? 'ett' : 'ca. ' + Math.round(clubLost)) + ' har meldt seg ut de siste ' +
+          Config.club.alertDays + ' dagene. Lag mer.' });
+    }
     var delayed = s.supply.orders.filter(function (o) { return o.delayed; }).length;
     if (unlocked(s, 'marked') && delayed) {
       list.push({ id: 'orders-delayed', topic: 'raw', cls: 'warn', icon: '🚚', tab: 'marked', focus: 'orders', count: delayed, level: delayed,
@@ -668,7 +676,7 @@ var Advisor = (function () {
       if (isDismissed(state, a)) return false;
       if (topic && a.topic === topic) return false;
       if (a.everywhere) return true;
-      return tabs.indexOf(a.tab) >= 0 && !snoozed(state, a);
+      return (tabs.indexOf(a.tab) >= 0 || (a.tabs || []).some(function (x) { return tabs.indexOf(x) >= 0; })) && !snoozed(state, a);   // fase 78: varsler i flere faner
     });
   }
 

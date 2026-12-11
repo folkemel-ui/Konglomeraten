@@ -650,6 +650,21 @@
       report('Kundeklubb: medlemmene vises', /240 medlemmer/.test(w.document.getElementById('programs').textContent) &&
         /Kundeklubb/.test(w.document.getElementById('programs').textContent), w.document.getElementById('programs').textContent.slice(0, 200));
 
+      // Fase 78: inn og ut, minigraf, besøk per måned og varsel om tomme hyller
+      w.Club.ensure(frs);
+      frs.club.days = []; frs.club.hist = [];
+      for (var d78 = 0; d78 < 12; d78++) { frs.club.days.push([2, 0.5, 0]); frs.club.hist.push(220 + d78 * 2); }
+      frs.club.days.push([0, 6, 5]); frs.club.hist.push(240);
+      w.UI.render(frs);
+      var tr78 = text(w, 'club-trend');
+      report('Fase 78: kundeklubben viser inn og ut siste dager', /\+24 inn · −12 ut siste 13 dager/.test(tr78) && /hyllene var tomme/.test(tr78), tr78);
+      report('Fase 78: minigraf over medlemmene', !!w.document.querySelector('#club-box .sparkline:not(.empty)'), '');
+      var cb78 = text(w, 'club-box');
+      report('Fase 78: besøk i hele tall per måned (ingen desimaler)', /ca\. \d+ besøk i måneden/.test(cb78) && !/\d,\d stamkunder/.test(cb78), cb78);
+      var line78 = w.Advisor.alertLine(frs, 'marked').concat(w.Advisor.alertLine(frs, 'drift'));
+      var al78 = line78.find(function (a) { return a.id === 'club-empty'; });
+      report('Fase 78: varsel om tomme hyller i Marked med lenke til produksjonen', !!al78 && al78.focus === 'production' && /Til produksjonen/.test(al78.go), al78 ? al78.text : 'mangler');
+
       // Fase 32: tilbakekjøp på børsen
       frs.stock = { listed: true, shares: 100000, price: 200, ipoPrice: 100, history: [200], pressure: 0, nextQuarterDay: frs.day + 30, quarterProfit: 0, lastQuarterProfit: null };
       frs.ownership = 60; frs.money = 5e7;

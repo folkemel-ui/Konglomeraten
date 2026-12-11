@@ -677,7 +677,10 @@ var Config = {
     emptyChurn: 0.15,        // ved tomme hyller: andel tapte kunder × dette slutter
     expensive: 1.3,          // pris over 1,3 × normalpris: medlemmene går
     priceChurn: 0.01,
-    offDecay: 0.03           // uten programmet slutter 3 % om dagen
+    offDecay: 0.03,          // uten programmet slutter 3 % om dagen
+    // Fase 78: historikk og varsel. days = dager med inn/ut, hist = dager i minigrafen,
+    // varsel når medlemmer som har gått på grunn av tomme hyller de siste alertDays dagene er minst alertMin.
+    days: 30, hist: 60, alertDays: 3, alertMin: 0.5
   },
 
   // Fase 32: franchise – andre driver konseptet ditt mot en engangssum og en andel av omsetningen.

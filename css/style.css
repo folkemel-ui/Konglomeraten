@@ -2691,3 +2691,10 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .air-name-form p { flex-basis: 100%; margin: 0; }
 .map .air-plane { fill: var(--text); stroke: var(--map-bg); stroke-width: .6; pointer-events: none; }
 .map .air-plane.back { fill: var(--accent); }
+
+/* Fase 78 */
+.club-box { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; grid-column: 1 / -1; }
+.club-box .club-members, .club-box .club-trend { grid-column: 1; }
+.club-box .sparkline { grid-column: 2; grid-row: 1 / span 2; width: 96px; height: 28px; }
+.club-trend.good { color: var(--good); }
+.club-trend.bad { color: var(--bad); }

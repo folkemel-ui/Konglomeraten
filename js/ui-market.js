@@ -450,7 +450,8 @@ var UIMarket = (function () {
     var key = list.map(function (p) {
       var x = state.programs[p.id];
       return p.id + (x && x.on ? 1 : 0) + ':' + Math.round(Marketing.programLevel(state, p.id) * 50) + (Marketing.programProblem(state, p.id) ? 0 : 1) + Marketing.programMonthly(state, p.id);
-    }).join() + '|' + Math.round(Club.members(state)) + '/' + (state.club ? state.club.cap : 0) +
+    }).join() + '|' + Math.round(Club.members(state)) + '/' + (state.club ? state.club.cap : 0) + '/' + Club.monthlyVisits(state) +
+      '/' + (state.club && state.club.hist ? state.club.hist.length + ':' + Math.round(Club.recent(state).net) + ':' + Math.round(Club.emptyLoss(state) * 2) : '') +   // fase 78
       '|' + Math.round(Math.max(0, Engine.capacity(state) - Engine.expectedDemand(state))) + '|' + state.business.price;   // fase 43: anslaget
     if (key === programsKey) return;
     programsKey = key;
@@ -496,16 +497,25 @@ var UIMarket = (function () {
     return h('span', { class: 'meta estimate ' + cls, text: txt });
   }
 
-  // Fase 32: medlemmene i kundeklubben.
+  // Fase 32: medlemmene i kundeklubben. Fase 78: inn og ut siste 30 dager, minigraf og besøk per måned i hele tall.
   function clubLine(state, on) {
     var cl = state.club, n = Math.round(Club.members(state));
     if (!n && !on) return null;
-    var visits = Math.round(Club.demand(state) * 10) / 10;
-    return h('span', { class: 'meta club-members' }, [
-      h('strong', { text: Engine.num(n) + ' medlemmer' }),
-      document.createTextNode((on && cl.cap ? ' av plass til ca. ' + Engine.num(cl.cap) : '') + ' · ca. ' + String(visits).replace('.', ',') + ' stamkunder om dagen' +
-        (on ? '' : ' · melder seg ut når klubben er stoppet'))
-    ]);
+    var visits = Club.monthlyVisits(state), r = Club.recent(state), lost = Club.emptyLoss(state);
+    var joined = Math.round(r.joined), left = Math.round(r.left);
+    var trend = r.days ? (joined || left ? '+' + Engine.num(joined) + ' inn · −' + Engine.num(left) + ' ut siste ' + (r.days >= Config.club.days ? Config.club.days : r.days) + ' dager' : 'ingen inn eller ut ennå') : '';
+    var dir = joined > left ? 'good' : left > joined ? 'bad' : '';
+    var hist = (cl && cl.hist || []).slice();
+    return h('div', { class: 'club-box', id: 'club-box' }, [
+      h('span', { class: 'meta club-members' }, [
+        h('strong', { text: Engine.num(n) + (n === 1 ? ' medlem' : ' medlemmer') }),
+        document.createTextNode((on && cl.cap ? ' av plass til ca. ' + Engine.num(cl.cap) : '') + ' · ' +
+          (visits ? 'ca. ' + Engine.num(visits) + ' besøk i måneden fra stamkundene' : 'ingen faste besøk ennå') +
+          (on ? '' : ' · melder seg ut når klubben er stoppet'))
+      ]),
+      trend ? h('span', { class: 'meta club-trend ' + dir, id: 'club-trend', text: trend + (lost >= Config.club.alertMin ? ' · noen gikk fordi hyllene var tomme' : '') }) : null,
+      hist.length >= 2 ? K.sparkline(hist, 'Medlemmer de siste ' + hist.length + ' dagene') : null
+    ].filter(Boolean));
   }
 
   return { init: init, render: render };
