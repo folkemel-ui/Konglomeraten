@@ -1294,8 +1294,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Underfanene i Konsern, Privat og Logg har ikon i stedet for emoji. Hvert kort har sitt eget ikon (`data-icon`) i overskriften, og snarveiene i undermenyen viser det samme. På mobil er underfanene strammet inn så alle fire i Privat får plass.
 
 ## Fase 83 – Mindre AI-preg: ikonene i kort, logg og varsler
-- [ ] Korttitlene (`K.titled`) og valgkortene bruker ikonsettet
-- [ ] Logglinjer, varsler og små varsler (`UI.toast`) bruker ikonsettet; emoji beholdes bare der de passer i tekst (som 🏆 for prestasjoner)
+- [x] Korttitlene (`K.titled`) og valgkortene bruker ikonsettet
+  - Én oversetter i UIKit (`EMOJI_ICONS`, rundt 150 emoji til 99 ikoner – 45 nye i denne fasen). Korttitler, valgkort, tidslinjen, prestasjonene, rivalenes emblemer og leverandørmerkene tegnes med settet. Emoji uten et passende ikon vises som før.
+- [x] Logglinjer, varsler og små varsler (`UI.toast`) bruker ikonsettet; emoji beholdes bare der de passer i tekst (som 🏆 for prestasjoner)
+  - Emojien først i en logglinje eller et lite varsel blir et ikon foran teksten (`UIKit.leadIcon`), farget etter tonen. Pokalen i «Prestasjon låst opp» beholdes. Varselikonene og områdefilteret i loggen bruker også settet.
 
 ## Fase 84 – Mindre AI-preg: anmeldelser med stemme
 - [ ] Anmeldelsene bygges fra produktene, prisen, hyllene og bransjen («Kanelbollene er tilbake! Men 52 kr?»), ikke tre faste setninger
