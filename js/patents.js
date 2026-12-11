@@ -63,6 +63,44 @@ var Patents = (function () {
     return 1 + n * cfg().exclusive;
   }
 
+  // ---------- Fase 79: lisens og eksklusiv i kroner ----------
+  // Selskapene et eksklusivt forskningspatent (eller rompatent) gir flere kunder.
+  function appliesTo(p, sub) {
+    return (p.kind === 'rd' && p.sector === sub.sector) || (p.kind === 'space' && !!p.sectors && p.sectors.indexOf(sub.sector) >= 0);
+  }
+  // Ekstra fortjeneste per måned (før skatt) av å holde patentet selv, regnet med dagens salg.
+  // Produkter: flere kunder hjemme – bare de du har varer til (Marketing.estimate). Forskning: mer omsetning i datterselskapene
+  // i bransjen, ganget med bidraget (1 − varekostnad) og din eierandel.
+  function exclusiveGain(state, p) {
+    var ex = cfg().exclusive, m = Config.monthLength;
+    if (p.kind === 'product') {
+      if (p.mode === 'eksklusiv') {
+        // Det du ville mistet: kundene patentet gir nå, høyst det du selger.
+        var walk = Engine.walkInDemand(state), lost = Math.min(walk * ex / homeFactor(state), Engine.capacity(state));
+        return { profit: Math.round(Math.max(0, lost * (state.business.price - Engine.unitCost(state))) * m), customers: lost * m, room: 'full' };
+      }
+      var e = Marketing.estimate(state, ex, m);
+      // room: full = varer til alle de nye kundene, part = bare noen av dem, none = ingen
+      return { profit: Math.max(0, e.profit), customers: e.sellable * m,
+        room: e.sellable >= e.customers - 1e-9 ? 'full' : e.profit > 0 ? 'part' : 'none' };
+    }
+    var profit = 0, subs = 0;
+    state.subsidiaries.forEach(function (sub) {
+      if (!appliesTo(p, sub)) return;
+      var f = subFactor(state, sub), without = p.mode === 'eksklusiv' ? f - ex : f;
+      var rev = Group.expected(state, sub).revenue / f * without;   // omsetningen uten dette patentet
+      profit += rev * ex * (1 - Group.varCostRate(state, sub)) * m * (1 - Group.listedShare(sub));
+      subs += 1;
+    });
+    return { profit: Math.round(Math.max(0, profit)), subs: subs, room: 'full' };
+  }
+  // Begge tallene side om side, og hva som lønner seg nå.
+  function compare(state, p) {
+    var ex = exclusiveGain(state, p), can = !(p.kind === 'space' && !(p.sectors && p.sectors.length));
+    var best = !can || p.income >= ex.profit ? 'lisens' : 'eksklusiv';
+    return { license: p.income, exclusive: can ? ex.profit : null, best: best, diff: can ? Math.abs(p.income - ex.profit) : null, detail: ex, can: can };
+  }
+
   // Hver måned: lisensene betales, og gamle patenter går ut.
   function tick(state) {
     if (!state.patents || !state.patents.length || state.day % Config.monthLength !== 0) return;
@@ -83,5 +121,5 @@ var Patents = (function () {
     state.patents = state.patents.filter(function (p) { return state.day < p.until; });
   }
 
-  return { candidates: candidates, file: file, setMode: setMode, monthlyIncome: monthlyIncome, homeFactor: homeFactor, subFactor: subFactor, tick: tick, list: list };
+  return { exclusiveGain: exclusiveGain, compare: compare, appliesTo: appliesTo, candidates: candidates, file: file, setMode: setMode, monthlyIncome: monthlyIncome, homeFactor: homeFactor, subFactor: subFactor, tick: tick, list: list };
 })();

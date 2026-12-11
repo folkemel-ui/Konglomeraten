@@ -824,6 +824,14 @@
       w.UIGroup.showSub('vekst');
       w.UI.render(g36, 0);
       report('Fase 36: patentkortet viser det som kan patenteres', !!w.document.querySelector('#patents [data-action="patent-file"]'), text(w, 'patents-summary'));
+      // Fase 79: lisens og eksklusiv i kroner, side om side
+      var cand79 = w.Patents.candidates(g36)[0];
+      report('Fase 79: det som kan patenteres viser også eksklusivt i kroner', /eksklusivt ≈ \+/.test(text(w, 'patents')) || !cand79 || cand79.kind === 'space', text(w, 'patents').slice(0, 200));
+      if (cand79) { g36.money = Math.max(g36.money, cand79.fee * 2); w.Patents.file(g36, cand79.key); }
+      w.UI.render(g36, 0);
+      var row79 = w.document.querySelector('#patents .patent-compare');
+      report('Fase 79: lisens og eksklusiv står side om side i kroner', !!row79 && /Lisens: \+.*\/mnd/.test(row79.textContent) && /Eksklusivt:/.test(row79.textContent) &&
+        row79.querySelectorAll('.pc-opt.on').length === 1 && row79.querySelectorAll('.pc-opt.best').length === 1, row79 ? row79.textContent : 'mangler');
       w.UI.showTab('finans');
       w.UI.render(g36, 0);
       report('Fase 36: valutasikring for Sverige', !w.document.getElementById('hedge-card').hidden && !!w.document.querySelector('#hedges [data-hedge="sverige"]'));

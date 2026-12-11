@@ -1857,7 +1857,8 @@ var UIGroup = (function () {
     var h = UIKit.h, fmt = H.fmt;
     var own = Patents.list(state), cands = Patents.candidates(state);
     var key = JSON.stringify(own.map(function (p) { return [p.key, p.mode, Math.round(p.earned / 1000)]; })) + '|' +
-      cands.map(function (c) { return c.key + (state.money >= c.fee ? 1 : 0); }).join(',') + '|' + Math.floor(state.day / Config.monthLength);
+      cands.map(function (c) { return c.key + (state.money >= c.fee ? 1 : 0); }).join(',') + '|' + Math.floor(state.day / Config.monthLength) +
+      '|' + own.map(function (p) { return Math.round(Patents.compare(state, p).exclusive / 1000); }).join(',');   // fase 79: tallene følger salget
     if (key === patentsKey) return;
     patentsKey = key;
     // Fase 45: ingenting å patentere og ingen patenter – kortet skjules, og megaprosjektene får hele bredden.
@@ -1880,12 +1881,23 @@ var UIGroup = (function () {
         if (o[0] === 'eksklusiv' && p.kind === 'space' && !(p.sectors && p.sectors.length)) { pb.disabled = true; pb.title = 'Medisin kan bare lisensieres'; }   // fase 38
         return pb;
       }));
-      var what = p.mode === 'lisens' ? 'Lisens: ' + fmt(p.income) + '/mnd' : 'Eksklusivt: +' + pctX + ' % kunder ' + (p.kind === 'product' ? 'hjemme' :
-        p.kind === 'space' ? 'for ' + (p.sectors || []).map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') : 'i bransjen');
+      // Fase 79: begge valgene i kroner, side om side.
+      var cmp = Patents.compare(state, p), who = p.kind === 'product' ? 'hjemme' :
+        p.kind === 'space' ? 'for ' + (p.sectors || []).map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') : 'i bransjen';
+      var exText = !cmp.can ? 'kan ikke holdes selv' : '≈ +' + fmt(cmp.exclusive) + '/mnd i fortjeneste';
+      var exNote = !cmp.can ? '' : p.kind === 'product' ? (cmp.detail.room === 'full' ? ' (+' + pctX + ' % kunder ' + who + ')' : cmp.detail.room === 'part' ?
+          ' (du har bare varer til noen av de nye kundene – lag mer for å få hele effekten)' : ' (du har ikke varer til flere kunder nå)')
+        : ' (+' + pctX + ' % omsetning for ' + (cmp.detail.subs || 0) + (cmp.detail.subs === 1 ? ' selskap' : ' selskaper') + ' ' + (p.kind === 'space' ? who : 'i bransjen') + ')';
+      var opts = h('span', { class: 'patent-compare', id: 'patent-cmp-' + p.key.replace(/[^a-z0-9]/gi, '-') }, [
+        h('span', { class: 'pc-opt' + (p.mode === 'lisens' ? ' on' : '') + (cmp.best === 'lisens' ? ' best' : '') }, [h('b', { text: 'Lisens:' }), document.createTextNode(' +' + fmt(cmp.license) + '/mnd')]),
+        h('span', { class: 'pc-opt' + (p.mode === 'eksklusiv' ? ' on' : '') + (cmp.best === 'eksklusiv' ? ' best' : '') }, [h('b', { text: 'Eksklusivt:' }), document.createTextNode(' ' + exText + exNote)])
+      ]);
+      var advice = cmp.can && cmp.best !== p.mode && cmp.diff >= 1000 ? (cmp.best === 'eksklusiv' ? 'Eksklusivt' : 'Lisens') + ' gir ca. ' + fmt(cmp.diff) + ' mer i måneden nå.' : '';
       box.appendChild(h('div', { class: 'insure-row opt-row on' }, [
         h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: p.icon || '📜' }),
-        h('span', { class: 'insure-main' }, [h('strong', { text: p.label }),
-          h('span', { class: 'muted small', text: what + ' · ' + years + ' år igjen' + (p.earned ? ' · har gitt ' + fmt(p.earned) : '') })]),
+        h('span', { class: 'insure-main' }, [h('strong', { text: p.label }), opts,
+          h('span', { class: 'muted small', text: years + ' år igjen' + (p.earned ? ' · har gitt ' + fmt(p.earned) + ' i lisens' : '') + ' · eksklusivt er regnet med dagens salg, før skatt' }),
+          advice ? h('span', { class: 'small patent-advice', text: advice }) : null]),
         seg
       ]));
     });
@@ -1896,7 +1908,9 @@ var UIGroup = (function () {
         btn.disabled = state.money < c.fee;
         box.appendChild(h('div', { class: 'insure-row opt-row' }, [
           h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: c.icon || '💡' }),
-          h('span', { class: 'insure-main' }, [h('strong', { text: c.label }), h('span', { class: 'muted small', text: 'Lisens ca. ' + fmt(c.income) + '/mnd i ti år' })]),
+          h('span', { class: 'insure-main' }, [h('strong', { text: c.label }), h('span', { class: 'muted small', text: 'Lisens ca. ' + fmt(c.income) + '/mnd i ti år' +
+            (function () { var cc = Patents.compare(state, { key: c.key, kind: c.kind, sector: c.sector, sectors: c.sectors, income: c.income, mode: 'lisens' });   // fase 79
+              return cc.can ? ' · eksklusivt ≈ +' + fmt(cc.exclusive) + '/mnd' : ''; })() })]),
           btn
         ]));
       });

@@ -2698,3 +2698,10 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .club-box .sparkline { grid-column: 2; grid-row: 1 / span 2; width: 96px; height: 28px; }
 .club-trend.good { color: var(--good); }
 .club-trend.bad { color: var(--bad); }
+
+/* Fase 79 */
+.patent-compare { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 2px 0; }
+.patent-compare .pc-opt { color: var(--muted); }
+.patent-compare .pc-opt.on { color: var(--text); }
+.patent-compare .pc-opt.best b { color: var(--good); }
+.patent-advice { color: var(--good); display: block; }
