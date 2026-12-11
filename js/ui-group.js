@@ -101,6 +101,31 @@ var UIGroup = (function () {
           handlers.space(sa, b.dataset.arg);
           return;
         }
+        // Fase 64: børsnotering, emisjon og tilbakekjøp spør med tallene; utbytte kan angres.
+        if ((a === 'ipo' || a === 'issue' || a === 'buyback' || a === 'dividend') && lastState) {
+          var st64 = lastState, pct64 = Engine.formatPercent, sh64 = UIKit.short;
+          if (a === 'dividend') { handlers.groupUndo('dividend'); return; }
+          var q64, t64, ok64;
+          if (a === 'ipo') {
+            var ip = Stock.ipoPlan(st64, Number(b.dataset.arg));
+            q64 = 'Børsnotere og selge ' + Math.round(ip.share * 100) + ' % av selskapet for ca. ' + sh64(ip.raised) + '? Du eier ' + pct64(ip.ownershipAfter) + ' etterpå.\n\n' +
+              'Aksjonærene forventer ' + Math.round(ip.growth * 100) + ' % vekst i resultatet hvert kvartal (rapport hver ' + ip.quarterDays + '. dag). ' +
+              ip.limit + ' bom på rad → styret krever tiltak. ' + (ip.canBeFired ? 'Du eier under 50 %, så bommer du igjen etter det, kan du bli sparket.'
+                : 'Du eier over 50 %, så du kan ikke bli sparket.') + ' Børsnoteringen kan ikke angres.';
+            t64 = 'Børsnotering'; ok64 = 'Børsnoter';
+          } else if (a === 'issue') {
+            var is = Stock.issuePlan(st64);
+            q64 = 'Utstede ' + Engine.num(is.shares) + ' nye aksjer? Du får ca. ' + sh64(is.raised) + ', og eierandelen din synker fra ' + pct64(is.ownership) + ' til ' + pct64(is.ownershipAfter) + '.' +
+              (is.ownership >= 50 && is.ownershipAfter < 50 ? ' Da eier du under 50 %, og styret kan sparke deg etter for mange bom.' : '');
+            t64 = 'Emisjon'; ok64 = 'Utsted';
+          } else {
+            var bp = Stock.buybackPlan(st64);
+            q64 = 'Kjøpe tilbake ' + Engine.num(bp.shares) + ' aksjer for ca. ' + sh64(bp.cost) + '? Eierandelen din stiger fra ' + pct64(st64.ownership) + ' til ' + pct64(bp.ownership) + ', og pengene går ut av kassa.';
+            t64 = 'Tilbakekjøp'; ok64 = 'Kjøp tilbake';
+          }
+          UIKit.ask(q64, { title: t64, ok: ok64 }, function () { handlers.group(a, b.dataset.arg); });
+          return;
+        }
         // Fase 36: børsnotering, tilbakekjøp og fusjon spør først.
         if ((a === 'spinoff' || a === 'buybackSub' || a === 'merge') && lastState) {
           var st36 = lastState, s36 = Group.find(st36, Number(b.dataset.id)), fmt36 = H.fmt;
@@ -1303,8 +1328,8 @@ var UIGroup = (function () {
       var btns = h('div', { class: 'buttons' });
       var value = Engine.valuation(state);
       Config.stock.shareOptions.forEach(function (share) {
-        var raised = value * share / (1 - share) * Config.stock.ipoDiscount;
-        var b = h('button', { 'data-action': 'ipo', 'data-arg': String(share), text: 'Selg ' + Math.round(share * 100) + ' % (ca. ' + fmt(raised) + ')' });
+        var raised = Stock.ipoPlan(state, share).raised;   // fase 64: runde tall
+        var b = h('button', { 'data-action': 'ipo', 'data-arg': String(share), text: 'Selg ' + Math.round(share * 100) + ' % (ca. ' + UIKit.short(raised) + ')' });
         if (!Stock.canIpo(state)) b.disabled = true;
         btns.appendChild(b);
       });
@@ -1314,32 +1339,46 @@ var UIGroup = (function () {
     var cap = Stock.marketCap(state);
     var change = st.price / st.ipoPrice - 1;
     var target = Stock.quarterTarget(st);
+    var short = UIKit.short, qp = Stock.quarterProgress(state), pn = Stock.pressureNote(state);
     var facts = h('dl', { class: 'facts' });
     H.setList(facts, [
       ['Aksjekurs', H.round1(st.price) + ' kr (' + (change >= 0 ? '+' : '−') + Math.abs(Math.round(change * 100)) + ' % siden notering)', change >= 0 ? 'good' : 'bad'],
       ['Børsverdi', fmt(cap)],
-      ['Dine aksjer er verdt', fmt(cap * state.ownership / 100)],
+      ['Dine aksjer er verdt', fmt(cap * state.ownership / 100) + ' (du eier ' + Engine.formatPercent(state.ownership) + ')'],
       ['Din private formue (utbytte)', fmt(state.personalWealth)],
-      ['Neste kvartalsrapport', 'om ' + Math.max(0, st.nextQuarterDay - state.day) + ' dager'],
-      ['Resultat hittil i kvartalet', fmt(st.quarterProfit)],
-      ['Aksjonærene forventer', target === null ? 'første rapport' : 'minst ' + fmt(target), ''],
       ['Press fra aksjonærene', st.pressure + ' / ' + Config.stock.pressureLimit, st.pressure >= 2 ? 'bad' : st.pressure === 1 ? 'warn' : '']
     ]);
     box.appendChild(facts);
-    // Fase 29: kursen det siste året, med merker for rapporter, utbytte og emisjoner.
-    box.appendChild(stockChart(state));
-    box.appendChild(stockLegend());
-    var div = Stock.dividendSize(state);
-    var divBtn = h('button', { 'data-action': 'dividend', text: 'Betal utbytte (' + fmt(div) + ')' });
-    if (state.money < div) divBtn.disabled = true;
+    // Fase 64: kvartalsmålet som fremdriftsstolpe, farget etter om du ligger an til å nå det
+    var qBox = h('div', { class: 'stock-quarter', id: 'stock-quarter' });
+    if (qp.target === null) {
+      qBox.appendChild(h('p', { class: 'small', text: 'Første kvartalsrapport om ' + qp.daysLeft + ' dager (resultat så langt ' + short(qp.soFar) + '). Da settes målet: ' +
+        Math.round(Config.stock.expectedGrowth * 100) + ' % vekst kvartalet etter.' }));
+    } else {
+      var qCls = qp.onTrack ? 'good' : qp.share >= 0.5 ? 'warn' : 'bad', qPct = Math.max(0, Math.round(qp.share * 100));
+      qBox.appendChild(h('div', { class: 'stock-quarter-head' }, [h('strong', { text: 'Kvartalsmålet' }),
+        h('span', { class: 'muted small', text: qPct + ' % av målet, ' + qp.daysLeft + (qp.daysLeft === 1 ? ' dag' : ' dager') + ' igjen' })]));
+      qBox.appendChild(UIKit.bar(qPct, qCls, short(qp.soFar) + ' av ' + short(qp.target)));
+      qBox.appendChild(h('p', { class: 'small stock-quarter-note ' + qCls, text: short(qp.soFar) + ' av ' + short(qp.target) + ' · ' +
+        (qp.onTrack ? 'ligger an til å nå målet (ca. ' + short(qp.pace) + ')' : 'ligger an til ca. ' + short(qp.pace) + ' – under målet') }));
+    }
+    box.appendChild(qBox);
+    // Fase 64: hva presset fører til, med eierandelen og 50 %-grensen
+    box.appendChild(h('p', { class: 'small stock-pressure tone-' + pn.level, id: 'stock-pressure', text: pn.text }));
+    // Fase 29: kursen det siste året, med merker for rapporter, utbytte og emisjoner. Fase 64: tom dagen du noterer.
+    if (state.day === st.listedDay) box.appendChild(h('p', { class: 'muted small stock-chart-empty', text: '📈 Kursgrafen fylles ut fra i morgen.' }));
+    else { box.appendChild(stockChart(state)); box.appendChild(stockLegend()); }
+    var dp = Stock.dividendPlan(state);
+    var divBtn = h('button', { 'data-action': 'dividend', title: dp.problem || '', text: 'Betal utbytte ' + short(dp.amount) + ' → du får ca. ' + short(dp.yours) + ' privat' });
+    if (dp.problem) divBtn.disabled = true;
     // Fase 32: tilbakekjøp av egne aksjer
-    var bb = Stock.buybackPlan(state);
+    var bb = Stock.buybackPlan(state), ip64 = Stock.issuePlan(state);
     var bbBtn = h('button', { 'data-action': 'buyback', title: bb.problem || ('Du eier ' + Engine.formatPercent(bb.ownership) + ' etterpå'),
-      text: 'Kjøp tilbake ' + Math.round(Config.stock.buybackShare * 100) + ' % (' + fmt(bb.cost) + ')' });
+      text: 'Kjøp tilbake ' + Math.round(Config.stock.buybackShare * 100) + ' % (ca. ' + short(bb.cost) + ')' });
     if (bb.problem) bbBtn.disabled = true;
     box.appendChild(h('div', { class: 'buttons' }, [
       divBtn, bbBtn,
-      h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (+' + Math.round(Config.stock.issueShare * 100) + ' %)' })
+      h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (ca. +' + short(ip64.raised) + ')' })
     ]));
     box.appendChild(h('p', { class: 'hint', text: bb.problem && bb.shares === 0 ? 'Tilbakekjøp: ' + bb.problem.toLowerCase() + '.'
       : 'Tilbakekjøp: selskapet kjøper aksjer fra de andre aksjonærene litt over kursen. Eierandelen din stiger til ' + Engine.formatPercent(bb.ownership) +

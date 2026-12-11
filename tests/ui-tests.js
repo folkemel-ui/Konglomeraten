@@ -1096,6 +1096,33 @@
       report('Fase 45: forfalte regninger kan betales fra Børs', !!w.document.querySelector('#stock-panel [data-action="pay-overdue"]'));
       g45.money = 10; w.UI.render(g45, 0);
       report('Fase 45: uten penger går knappen til regningene', !!w.document.querySelector('#stock-panel [data-action="to-bills"]'));
+      // Fase 64: børsen – store valg med tydelige følger
+      var g64 = w.Engine.newGame('kaffebar', 'Børs AS', 'Ola 64');
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g64.ui.unlocked[k] = 1; });
+      g64.money = 1e7; w.Group.establish(g64, 'kaffebar', 'sverige'); w.Group.establish(g64, 'bakeri', 'danmark'); g64.lastMonthProfit = 300000;
+      w.UI.render(g64, 0); w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g64, 0);
+      var ipoBtn64 = w.document.querySelector('#stock-panel [data-action="ipo"][data-arg="0.3"]');
+      report('Fase 64: noteringsknappene har runde tall', !!ipoBtn64 && /\(ca\. [\d,]+ (k|mill\.)\)$/.test(ipoBtn64.textContent), ipoBtn64 && ipoBtn64.textContent);
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      if (ipoBtn64) ipoBtn64.click();
+      report('Fase 64: børsnoteringen spør med en oppsummering', /^Børsnotere og selge 30 % .* Du eier 70 % etterpå\.[\s\S]*5 % vekst[\s\S]*3 bom på rad → styret krever tiltak\. Du eier over 50 %/.test(w.__lastQuestion || '') &&
+        !g64.stock.listed, w.__lastQuestion);
+      w.Stock.ipo(g64, 0.3); w.UI.render(g64, 0);
+      report('Fase 64: kursgrafen sier at den fylles ut fra i morgen', !!w.document.querySelector('#stock-panel .stock-chart-empty') && !w.document.querySelector('#stock-panel .stock-chart'));
+      report('Fase 64: presset sier hva det fører til, med eierandelen', /3 bom på rad → styret krever tiltak\. Du eier 70 %, over 50 %/.test(text(w, 'stock-pressure')), text(w, 'stock-pressure'));
+      report('Fase 64: utbytteknappen viser hva du får privat', /^Betal utbytte [\d,]+ (k|mill\.) → du får ca\. [\d,]+ (k|mill\.) privat$/.test(w.document.querySelector('#stock-panel [data-action="dividend"]').textContent),
+        w.document.querySelector('#stock-panel [data-action="dividend"]').textContent);
+      w.__lastQuestion = '';
+      w.document.querySelector('#stock-panel [data-action="issue"]').click();
+      report('Fase 64: emisjonen spør med tallene', /^Utstede .* nye aksjer\? Du får ca\. .*, og eierandelen din synker fra 70 % til 63,6 %\.$/.test(w.__lastQuestion || '') &&
+        /^Utsted nye aksjer \(ca\. \+/.test(w.document.querySelector('#stock-panel [data-action="issue"]').textContent), w.__lastQuestion);
+      w.localStorage.removeItem('konglomerat-test-answer');
+      g64.day += 45; g64.stock.lastQuarterProfit = 100000; g64.stock.quarterProfit = 80000; g64.month.revenue = 0; g64.month.cost = 0;
+      w.UI.render(g64, 0);
+      report('Fase 64: kvartalsmålet som fremdriftsstolpe', !!w.document.querySelector('#stock-quarter .bar.good') && /^76 % av målet, 45 dager igjen$/.test(w.document.querySelector('#stock-quarter-head, .stock-quarter-head .muted').textContent) &&
+        !!w.document.querySelector('#stock-panel .stock-chart'), text(w, 'stock-quarter'));
+      w.UI.render(g45, 0);   // tilbake til spillet fra fase 45 for testene under
       g45.money = 5e8;
       var pat45 = w.document.getElementById('patents').closest('.card'), mega45 = w.document.getElementById('megaprojects').closest('.card');
       report('Fase 45: Patenter skjules til noe kan patenteres', pat45.hasAttribute('data-gone') && w.getComputedStyle(pat45).display === 'none' && !mega45.classList.contains('pair'));

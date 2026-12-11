@@ -34,11 +34,19 @@ var Stock = (function () {
     if (state.stock.events.length > 40) state.stock.events.shift();
   }
 
+  // Fase 64: hva en børsnotering gir og krever, til spørsmålet før du noterer.
+  function ipoPlan(state, share) {
+    var c = cfg(), value = Engine.valuation(state);
+    var after = state.ownership * (1 - share);
+    return { share: share, value: value, raised: Math.round(value * share / (1 - share) * c.ipoDiscount), ownership: state.ownership, ownershipAfter: after,
+      growth: c.expectedGrowth, limit: c.pressureLimit, quarterDays: c.quarterDays, canBeFired: after < 50 };
+  }
+
   function ipo(state, share) {
     if (!canIpo(state) || cfg().shareOptions.indexOf(share) < 0) return false;
     var st = state.stock;
     var value = Engine.valuation(state);
-    var raised = Math.round(value * share / (1 - share) * cfg().ipoDiscount);
+    var raised = ipoPlan(state, share).raised;
     var preShares = Math.round(value / cfg().startPrice);
     st.listed = true;
     st.shares = Math.round(preShares / (1 - share));
@@ -122,6 +130,36 @@ var Stock = (function () {
   function dividendSize(state) {
     return Math.round(marketCap(state) * 0.03 / 1000) * 1000;
   }
+  // Fase 64: utbyttet og din del av det (privat formue).
+  function dividendPlan(state) {
+    var amount = dividendSize(state);
+    return { amount: amount, yours: Math.round(amount * state.ownership / 100), problem: state.money < amount ? 'Mangler ' + fmt(amount - state.money) : null };
+  }
+
+  // Fase 64: kvartalsmålet som fremdrift. soFar = resultat i kvartalet (fullførte måneder + måneden så langt),
+  // pace = det du ligger an til ved samme tempo. null før den første rapporten (da finnes det ikke noe mål).
+  function quarterProgress(state) {
+    var st = state.stock, c = cfg();
+    if (!st.listed) return null;
+    var target = quarterTarget(st), daysLeft = Math.max(0, st.nextQuarterDay - state.day), done = Math.max(0, c.quarterDays - daysLeft);
+    var soFar = st.quarterProfit + (state.month.revenue - state.month.cost);
+    var pace = done > 0 ? soFar / done * c.quarterDays : soFar;
+    if (target === null) return { target: null, soFar: soFar, pace: pace, daysLeft: daysLeft, share: null, onTrack: null };
+    var share = target > 0 ? soFar / target : (soFar >= target ? 1 : 0);
+    return { target: target, soFar: soFar, pace: pace, daysLeft: daysLeft, share: share, onTrack: pace >= target };
+  }
+
+  // Fase 64: hva presset fra aksjonærene fører til, med eierandelen og 50 %-grensen.
+  function pressureNote(state) {
+    var st = state.stock, limit = cfg().pressureLimit, owner = state.ownership;
+    var level = st.pressure >= limit ? 'bad' : st.pressure > 0 ? 'warn' : 'good';
+    var p = st.pressure;
+    var text = (p === 0 ? 'Ingen bom på rad. ' + limit + ' bom på rad → styret krever tiltak. '
+      : p < limit ? p + ' bom på rad – ' + (limit - p) + ' til → styret krever tiltak. ' : p + ' bom på rad: styret krever tiltak. ') +
+      (owner < 50 ? 'Du eier ' + Engine.formatPercent(owner) + ', under 50 %: bommer du igjen etter det, kan du bli sparket.'
+        : 'Du eier ' + Engine.formatPercent(owner) + ', over 50 %, så du kan ikke bli sparket.');
+    return { level: level, text: text, pressure: st.pressure, limit: limit, ownership: owner, canBeFired: owner < 50 };
+  }
 
   function shareholderRevolt(state) {
     var div = dividendSize(state);
@@ -168,11 +206,19 @@ var Stock = (function () {
     return true;
   }
 
+  // Fase 64: hva en emisjon gir, til knappen og spørsmålet.
+  function issuePlan(state) {
+    var st = state.stock;
+    if (!st.listed) return null;
+    var newShares = Math.round(st.shares * cfg().issueShare);
+    return { shares: newShares, raised: Math.round(newShares * st.price * 0.95), ownership: state.ownership, ownershipAfter: state.ownership / (1 + cfg().issueShare) };
+  }
+
   function issueShares(state) {
     var st = state.stock;
     if (!st.listed) return false;
-    var newShares = Math.round(st.shares * cfg().issueShare);
-    var raised = Math.round(newShares * st.price * 0.95);
+    var plan = issuePlan(state), newShares = plan.shares;
+    var raised = plan.raised;
     st.shares += newShares;
     state.money += raised;
     state.ownership = state.ownership / (1 + cfg().issueShare);
@@ -215,6 +261,7 @@ var Stock = (function () {
 
   return {
     buybackPlan: buybackPlan, buyback: buyback,
+    ipoPlan: ipoPlan, issuePlan: issuePlan, dividendPlan: dividendPlan, quarterProgress: quarterProgress, pressureNote: pressureNote,
     requirements: requirements, canIpo: canIpo, marketCap: marketCap, ipo: ipo, tick: tick, ensure: ensure, mark: mark,
     quarterTarget: quarterTarget, dividendSize: dividendSize, payDividend: payDividend, issueShares: issueShares,
     resolveShareholders: resolveShareholders

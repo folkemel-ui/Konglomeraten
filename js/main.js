@@ -278,6 +278,7 @@
       if (action === 'hireDirector') { var d = state.directorCandidates.find(function (x) { return x.id === a; }); return (d ? d.name : 'Direktøren') + ' er ansatt'; }
       if (action === 'buy') { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; }
       if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
+      if (action === 'dividend') return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')';   // fase 64
       return 'Gjort';
     }),
     decide: function (decisionId, choiceId) {

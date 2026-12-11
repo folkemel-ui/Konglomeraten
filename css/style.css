@@ -2603,3 +2603,12 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .space-svg .rk .rk-outline { stroke-width: .6; }
 .rocket-pic { width: auto; height: 260px; max-width: 100%; }
 .rocket-pic.small { width: auto; height: 120px; }
+
+/* Fase 64: kvartalsmålet og presset på børskortet */
+.stock-quarter { margin: 10px 0 4px; display: grid; gap: 4px; }
+.stock-quarter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.stock-quarter p { margin: 0; }
+.stock-quarter-note.good { color: var(--good); } .stock-quarter-note.warn { color: var(--warn); } .stock-quarter-note.bad { color: var(--bad); }
+.stock-pressure { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: var(--panel-2); border-left: 3px solid var(--border); }
+.stock-pressure.tone-good { border-left-color: var(--good); } .stock-pressure.tone-warn { border-left-color: var(--warn); } .stock-pressure.tone-bad { border-left-color: var(--bad); }
+.stock-chart-empty { margin: 10px 0; }
