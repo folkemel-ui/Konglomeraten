@@ -11,7 +11,24 @@ var Airline = (function () {
 
   function ensure(state) {
     if (state.airline === undefined) state.airline = null;
+    if (state.airline) upgrade(state.airline);
     return state.airline;
+  }
+  // Fase 75: hvert fly for seg (alder, leie, på bakken). Lagringer fra fase 74 har bare antall per type.
+  function upgrade(a) {
+    if (!a.planes) {
+      a.planes = []; a.nextPlane = 1;
+      cfg().types.forEach(function (t) { for (var i = 0; i < (a.fleet[t.id] || 0); i++) a.planes.push({ id: a.nextPlane++, type: t.id, day: a.founded, lease: null, down: 0 }); });
+    }
+    if (a.nextPlane === undefined) a.nextPlane = a.planes.length + 1;
+    if (a.hedge === undefined) a.hedge = null;
+    a.routes.forEach(function (r) { if (r.lcc === undefined) r.lcc = null; });
+    recount(a);
+  }
+  function recount(a) {
+    a.fleet = {};
+    cfg().types.forEach(function (t) { a.fleet[t.id] = 0; });
+    a.planes.forEach(function (p) { a.fleet[p.type] = (a.fleet[p.type] || 0) + 1; });
   }
 
   // ---------- Oppstart ----------
@@ -35,9 +52,9 @@ var Airline = (function () {
     var k = cfg();
     state.money -= k.startCost;
     Engine.addInvest(state, k.startCost);
-    state.airline = { name: name(state), founded: state.day, fuel: k.fuel.start, fleet: {}, routes: [], nextRoute: 1,
+    state.airline = { name: name(state), founded: state.day, fuel: k.fuel.start, fleet: {}, planes: [], nextPlane: 1, hedge: null, routes: [], nextRoute: 1,
       month: emptyMonth(), last: null, history: [], totalPax: 0, bought: 0 };
-    cfg().types.forEach(function (t) { state.airline.fleet[t.id] = 0; });
+    recount(state.airline);
     log(state, 'good', '✈️ ' + state.airline.name + ' er startet, med knutepunkt i ' + World.market(k.hub).city + '. Kjøp fly og åpne de første rutene.');
     Timeline.add(state, '✈️', 'Konsernet startet flyselskapet ' + state.airline.name + '.', { key: 'airline-start', big: true });
     News.add(state, state.airline.name + ' letter: nytt flyselskap fra ' + World.market(k.hub).city, { icon: '✈️', tag: 'Næringsliv', tone: 'good' });
@@ -59,25 +76,85 @@ var Airline = (function () {
     var a = air(state), t = type(id);
     state.money -= t.price;
     Engine.addInvest(state, t.price);
-    a.fleet[id] = (a.fleet[id] || 0) + 1;
+    a.planes.push({ id: a.nextPlane++, type: id, day: state.day, lease: null, down: 0 });
+    recount(a);
     a.bought += 1;
     log(state, 'good', '✈️ ' + a.name + ' kjøpte et ' + t.label.toLowerCase() + ' for ' + fmt(t.price) + '. Flåten: ' + fleetText(state) + '.');
     return true;
   }
-  // Selges for valueShare av prisen, bare når flyet ikke trengs på rutene.
-  function sellProblem(state, id) {
+  // ---------- Fase 75: leie, alder og verdi per fly ----------
+  function age(state, p) { return Math.max(0, (state.day - p.day) / 360); }
+  function linkStrength(state, sector) { return Group.chainStrength(state, { from: sector }); }
+  // Månedsleie for et leid fly: billig i starten, dyrere for hver måned. Egen bank i konsernet gir billigere flyfinansiering.
+  function leaseRent(state, p, months) {
+    var t = type(p.type), l = cfg().lease;
+    var m = months !== undefined ? months : Math.max(0, Math.floor((state.day - p.lease.start) / Config.monthLength));
+    return Math.round(t.price * l.rate * (1 + l.growth * m) * (1 - cfg().links.bank * linkStrength(state, 'bank')));
+  }
+  function leaseProblem(state, id) {
     var a = air(state), t = type(id);
-    if (!a || !t || !a.fleet[id]) return 'Du har ingen ' + (t ? t.label.toLowerCase() : 'fly');
+    if (!a) return 'Start flyselskapet først';
+    if (!t) return 'Ukjent flytype';
+    var first = leaseRent(state, { type: id, lease: { start: state.day } }, 0);
+    if (state.money < first) return 'Kassa mangler ' + fmt(first - state.money) + ' til første måned';
+    return null;
+  }
+  function leasePlane(state, id) {
+    if (leaseProblem(state, id)) return false;
+    var a = air(state), t = type(id), p = { id: a.nextPlane++, type: id, day: state.day, lease: { start: state.day }, down: 0 };
+    a.planes.push(p);
+    recount(a);
+    log(state, 'good', '✈️ ' + a.name + ' leier et ' + t.label.toLowerCase() + ' for ' + fmt(leaseRent(state, p, 0)) + ' i måneden (stiger ' +
+      Math.round(cfg().lease.growth * 100) + ' % av startleien hver måned). Flåten: ' + fleetText(state) + '.');
+    return true;
+  }
+  function planeValue(state, p) {
+    var t = type(p.type), k = cfg().age;
+    return p.lease ? 0 : Math.round(t.price * Math.max(k.minValue, cfg().valueShare - k.depreciation * age(state, p)));
+  }
+  function maintenance(state, p) {
+    var t = type(p.type);
+    return Math.round(t.maintenance * (1 + cfg().age.maintPerYear * age(state, p)) * (1 - cfg().links.workshop * linkStrength(state, 'verksted')));
+  }
+  // Flyet som går ut: eid → det eldste (lavest verdi), leid → det med høyest leie.
+  function pick(state, id, leased) {
+    var a = air(state);
+    var list = a ? a.planes.filter(function (p) { return p.type === id && !!p.lease === !!leased; }) : [];
+    if (!list.length) return null;
+    return list.sort(function (x, y) { return leased ? leaseRent(state, y) - leaseRent(state, x) : x.day - y.day; })[0];
+  }
+  function removeProblem(state, id, leased) {
+    var a = air(state), t = type(id);
+    if (!a || !t || !pick(state, id, leased)) return 'Du har ingen ' + (leased ? 'leide ' : 'egne ') + (t ? t.label.toLowerCase() : 'fly');
     if (hoursUsed(state, id) > (a.fleet[id] - 1) * cfg().weekHours + 1e-9) return 'Flyet trengs på rutene – legg ned en rute eller fly sjeldnere først';
     return null;
   }
+  function sellProblem(state, id) { return removeProblem(state, id, false); }
   function sellPlane(state, id) {
     if (sellProblem(state, id)) return 0;
-    var a = air(state), t = type(id), got = Math.round(t.price * cfg().valueShare);
-    a.fleet[id] -= 1;
+    var a = air(state), t = type(id), p = pick(state, id, false), got = planeValue(state, p);
+    a.planes = a.planes.filter(function (x) { return x !== p; });
+    recount(a);
     state.money += got;
-    log(state, 'info', '✈️ ' + a.name + ' solgte et ' + t.label.toLowerCase() + ' for ' + fmt(got) + '.');
+    log(state, 'info', '✈️ ' + a.name + ' solgte et ' + t.label.toLowerCase() + ' (' + Math.floor(age(state, p)) + ' år) for ' + fmt(got) + '.');
     return got;
+  }
+  function returnCost(state, id) { var p = pick(state, id, true); return p ? leaseRent(state, p) * cfg().lease.returnMonths : 0; }
+  function returnProblem(state, id) {
+    var pr = removeProblem(state, id, true);
+    if (pr) return pr;
+    if (state.money < returnCost(state, id)) return 'Kassa mangler ' + fmt(returnCost(state, id) - state.money);
+    return null;
+  }
+  function returnLease(state, id) {
+    if (returnProblem(state, id)) return false;
+    var a = air(state), t = type(id), p = pick(state, id, true), cost = returnCost(state, id);
+    a.planes = a.planes.filter(function (x) { return x !== p; });
+    recount(a);
+    a.month.cost += cost;
+    book(state, 0, cost);
+    log(state, 'info', '✈️ ' + a.name + ' leverte tilbake et leid ' + t.label.toLowerCase() + ' (oppsigelse ' + fmt(cost) + ').');
+    return true;
   }
   function fleetText(state) {
     var a = air(state);
@@ -103,9 +180,24 @@ var Airline = (function () {
     var d = cfg().demand, hub = World.market(cfg().hub), m = World.market(to);
     return d.base * Math.sqrt(hub.size * m.size) * (cfg().tourism[to] || 1) * businessFactor(state, to) / (1 + km(to) / d.decayKm);
   }
+  // Fase 75: sesong, lokale flyselskap, lavprisselskapet og omtale fra mediehuset.
+  function season(state) { return cfg().season[Engine.calendar(state.day).month] || 1; }
+  function mediaFactor(state) { return 1 + cfg().links.media * linkStrength(state, 'media'); }
+  function lccShare(lcc, price) {
+    var k = cfg().lcc;
+    return Math.max(k.min, Math.min(k.max, k.base + k.slope * (price / lcc.price - 1)));
+  }
   function demand(state, to, price) {
-    var f = cfg().fare, ratio = Math.max(f.min, Math.min(f.max, price / fairPrice(to)));
-    return baseDemand(state, to) * Math.pow(1 / ratio, f.elasticity);
+    var f = cfg().fare, ratio = Math.max(f.min, Math.min(f.max, price / fairPrice(to))), m = World.market(to);
+    var a = air(state), rt = a && a.routes.find(function (r) { return r.to === to; });
+    var d = baseDemand(state, to) * Math.pow(1 / ratio, f.elasticity) * season(state) * (1 - m.competition) * mediaFactor(state);
+    if (rt && rt.lcc) d *= 1 - lccShare(rt.lcc, price);
+    return d;
+  }
+  function fuelPrice(state) {
+    var a = air(state);
+    if (!a) return 1;
+    return a.hedge && state.day < a.hedge.until ? a.hedge.rate : a.fuel;
   }
   function legHours(t, dist) { return dist / t.speed; }
   // Timer i uka en rute bruker av flytypen (tur-retur pluss snutid i begge ender).
@@ -122,7 +214,7 @@ var Airline = (function () {
   }
   // Kostnad per flyging (én vei).
   function legCost(state, t, to) {
-    var d = km(to), m = World.market(to), fuel = air(state) ? air(state).fuel : 1;
+    var d = km(to), m = World.market(to), fuel = fuelPrice(state);
     return { fuel: t.fuelPerKm * d * fuel, crew: t.crewPerHour * legHours(t, d), landing: t.landing * t.seats * (m.costLevel + World.market(cfg().hub).costLevel) / 2 };
   }
 
@@ -240,16 +332,135 @@ var Airline = (function () {
   function fixedMonthly(state) {
     var a = air(state);
     if (!a) return 0;
-    return cfg().overhead + cfg().types.reduce(function (s, t) { return s + (a.fleet[t.id] || 0) * t.maintenance; }, 0);
+    return cfg().overhead + a.planes.reduce(function (s, p) { return s + maintenance(state, p) + (p.lease ? leaseRent(state, p) : 0); }, 0);
+  }
+  // Fase 75: andelen av flytimene som faktisk kan flys (fly på bakken trekkes fra).
+  function availability(state, id) {
+    var a = air(state), used = hoursUsed(state, id);
+    if (!a || !used) return 1;
+    var up = a.planes.filter(function (p) { return p.type === id && !(p.down > state.day); }).length;
+    return Math.min(1, up * cfg().weekHours / used);
+  }
+  function groundTick(state) {
+    var a = air(state), k = cfg().age, r = Investments.dayNoise(state.day, 7450);
+    a.planes.forEach(function (p) {
+      if (p.down > state.day) return;
+      if (r() < k.down * (1 + k.perYear * age(state, p))) {
+        p.down = state.day + k.days[0] + Math.floor(r() * (k.days[1] - k.days[0] + 1));
+        log(state, 'warn', '✈️ Et ' + type(p.type).label.toLowerCase() + ' (' + Math.floor(age(state, p)) + ' år) står på bakken for reparasjon i ' + (p.down - state.day) + ' dager.');
+      }
+    });
+  }
+  // ---------- Fase 75: sikring av drivstoffprisen ----------
+  function fuelYear(state) {
+    var a = air(state);
+    if (!a) return 0;
+    return a.routes.reduce(function (s, r) { return s + week(state, r).fuel / fuelPrice(state) * a.fuel; }, 0) * 52;
+  }
+  function hedgeFee(state) { var k = cfg().fuelHedge; return Math.round(fuelYear(state) * k.days / 360 * k.premium / 1000) * 1000; }
+  function hedgeProblem(state) {
+    var a = air(state);
+    if (!a) return 'Start flyselskapet først';
+    if (!a.routes.length) return 'Ingen ruter å sikre';
+    if (a.hedge && state.day < a.hedge.until) return 'Allerede sikret';
+    if (state.money < hedgeFee(state)) return 'For lite penger i kassa';
+    return null;
+  }
+  function hedgeFuel(state, auto) {
+    if (hedgeProblem(state)) return false;
+    var a = air(state), fee = hedgeFee(state);
+    a.month.cost += fee;
+    book(state, 0, fee);
+    a.hedge = { rate: a.fuel, from: state.day, until: state.day + cfg().fuelHedge.days, fee: fee, auto: auto !== false };
+    log(state, 'info', '🛡️ Drivstoffprisen er sikret i ett år på ' + Math.round(a.fuel * 100) + ' % av normalt (' + fmt(fee) + ').');
+    return true;
+  }
+  function unhedgeFuel(state) {
+    var a = air(state);
+    if (!a || !a.hedge) return false;
+    a.hedge.auto = false;
+    return true;
+  }
+  function hedgeTick(state) {
+    var a = air(state), hd = a.hedge;
+    if (!hd || state.day < hd.until) return;
+    var gain = a.fuel - hd.rate;
+    a.hedge = null;
+    if (gain > 0.05) log(state, 'good', '🛡️ Sikringen av drivstoffet sparte flyselskapet for en prisøkning på ' + Math.round(gain / hd.rate * 100) + ' %.');
+    if (hd.auto && !hedgeFuel(state, true)) log(state, 'warn', '🛡️ Sikringen av drivstoffet gikk ut og ble ikke fornyet.');
+  }
+  // ---------- Fase 75: lavprisselskapet ----------
+  function lccMonthly(state) {
+    var a = air(state), k = cfg().lcc, r = Investments.dayNoise(state.day, 7500);
+    a.routes.forEach(function (rt) {
+      if (!rt.lcc) return;
+      var months = (state.day - rt.lcc.since) / Config.monthLength;
+      if (months >= k.minMonths && rt.price <= rt.lcc.price * k.match && r() < k.leave) {
+        rt.lcc = null;
+        log(state, 'good', '✈️ ' + k.name + ' la ned ruten til ' + World.market(rt.to).city + ' – de klarte ikke å konkurrere med prisene dine.');
+        News.add(state, k.name + ' gir opp ' + World.market(rt.to).city + '-ruten', { icon: '✈️', tag: 'Næringsliv', tone: 'good', market: rt.to });
+      }
+    });
+    if (a.routes.filter(function (x) { return x.lcc; }).length >= k.maxRoutes) return;
+    var best = null;
+    a.routes.forEach(function (rt) {
+      var l = rt.last;
+      if (rt.lcc || !l || !l.rev || l.load < k.minLoad || l.profit / l.rev < k.minMargin) return;
+      if (!best || l.profit > best.last.profit) best = rt;
+    });
+    if (best && r() < k.chance) {
+      best.lcc = { since: state.day, price: Math.round(fairPrice(best.to) * k.price / 10) * 10 };
+      log(state, 'bad', '✈️ Lavprisselskapet ' + k.name + ' starter å fly til ' + World.market(best.to).city + ' for ' + fmt(best.lcc.price) + '. Du mister passasjerer – særlig med høy pris.');
+      News.add(state, k.name + ' utfordrer ' + a.name + ' med billigbilletter til ' + World.market(best.to).city, { icon: '✈️', tag: 'Næringsliv', tone: 'bad', market: best.to });
+    }
+  }
+  // ---------- Fase 75: koblinger til konsernet ----------
+  var routeCache = { state: null, key: null, map: {} };
+  function routeMap(state) {
+    var a = air(state), key = a ? a.routes.map(function (r) { return r.to; }).join() : '';
+    if (routeCache.state !== state || routeCache.key !== key) {
+      var map = {};
+      if (a) a.routes.forEach(function (r) { map[r.to] = true; });
+      routeCache = { state: state, key: key, map: map };
+    }
+    return routeCache.map;
+  }
+  // Datterselskaper i land du flyr til: litt mer omsetning (hoteller mer) og litt lavere kostnader.
+  function subFactor(state, sub) {
+    if (!state.airline || !routeMap(state)[sub.market]) return 1;
+    var l = cfg().links;
+    return (1 + l.routeRevenue) * (sub.sector === 'hotell' ? 1 + l.hotel : 1);
+  }
+  function costFactor(state, sub) {
+    if (!state.airline || !routeMap(state)[sub.market]) return 1;
+    return 1 - cfg().links.routeCost;
+  }
+  // Til visningen: hva konsernet og flyselskapet gir hverandre.
+  function links(state) {
+    var l = cfg().links, rm = routeMap(state);
+    var served = state.subsidiaries.filter(function (s) { return rm[s.market]; });
+    var hotels = served.filter(function (s) { return s.sector === 'hotell'; }).length;
+    return [
+      { id: 'routes', icon: '🌍', label: 'Datterselskaper med rute til landet', active: served.length > 0,
+        text: served.length + (served.length === 1 ? ' selskap' : ' selskaper') + ' får +' + Math.round(l.routeRevenue * 100) + ' % omsetning og −' + Math.round(l.routeCost * 100) + ' % varekostnad' },
+      { id: 'hotel', icon: '🏨', label: 'Hotell', active: hotels > 0, text: hotels ? hotels + (hotels === 1 ? ' hotell' : ' hoteller') + ' i landene du flyr til får +' + Math.round(l.hotel * 100) + ' % gjester' : 'Hoteller i landene du flyr til får flere gjester' },
+      { id: 'workshop', icon: '🔧', label: 'Verksted', active: linkStrength(state, 'verksted') > 0, text: 'Vedlikeholdet blir opptil ' + Math.round(l.workshop * 100) + ' % billigere (nå −' + Math.round(l.workshop * linkStrength(state, 'verksted') * 100) + ' %)' },
+      { id: 'bank', icon: '🏦', label: 'Bank', active: linkStrength(state, 'bank') > 0, text: 'Leie av fly blir opptil ' + Math.round(l.bank * 100) + ' % billigere (nå −' + Math.round(l.bank * linkStrength(state, 'bank') * 100) + ' %)' },
+      { id: 'media', icon: '📰', label: 'Media', active: linkStrength(state, 'media') > 0, text: 'Bedre omtale gir opptil ' + Math.round(l.media * 100) + ' % flere passasjerer (nå +' + Math.round(l.media * linkStrength(state, 'media') * 100) + ' %)' }
+    ];
   }
   function tick(state) {
     var a = air(state);
     if (!a) return;
     var f = cfg().fuel, r = Investments.dayNoise(state.day, 7400);
     a.fuel = Math.max(f.min, Math.min(f.max, a.fuel + (1 - a.fuel) * f.pull + (r() - 0.5) * f.swing));
+    groundTick(state);   // fase 75
+    hedgeTick(state);
+    var avail = {};
+    cfg().types.forEach(function (t) { avail[t.id] = availability(state, t.id); });
     var rev = 0, cost = 0;
     a.routes.forEach(function (rt) {
-      var wk = week(state, rt), d = 1 / 7;
+      var wk = week(state, rt), d = avail[rt.type] / 7;   // fly på bakken: færre avganger den dagen
       rt.month.rev += wk.rev * d; rt.month.cost += wk.cost * d; rt.month.pax += wk.pax * d; rt.month.seats += wk.seats * d;
       rev += wk.rev * d; cost += wk.cost * d;
       a.month.pax += wk.pax * d; a.month.seats += wk.seats * d;
@@ -282,6 +493,7 @@ var Airline = (function () {
     a.history.push({ day: state.day, pax: a.last.pax, load: Math.round(a.last.load * 1000) / 1000, profit: a.last.profit });
     if (a.history.length > cfg().history) a.history.shift();
     a.month = emptyMonth();
+    lccMonthly(state);   // fase 75
     return fixed;
   }
 
@@ -300,7 +512,7 @@ var Airline = (function () {
   function assetValue(state) {
     var a = air(state);
     if (!a) return 0;
-    return cfg().types.reduce(function (s, t) { return s + (a.fleet[t.id] || 0) * t.price * cfg().valueShare; }, 0);
+    return a.planes.reduce(function (s, p) { return s + planeValue(state, p); }, 0);   // fase 75: leide fly er ikke dine, og verdien faller med alderen
   }
   function prestige(state) {
     var a = air(state), p = cfg().prestige;
@@ -312,6 +524,11 @@ var Airline = (function () {
     fleetCount: fleetCount, buyProblem: buyProblem, buyPlane: buyPlane, sellProblem: sellProblem, sellPlane: sellPlane, fleetText: fleetText, planes: planes,
     distance: distance, km: km, fairPrice: fairPrice, baseDemand: baseDemand, demand: demand, routeHours: routeHours, hoursUsed: hoursUsed, hoursFree: hoursFree,
     maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
-    changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige
+    changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
+    // Fase 75
+    upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,
+    returnCost: returnCost, returnProblem: returnProblem, returnLease: returnLease, season: season, lccShare: lccShare, fuelPrice: fuelPrice,
+    availability: availability, hedgeFee: hedgeFee, hedgeProblem: hedgeProblem, hedgeFuel: hedgeFuel, unhedgeFuel: unhedgeFuel,
+    subFactor: subFactor, costFactor: costFactor, links: links, linkStrength: linkStrength, lccMonthly: lccMonthly
   };
 })();

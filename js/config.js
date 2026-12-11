@@ -1405,11 +1405,27 @@ var Config = {
     // Billettpris som folk regner som vanlig (fare.base + fare.perKm × km). Høyere pris gir færre passasjerer (elasticity).
     fare: { base: 600, perKm: 0.9, elasticity: 3, min: 0.5, max: 2 },
     // Passasjerer per uke (begge veier) = base × √(størrelse hjemme × størrelse der) × turisme × forretningsreiser / (1 + km / decayKm).
-    demand: { base: 500, decayKm: 8000, perSub: 0.15, maxBusiness: 2 },
+    demand: { base: 640, decayKm: 8000, perSub: 0.15, maxBusiness: 2 },   // fase 75: høyere, lokale flyselskap tar en del
     tourism: { brasil: 1.3, australia: 1.2, emiratene: 1.4, sorafrika: 1.2, japan: 1.1, usa: 1.2, uk: 1.1, argentina: 1.1 },
     fuel: { start: 1, min: 0.6, max: 1.6, pull: 0.01, swing: 0.03 },
     prestige: { perRoute: 0.15, max: 1.5 },
-    history: 24
+    history: 24,
+    // Fase 75: leie (månedsleie = pris × rate × (1 + growth × måneder leid)), oppsigelse koster returnMonths måneders leie.
+    lease: { rate: 0.008, growth: 0.02, returnMonths: 2 },
+    // Fase 75: alder. Vedlikehold +maintPerYear per år, og sjansen per dag for å stå på bakken (down × (1 + perYear × år)) i days dager.
+    // Verdien faller depreciation per år, men aldri under minValue av prisen.
+    age: { maintPerYear: 0.06, down: 0.002, perYear: 0.25, days: [3, 10], depreciation: 0.04, minValue: 0.3 },
+    // Fase 75: sesong (januar–desember): sommer og jul er topper, vinteren er lav.
+    season: [0.75, 0.75, 0.9, 1, 1.05, 1.25, 1.4, 1.3, 1.05, 0.95, 0.85, 1.2],
+    // Fase 75: lokale flyselskap tar m.competition av passasjerene. Lavprisselskapet dukker opp på den mest lønnsomme ruten
+    // (chance per måned når marginen er over minMargin og belegget over minLoad), priser seg til price × vanlig pris og tar
+    // share (0.15 + slope × (din pris / deres pris − 1), mellom min og max). Det kan trekke seg ut (leave) når du matcher prisen (match).
+    lcc: { name: 'SkyBudget', chance: 0.25, minMargin: 0.12, minLoad: 0.85, maxRoutes: 3, price: 0.7, base: 0.15, slope: 0.35, min: 0.1, max: 0.6,
+      leave: 0.08, match: 1.1, minMonths: 6 },
+    // Fase 75: sikring av drivstoffprisen (som valutasikringen): låst pris i days dager mot premium av ventet drivstoffkostnad i perioden.
+    fuelHedge: { days: 360, premium: 0.03 },
+    // Fase 75: koblinger i konsernet. Styrken følger verdikjeden (Group.chainStrength, nivåer i bransjen).
+    links: { routeRevenue: 0.03, routeCost: 0.02, hotel: 0.1, workshop: 0.2, bank: 0.2, media: 0.06 }
   },
 
   costCategories: [

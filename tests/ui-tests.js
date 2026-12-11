@@ -827,6 +827,26 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 75: leie, sikring, lavprisselskapet og koblingene
+      var g75 = w.Engine.newGame('kaffebar', 'Flybaren', 'Kari Berg');
+      w.Engine.ensureFields(g75);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g75.ui.unlocked[k] = 1; });
+      g75.money = 2e9; g75.day = 181;
+      w.Group.establish(g75, 'kaffebar', 'sverige'); w.Group.establish(g75, 'hotell', 'uk');
+      w.Airline.start(g75); w.Airline.buyPlane(g75, 'regional'); w.Airline.leasePlane(g75, 'regional');
+      w.Airline.openRoute(g75, 'uk', 'regional', 4, 1640);
+      g75.airline.routes[0].lcc = { since: g75.day, price: 1150 };
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g75, 0);
+      report('Fase 75: flåten viser egne og leide fly, og kan leie flere', /1 egne, 1 leide/.test(text(w, 'air-fleet-regional')) && !!w.document.getElementById('air-lease-medium'), text(w, 'air-fleet-regional'));
+      report('Fase 75: sesongen står i oppsummeringen', /høysesong/.test(text(w, 'airline-summary')), text(w, 'airline-summary'));
+      report('Fase 75: lavprisselskapet er merket på ruten', /SkyBudget/.test(text(w, 'air-row-uk')), text(w, 'air-row-uk'));
+      report('Fase 75: koblingene til konsernet (hotellet i landet du flyr til)', /1 hotell i landene/.test(text(w, 'air-links')), text(w, 'air-links'));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.getElementById('air-hedge').click();
+      report('Fase 75: sikring av drivstoff spør først', /Sikre drivstoffprisen/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.document.getElementById('air-lease-long').click();
+      report('Fase 75: leie spør og sier hva leien blir', /Leie et langdistansefly for .+ i måneden\? .*etter to år/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.localStorage.removeItem('konglomerat-test-answer');
       // Fase 74: flyselskapet
       var g74 = w.Engine.newGame('kaffebar', 'Flybaren', 'Kari Berg');
       w.Engine.ensureFields(g74);

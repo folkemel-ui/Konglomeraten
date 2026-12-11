@@ -2677,3 +2677,9 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .map .air-route.lv-good { stroke: var(--good); }
 .map .air-route.lv-warn { stroke: var(--warn); }
 .map .air-route.lv-bad { stroke: var(--bad); }
+
+/* Fase 75 */
+.air-lcc { margin-left: 6px; font-size: 11px; }
+.air-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.air-links li { display: flex; gap: 8px; }
+.air-links li.on { color: var(--text); }

@@ -47,6 +47,7 @@ test('Fly 74: belegget avgjør – fullt fly tjener, halvtomt fly taper', functi
   var w = T.world(), A = w.Airline;
   var s = group(w);
   A.start(s); A.buyPlane(s, 'medium');
+  s.day = 91;   // april: vanlig sesong (fase 75)
   var sug = A.suggest(s, 'usa', 'medium');
   var good = A.routePlan(s, 'usa', 'medium', sug.weekly, sug.price);
   var bad = A.routePlan(s, 'usa', 'medium', 4, A.fairPrice('usa'));

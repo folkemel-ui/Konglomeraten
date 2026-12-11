@@ -141,6 +141,10 @@
       case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
       case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
       case 'airClose': Airline.closeRoute(state, Number(a)); break;
+      case 'airLease': Airline.leasePlane(state, a); break;      // fase 75
+      case 'airReturn': Airline.returnLease(state, a); break;
+      case 'airHedge': Airline.hedgeFuel(state); break;
+      case 'airUnhedge': Airline.unhedgeFuel(state); break;
     }
     Achievements.check(state);
   }
@@ -318,6 +322,8 @@
       if (action === 'dividend') return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')';   // fase 64
       if (action === 'airStart') return 'Flyselskapet er startet';   // fase 74
       if (action === 'airBuy') return 'Flyet er kjøpt';
+      if (action === 'airLease') return 'Flyet er leid';   // fase 75
+      if (action === 'airHedge') return 'Drivstoffet er sikret';
       if (action === 'airRoute') return 'Ruten er åpnet';
       if (action === 'airSet') return 'Ruten er endret';
       return 'Gjort';

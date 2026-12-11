@@ -2306,9 +2306,28 @@ var UIGroup = (function () {
         { title: 'Kjøp fly', ok: 'Kjøp' }, function () { handlers.groupUndo('airBuy', t.id); });
       return;
     }
+    if (a === 'air-lease') {
+      var tl = A.type(b.dataset.arg), first = A.leaseRent(st, { type: tl.id, lease: { start: st.day } }, 0);
+      UIKit.ask('Leie et ' + tl.label.toLowerCase() + ' for ' + fmt(first) + ' i måneden? Leien stiger ' + Math.round(Config.airline.lease.growth * 100) +
+        ' % av startleien hver måned (etter to år ' + fmt(A.leaseRent(st, { type: tl.id, lease: { start: st.day } }, 24)) + '). Å levere det tilbake koster ' +
+        Config.airline.lease.returnMonths + ' måneders leie.', { title: 'Lei fly', ok: 'Lei' }, function () { handlers.groupUndo('airLease', tl.id); });
+      return;
+    }
+    if (a === 'air-return') {
+      var tr = A.type(b.dataset.arg);
+      UIKit.ask('Levere tilbake et leid ' + tr.label.toLowerCase() + '? Det koster ' + fmt(A.returnCost(st, tr.id)) + '.', { title: 'Lever tilbake', ok: 'Lever tilbake', danger: true },
+        function () { handlers.group('airReturn', tr.id); });
+      return;
+    }
+    if (a === 'air-hedge') {
+      UIKit.ask('Sikre drivstoffprisen på ' + pctTxt(st.airline.fuel) + ' av normalt i ett år for ' + fmt(A.hedgeFee(st)) + '?', { title: 'Sikring av drivstoff', ok: 'Sikre' },
+        function () { handlers.groupUndo('airHedge'); });
+      return;
+    }
+    if (a === 'air-unhedge') { handlers.group('airUnhedge'); return; }
     if (a === 'air-sell') {
       var ts = A.type(b.dataset.arg);
-      UIKit.ask('Selge et ' + ts.label.toLowerCase() + ' for ' + fmt(Math.round(ts.price * Config.airline.valueShare)) + '?', { title: 'Selg fly', ok: 'Selg', danger: true },
+      UIKit.ask('Selge det eldste egne ' + ts.label.toLowerCase() + 'et?', { title: 'Selg fly', ok: 'Selg', danger: true },
         function () { handlers.group('airSell', ts.id); });
       return;
     }
@@ -2350,8 +2369,8 @@ var UIGroup = (function () {
     var box = $('airline'), card = $('airline-card');
     if (!box) return;
     var a = state.airline, A = Airline, sum = $('airline-summary');
-    var key = a ? JSON.stringify([a.fleet, a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit]; }), a.last && a.last.day,
-      Math.round(a.fuel * 100), airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length])
+    var key = a ? JSON.stringify([a.planes.map(function (p) { return [p.id, p.down > state.day]; }), a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit, r.lcc && r.lcc.price]; }),
+      a.last && a.last.day, Math.round(a.fuel * 100), a.hedge, airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length, Engine.calendar(state.day).month])
       : 'none|' + (A.startProblem(state) || '') + Math.floor(state.money / 1e7);
     var act74 = document.activeElement;
     if (act74 && box.contains(act74) && act74.tagName === 'INPUT') return;   // ikke tegn bort det du skriver
@@ -2369,34 +2388,61 @@ var UIGroup = (function () {
       return;
     }
     var f = A.figures(state), last = a.last;
+    var se = A.season(state);
     sum.textContent = a.name + ' · ' + A.fleetText(state) + ' · ' + a.routes.length + (a.routes.length === 1 ? ' rute' : ' ruter') +
-      (last ? ' · forrige måned ' + signed(last.profit) : '');
+      (last ? ' · forrige måned ' + signed(last.profit) : '') + ' · ' + (se >= 1.15 ? 'høysesong' : se <= 0.85 ? 'lavsesong' : 'vanlig sesong') +
+      ' (' + Math.round(se * 100) + ' % av vanlig etterspørsel)';
     // Nøkkeltall
     var ld74 = last ? last.load : f.load;
     box.appendChild(h('div', { class: 'kpi-cards air-kpis', id: 'air-kpis' }, [
       kpi('Passasjerer/mnd', Engine.num(last ? last.pax : f.paxMonth), last ? 'forrige måned' : 'anslag'),
       kpi('Belegg', pctTxt(ld74), ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt – halvtomme fly taper penger', ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
       kpi('Resultat/mnd', signed(last ? last.profit : f.profitMonth), last ? 'etter skatt' : 'anslag med faste kostnader', (last ? last.profit : f.profitMonth) >= 0 ? 'good' : 'bad'),
-      kpi('Flåte', String(f.planes), 'drivstoff ' + pctTxt(a.fuel) + ' av normalt', a.fuel > 1.15 ? 'bad' : a.fuel < 0.9 ? 'good' : '')
+      kpi('Flåte', String(f.planes), 'drivstoff ' + pctTxt(A.fuelPrice(state)) + ' av normalt' + (a.hedge ? ' (sikret)' : ''), A.fuelPrice(state) > 1.15 ? 'bad' : A.fuelPrice(state) < 0.9 ? 'good' : '')
     ]));
     // Flåten
     box.appendChild(h('h3', { class: 'section-title', text: 'Flåten' }));
     var fleet = h('div', { class: 'channels air-fleet' });
     Config.airline.types.forEach(function (t) {
-      var n = a.fleet[t.id] || 0, used = A.hoursUsed(state, t.id), cap = n * Config.airline.weekHours, bp = A.buyProblem(state, t.id);
+      var n = a.fleet[t.id] || 0, used = A.hoursUsed(state, t.id), cap = n * Config.airline.weekHours, bp = A.buyProblem(state, t.id), lp = A.leaseProblem(state, t.id);
+      var mine = a.planes.filter(function (p) { return p.type === t.id; }), leased = mine.filter(function (p) { return p.lease; });
+      var down = mine.filter(function (p) { return p.down > state.day; }).length;
+      var avgAge = mine.length ? mine.reduce(function (s, p) { return s + A.age(state, p); }, 0) / mine.length : 0;
+      var rent = leased.reduce(function (s, p) { return s + A.leaseRent(state, p); }, 0);
       var buy = h('button', { class: 'small', 'data-action': 'air-buy', 'data-arg': t.id, id: 'air-buy-' + t.id, text: 'Kjøp · ' + short(t.price) });
       if (bp) { buy.disabled = true; buy.title = bp; }
+      var first = A.leaseRent(state, { type: t.id, lease: { start: state.day } }, 0);
+      var lease = h('button', { class: 'small secondary', 'data-action': 'air-lease', 'data-arg': t.id, id: 'air-lease-' + t.id, text: 'Lei · ' + short(first) + '/mnd' });
+      if (lp) { lease.disabled = true; lease.title = lp; }
+      var own = mine.filter(function (p) { return !p.lease; }).sort(function (x, y) { return x.day - y.day; })[0];
       var sp = A.sellProblem(state, t.id), sellBtn = h('button', { class: 'small secondary danger', 'data-action': 'air-sell', 'data-arg': t.id,
-        text: 'Selg ett (' + short(t.price * Config.airline.valueShare) + ')' });
+        text: 'Selg et eget (' + short(own ? A.planeValue(state, own) : 0) + ')' });
       if (sp) { sellBtn.disabled = true; sellBtn.title = sp; }
-      var sell = n ? UIKit.moreMenu('air-sell-' + t.id, [sellBtn]) : null;
-      fleet.appendChild(h('div', { class: 'channel' + (n ? ' running' : '') }, [
-        UIKit.titled(t.label + (n ? ' × ' + n : ''), t.icon), h('div', { class: 'buttons' }, [buy, sell]),
-        h('span', { class: 'meta', text: t.seats + ' seter · rekkevidde ' + Engine.num(t.range) + ' km · vedlikehold ' + short(t.maintenance) + '/mnd' +
-          (n ? ' · flytimer ' + Math.round(used) + ' av ' + cap + ' i uka' : '') })
+      var rp = A.returnProblem(state, t.id), retBtn = h('button', { class: 'small secondary danger', 'data-action': 'air-return', 'data-arg': t.id,
+        text: 'Lever tilbake et leid (' + short(A.returnCost(state, t.id)) + ')' });
+      if (rp) { retBtn.disabled = true; retBtn.title = rp; }
+      var menu = n ? UIKit.moreMenu('air-sell-' + t.id, [own ? sellBtn : null, leased.length ? retBtn : null].filter(Boolean)) : null;
+      fleet.appendChild(h('div', { class: 'channel' + (n ? ' running' : ''), id: 'air-fleet-' + t.id }, [
+        UIKit.titled(t.label + (n ? ' × ' + n : ''), t.icon), h('div', { class: 'buttons' }, [buy, lease, menu]),
+        h('span', { class: 'meta', text: t.seats + ' seter · rekkevidde ' + Engine.num(t.range) + ' km' +
+          (n ? ' · ' + (n - leased.length) + ' egne, ' + leased.length + ' leide · snittalder ' + String(Math.round(avgAge * 10) / 10).replace('.', ',') + ' år' +
+            (rent ? ' · leie ' + short(rent) + '/mnd' : '') + ' · flytimer ' + Math.round(used) + ' av ' + cap + ' i uka' +
+            (down ? ' · ' + down + ' på bakken nå' : '') : ' · vedlikehold fra ' + short(t.maintenance) + '/mnd') })
       ]));
     });
     box.appendChild(fleet);
+    // Fase 75: drivstoff og sikring
+    var hp = A.hedgeProblem(state), hd = a.hedge;
+    var hedgeBtn = hd ? UIKit.moreMenu('air-hedge', [h('button', { class: 'small secondary', 'data-action': 'air-unhedge', text: hd.auto ? 'Ikke forny' : 'Fornyes ikke' })])
+      : h('button', { class: 'small', 'data-action': 'air-hedge', id: 'air-hedge', text: 'Sikre i ett år · ' + short(A.hedgeFee(state)) });
+    if (!hd && hp) { hedgeBtn.disabled = true; hedgeBtn.title = hp; }
+    if (hd && !hd.auto) hedgeBtn.querySelector('button') && (hedgeBtn.querySelector('button').disabled = true);
+    box.appendChild(h('div', { class: 'channel' + (hd ? ' running' : ''), id: 'air-fuel' }, [
+      UIKit.titled('Drivstoff: ' + pctTxt(a.fuel) + ' av normal pris', '⛽'), hedgeBtn,
+      h('span', { class: 'meta', text: hd ? 'Sikret på ' + pctTxt(hd.rate) + ' til ' + Engine.dateText(hd.until, true) + (hd.auto ? ', fornyes automatisk' : '') + '. Prisen i markedet er ' + pctTxt(a.fuel) + '.'
+        : 'Drivstoffet er den største kostnaden på lange ruter og svinger mellom ' + pctTxt(Config.airline.fuel.min) + ' og ' + pctTxt(Config.airline.fuel.max) +
+          ' av normalt. Sikring låser dagens pris i ett år.' })
+    ]));
     // Ny rute
     var dest = A.destinations(state).filter(function (d) { return !d.open; });
     if (!dest.some(function (d) { return d.id === airTo; })) { airTo = dest.length ? dest[0].id : null; airWeekly = null; airPrice = null; }
@@ -2449,7 +2495,8 @@ var UIGroup = (function () {
         if (less.problem) { minus.disabled = true; minus.title = less.problem; }
         var best = A.bestPrice(state, r.to, r.type, r.weekly);
         body.appendChild(h('tr', { id: 'air-row-' + r.to, class: ld < 0.6 ? 'warn-row' : '' }, [
-          h('td', { text: m.city }),
+          h('td', null, [h('span', { text: m.city }), r.lcc ? h('span', { class: 'pill bad air-lcc', title: Config.airline.lcc.name + ' flyr samme rute for ' + Engine.num(r.lcc.price) +
+            ' kr og tar ' + pctTxt(A.lccShare(r.lcc, r.price)) + ' av passasjerene dine med prisen du har nå', text: '⚔️ ' + Config.airline.lcc.name + ' ' + Engine.num(r.lcc.price) + ' kr' }) : null]),
           h('td', { class: 'muted', text: Engine.num(A.km(r.to)) + ' km' }),
           h('td', { text: t.icon + ' ' + t.label.replace(/fly$/, '') }),
           h('td', null, [h('div', { class: 'air-step' }, [minus, h('span', { text: r.weekly + '/uke' }), plus])]),
@@ -2465,9 +2512,14 @@ var UIGroup = (function () {
       table.appendChild(body);
       UIKit.labelCells(table);
       box.appendChild(h('div', { class: 'table-wrap' }, [table]));
-      box.appendChild(h('p', { class: 'muted small', text: 'Faste kostnader: ' + fmt(A.fixedMonthly(state)) + '/mnd (administrasjon og vedlikehold), fordelt på rutene etter antall seter. ' +
-        'Se rutene på kartet med kartmodusen «Flyruter».' }));
+      box.appendChild(h('p', { class: 'muted small', text: 'Faste kostnader: ' + fmt(A.fixedMonthly(state)) + '/mnd (administrasjon, vedlikehold og leie), fordelt på rutene etter antall seter. ' +
+        'Lokale flyselskap tar en del av passasjerene på hver rute. Se rutene på kartet med kartmodusen «Flyruter».' }));
     }
+    // Fase 75: koblinger til konsernet
+    box.appendChild(h('h3', { class: 'section-title', text: 'Koblinger til konsernet' }));
+    box.appendChild(h('ul', { class: 'air-links', id: 'air-links' }, A.links(state).map(function (l) {
+      return h('li', { class: l.active ? 'on' : 'muted' }, [h('span', { 'aria-hidden': 'true', text: l.icon }), h('span', { text: l.label + ': ' + l.text })]);
+    })));
   }
   function kpi(label, value, note, cls) {
     return h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: label }), h('span', { class: 'kpi-big ' + (cls || ''), text: value }), note ? h('span', { class: 'kpi-trend muted', text: note }) : null]);

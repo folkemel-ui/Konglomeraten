@@ -68,6 +68,7 @@ var Group = (function () {
     f *= Patents.subFactor(state, sub);   // fase 36: eksklusive patenter fra felles forskning
     f *= Frontier.subFactor(state, sub);   // fase 38: satellittene og romteknologien
     f *= regionFactor(state, sub);   // fase 68: regionkontoret
+    f *= Airline.subFactor(state, sub);   // fase 75: rute fra flyselskapet til landet
     return f;
   }
 
@@ -77,7 +78,7 @@ var Group = (function () {
   // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
   function varCostRate(state, sub) {
     return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost') *
-      Frontier.costFactor(state, sub);   // fase 38: solkraft fra rommet
+      Frontier.costFactor(state, sub) * Airline.costFactor(state, sub);   // fase 38: solkraft fra rommet, fase 75: flyrute til landet
   }
 
   function fixedPerDay(state, sub) {
