@@ -1328,8 +1328,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Bare børskortet, resultattavla og avisen (fase 86) har eget uttrykk. UI-testen sjekker at et vanlig kort har samme bakgrunn som før.
 
 ## Fase 88 – Mindre AI-preg: færre forklaringer på skjermen
-- [ ] Tall som kan stå alene, står alene; lange forklaringer flyttes til «i»-knappen
-- [ ] Færre meta-linjer, «≈»-anslag og «Vis mer» per kort – bare der de hjelper et valg
+- [x] Tall som kan stå alene, står alene; lange forklaringer flyttes til «i»-knappen
+  - Faste forklaringer over 120 tegn står ikke lenger på kortet, men bak et «i» ved korttittelen (20 kort). Synlig forklaringstekst i et spill med det meste låst opp gikk fra ca. 2 500 til 960 tegn. Forklaringen under avisen er fjernet, og «Deg» viser bare hvor mye du jobber.
+- [x] Færre meta-linjer, «≈»-anslag og «Vis mer» per kort – bare der de hjelper et valg
+  - «ca.» og «≈» gikk fra ca. 68 til 27 på skjermen. De som er igjen står på knapper og i valg (salg, utbytte, megaprosjekter, gaver). Markedsføring gjentar ikke lenger «Du har ikke varer til flere kunder nå …» på hver kanal, Forsikring har to linjer per rad i stedet for tre, og oppkjøpskortene sier hva valget gir uten å forklare det på nytt hver gang. «Vis mer» var allerede sjelden (høyst én per kort).
 
 ## Fase 89 – Mindre AI-preg: færre tankestreker og faste mønstre
 - [ ] Gå gjennom spilltekstene og bytt «X – Y»-setninger med punktum eller vanlige setninger der det passer
