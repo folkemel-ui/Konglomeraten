@@ -1306,8 +1306,11 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - 67 maler med bransjeord og tall. De siste 8 malene brukes ikke igjen (`reviewMemory`); er alt brukt, tas den som ble brukt for lengst siden. Et år gir 30–46 ulike tekster per bransje, aldri samme to ganger på rad.
 
 ## Fase 85 – Mindre AI-preg: avisen og loggen med stemme
-- [ ] Avisen skriver som en lokalavis, med varierte overskrifter («Kaffebaren i Storgata utvider – igjen»)
-- [ ] Logglinjene blir kortere og mer direkte, uten å forklare det spilleren allerede ser
+- [x] Avisen skriver som en lokalavis, med varierte overskrifter («Kaffebaren i Storgata utvider – igjen»)
+  - Bedriften har en fast gate (`business.street`), og avisen kaller den «Kaffebaren i Torggata». Overskriftene er maler i `Config.news.voice` (2–4 per hendelse), og samme mal kommer ikke to ganger på rad. Nye saker: når et utsalgssted åpner («Bønna vokser: nå også i nabolaget», så «– igjen», «Nummer 4 for …»). Kjente øyeblikk fra tidslinjen (første ansatte, første million, konsern, børs …) får egne overskrifter.
+  - Mindre støy: kredittvurderingen høyst én sak per 90 dager, rekordmåneder høyst én per 120 dager, og ikke lenger to saker samme dag om første overskudd og AAA.
+- [x] Logglinjene blir kortere og mer direkte, uten å forklare det spilleren allerede ser
+  - Linjene som står for over 70 % av loggen (bestillinger, leveranser, kampanjer, utvidelser) er 30–40 % kortere: «Autobestilt: 1 599 kopper fra Storkjøkken-grossisten, 23 985 kr – kommer om 3 d.» Forsinkelser oppgis med dager og dato i stedet for dagnummer. Nye faner, ferie, konkurrenter og rangeringen har også fått kortere linjer.
 
 ## Fase 86 – Mindre AI-preg: avisen og årsrapporten får eget uttrykk
 - [ ] Avisen ser ut som en avis (spalter, avisnavn, dato, serif), ikke som et vanlig kort
