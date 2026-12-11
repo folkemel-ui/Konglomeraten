@@ -1300,8 +1300,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Emojien først i en logglinje eller et lite varsel blir et ikon foran teksten (`UIKit.leadIcon`), farget etter tonen. Pokalen i «Prestasjon låst opp» beholdes. Varselikonene og områdefilteret i loggen bruker også settet.
 
 ## Fase 84 – Mindre AI-preg: anmeldelser med stemme
-- [ ] Anmeldelsene bygges fra produktene, prisen, hyllene og bransjen («Kanelbollene er tilbake! Men 52 kr?»), ikke tre faste setninger
-- [ ] Stort nok utvalg til at samme tekst sjelden kommer to ganger på rad
+- [x] Anmeldelsene bygges fra produktene, prisen, hyllene og bransjen («Kanelbollene er tilbake! Men 52 kr?»), ikke tre faste setninger
+  - `js/reviews.js` (Reviews): ord per bransje (det kundene kjøper, hva som er utsolgt, hva som går galt, vinter og sommer), nye produkter de siste 45 dagene, prisen i kroner og om den er satt opp siden forrige anmeldelse, tomme hyller, kvalitet, papirarbeid, sesong, kundeklubben og flere utsalgssteder. Den største grunnen til misnøye teller dobbelt. Appen får egne tekster (ikke «sted» og «betjening»).
+- [x] Stort nok utvalg til at samme tekst sjelden kommer to ganger på rad
+  - 67 maler med bransjeord og tall. De siste 8 malene brukes ikke igjen (`reviewMemory`); er alt brukt, tas den som ble brukt for lengst siden. Et år gir 30–46 ulike tekster per bransje, aldri samme to ganger på rad.
 
 ## Fase 85 – Mindre AI-preg: avisen og loggen med stemme
 - [ ] Avisen skriver som en lokalavis, med varierte overskrifter («Kaffebaren i Storgata utvider – igjen»)
