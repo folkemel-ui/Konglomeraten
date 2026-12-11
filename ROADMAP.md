@@ -1091,16 +1091,23 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
   - Ytelsen er uendret (bare visning). Solkraftverkene er flyttet til venstre, så de ikke står bak de høye rakettene; kroken henger ved siden av raketten.
 
 ## Fase 61 – Romselskapet: rampen, himmelen og romsenteret
-- [ ] Oppskytingstårnet får armer inn til raketten (mannskapsbro, slanger), vanntårn, lynavledere, flammegrøft under rampen og kald damp når raketten er klar
-- [ ] Tårnet står tett inntil raketten i stedet for et stykke unna
-- [ ] Oppskytingen: stor flamme med lys kjerne, damp og røyk som sprer seg langs bakken, raketten går sakte og så raskere, bøyer av mot øst, og trinn og sideraketter faller av
-- [ ] Riktig skala på himmelen: Mars som en liten rød prikk med navn, ikke en skive nesten like stor som månen, og månen mindre
-- [ ] Skille mellom bakken og rommet (dis eller skylag), romstasjonen mindre og høyere opp, og satellittene som små lysprikker uten linjer mellom
-- [ ] Ingen stjerner i den lyse delen av dagshimmelen (de toner ut om dagen)
-- [ ] Romstasjonen med lang bjelke, store solpaneler i par, kjøleplater, moduler i kors og et dokket romskip; hotellet kan bli en ring eller en oppblåsbar modul
-- [ ] Romsenteret: stor monteringshall med høye dører og flagg, lavt kontrollbygg med lysende skjermer, drivstofftanker (kuler) ved rampen og en stripe med hav
-- [ ] Om natta lyses raketten opp nedenfra med flomlys (lyskjegler) fra rampen
-- [ ] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+- [x] Oppskytingstårnet får armer inn til raketten (mannskapsbro, slanger), vanntårn, lynavledere, flammegrøft under rampen og kald damp når raketten er klar
+  - Lynavlederen på tårnet har en vaier bort til vanntårnet. Dampen erstatter den lille flammen på rampa.
+- [x] Tårnet står tett inntil raketten i stedet for et stykke unna
+  - 2 px fra raketten (med sideraketter). Folkene på stillaset står på utsiden av tårnet, og ⚠ på svake deler står til venstre.
+- [x] Oppskytingen: stor flamme med lys kjerne, damp og røyk som sprer seg langs bakken, raketten går sakte og så raskere, bøyer av mot øst, og trinn og sideraketter faller av
+  - Første trinn (til og med overgangen) og resten tegnes i hver sin gruppe; andre trinn tenner når første faller av. Testraketten har bare ett trinn.
+- [x] Riktig skala på himmelen: Mars som en liten rød prikk med navn, ikke en skive nesten like stor som månen, og månen mindre
+  - Navnet viser også hvor langt du har kommet («Mars · robot/mannskap/kolonien»). Månebasen står litt ned på den mindre månen.
+- [x] Skille mellom bakken og rommet (dis eller skylag), romstasjonen mindre og høyere opp, og satellittene som små lysprikker uten linjer mellom
+- [x] Ingen stjerner i den lyse delen av dagshimmelen (de toner ut om dagen)
+- [x] Romstasjonen med lang bjelke, store solpaneler i par, kjøleplater, moduler i kors og et dokket romskip; hotellet kan bli en ring eller en oppblåsbar modul
+  - Turismen: turistskip ved stasjonen (nivå 1), oppblåsbar hotellmodul (2) og hotellring (3).
+- [x] Romsenteret: stor monteringshall med høye dører og flagg, lavt kontrollbygg med lysende skjermer, drivstofftanker (kuler) ved rampen og en stripe med hav
+  - Hallen vokser for hver versjon. Havet ligger i øst, der rakettene bøyer av.
+- [x] Om natta lyses raketten opp nedenfra med flomlys (lyskjegler) fra rampen
+- [x] Etterpå: sjekk ytelsen (`node tests/perf.js`), lyst tema og mobil
+  - Ytelsen er uendret (bare visning). Sett på i panelet: dag, skumring, natt, oppskyting, lyst tema og mobilbredde.
 
 ## Fase 62 – Forsikring og kreditt: tallene som trengs for å velge
 - [ ] Hver forsikring viser risikoen fra `Config.insurance`: hvor ofte det skjer og hva det typisk koster («≈ 1 brann hvert 3. år, typisk 15 000–40 000 kr + 7 dager halv drift»)
@@ -1164,8 +1171,39 @@ Numrene er fra listen med utvidelser til romselskapet etter fase 37.
 - [ ] Fotballskole for barn: liten kostnad som gir omdømme til hjemmebedriften og flere supportere over tid, koblet til veldedigheten («Lokalsamfunnet»)
 - [ ] Sesongrapport for klubben 30. november (som årsrapporten, `UIYear`): sluttplassering, toppscorer, største seier, økonomi og supportere, med feiring ved opprykk eller trofé
 
+## Fase 71 – Flyselskapet: kjernen
+- [ ] Konsernet starter «[Konsernnavn] Air» med penger fra kassa (ikke privat formue), låst opp når konsernet har selskaper i f.eks. tre land; hovedkontorlandet er knutepunktet (eget `state.airline`, `Config.airline`, egen logikkfil)
+- [ ] Flåten: tre flytyper (regionalfly, mellomdistanse, langdistanse) med seter og rekkevidde; rekkevidden bestemmer hvilke ruter flyet kan fly
+- [ ] Ruter fra knutepunktet til land på kartet: avstand fra `lon`/`lat`, etterspørsel = størrelsen på begge landene + turister + forretningsreiser (flere med datterselskaper i landet); du velger avganger per uke og billettpris
+- [ ] Belegget (andel fulle seter) er nøkkeltallet; lavt belegg gir tap. Tynne marginer: jevn inntekt og prestisje, men ingen gullgruve
+- [ ] Kostnader: drivstoff med egen pris som svinger, mannskap og landingsavgifter etter `costLevel` i landet
+- [ ] Kort i «Børs og vekst» med nøkkeltall (passasjerer per måned, belegg, resultat, flåte) og en rutetabell (rute, avstand, avganger, pris, belegg, resultat, ⋯ for å legge ned)
+- [ ] Rutene på kartet som buer fra knutepunktet: tykkelse = avganger, farge = belegg eller resultat, i en egen kartmodus «Ruter»
+- [ ] Flyselskapets verdi i `Engine.valuation`, og tester i `tests/` (lønnsomhet, belegg, ingen NaN)
+
+## Fase 72 – Flyselskapet: drift og koblinger til konsernet
+- [ ] Kjøpe eller leie fly: kjøp koster mye med en gang, leie lite i starten men mer hver måned
+- [ ] Alder på flyene: eldre fly krever mer vedlikehold og står oftere på bakken
+- [ ] Sesonger: sommer og jul er topper, vinteren er lav (`Engine.calendar`)
+- [ ] Konkurranse på hver rute fra lokale flyselskap, og et lavprisselskap som dukker opp på de mest lønnsomme rutene og presser prisene
+- [ ] Sikring av drivstoffprisen, med samme mønster som valutasikringen (`World.hedge`)
+- [ ] Koblinger i verdikjeden (`Config.group.chains`): flere hotellgjester i landene du flyr til, litt lavere kostnader og mer omsetning for datterselskaper med rute til landet, billigere vedlikehold med verksted, billigere flyfinansiering med bank, bedre omtale med media
+
+## Fase 73 – Flyselskapet: flåten og kartet lever
+- [ ] Flyene kan døpes (f.eks. etter familiemedlemmer) og dukker opp på tidslinjen og i avisen
+- [ ] Flåteliste: flyene med navn, type, alder og hvilken rute de flyr
+- [ ] Små fly som beveger seg langs rutene på kartet (ikke når animasjoner er av, `UISettings.animations()`)
+- [ ] Milepæler med feiring og avisoverskrift: første rute, første langdistanse, 1 mill. passasjerer, ruter til alle kontinenter
+
+## Fase 74 – Franchisen: valg i stedet for lotteri
+- [ ] Mellomvalg for svake franchisetakere: «Kurs og oppfølging» (koster litt, hever kvaliteten over tid) eller «Inspeksjon» (lavere sjanse for dårlig omtale en periode), ikke bare «Si opp» til halve engangssummen
+- [ ] Velg franchisetaker: 2–3 søkere med hint om kvalitet («erfaren fra bransjen», «ny, men ivrig»), gjerne med et høyere tilbud fra den svakeste, i stedet for neste by på lista med tilfeldig kvalitet
+- [ ] Salgsknappen leses som en knapp: «Selg (+45 000 kr)», ikke bare «+45 000 kr»
+- [ ] Kvaliteten avsløres ikke før franchisen er i gang («Ukjent ennå» til første måned er over), eller «Angre» tas bort for franchisesalg – nå kan svake franchiser angres og selges på nytt neste dag
+- [ ] Grensen forklares i sammendraget: «3 av 6 (2 per eget utsalgssted)», og at et nytt utsalgssted gir plass til to til
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 70. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 74. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
