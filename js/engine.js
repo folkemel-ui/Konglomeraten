@@ -84,6 +84,7 @@ var Engine = (function () {
     // Fase 10: vekst hjemme, skatt, megaprosjekter
     if (state.business.outlets === undefined) state.business.outlets = 1;
     if (state.business.outletList === undefined) state.business.outletList = [];   // fase 22: beliggenhet
+    if (state.regions === undefined) state.regions = {};   // fase 68: regionkontorer
     if (state.programs === undefined) state.programs = {};   // fase 22: faste markedsføringsprogrammer
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
@@ -326,6 +327,56 @@ var Engine = (function () {
     state.business.outletList.push(loc.id);
     addLog(state, 'good', 'Du åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + (loc.id === 'nabolag' ? '' : ' i ' + loc.label.toLowerCase()) +
       ' for ' + formatMoney(cost) + '. Flere kunder – men også mer husleie og papirarbeid.');
+    return true;
+  }
+
+  // ---------- Fase 68: tall per utsalgssted ----------
+  // Omsetningen forrige måned fordeles etter hvor mange kunder hvert sted gir (en vanlig uke), varekostnaden
+  // i samme forhold, og husleia er stedets egen. Resultatet er før lønn og papirarbeid, som er felles.
+  // Gir null før den første hele måneden.
+  function avgWeight(id) {
+    var l = location(id);
+    return l.demand * (5 + 2 * l.weekend) / 7;
+  }
+  function outletStats(state) {
+    var last = state.monthHistory && state.monthHistory[state.monthHistory.length - 1];
+    var b = industry(state), list = outletList(state), od = Config.growth.outletDemand;
+    var weights = [1].concat(list.map(function (id) { return od * avgWeight(id); }));
+    var sum = weights.reduce(function (a, x) { return a + x; }, 0);
+    var royalty = state.franchise ? state.franchise.lastRoyalty || 0 : 0;
+    var revenue = last ? Math.max(0, last.revenue - (last.subRevenue || 0) - royalty) : null;
+    var goods = last && last.costs ? last.costs.varer || 0 : 0;
+    var rows = weights.map(function (w, i) {
+      var id = i === 0 ? 'hoved' : list[i - 1], l = i === 0 ? null : location(id);
+      var rent = i === 0 ? Math.round(b.rent * premises(state).rentMult) : Math.round(b.outletRent * l.rent);
+      var share = w / sum, rev = revenue === null ? null : Math.round(revenue * share);
+      return { index: i, loc: id, label: i === 0 ? 'Hovedbutikken' : l.label, icon: i === 0 ? '🏠' : l.icon, share: share,
+        revenue: rev, goods: revenue === null ? null : Math.round(goods * share), rent: rent,
+        profit: revenue === null ? null : Math.round(rev - goods * share - rent) };
+    });
+    return { rows: rows, month: last ? last.month : null };
+  }
+  // Legg ned et ekstra utsalgssted (index 1 = det første ekstra). Ingen penger tilbake.
+  function closeOutlet(state, index) {
+    var list = outletList(state);
+    if (index < 1 || index > list.length) return false;
+    var l = location(list[index - 1]);
+    list.splice(index - 1, 1);
+    state.business.outlets -= 1;
+    addLog(state, 'info', 'Du la ned ' + industry(state).outletLabel + ' nummer ' + (index + 1) + (l.id === 'nabolag' ? '' : ' (' + l.label.toLowerCase() + ')') +
+      '. Husleia på ' + formatMoney(Math.round(industry(state).outletRent * l.rent)) + '/mnd forsvinner, og kundene derfra også.');
+    return true;
+  }
+  function moveCost(state, locId) { return Math.round(outletCost(state, locId) * Config.growth.moveShare / 1000) * 1000; }
+  function moveOutlet(state, index, locId) {
+    var list = outletList(state), cost = moveCost(state, locId);
+    if (index < 1 || index > list.length || list[index - 1] === locId || state.money < cost) return false;
+    var from = location(list[index - 1]), to = location(locId);
+    state.money -= cost;
+    addCost(state, cost, 'annet');
+    list[index - 1] = to.id;
+    addLog(state, 'good', 'Du flyttet ' + industry(state).outletLabel + ' nummer ' + (index + 1) + ' fra ' + from.label.toLowerCase() + ' til ' + to.label.toLowerCase() +
+      ' for ' + formatMoney(cost) + '.');
     return true;
   }
 
@@ -995,7 +1046,7 @@ var Engine = (function () {
     monthlyRent: monthlyRent,
     premises: premises,
     nextPremises: nextPremises,
-    openOutlet: openOutlet, location: location, outletList: outletList, outletCost: outletCost, locationWeight: locationWeight,
+    openOutlet: openOutlet, outletStats: outletStats, closeOutlet: closeOutlet, moveOutlet: moveOutlet, moveCost: moveCost, location: location, outletList: outletList, outletCost: outletCost, locationWeight: locationWeight,
     upgradePremises: upgradePremises,
     groupOverhead: groupOverhead,
     outletDemandFactor: outletDemandFactor,

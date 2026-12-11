@@ -2642,3 +2642,17 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .sub-factors li { display: flex; justify-content: space-between; gap: 8px; }
 .sub-events li { font-size: 12px; line-height: 1.35; }
 .gap-why { color: var(--muted); }
+
+/* Fase 68: tall per sted, svar på anmeldelser og regionkontor */
+.outlet-stats { margin-top: 12px; }
+.outlet-stats[hidden] { display: none; }
+.outlet-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.outlet-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.outlet-table td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.outlet-table tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.outlet-table .actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.outlet-table select { max-width: 11em; }
+.sat-reply { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sat-replied { display: block; margin-top: 2px; }
+.region-auto { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.region-auto label { display: inline-flex; align-items: center; gap: 4px; }

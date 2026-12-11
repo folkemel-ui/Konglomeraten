@@ -118,6 +118,9 @@
       case 'manage': Group.setManagement(state, a, b); break;
       case 'hireDirector': Group.hireDirector(state, a, b); break;
       case 'buy': Group.buy(state, a, b === 'without'); break;   // fase 63: uten direktøren som følger med
+      case 'region': { var rw = String(b).split(':'); Group.appointRegion(state, a, rw[0], Number(rw[1])); break; }   // fase 68
+      case 'regionClose': Group.closeRegion(state, a); break;
+      case 'regionAuto': { var ra = String(b).split(':'); Group.setRegionAuto(state, a, ra[0], ra[1] === 'on'); break; }
       case 'buyComp': Group.buyCompetitor(state, a, b === 'merge'); break;
       case 'ipo': Stock.ipo(state, Number(a)); break;
       case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
@@ -214,6 +217,12 @@
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
     sellFranchise: undoable(function () { Franchise.sell(state); }, 'drift', 'Franchise solgt'),
+    // Fase 68: utsalgssteder, anmeldelser og franchise i utlandet
+    closeOutlet: undoable(function (i) { Engine.closeOutlet(state, i); }, 'drift', 'Utsalgsstedet er lagt ned'),
+    moveOutlet: undoable(function (i, loc) { Engine.moveOutlet(state, i, loc); }, 'drift', 'Utsalgsstedet er flyttet'),
+    replyReview: act(function (i, how) { Satisfaction.reply(state, i, how); }),
+    sellAbroad: undoable(function (m) { Franchise.sellAbroad(state, m); }, 'drift', function (m) { return 'Retten i ' + World.market(m).name + ' er solgt'; }),
+    endAbroad: act(function (id) { Franchise.terminateAbroad(state, id); }, 'drift'),
     endFranchise: act(function (id) { Franchise.terminate(state, id); }, 'drift'),
     hireManager: undoable(function () { Manager.hire(state); }, 'drift', 'Daglig leder ansatt'),
     fireManager: undoable(function () { Manager.fire(state); }, 'drift', 'Daglig leder sagt opp'),

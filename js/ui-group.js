@@ -78,6 +78,19 @@ var UIGroup = (function () {
         if (a === 'sub-open') { openSub = openSub === Number(b.dataset.id) ? null : Number(b.dataset.id); subPageKey = null; if (lastState) render(lastState);
           if (openSub) { var sp = $('sub-page'); if (sp && sp.scrollIntoView) sp.scrollIntoView({ block: 'nearest', behavior: UISettings.animations() ? 'smooth' : 'auto' }); }
           return; }
+        // Fase 68: regionkontor
+        if (a === 'region-appoint') {
+          var rs = $('region-who-' + b.dataset.arg);
+          if (!rs || !rs.value) return;
+          var who = rs.options[rs.selectedIndex].textContent, rl = Config.group.regions.find(function (r) { return r.id === b.dataset.arg; });
+          UIKit.ask('Gjøre ' + who + ' til regiondirektør for ' + rl.label + '?' + (rs.value.indexOf('sub:') === 0 ? ' Selskapet direktøren kommer fra, står uten leder til du (eller regiondirektøren) ansetter en ny.' : ''),
+            { title: 'Regiondirektør', ok: 'Ansett' }, function () { handlers.group('region', b.dataset.arg, rs.value); });
+          return;
+        }
+        if (a === 'region-close') {
+          UIKit.ask('Legge ned regionkontoret for ' + b.dataset.name + '? Regiondirektøren slutter.', { title: 'Regionkontor', ok: 'Legg ned', danger: true }, function () { handlers.group('regionClose', b.dataset.arg); });
+          return;
+        }
         if (a === 'sub-close') { openSub = null; subPageKey = null; if (lastState) render(lastState); return; }
         if (a === 'drawer-toggle') { drawerOpen = !drawerOpen; if (lastState) render(lastState); return; }
         if (a === 'rival') { rivalOpen = rivalOpen === b.dataset.arg ? null : b.dataset.arg; rankKey = null; if (lastState) render(lastState); return; }
@@ -237,6 +250,7 @@ var UIGroup = (function () {
       });
       panel.addEventListener('change', function (e) {
         if (e.target.dataset.manage) { holdOrder(Number(e.target.dataset.manage)); handlers.group('manage', Number(e.target.dataset.manage), e.target.value); }
+        if (e.target.dataset.regionAuto) { handlers.group('regionAuto', e.target.dataset.region, e.target.dataset.regionAuto + ':' + (e.target.checked ? 'on' : 'off')); return; }   // fase 68
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-market' && lastState) { filterMarket = e.target.value || null; e.target.blur(); render(lastState); }
@@ -1180,6 +1194,57 @@ var UIGroup = (function () {
     return 'Deg selv (' + H.round1(mi.hours) + ' t/dag · ' + (sub.management === 'manual' ? 'du leder ' + mi.count : H.round1(free) + ' t ledig') + ')';
   }
 
+  // ---------- Fase 68: regionkontor ----------
+  var regionsKey = null;
+  function renderRegions(state) {
+    var card = $('regions-card');
+    if (!card) return;
+    var k = Config.group.regionOffice, list = Group.regionList(state);
+    var show = state.subsidiaries.length >= k.minSubs || list.some(function (r) { return r.office; });
+    if (show) card.removeAttribute('data-gone'); else card.setAttribute('data-gone', '');
+    if (!show) return;
+    var cands = Group.regionCandidates(state);
+    var key = list.map(function (r) { return r.id + r.subs + ':' + r.none + ':' + (r.office ? r.office.director.id + JSON.stringify(r.office.auto) + (r.office.last ? r.office.last.day : '') : '') + (r.problem ? 'p' : ''); }).join(',') +
+      '|' + cands.map(function (c) { return c.kind + c.id; }).join(',');
+    var active = document.activeElement;
+    if (key === regionsKey || (active && active.tagName === 'SELECT' && $('regions').contains(active))) return;
+    regionsKey = key;
+    var h = UIKit.h, fmt = UIKit.fmt, offices = list.filter(function (r) { return r.office; });
+    $('regions-summary').textContent = offices.length ? offices.length + (offices.length === 1 ? ' regionkontor' : ' regionkontorer') + ' · lønn ' +
+      fmt(offices.reduce(function (a, r) { return a + r.salary; }, 0)) + '/mnd' : 'Ingen regionkontor ennå. Det trengs minst ' + k.minSubs + ' selskaper i en region.';
+    var box = $('regions');
+    box.innerHTML = '';
+    list.filter(function (r) { return r.subs > 0 || r.office; }).forEach(function (r) {
+      var o = r.office, row;
+      if (o) {
+        var d = o.director, autos = h('div', { class: 'region-auto' }, [['leaders', 'Ansett direktører'], ['expand', 'Utvid det som lønner seg']].map(function (x) {
+          var cb = h('input', { type: 'checkbox', 'data-region': r.id, 'data-region-auto': x[0] });
+          cb.checked = !!o.auto[x[0]];
+          return h('label', { class: 'small' }, [cb, document.createTextNode(' ' + x[1])]);
+        }));
+        row = h('div', { class: 'channel running', id: 'region-' + r.id }, [
+          UIKit.titled(r.label + ' · ' + d.name + ' ' + H.stars(d.skill), r.icon),
+          UIKit.moreMenu('region-' + r.id, [h('button', { class: 'small secondary danger', 'data-action': 'region-close', 'data-arg': r.id, 'data-name': r.label, text: 'Legg ned kontoret' })]),
+          h('span', { class: 'meta', text: r.subs + ' selskaper · +' + Math.round(k.bonus * d.skill * 100) + ' % omsetning · lønn ' + fmt(r.salary) + '/mnd · har ansatt ' + o.hired + ' og utvidet ' + o.expanded +
+            (o.last ? ' (forrige måned: ' + o.last.hired + ' og ' + o.last.expanded + ')' : '') + (r.none ? ' · ' + r.none + ' uten leder nå' : '') }),
+          autos
+        ]);
+      } else {
+        var sel = h('select', { id: 'region-who-' + r.id, 'aria-label': 'Regiondirektør for ' + r.label }, [h('option', { value: '', text: 'Velg direktør …' })].concat(cands.map(function (c) {
+          return h('option', { value: c.kind + ':' + c.id, text: c.director.name + ' ' + H.stars(c.director.skill) + ' · ' + (c.kind === 'sub' ? 'nå i ' + c.sub.name : 'søker jobb') +
+            ' · ' + fmt(Math.round(c.director.salary * k.salary)) + '/mnd' });
+        })));
+        var btn = h('button', { class: 'small', 'data-action': 'region-appoint', 'data-arg': r.id, text: 'Opprett' });
+        if (r.problem || !cands.length) { btn.disabled = true; sel.disabled = true; btn.title = r.problem || 'Ingen direktører å velge mellom'; }
+        row = h('div', { class: 'channel', id: 'region-' + r.id }, [
+          UIKit.titled(r.label, r.icon), h('div', { class: 'actions' }, [sel, btn]),
+          h('span', { class: 'meta' + (r.problem ? '' : ''), text: r.subs + ' selskaper' + (r.none ? ' · ' + r.none + ' uten leder' : '') + (r.problem ? ' · ' + r.problem : '') })
+        ]);
+      }
+      box.appendChild(row);
+    });
+  }
+
   // ---------- Fase 66: siden for ett selskap ----------
   var openSub = null, subPageKey = null;
   function renderSubPage(state) {
@@ -1708,6 +1773,7 @@ var UIGroup = (function () {
     renderMarketDetail(state);
     renderSubsidiaries(state);
     renderSubPage(state);   // fase 66
+    renderRegions(state);   // fase 68
     renderDirectors(state);
     renderAcquisitions(state);
     renderStock(state);

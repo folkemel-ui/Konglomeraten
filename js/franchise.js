@@ -6,6 +6,7 @@ var Franchise = (function () {
 
   function ensure(state) {
     if (!state.franchise) state.franchise = { list: [], sold: 0, royalties: 0, lastRoyalty: 0 };
+    if (!state.franchise.abroad) state.franchise.abroad = [];   // fase 68
     return state.franchise;
   }
   function list(state) { return state.franchise ? state.franchise.list : []; }
@@ -85,18 +86,33 @@ var Franchise = (function () {
 
   // Hver dag: franchisene selger. Billig – én løkke over en kort liste.
   function tick(state) {
-    var l = list(state);
-    if (!l.length) return;
+    var l = list(state), a = abroad(state);
+    if (!l.length && !a.length) return;
     var weekend = Engine.isWeekend(state.day) ? Engine.industry(state).weekendBoost : 1;
     for (var i = 0; i < l.length; i++) l[i].month += dailyRevenue(state, l[i]) * weekend;
+    for (var j = 0; j < a.length; j++) a[j].month += abroadDaily(state, a[j]) * weekend;   // fase 68
   }
 
   // Ved månedsslutt: royalty inn, merkevaren sprer seg, og dårlige franchisetakere kan lage trøbbel.
   // Returnerer royaltyen (legges til omsetningen av Engine.tick).
   function monthly(state) {
-    var l = list(state);
-    if (!l.length) return 0;
+    var l = list(state), a = abroad(state);
+    if (!l.length && !a.length) return 0;
     var c = cfg(), fr = state.franchise, royalty = 0;
+    // Fase 68: landene i utlandet
+    var rndA = Investments.dayNoise(state.day, 3500);
+    a.forEach(function (f) {
+      royalty += f.month * ac().royalty;
+      f.total += f.month;
+      f.lastMonth = Math.round(f.month * ac().royalty);
+      f.month = 0;
+      var risk = (ac().badBelow - f.quality) * ac().badChance;
+      if (risk > 0 && rndA() < risk) {
+        Marketing.changeReputation(state, -ac().badReputation);
+        f.trouble = (f.trouble || 0) + 1;
+        Engine.log(state, 'bad', 'Franchisetakeren i ' + World.market(f.market).name + ' fikk dårlig omtale i avisene der. Det smitter over på deg: omdømme −' + ac().badReputation + '.');
+      }
+    });
     var rnd = Investments.dayNoise(state.day, 3300);
     l.forEach(function (f) {
       royalty += f.month * c.royalty;
@@ -117,6 +133,70 @@ var Franchise = (function () {
     return royalty;
   }
 
+  // ---------- Fase 68: franchise i utlandet – retten til et helt land ----------
+  function ac() { return cfg().abroad; }
+  function abroad(state) { return state.franchise && state.franchise.abroad ? state.franchise.abroad : []; }
+  function abroadFee(state, marketId) {
+    var m = World.market(marketId);
+    return Math.round(fee(state) * ac().fee * m.size * m.setupMult / 10000) * 10000;
+  }
+  function abroadRequirements(state) {
+    var k = ac();
+    return [
+      { text: 'Minst ' + k.minFranchises + ' franchiser i Norge', ok: count(state) >= k.minFranchises, now: String(count(state)) },
+      { text: 'Omdømme minst ' + k.minReputation, ok: state.reputation >= k.minReputation, now: String(Math.round(state.reputation)) },
+      { text: 'Merkevare minst ' + k.minBrand, ok: state.brand >= k.minBrand, now: String(Math.round(state.brand)) }
+    ];
+  }
+  function abroadMarkets(state) {
+    var sold = {};
+    abroad(state).forEach(function (f) { sold[f.market] = true; });
+    return Config.markets.filter(function (m) { return m.id !== 'norge' && !sold[m.id]; }).map(function (m) { return m.id; });
+  }
+  function abroadProblem(state, marketId) {
+    var miss = abroadRequirements(state).filter(function (r) { return !r.ok; });
+    if (miss.length) return miss[0].text;
+    if (marketId === 'norge') return 'Norge er hjemmemarkedet';
+    if (abroad(state).some(function (f) { return f.market === marketId; })) return 'Landet er allerede solgt';
+    return null;
+  }
+  // Omsetningen i landet en vanlig dag: som scale franchiser, ganger landets størrelse, hvor godt bransjen passer og valutaen.
+  function abroadDaily(state, f) {
+    var m = World.market(f.market);
+    return dailyRevenue(state, f) * ac().scale * m.size * World.culture(m, state.industry) * World.fx(state, f.market);
+  }
+  function abroadPlan(state, marketId) {
+    var f = { market: marketId, quality: ac().qualityMin + ac().qualitySpan / 2 };
+    return { fee: abroadFee(state, marketId), monthly: Math.round(abroadDaily(state, f) * Config.monthLength * ac().royalty), problem: abroadProblem(state, marketId) };
+  }
+  function sellAbroad(state, marketId) {
+    if (abroadProblem(state, marketId) || !World.market(marketId)) return null;
+    var fr = ensure(state), m = World.market(marketId);
+    var rnd = Investments.dayNoise(state.day, 3400 + fr.abroad.length);
+    var f = { id: state.nextId++, market: marketId, quality: Math.round((ac().qualityMin + rnd() * ac().qualitySpan) * 100) / 100, day: state.day, month: 0, total: 0 };
+    var amount = abroadFee(state, marketId);
+    fr.abroad.push(f);
+    state.money += amount;
+    state.month.revenue += amount;
+    state.totals.revenue += amount;
+    Engine.log(state, 'good', '🌍 Du solgte retten til å drive ' + state.business.name + ' i ' + m.name + ' for ' + Engine.formatMoney(amount) + '. Du får ' +
+      Math.round(ac().royalty * 100) + ' % av omsetningen der hver måned.');
+    Timeline.add(state, '🌍', state.business.name + ' åpnet i ' + m.name + ' gjennom en franchisetaker.', { key: 'franchise-abroad-' + marketId });
+    return f;
+  }
+  function abroadBuyout(state, f) { return Math.round(abroadFee(state, f.market) * ac().buyoutShare / 1000) * 1000; }
+  function terminateAbroad(state, id) {
+    var fr = ensure(state), f = fr.abroad.find(function (x) { return x.id === id; });
+    if (!f) return false;
+    var cost = abroadBuyout(state, f);
+    if (state.money < cost) return false;
+    state.money -= cost;
+    Engine.addCost(state, cost, 'annet');
+    fr.abroad = fr.abroad.filter(function (x) { return x.id !== id; });
+    Engine.log(state, 'info', 'Du kjøpte tilbake retten i ' + World.market(f.market).name + ' for ' + Engine.formatMoney(cost) + '.');
+    return true;
+  }
+
   // Kundene du mister til franchisene (1 = ingen).
   function homeFactor(state) {
     var n = count(state);
@@ -132,6 +212,8 @@ var Franchise = (function () {
   return {
     ensure: ensure, list: list, count: count, limit: limit, fee: fee, requirements: requirements, problem: problem, unlocked: unlocked,
     sell: sell, buyoutCost: buyoutCost, terminate: terminate, dailyRevenue: dailyRevenue, tick: tick, monthly: monthly,
-    homeFactor: homeFactor, adminHours: adminHours, expectedMonthly: expectedMonthly
+    homeFactor: homeFactor, adminHours: adminHours, expectedMonthly: expectedMonthly,
+    abroad: abroad, abroadFee: abroadFee, abroadRequirements: abroadRequirements, abroadMarkets: abroadMarkets, abroadProblem: abroadProblem,
+    abroadPlan: abroadPlan, sellAbroad: sellAbroad, abroadBuyout: abroadBuyout, terminateAbroad: terminateAbroad, abroadDaily: abroadDaily
   };
 })();

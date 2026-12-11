@@ -817,6 +817,43 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 68: tall per sted, svar på anmeldelser, regionkontor og franchise i utlandet
+      var g68 = w.Engine.newGame('kaffebar', 'Sted AS', 'Siri Sted');
+      w.Engine.ensureFields(g68);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g68.ui.unlocked[k] = 1; });
+      g68.money = 5e7;
+      w.Engine.openOutlet(g68, 'sentrum'); w.Engine.openOutlet(g68, 'forstad');
+      g68.monthHistory.push({ month: 1, revenue: 200000, subRevenue: 0, costs: { varer: 60000 } });
+      w.Franchise.ensure(g68);
+      g68.franchise.list = [1, 2, 3].map(function (i) { return { id: 9900 + i, town: 'By' + i, quality: 1, day: 1, month: 0, total: 0 }; });
+      g68.reputation = 70; g68.brand = 30;
+      w.Satisfaction.ensure(g68).reviews = [{ day: g68.day, stars: 2, text: 'Tomt.', who: 'Ola N.' }];
+      ['norge', 'sverige', 'danmark'].forEach(function (m) { w.Group.establish(g68, 'kaffebar', m); });
+      g68.directorCandidates = [{ id: 9801, name: 'Region Sjef', skill: 4, personality: 'lojal', salary: 40000 }];
+      w.UI.showTab('drift'); w.UI.render(g68, 0); w.UIKit.showPane('growth-pane'); w.UI.render(g68, 0);
+      report('Fase 68: tabellen med tall per sted', w.document.querySelectorAll('#outlet-stats tbody tr').length === 3 &&
+        !!w.document.querySelector('#outlet-row-2 [data-outlet="close"]'), text(w, 'outlet-stats'));
+      // Knappene går til spillet i main.js (ikke g68): svar nei, og legg ned direkte.
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.querySelector('#outlet-row-2 [data-outlet="close"]').click();
+      report('Fase 68: «Legg ned» spør først', /Legge ned .+ \(forstad\)/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.Engine.closeOutlet(g68, 2);
+      w.UI.render(g68, 0);
+      report('Fase 68: tabellen følger med når et sted legges ned', w.document.querySelectorAll('#outlet-stats tbody tr').length === 2);
+      report('Fase 68: franchise i utlandet kan selges', !!w.document.querySelector('#franchise #abroad-market') && !!w.document.querySelector('#franchise [data-franchise="abroad"]'));
+      w.UI.showTab('marked'); w.UI.render(g68, 0);
+      var rb68 = w.document.querySelector('#sat-reply-0 [data-reply="sorry"]');
+      report('Fase 68: dårlig anmeldelse har svarknapper', !!rb68 && w.document.querySelectorAll('#sat-reply-0 [data-reply]').length === 3);
+      w.Satisfaction.reply(g68, 0, 'sorry');
+      w.UI.render(g68, 0);
+      report('Fase 68: svaret vises under anmeldelsen', /unnskyldning/.test(text(w, 'satisfaction')) && !w.document.getElementById('sat-reply-0'));
+      w.UI.showTab('konsern'); w.UIGroup.showSub('konsern'); w.UI.render(g68, 0);
+      var rc68 = w.document.getElementById('regions-card');
+      report('Fase 68: regionkontor-kortet vises med Norden', !!rc68 && !rc68.hasAttribute('data-gone') && !!w.document.getElementById('region-who-norden'));
+      w.Group.appointRegion(g68, 'norden', 'candidate', 9801);
+      w.UI.render(g68, 0);
+      report('Fase 68: regiondirektøren står i kortet', /Region Sjef/.test(text(w, 'region-norden')) && w.document.querySelectorAll('#region-norden [data-region-auto]').length === 2);
+      w.localStorage.removeItem('konglomerat-test-answer');
       var g37 = w.Engine.newGame('kaffebar', 'Rom AS', 'Rut Rom');
       w.Engine.ensureFields(g37);
       g37.money = 5e9;

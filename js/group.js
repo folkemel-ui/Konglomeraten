@@ -67,6 +67,7 @@ var Group = (function () {
     f *= Football.subFactor(state, sub);   // fase 33: reklame på drakta
     f *= Patents.subFactor(state, sub);   // fase 36: eksklusive patenter fra felles forskning
     f *= Frontier.subFactor(state, sub);   // fase 38: satellittene og romteknologien
+    f *= regionFactor(state, sub);   // fase 68: regionkontoret
     return f;
   }
 
@@ -745,6 +746,116 @@ var Group = (function () {
     }
   }
 
+  // ---------- Fase 68: regionkontor ----------
+  var REGION_OF = null;
+  function regionOf(marketId) {
+    if (!REGION_OF) {
+      REGION_OF = {};
+      cfg().regions.forEach(function (r) { r.markets.forEach(function (m) { REGION_OF[m] = r.id; }); });
+    }
+    return REGION_OF[marketId] || null;
+  }
+  function regionDef(id) { return cfg().regions.find(function (r) { return r.id === id; }) || null; }
+  function regionSubs(state, id) { return state.subsidiaries.filter(function (s) { return regionOf(s.market) === id; }); }
+  function regionOffice(state, id) { return (state.regions || {})[id] || null; }
+  function regionFactor(state, sub) {
+    var regs = state.regions;
+    if (!regs) return 1;
+    var o = regs[regionOf(sub.market)];
+    return o && o.director ? 1 + cfg().regionOffice.bonus * o.director.skill : 1;
+  }
+  function regionSalary(o) { return o && o.director ? Math.round(o.director.salary * cfg().regionOffice.salary) : 0; }
+  // Regionene med antall selskaper, kontoret og om det kan opprettes.
+  function regionList(state) {
+    return cfg().regions.map(function (r) {
+      var subs = regionSubs(state, r.id), o = regionOffice(state, r.id);
+      return { id: r.id, label: r.label, icon: r.icon, subs: subs.length, office: o, salary: regionSalary(o),
+        none: subs.filter(function (s) { return s.management === 'none'; }).length, problem: regionProblem(state, r.id) };
+    });
+  }
+  function regionProblem(state, id) {
+    var k = cfg().regionOffice, n = regionSubs(state, id).length;
+    if (regionOffice(state, id)) return null;
+    return n < k.minSubs ? 'Trenger minst ' + k.minSubs + ' selskaper i regionen (har ' + n + ')' : null;
+  }
+  // Hvem som kan bli regiondirektør: kandidatene som søker jobb, og direktørene i selskapene (de flyttes opp).
+  function regionCandidates(state) {
+    var out = state.directorCandidates.map(function (d) { return { kind: 'candidate', id: d.id, director: d }; });
+    state.subsidiaries.forEach(function (s) { if (s.management === 'director' && s.director) out.push({ kind: 'sub', id: s.id, director: s.director, sub: s }); });
+    return out.sort(function (a, b) { return b.director.skill - a.director.skill || a.director.salary - b.director.salary; });
+  }
+  function appointRegion(state, id, kind, whoId) {
+    var r = regionDef(id);
+    if (!r || regionProblem(state, id)) return false;
+    var d = null, from = '';
+    if (kind === 'candidate') {
+      d = state.directorCandidates.find(function (c) { return c.id === whoId; });
+      if (d) state.directorCandidates = state.directorCandidates.filter(function (c) { return c.id !== whoId; });
+    } else if (kind === 'sub') {
+      var sub = find(state, whoId);
+      if (sub && sub.director) { d = sub.director; sub.director = null; sub.management = 'none'; sub.managedDay = state.day; from = ' (fra ' + sub.name + ', som nå trenger en ny leder)'; }
+    }
+    if (!d) return false;
+    if (!state.regions) state.regions = {};
+    var old = state.regions[id];
+    state.regions[id] = { director: d, since: state.day, auto: old ? old.auto : { leaders: true, expand: true }, hired: 0, expanded: 0 };
+    Engine.log(state, 'good', '🗺️ ' + d.name + ' er ny regiondirektør for ' + r.label + from + '. Lønn ' + fmt(regionSalary(state.regions[id])) + '/mnd.');
+    return true;
+  }
+  function closeRegion(state, id) {
+    var o = regionOffice(state, id), r = regionDef(id);
+    if (!o) return false;
+    delete state.regions[id];
+    Engine.log(state, 'info', 'Regionkontoret for ' + r.label + ' er lagt ned. ' + (o.director ? o.director.name + ' har sluttet.' : ''));
+    return true;
+  }
+  function setRegionAuto(state, id, key, on) {
+    var o = regionOffice(state, id);
+    if (!o || (key !== 'leaders' && key !== 'expand')) return false;
+    o.auto[key] = !!on;
+    return true;
+  }
+  // Ved månedsslutt: lønn, og de små avgjørelsene i regionen.
+  function regionMonthly(state) {
+    var regs = state.regions;
+    if (!regs) return;
+    var k = cfg().regionOffice;
+    Object.keys(regs).forEach(function (id) {
+      var o = regs[id], r = regionDef(id);
+      if (!o || !o.director || !r) return;
+      var pay = regionSalary(o);
+      state.money -= pay;
+      Engine.addCost(state, pay, 'konsern');
+      var hired = 0, expanded = 0, subs = regionSubs(state, id);
+      if (o.auto.leaders) {
+        problemOrder(subs.filter(function (s) { return s.management === 'none'; })).forEach(function (s) {
+          // Den av kandidatene som gir best resultat for akkurat dette selskapet – bare om det blir bedre enn uten leder.
+          var best = null, bestV = expectedMonthlyProfit(state, s);
+          state.directorCandidates.forEach(function (d) {
+            var v = expectedMonthlyProfit(state, Object.assign({}, s, { management: 'director', director: d }));
+            if (v > bestV + 0.5) { best = d; bestV = v; }
+          });
+          if (best && hireDirector(state, best.id, s.id)) hired++;
+        });
+      }
+      if (o.auto.expand) {
+        var budget = Math.max(0, state.money) * k.expandShare;
+        subs.map(function (s) { return { s: s, g: upgradeGain(state, s) }; })
+          .filter(function (x) { return !x.g.max && x.g.gain > 0 && x.g.months <= k.paybackMonths && x.s.lastMonthProfit > 0; })
+          .sort(function (a, b) { return a.g.months - b.g.months; })
+          .forEach(function (x) {
+            if (expanded >= k.maxExpand || x.g.cost > budget) return;
+            if (upgrade(state, x.s.id)) { budget -= x.g.cost; expanded++; }
+          });
+      }
+      o.hired += hired; o.expanded += expanded;
+      o.last = { day: state.day, hired: hired, expanded: expanded };
+      if (hired || expanded) Engine.log(state, 'info', '🗺️ Regiondirektør ' + o.director.name + ' (' + r.label + '): ' +
+        [hired ? 'ansatte ' + hired + (hired === 1 ? ' direktør' : ' direktører') : '', expanded ? 'utvidet ' + expanded + (expanded === 1 ? ' selskap' : ' selskaper') : '']
+          .filter(Boolean).join(' og ') + '.');
+    });
+  }
+
   function monthEnd(state, rand) {
     state.subsidiaries.forEach(function (sub) {
       var m = World.market(sub.market);
@@ -785,6 +896,7 @@ var Group = (function () {
         });
       }
     });
+    regionMonthly(state);   // fase 68: regionkontorene
     var boost = mediaBoost(state);   // fase 24: mediehuset
     if (boost && state.day % (Config.monthLength * 3) === 0) {
       Engine.log(state, 'good', '📰 Mediehusene dine ga god omtale: omdømmet steg med ' + boost + ' denne måneden.');
@@ -812,6 +924,8 @@ var Group = (function () {
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
+    regionOf: regionOf, regionList: regionList, regionProblem: regionProblem, regionCandidates: regionCandidates, appointRegion: appointRegion,
+    closeRegion: closeRegion, setRegionAuto: setRegionAuto, regionMonthly: regionMonthly, regionFactor: regionFactor, regionSalary: regionSalary, regionSubs: regionSubs,
     subTags: subTags, profitGap: profitGap, subFactors: subFactors, subPage: subPage, manualInfo: manualInfo, losingStreak: losingStreak, expectedOwn: expectedOwn,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, bulkPlan: bulkPlan, bulk: bulk, buy: buy, competitorPrice: competitorPrice,
     bestDirectorFor: bestDirectorFor, buyProblem: buyProblem, bigBuy: bigBuy, holdingNeed: holdingNeed, competitorPlan: competitorPlan,

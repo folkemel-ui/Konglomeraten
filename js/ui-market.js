@@ -65,6 +65,9 @@ var UIMarket = (function () {
     $('satisfaction').addEventListener('click', function (e) {
       var g = e.target.closest('[data-sat-go]');
       if (g) UI.goTo(g.dataset.satGo, g.dataset.satFocus);
+      // Fase 68: svar på en anmeldelse
+      var r = e.target.closest('[data-reply]');
+      if (r && !r.disabled) handlers.replyReview(Number(r.dataset.index), r.dataset.reply);
     });
   }
 
@@ -92,7 +95,7 @@ var UIMarket = (function () {
     var s = state.satisfaction;
     if (!s) return;
     var p = s.parts || {};
-    var key = [Math.round(s.value), Math.round(s.target || 0), s.reviews.length ? s.reviews[0].day : '',
+    var key = [Math.round(s.value), Math.round(s.target || 0), s.reviews.length ? s.reviews[0].day : '', s.reviews.map(function (r) { return r.reply || ''; }).join(','), state.day, Math.round(state.money / 1000),
       SAT_PARTS.map(function (x) { return Math.round(p[x[0]] || 0); }).join(',')].join('|');
     if (key === satKey) return;
     satKey = key;
@@ -123,10 +126,30 @@ var UIMarket = (function () {
         return h('li', null, [
           h('span', { class: 'sat-stars s' + r.stars, 'aria-label': r.stars + ' av 5 stjerner', text: starRow(r.stars) }),
           h('span', { class: 'sat-text', text: '«' + r.text + '»' }),
-          h('span', { class: 'muted small', text: r.who + ' · ' + Engine.dateText(r.day) })
+          h('span', { class: 'muted small', text: r.who + ' · ' + Engine.dateText(r.day) }),
+          replyRow(state, s, r)
         ]);
       })));
+      var open = Satisfaction.openReviews(state);
+      if (open) box.appendChild(h('p', { class: 'muted small', text: 'Svar på dårlige anmeldelser innen ' + Config.satisfaction.replyDays + ' dager: en unnskyldning hjelper litt, kompensasjon mer, og å ignorere dem koster litt omdømme.' }));
     }
+  }
+
+  // Fase 68: knappene under en dårlig anmeldelse, eller hva du svarte.
+  var REPLY_DONE = { sorry: '✓ Du ba om unnskyldning', compensate: '✓ Du ga kompensasjon', ignore: 'Ignorert' };
+  function replyRow(state, s, r) {
+    var h = UIKit.h, i = s.reviews.indexOf(r);
+    if (r.reply) return h('span', { class: 'small sat-replied ' + (r.reply === 'ignore' ? 'muted' : 'good'), text: REPLY_DONE[r.reply] });
+    if (!Satisfaction.canReply(state, r)) return null;
+    var reps = Config.satisfaction.replies;
+    return h('div', { class: 'sat-reply', id: 'sat-reply-' + i }, Object.keys(reps).map(function (k) {
+      var cost = Satisfaction.replyCost(state, k), prob = Satisfaction.replyProblem(state, i, k);
+      var b = h('button', { type: 'button', class: 'small ' + (k === 'ignore' ? 'ghost' : 'secondary'), 'data-reply': k, 'data-index': String(i),
+        title: (reps[k].sat ? 'Tilfredshet +' + String(reps[k].sat).replace('.', ',') + ' · ' : '') + 'omdømme ' + (reps[k].rep > 0 ? '+' : '−') + String(Math.abs(reps[k].rep)).replace('.', ','),
+        text: reps[k].label + (cost ? ' (' + UIKit.fmt(cost) + ')' : '') });
+      if (prob) { b.disabled = true; b.title = prob; }
+      return b;
+    }));
   }
 
   function renderSupply(state) {

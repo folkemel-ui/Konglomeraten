@@ -15,7 +15,21 @@ var UIDrift = (function () {
     handlers = hd;
     grab(['biz-name', 'biz-industry', 'price', 'price-label', 'price-hint', 'production', 'production-label',
       'facts', 'today', 'hours', 'hours-total', 'cashflow', 'cash-summary', 'chart', 'garage-tag', 'hours-intro',
-      'growth', 'growth-intro', 'franchise', 'franchise-card', 'franchise-summary']);
+      'growth', 'growth-intro', 'franchise', 'franchise-card', 'franchise-summary', 'outlet-stats']);
+    // Fase 68: tall per sted – flytt eller legg ned
+    el['outlet-stats'].addEventListener('click', function (e) {
+      var b = e.target.closest('[data-outlet]');
+      if (!b || b.disabled) return;
+      var i = Number(b.dataset.index);
+      if (b.dataset.outlet === 'close') {
+        UIKit.ask('Legge ned ' + b.dataset.name + '? Husleia (' + b.dataset.rent + '/mnd) forsvinner, men kundene derfra også. Du får ingen penger igjen for stedet.',
+          { title: 'Legg ned utsalgssted', ok: 'Legg ned', danger: true }, function () { handlers.closeOutlet(i); });
+      }
+      if (b.dataset.outlet === 'move') {
+        var sel = el['outlet-stats'].querySelector('[data-move-to="' + i + '"]');
+        if (sel && sel.value) handlers.moveOutlet(i, sel.value);
+      }
+    });
     el.growth.addEventListener('click', function (e) {
       var b = e.target.closest('[data-growth]');
       if (!b) return;
@@ -29,6 +43,20 @@ var UIDrift = (function () {
       var b = e.target.closest('[data-franchise]');
       if (!b) return;
       if (b.dataset.franchise === 'sell') handlers.sellFranchise();
+      // Fase 68: retten til et helt land
+      if (b.dataset.franchise === 'abroad') {
+        var ms = el.franchise.querySelector('#abroad-market'), mid = ms && ms.value;
+        if (!mid || !lastState) return;
+        var pl = Franchise.abroadPlan(lastState, mid);
+        UIKit.ask('Selge retten til å drive ' + lastState.business.name + ' i ' + World.market(mid).name + ' for ' + fmt(pl.fee) + '? Du får ' +
+          Math.round(Config.franchise.abroad.royalty * 100) + ' % av omsetningen der, ca. ' + fmt(pl.monthly) + '/mnd med en middels franchisetaker. ' +
+          'Hvor flink franchisetakeren er, vet du først når de er i gang – en svak en kan skade omdømmet ditt.',
+          { title: 'Franchise i utlandet', ok: 'Selg retten' }, function () { handlers.sellAbroad(mid); });
+      }
+      if (b.dataset.franchise === 'end-abroad') {
+        UIKit.ask('Kjøpe tilbake retten i ' + b.dataset.name + '? Det koster ' + b.dataset.value + '.',
+          { title: 'Kjøp tilbake', ok: 'Kjøp tilbake', danger: true }, function () { handlers.endAbroad(Number(b.dataset.id)); });
+      }
       if (b.dataset.franchise === 'end') {
         UIKit.ask('Si opp franchiseavtalen i ' + b.dataset.name + '? Det koster ' + b.dataset.value + ' å komme ut av den.',
           { title: 'Si opp franchise', ok: 'Si opp', danger: true }, function () { handlers.endFranchise(Number(b.dataset.id)); });
@@ -106,7 +134,8 @@ var UIDrift = (function () {
     // Knappene bygges bare på nytt når noe endres – ellers kan et klikk forsvinne mens spillet går.
     var mgrNow = Manager.get(state);
     var key = [state.industry, biz.outlets, outletLoc, prem.label, next ? next.cost : '', state.money >= locCost, next ? state.money >= next.cost : '',
-      mgrNow ? JSON.stringify(mgrNow) : '', Manager.salary(state), !Manager.problem(state, 'hire'), isUnlocked(state, 'ansatte')].join('|');
+      mgrNow ? JSON.stringify(mgrNow) : '', Manager.salary(state), !Manager.problem(state, 'hire'), isUnlocked(state, 'ansatte'),
+      state.monthHistory.length, (biz.outletList || []).join(','), Math.round(state.money / 1e4)].join('|');   // fase 68: tall per sted
     if (key === growthKey) return;
     growthKey = key;
     el.growth.innerHTML = '';
@@ -134,6 +163,7 @@ var UIDrift = (function () {
           ' % produksjon · plass til ' + next.maxHours + ' produksjonstimer · husleie ×' + next.rentMult })
       ]));
     }
+    renderOutletStats(state, b);
     var m = Manager.get(state);
     if (m) {
       el.growth.appendChild(h('div', { class: 'channel running' }, [
@@ -153,6 +183,48 @@ var UIDrift = (function () {
     }
   }
 
+  // Fase 68: tall per utsalgssted (forrige måned) med «Flytt» og «Legg ned».
+  function renderOutletStats(state, b) {
+    var box = el['outlet-stats'], st = Engine.outletStats(state);
+    box.hidden = st.rows.length < 2;
+    box.innerHTML = '';
+    if (box.hidden) return;
+    var short = UIKit.short;
+    box.appendChild(h('h3', { class: 'section-title', text: 'Tall per sted' + (st.month ? ' · forrige måned' : '') }));
+    if (st.rows[0].revenue === null) { box.appendChild(h('p', { class: 'muted small', text: 'Tallene kommer etter den første hele måneden.' })); return; }
+    var worst = st.rows.slice(1).reduce(function (a, r) { return !a || r.profit < a.profit ? r : a; }, null);
+    var table = h('table', { class: 'outlet-table' }, [h('thead', null, [h('tr', null, ['Sted', 'Omsetning', 'Husleie', 'Resultat', ''].map(function (t) { return h('th', { text: t }); }))])]);
+    var body = h('tbody');
+    st.rows.forEach(function (r) {
+      var actions = null;
+      if (r.index > 0) {
+        var sel = h('select', { 'data-move-to': String(r.index), 'aria-label': 'Flytt ' + r.label.toLowerCase() + ' til' }, [h('option', { value: '', text: 'Flytt til …' })]
+          .concat(Config.growth.locations.filter(function (l) { return l.id !== r.loc; }).map(function (l) {
+            var c = Engine.moveCost(state, l.id);
+            var o = h('option', { value: l.id, text: l.icon + ' ' + l.label + ' (' + short(c) + ')' });
+            if (state.money < c) o.disabled = true;
+            return o;
+          })));
+        actions = h('div', { class: 'actions' }, [sel,
+          h('button', { class: 'small secondary', 'data-outlet': 'move', 'data-index': String(r.index), text: 'Flytt' }),
+          h('button', { class: 'small secondary danger', 'data-outlet': 'close', 'data-index': String(r.index), 'data-name': b.outletLabel + ' nummer ' + (r.index + 1) + ' (' + r.label.toLowerCase() + ')',
+            'data-rent': fmt(r.rent), text: 'Legg ned' })]);
+      }
+      body.appendChild(h('tr', { class: r === worst && r.profit < 0 ? 'warn-row' : '', id: 'outlet-row-' + r.index }, [
+        h('td', null, [h('span', { text: r.icon + ' ' + (r.index === 0 ? r.label : '#' + (r.index + 1) + ' ' + r.label) })]),
+        h('td', { text: short(r.revenue) }),
+        h('td', { class: 'muted', text: short(r.rent) }),
+        h('td', { class: r.profit >= 0 ? 'good' : 'bad', text: (r.profit >= 0 ? '+' : '') + short(r.profit) }),
+        h('td', null, [actions])
+      ]));
+    });
+    table.appendChild(body);
+    UIKit.labelCells(table);
+    box.appendChild(table);
+    box.appendChild(h('p', { class: 'muted small', text: 'Omsetningen er fordelt etter hvor mange kunder hvert sted gir i en vanlig uke. Resultatet er før lønn og papirarbeid, som er felles.' +
+      (worst && worst.profit < 0 ? ' Det svakeste stedet taper penger – vurder å flytte det eller legge det ned.' : '') }));
+  }
+
   // Fase 32: franchise – salg av nye avtaler og listen over franchisetakerne.
   var franchiseKey = null;
   function qualityText(q) { return q >= 1.1 ? ['Svært flink', 'good'] : q >= 0.9 ? ['Flink', 'good'] : q >= 0.8 ? ['Middels', 'warn'] : ['Svak', 'bad']; }
@@ -162,7 +234,10 @@ var UIDrift = (function () {
     if (!show) return;
     var list = Franchise.list(state), fr = state.franchise, problem = Franchise.problem(state);
     var key = [list.length, list.map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0); }).join(','), problem,
-      Franchise.fee(state), Franchise.limit(state), fr.lastRoyalty, state.money >= Franchise.buyoutCost(state)].join('|');
+      Franchise.fee(state), Franchise.limit(state), fr.lastRoyalty, state.money >= Franchise.buyoutCost(state),
+      // Fase 68: utlandet
+      Franchise.abroad(state).map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0); }).join(','),
+      Franchise.abroadRequirements(state).map(function (r) { return r.ok ? 1 : 0; }).join(''), Math.round(state.money / 1e5)].join('|');
     if (key === franchiseKey) return;
     franchiseKey = key;
     el['franchise-summary'].textContent = list.length
@@ -185,6 +260,46 @@ var UIDrift = (function () {
       el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running') }, [
         h('strong', { text: f.town }), eb,
         h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true)) +
+          (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : ''))])
+      ]));
+    });
+    renderAbroad(state);
+  }
+
+  // Fase 68: franchise i utlandet – retten til et helt land.
+  var abroadPick = null;
+  function renderAbroad(state) {
+    var box = el.franchise, reqs = Franchise.abroadRequirements(state), miss = reqs.filter(function (r) { return !r.ok; });
+    box.appendChild(h('h3', { class: 'section-title', text: '🌍 I utlandet' }));
+    if (miss.length) {
+      box.appendChild(h('p', { class: 'muted small', id: 'abroad-needs', text: 'Selg retten til et helt land når du har: ' + reqs.map(function (r) {
+        return (r.ok ? '✓ ' : '○ ') + r.text.charAt(0).toLowerCase() + r.text.slice(1) + (r.ok ? '' : ' (nå ' + r.now + ')');
+      }).join(', ') + '.' }));
+    } else {
+      var markets = Franchise.abroadMarkets(state);
+      if (markets.indexOf(abroadPick) < 0) abroadPick = markets.slice().sort(function (a, b) { return Franchise.abroadPlan(state, b).monthly - Franchise.abroadPlan(state, a).monthly; })[0] || null;
+      if (abroadPick) {
+        var sel = h('select', { id: 'abroad-market', 'aria-label': 'Land' }, markets.map(function (id) {
+          var pl = Franchise.abroadPlan(state, id), o = h('option', { value: id, text: World.market(id).name + ' · ' + UIKit.short(pl.fee) + ' + ca. ' + UIKit.short(pl.monthly) + '/mnd' });
+          if (id === abroadPick) o.selected = true;
+          return o;
+        }));
+        sel.addEventListener('change', function () { abroadPick = sel.value; });
+        box.appendChild(h('div', { class: 'channel' }, [
+          UIKit.titled('Selg retten til et land', '🌍'),
+          h('div', { class: 'actions' }, [sel, h('button', { class: 'small primary', 'data-franchise': 'abroad', text: 'Selg' })]),
+          h('span', { class: 'meta', text: 'Engangssum nå og ' + Math.round(Config.franchise.abroad.royalty * 100) + ' % av omsetningen i landet hver måned. ' +
+            'Franchisetakeren driver mange steder, men kvaliteten er mer usikker enn hjemme.' })
+        ]));
+      }
+    }
+    Franchise.abroad(state).forEach(function (f) {
+      var qt = qualityText(f.quality), cost = Franchise.abroadBuyout(state, f), m = World.market(f.market);
+      var eb = h('button', { class: 'small secondary danger', 'data-franchise': 'end-abroad', 'data-id': String(f.id), 'data-name': m.name, 'data-value': fmt(cost), text: 'Kjøp tilbake (' + fmt(cost) + ')' });
+      if (state.money < cost) eb.disabled = true;
+      box.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running'), id: 'abroad-' + f.market }, [
+        h('strong', { text: m.name }), UIKit.moreMenu('abroad-' + f.id, [eb]),
+        h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'royalty ' + fmt(f.lastMonth) + ' forrige måned' : 'solgt ' + Engine.dateText(f.day, true)) +
           (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : ''))])
       ]));
     });

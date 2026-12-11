@@ -555,6 +555,7 @@ var Config = {
       { label: 'Større lokale', productivity: 1.25, rentMult: 1.4, cost: 60000, maxHours: 70 },
       { label: 'Eget produksjonslokale', productivity: 1.6, rentMult: 2, cost: 250000, maxHours: 160 }
     ],
+    moveShare: 0.5,           // fase 68: å flytte et utsalgssted koster halvparten av et nytt på det nye stedet
     salesHoursPerOutlet: 30,  // salgstimer hvert utsalgssted har plass til
     overflowShare: 0.2,
     // Fase 22: beliggenhet for nye utsalgssteder. demand/rent/cost ganges med outletDemand, outletRent og outletCost.
@@ -670,6 +671,10 @@ var Config = {
     badChance: 1.2,             // sjanse per måned = (badBelow − kvalitet) × badChance
     badReputation: 3,
     buyoutShare: 0.5,           // si opp avtalen: betal halve engangssummen tilbake
+    // Fase 68: retten til et helt land. fee = ganger den vanlige engangssummen (og landets størrelse og prisnivå),
+    // scale = landet selger som så mange vanlige franchiser, royalty av omsetningen. Kvaliteten er mer usikker.
+    abroad: { minFranchises: 3, minReputation: 60, minBrand: 25, fee: 6, scale: 5, royalty: 0.04, qualityMin: 0.45, qualitySpan: 0.8,
+      badBelow: 0.8, badChance: 1, badReputation: 2, buyoutShare: 0.5 },
     towns: ['Bergen', 'Trondheim', 'Stavanger', 'Kristiansand', 'Tromsø', 'Drammen', 'Fredrikstad', 'Ålesund', 'Bodø', 'Tønsberg',
       'Hamar', 'Lillehammer', 'Molde', 'Haugesund', 'Arendal', 'Gjøvik', 'Larvik', 'Sandefjord', 'Harstad', 'Kongsberg',
       'Halden', 'Moss', 'Skien', 'Steinkjer', 'Narvik', 'Alta', 'Førde', 'Mo i Rana']
@@ -789,7 +794,18 @@ var Config = {
     spinOff: { minLevel: 5, share: 0.3, premium: 1.25, fee: 0.04, buyBack: 1.15 },
     merger: { fee: 0.05, reputation: 'avg' },         // du får 85 % av verdien når du selger et datterselskap
     bigBuyShare: 0.3,         // fase 63: oppkjøp over 30 % av kassa spør først
-    holdingTakeover: { minValue: 50000000, premium: 2 },   // fase 63: oppkjøperen kan kjøpes når konsernet er verdt 50 mill., til dobbel pris
+    holdingTakeover: { minValue: 50000000, premium: 2 },
+    // Fase 68: regionkontor. En regiondirektør tar de små avgjørelsene for landene i regionen: ansetter direktører der det
+    // mangler, og utvider selskaper som betaler seg innen paybackMonths (høyst expandShare av kassa i måneden).
+    // salary = ganger direktørens lønn, bonus = mer omsetning per stjerne for selskapene i regionen.
+    regionOffice: { minSubs: 3, salary: 1.5, bonus: 0.01, expandShare: 0.1, paybackMonths: 24, maxExpand: 3 },
+    regions: [
+      { id: 'norden', label: 'Norden', icon: '❄️', markets: ['norge', 'sverige', 'danmark'] },
+      { id: 'europa', label: 'Europa', icon: '🏰', markets: ['tyskland', 'uk'] },
+      { id: 'amerika', label: 'Amerika', icon: '🌎', markets: ['usa', 'brasil', 'argentina'] },
+      { id: 'asia', label: 'Asia og Oseania', icon: '🌏', markets: ['japan', 'australia'] },
+      { id: 'afrika', label: 'Afrika og Midtøsten', icon: '🌍', markets: ['emiratene', 'nigeria', 'sorafrika'] }
+    ],   // fase 63: oppkjøperen kan kjøpes når konsernet er verdt 50 mill., til dobbel pris
     forSaleCount: 4,
     forSaleRefreshDays: 45,
     directorCount: 3,
@@ -1320,7 +1336,15 @@ var Config = {
   // Prisen måles mot en rimelig pris (referansepris × produkter × omdømme); opptil priceFree over den er greit.
   // Etterspørselen straffer allerede høye priser, så tilfredsheten tar bare toppen.
   satisfaction: { start: 70, speed: 0.03, priceFree: 0.5, priceHigh: 30, priceMax: 25, priceLow: 30, priceBonus: 8, shelves: 60, shelvesMax: 40,
-    qualityLevel: 3, product: 2, productsMax: 10, admin: 10, reputation: 0.0015, demand: 0.001, keep: 8, starRep: 0.3 },
+    qualityLevel: 3, product: 2, productsMax: 10, admin: 10, reputation: 0.0015, demand: 0.001, keep: 8, starRep: 0.3,
+    // Fase 68: svar på dårlige anmeldelser (høyst 3 stjerner, innen replyDays dager). sat = tilfredshet nå, rep = omdømme,
+    // cost = ganger referanseprisen (kompensasjonen).
+    replyDays: 14,
+    replies: {
+      sorry: { label: 'Be om unnskyldning', sat: 1.5, rep: 0.3, cost: 0 },
+      compensate: { label: 'Gi kompensasjon', sat: 4, rep: 1, cost: 40 },
+      ignore: { label: 'Ignorer', sat: 0, rep: -0.3, cost: 0 }
+    } },
   // Fase 36: samfunnsrolle. hours = timer per dag, influence = innflytelse som kreves, influence_gain per måned, fee = honorar per måned (privat).
   society: {
     roles: [

@@ -65,6 +65,41 @@ var Satisfaction = (function () {
     if (stars === 1) Marketing.changeReputation(state, -k.starRep);
   }
 
+  // Fase 68: svar på en anmeldelse. how = sorry | compensate | ignore. Gir null når det ikke går (og grunnen i replyProblem).
+  function replyCost(state, how) {
+    var r = cfg().replies[how];
+    return r ? Math.round(Config.industries[state.industry].referencePrice * r.cost / 100) * 100 : 0;
+  }
+  function canReply(state, rev) {
+    return !!rev && !rev.reply && rev.stars <= 3 && state.day - rev.day <= cfg().replyDays;
+  }
+  function replyProblem(state, index, how) {
+    var s = ensure(state), rev = s.reviews[index], r = cfg().replies[how];
+    if (!rev || !r) return 'Finnes ikke';
+    if (rev.reply) return 'Allerede besvart';
+    if (rev.stars > 3) return 'Bare anmeldelser med høyst 3 stjerner';
+    if (state.day - rev.day > cfg().replyDays) return 'For gammel – svar innen ' + cfg().replyDays + ' dager';
+    var cost = replyCost(state, how);
+    if (cost > state.money) return 'Mangler ' + Engine.formatMoney(cost - state.money);
+    return null;
+  }
+  function reply(state, index, how) {
+    if (replyProblem(state, index, how)) return false;
+    var s = ensure(state), rev = s.reviews[index], r = cfg().replies[how], cost = replyCost(state, how);
+    if (cost) { state.money -= cost; Engine.addCost(state, cost, 'markedsforing'); }
+    s.value = Math.max(0, Math.min(100, s.value + r.sat));
+    if (r.rep) Marketing.changeReputation(state, r.rep);
+    rev.reply = how;
+    Engine.log(state, how === 'ignore' ? 'warn' : 'info', how === 'sorry' ? 'Du ba ' + rev.who + ' om unnskyldning for anmeldelsen («' + rev.text + '»).'
+      : how === 'compensate' ? 'Du ga ' + rev.who + ' kompensasjon (' + Engine.formatMoney(cost) + ') etter anmeldelsen.'
+      : 'Du lot anmeldelsen fra ' + rev.who + ' stå ubesvart. Andre kunder la merke til det.');
+    return true;
+  }
+  function openReviews(state) {
+    var s = state.satisfaction;
+    return s ? s.reviews.filter(function (r) { return canReply(state, r); }).length : 0;
+  }
+
   // Flere eller færre kunder: 1 ved starttallet.
   function demandFactor(state) {
     var s = state.satisfaction;
@@ -76,5 +111,6 @@ var Satisfaction = (function () {
     return s.reviews.reduce(function (a, x) { return a + x.stars; }, 0) / s.reviews.length;
   }
 
-  return { ensure: ensure, parts: parts, target: target, tick: tick, demandFactor: demandFactor, average: average };
+  return { reply: reply, replyProblem: replyProblem, replyCost: replyCost, canReply: canReply, openReviews: openReviews,
+    ensure: ensure, parts: parts, target: target, tick: tick, demandFactor: demandFactor, average: average };
 })();
