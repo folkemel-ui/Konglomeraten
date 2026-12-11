@@ -2710,3 +2710,21 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .mgr-trial { display: flex; flex-direction: column; gap: 2px; grid-column: 1 / -1; }
 .mgr-lesson.good { color: var(--good); }
 .mgr-memory tr.best td { color: var(--good); font-weight: 600; }
+
+/* Fase 81: én font med personlighet til overskrifter og store tall (smal grotesk, DIN-typen som finnes på maskinen:
+   Bahnschrift i Windows, DIN Alternate på Mac). Brødteksten beholder systemfonten. Ingen nedlasting – virker uten nett. */
+:root {
+  --font-display: Bahnschrift, "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-head: "Bahnschrift SemiCondensed", Bahnschrift, "DIN Condensed", "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+h1, h2, .brand, .section-title, .dialog h2, .celebrate-card h2, .industry h3 { font-family: var(--font-head); }
+h1, .brand { font-weight: 600; letter-spacing: .01em; }
+h2 { font-weight: 600; letter-spacing: .07em; }
+.money, .kpi-big, .kpi-value, .loan-big, .vc-big, .vc-rent-value, .pick-price, .hall-score, .fb-score, .sat-value, .score-total {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: .01em;
+}
+.money, .kpi-big, .loan-big, .vc-big, .fb-score { font-weight: 600; }
+/* Tall med fast bredde i tabeller, nøkkeltall og toppfeltet, så kolonner og tall som teller opp ikke hopper. */
+table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-float { font-variant-numeric: tabular-nums; }

@@ -621,6 +621,13 @@
       report('Fase 80: lederen forteller hva den lærte', /^💡 Prøvde \d+ kr: /.test(text(w, 'mgr-lesson')), text(w, 'mgr-lesson'));
       report('Fase 80: prisene lederen husker, med kunder og fortjeneste', !!w.document.getElementById('mgr-memory') && w.document.querySelectorAll('#mgr-memory tbody tr').length === 2, '');
 
+      // Fase 81: egen font til overskrifter og store tall, tall med fast bredde
+      var cs81 = function (sel) { var el = w.document.querySelector(sel); return el ? w.getComputedStyle(el) : null; };
+      var money81 = cs81('#money'), h281 = cs81('.card h2'), body81 = w.getComputedStyle(w.document.body);
+      report('Fase 81: kassa og overskrifter bruker visningsfonten', !!money81 && /Bahnschrift|DIN/.test(money81.fontFamily) && !!h281 && /Bahnschrift|DIN/.test(h281.fontFamily), money81 && money81.fontFamily);
+      report('Fase 81: brødteksten beholder systemfonten', /system-ui/.test(body81.fontFamily.split(',')[0]), body81.fontFamily);
+      report('Fase 81: tall med fast bredde i toppfeltet og tabellene', /tabular-nums/.test(money81.fontVariantNumeric) && /tabular-nums/.test(w.getComputedStyle(w.document.querySelector('.topbar')).fontVariantNumeric) && (!w.document.querySelector('table') || /tabular-nums/.test(w.getComputedStyle(w.document.querySelector('table')).fontVariantNumeric)), '');
+
       // Fase 32: franchise i Drift
       var frs = w.Save.load();
       w.Engine.ensureFields(frs);
