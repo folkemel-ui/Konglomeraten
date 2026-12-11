@@ -1257,10 +1257,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 - [x] Koblinger i verdikjeden (`Config.group.chains`): flere hotellgjester i landene du flyr til, litt lavere kostnader og mer omsetning for datterselskaper med rute til landet, billigere vedlikehold med verksted, billigere flyfinansiering med bank, bedre omtale med media (rute til landet: +3 % omsetning og −2 % varekostnad, hoteller +10 %; verksted −20 % vedlikehold, bank −20 % leie, media +6 % passasjerer ved full styrke; liste i flykortet)
 
 ## Fase 76 – Flyselskapet: flåten og kartet lever
-- [ ] Flyene kan døpes (f.eks. etter familiemedlemmer) og dukker opp på tidslinjen og i avisen
-- [ ] Flåteliste: flyene med navn, type, alder og hvilken rute de flyr
-- [ ] Små fly som beveger seg langs rutene på kartet (ikke når animasjoner er av, `UISettings.animations()`)
-- [ ] Milepæler med feiring og avisoverskrift: første rute, første langdistanse, 1 mill. passasjerer, ruter til alle kontinenter
+- [x] Flyene kan døpes (f.eks. etter familiemedlemmer) og dukker opp på tidslinjen og i avisen (hvert fly har en fast registrering LN-xxx; forslag fra familien og forfedrene, ellers norske steder)
+- [x] Flåteliste: flyene med navn, type, alder og hvilken rute de flyr (også eid/leid, verdi og hvor mye av uka flyet er i bruk, eller om det står på bakken)
+- [x] Små fly som beveger seg langs rutene på kartet (ikke når animasjoner er av, `UISettings.animations()`) (i kartmodusen «Flyruter», ut og hjem på travle ruter)
+- [x] Milepæler med feiring og avisoverskrift: første rute, første langdistanse, 1 mill. passasjerer, ruter til alle kontinenter (Oseania er utenfor rekkevidde og teller ikke)
 
 ## Fase 77 – Franchisen: valg i stedet for lotteri
 - [ ] Mellomvalg for svake franchisetakere: «Kurs og oppfølging» (koster litt, hever kvaliteten over tid) eller «Inspeksjon» (lavere sjanse for dårlig omtale en periode), ikke bare «Si opp» til halve engangssummen
