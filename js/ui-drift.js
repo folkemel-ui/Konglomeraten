@@ -42,7 +42,9 @@ var UIDrift = (function () {
     el.franchise.addEventListener('click', function (e) {
       var b = e.target.closest('[data-franchise]');
       if (!b) return;
-      if (b.dataset.franchise === 'sell') handlers.sellFranchise();
+      if (b.dataset.franchise === 'sell') handlers.sellFranchise(Number(b.dataset.n));   // fase 77: søker n
+      if (b.dataset.franchise === 'course') handlers.franchiseCourse(Number(b.dataset.id));
+      if (b.dataset.franchise === 'inspect') handlers.franchiseInspect(Number(b.dataset.id));
       // Fase 68: retten til et helt land
       if (b.dataset.franchise === 'abroad') {
         var ms = el.franchise.querySelector('#abroad-market'), mid = ms && ms.value;
@@ -233,34 +235,67 @@ var UIDrift = (function () {
     el['franchise-card'].hidden = !show;
     if (!show) return;
     var list = Franchise.list(state), fr = state.franchise, problem = Franchise.problem(state);
-    var key = [list.length, list.map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0); }).join(','), problem,
+    var key = [list.length, list.map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0) + ':' + f.known + ':' + f.quality + ':' + (f.course || 0) + ':' + (f.inspect || 0); }).join(','), problem,
+      problem ? '' : Franchise.applicantView(state).map(function (a) { return a.bid; }).join(','),
       Franchise.fee(state), Franchise.limit(state), fr.lastRoyalty, state.money >= Franchise.buyoutCost(state),
       // Fase 68: utlandet
       Franchise.abroad(state).map(function (f) { return f.id + ':' + (f.lastMonth || 0) + ':' + (f.trouble || 0); }).join(','),
       Franchise.abroadRequirements(state).map(function (r) { return r.ok ? 1 : 0; }).join(''), Math.round(state.money / 1e5)].join('|');
     if (key === franchiseKey) return;
     franchiseKey = key;
-    el['franchise-summary'].textContent = list.length
-      ? list.length + ' av ' + Franchise.limit(state) + ' franchiser · ' + fmt(fr.lastRoyalty || 0) + ' i royalty forrige måned (ca. ' +
-        fmt(Franchise.expectedMonthly(state)) + ' nå) · ' + fmt(fr.royalties) + ' i alt'
-      : 'Ingen franchiser ennå. Du kan ha ' + Config.franchise.perOutlet + ' per eget utsalgssted.';
+    // Fase 77: grensen forklart – «3 av 6 (2 per eget utsalgssted)».
+    var c77 = Config.franchise, lim = Franchise.limit(state), full = list.length >= lim, more = state.business.outlets * c77.perOutlet < c77.max;
+    var limitText = list.length + ' av ' + lim + ' franchiser (' + c77.perOutlet + ' per eget utsalgssted' + (more ? '' : ', taket er ' + c77.max) + ')';
+    el['franchise-summary'].textContent = (list.length
+      ? limitText + ' · ' + fmt(fr.lastRoyalty || 0) + ' i royalty forrige måned (ca. ' + fmt(Franchise.expectedMonthly(state)) + ' nå) · ' + fmt(fr.royalties) + ' i alt'
+      : 'Ingen franchiser ennå. Du kan ha ' + c77.perOutlet + ' per eget utsalgssted (' + lim + ' nå).') +
+      (full && more ? ' Et nytt eget utsalgssted gir plass til ' + c77.perOutlet + ' til.' : '');
     el.franchise.innerHTML = '';
-    var sb = h('button', { class: 'small primary', 'data-franchise': 'sell', 'aria-label': 'Selg en franchise for ' + fmt(Franchise.fee(state)), text: '+' + fmt(Franchise.fee(state)) });
-    if (problem) sb.disabled = true;
-    el.franchise.appendChild(h('div', { class: 'channel' }, [
-      UIKit.titled('Selg en franchise', '🤝'), sb,
-      h('span', { class: 'meta', text: problem ? problem + '.' : 'Engangssum nå, ' + Math.round(Config.franchise.royalty * 100) + ' % av omsetningen deres hver måned. Hver franchise tar ca. ' +
-        String(Math.round(Config.franchise.homeLoss * 1000) / 10).replace('.', ',') + ' % av kundene dine og gir litt mer papirarbeid.' })
-    ]));
+    // Fase 77: velg franchisetaker blant søkerne.
+    if (problem) {
+      el.franchise.appendChild(h('div', { class: 'channel', id: 'franchise-sell' }, [
+        UIKit.titled('Selg en franchise', '🤝'), h('span', { class: 'meta', text: problem + '.' })
+      ]));
+    } else {
+      var apps = Franchise.applicantView(state);
+      el.franchise.appendChild(h('p', { class: 'muted small', id: 'franchise-applicants-intro', text: apps.length + ' søkere vil åpne i ' + apps[0].town + '. Hintene sier noe om hvor flinke de er, ' +
+        'men du vet det først etter første måned. De svakeste byr gjerne mest. Du får ' + Math.round(c77.royalty * 100) + ' % av omsetningen deres hver måned, og hver franchise tar ca. ' +
+        String(Math.round(c77.homeLoss * 1000) / 10).replace('.', ',') + ' % av kundene dine.' }));
+      apps.forEach(function (a) {
+        var tone = /Erfaren/.test(a.hint) ? 'good' : /Ny/.test(a.hint) ? 'warn' : 'muted';   // ikke «info» (det er «i»-knappen)
+        el.franchise.appendChild(h('div', { class: 'channel franchise-applicant', id: 'franchise-applicant-' + a.n }, [
+          UIKit.titled('Søker ' + a.n, '🧑‍💼'),
+          h('button', { class: 'small primary', 'data-franchise': 'sell', 'data-n': String(a.n), id: 'franchise-sell-' + a.n, text: 'Selg (+' + fmt(a.bid) + ')' }),
+          h('span', { class: 'meta' }, [UIKit.pill(a.hint, tone), document.createTextNode(' ' + a.detail.charAt(0).toUpperCase() + a.detail.slice(1) + '.' +
+            (a.bid > Franchise.fee(state) ? ' Byr ' + fmt(a.bid - Franchise.fee(state)) + ' over vanlig pris.' : ''))])
+        ]));
+      });
+    }
     list.forEach(function (f) {
-      var qt = qualityText(f.quality), cost = Franchise.buyoutCost(state);
+      var qt = f.known ? qualityText(f.quality) : ['Ukjent ennå', 'muted'], cost = Franchise.buyoutCost(state);
       var eb = h('button', { class: 'small secondary danger', 'data-franchise': 'end', 'data-id': String(f.id), 'data-name': f.town, 'data-value': fmt(cost), text: 'Si opp (' + fmt(cost) + ')' });
       if (state.money < cost) eb.disabled = true;
       eb = UIKit.moreMenu('franchise-' + f.id, [eb]);
-      el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running') }, [
-        h('strong', { text: f.town }), eb,
-        h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true)) +
-          (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : ''))])
+      // Fase 77: mellomvalg for svake franchisetakere – kurs eller inspeksjon.
+      var helps = [];
+      if (f.known && (f.quality < c77.badBelow || f.course > 0 || f.inspect > 0)) {
+        var cp = Franchise.courseProblem(state, f.id), ip = Franchise.inspectProblem(state, f.id);
+        var cb = h('button', { class: 'small secondary', 'data-franchise': 'course', 'data-id': String(f.id), id: 'franchise-course-' + f.id,
+          text: f.course > 0 ? 'Kurs: ' + f.course + ' mnd igjen' : 'Kurs og oppfølging (' + fmt(Franchise.courseCost(state)) + ')' });
+        if (cp) { cb.disabled = true; cb.title = cp; }
+        var ib = h('button', { class: 'small secondary', 'data-franchise': 'inspect', 'data-id': String(f.id), id: 'franchise-inspect-' + f.id,
+          text: f.inspect > 0 ? 'Inspeksjon: ' + f.inspect + ' mnd igjen' : 'Inspeksjon (' + fmt(Franchise.inspectCost(state)) + ')' });
+        if (ip) { ib.disabled = true; ib.title = ip; }
+        helps = [cb, ib];
+      }
+      var risk = Franchise.badRisk(f);
+      el.franchise.appendChild(h('div', { class: 'channel' + (qt[1] === 'bad' ? '' : ' running'), id: 'franchise-' + f.id }, [
+        h('strong', { text: f.town }), h('div', { class: 'buttons' }, helps.concat([eb])),
+        h('span', { class: 'meta' }, [UIKit.pill(qt[0], qt[1]), document.createTextNode(' ' + (f.lastMonth ? 'omsetning ' + fmt(f.lastMonth) + ' forrige måned' : 'åpnet ' + Engine.dateText(f.day, true) +
+          (f.known ? '' : ' – du ser hvor flinke de er etter første måned' + (f.hint ? ' (søkte som «' + f.hint.toLowerCase() + '»)' : ''))) +
+          (f.trouble ? ' · ' + f.trouble + ' gang' + (f.trouble > 1 ? 'er' : '') + ' med dårlig omtale' : '') +
+          (f.known && risk > 0 ? ' · ' + Math.round(risk * 100) + ' % sjanse for dårlig omtale i måneden' : '') +
+          (f.known && f.quality < c77.badBelow && !f.course && !f.inspect ? '. Kurs hever kvaliteten over tid, inspeksjon gir lavere risiko i ' + c77.inspectMonths + ' måneder.' : ''))])
       ]));
     });
     renderAbroad(state);

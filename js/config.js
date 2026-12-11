@@ -694,6 +694,18 @@ var Config = {
     badChance: 1.2,             // sjanse per måned = (badBelow − kvalitet) × badChance
     badReputation: 3,
     buyoutShare: 0.5,           // si opp avtalen: betal halve engangssummen tilbake
+    // Fase 77: søkere. Hver runde har applicants søkere; hintet er kvaliteten ± hintNoise. Svake søkere byr mer
+    // (bud = engangssum × (1 + bidSlope × (1 − kvalitet)), rundet), så det høyeste budet er ofte det dårligste valget.
+    applicants: 3, hintNoise: 0.08, bidSlope: 0.8,
+    hints: [
+      { min: 1.05, text: 'Erfaren fra bransjen', detail: 'har drevet lignende steder i mange år' },
+      { min: 0.85, text: 'Solid og ryddig', detail: 'god økonomi, men lite erfaring fra bransjen' },
+      { min: 0, text: 'Ny, men ivrig', detail: 'ingen erfaring, men lover å jobbe hardt' }
+    ],
+    // Fase 77: hjelp til svake franchisetakere. Kurs: koster courseShare av engangssummen, +courseStep kvalitet per måned
+    // i courseMonths måneder (høyst courseMax). Inspeksjon: koster inspectShare, gir inspectCut lavere sjanse for dårlig omtale i inspectMonths måneder.
+    courseShare: 0.15, courseStep: 0.04, courseMonths: 5, courseMax: 1.0,
+    inspectShare: 0.05, inspectCut: 0.6, inspectMonths: 3,
     // Fase 68: retten til et helt land. fee = ganger den vanlige engangssummen (og landets størrelse og prisnivå),
     // scale = landet selger som så mange vanlige franchiser, royalty av omsetningen. Kvaliteten er mer usikker.
     abroad: { minFranchises: 3, minReputation: 60, minBrand: 25, fee: 6, scale: 5, royalty: 0.04, qualityMin: 0.45, qualitySpan: 0.8,

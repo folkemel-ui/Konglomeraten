@@ -7,6 +7,8 @@ var Franchise = (function () {
   function ensure(state) {
     if (!state.franchise) state.franchise = { list: [], sold: 0, royalties: 0, lastRoyalty: 0 };
     if (!state.franchise.abroad) state.franchise.abroad = [];   // fase 68
+    if (state.franchise.applicants === undefined) state.franchise.applicants = null;   // fase 77
+    state.franchise.list.forEach(function (f) { if (f.known === undefined) f.known = true; });   // gamle lagringer viste kvaliteten
     return state.franchise;
   }
   function list(state) { return state.franchise ? state.franchise.list : []; }
@@ -45,13 +47,40 @@ var Franchise = (function () {
     return free.length ? free[0] : cfg().towns[(state.franchise.sold || 0) % cfg().towns.length] + ' ' + (Math.floor(state.franchise.sold / cfg().towns.length) + 1);
   }
 
-  // Signer en ny avtale. Kvaliteten (0,55–1,25) blir kjent først når franchisen er i gang.
-  function sell(state) {
-    if (problem(state)) return null;
-    var fr = ensure(state);
+  // ---------- Fase 77: søkere ----------
+  // Søkerne til neste franchise. Lages når de trengs og står til en av dem får avtalen (ingen ny trekning ved å vente).
+  function hintFor(q) { return cfg().hints.find(function (x) { return q >= x.min; }); }
+  function applicants(state) {
+    var fr = ensure(state), c = cfg();
+    if (fr.applicants && fr.applicants.length) return fr.applicants;
     var rnd = Investments.dayNoise(state.day, 3200 + fr.sold);   // egen tilfeldighet: hovedstrømmen endres ikke
-    var f = { id: state.nextId++, town: nextTown(state), quality: Math.round((0.55 + rnd() * 0.7) * 100) / 100, day: state.day, month: 0, total: 0 };
-    var amount = fee(state);
+    var town = nextTown(state), base = fee(state), out = [];
+    for (var i = 0; i < c.applicants; i++) {
+      var q = Math.round((0.55 + rnd() * 0.7) * 100) / 100;
+      var seen = q + (rnd() * 2 - 1) * c.hintNoise;   // hintet er ikke helt til å stole på
+      var hn = hintFor(seen);
+      out.push({ n: i + 1, town: town, quality: q, hint: hn.text, detail: hn.detail,
+        bid: Math.round(base * (1 + c.bidSlope * Math.max(0, 1 - q)) / 1000) * 1000 });
+    }
+    // Sorter etter bud, høyest først: det mest fristende tilbudet står øverst.
+    out.sort(function (a, b) { return b.bid - a.bid; });
+    out.forEach(function (a, i) { a.n = i + 1; });
+    fr.applicants = out;
+    return out;
+  }
+  // Det spilleren ser: alt unntatt den egentlige kvaliteten.
+  function applicantView(state) {
+    return applicants(state).map(function (a) { return { n: a.n, town: a.town, hint: a.hint, detail: a.detail, bid: a.bid }; });
+  }
+
+  // Signer en ny avtale med søker n (1 = den med høyest bud). Kvaliteten blir kjent først når første måned er over.
+  function sell(state, n) {
+    if (problem(state)) return null;
+    var fr = ensure(state), list0 = applicants(state);
+    var ap = list0.find(function (a) { return a.n === n; }) || list0[0];
+    var f = { id: state.nextId++, town: ap.town, quality: ap.quality, hint: ap.hint, day: state.day, month: 0, total: 0, known: false };
+    var amount = ap.bid;
+    fr.applicants = null;
     fr.list.push(f);
     fr.sold += 1;
     state.money += amount;
@@ -62,6 +91,51 @@ var Franchise = (function () {
     if (fr.sold === 1) Timeline.add(state, '🤝', state.business.name + ' solgte sin første franchise – i ' + f.town + '.', { key: 'franchise-1' });
     if (count(state) === 10) Timeline.add(state, '🤝', state.business.name + ' har ti franchiser rundt i landet.', { key: 'franchise-10', big: true });
     return f;
+  }
+
+  // ---------- Fase 77: hjelp til svake franchisetakere ----------
+  function find(state, id) { return list(state).find(function (x) { return x.id === id; }) || null; }
+  function courseCost(state) { return Math.round(fee(state) * cfg().courseShare / 1000) * 1000; }
+  function inspectCost(state) { return Math.round(fee(state) * cfg().inspectShare / 1000) * 1000; }
+  function courseProblem(state, id) {
+    var f = find(state, id);
+    if (!f) return 'Finner ikke franchisen';
+    if (!f.known) return 'Vent til du ser hvordan de driver (etter første måned)';
+    if (f.course > 0) return 'Kurset er i gang';
+    if (f.quality >= cfg().courseMax) return 'De er allerede flinke';
+    if (state.money < courseCost(state)) return 'For lite penger i kassa';
+    return null;
+  }
+  function course(state, id) {
+    if (courseProblem(state, id)) return false;
+    var f = find(state, id), cost = courseCost(state);
+    state.money -= cost;
+    Engine.addCost(state, cost, 'annet');
+    f.course = cfg().courseMonths;
+    Engine.log(state, 'info', '🎓 Franchisetakeren i ' + f.town + ' får kurs og oppfølging i ' + cfg().courseMonths + ' måneder (' + Engine.formatMoney(cost) + ').');
+    return true;
+  }
+  function inspectProblem(state, id) {
+    var f = find(state, id);
+    if (!f) return 'Finner ikke franchisen';
+    if (!f.known) return 'Vent til du ser hvordan de driver (etter første måned)';
+    if (f.inspect > 0) return 'Inspeksjonene er i gang';
+    if (state.money < inspectCost(state)) return 'For lite penger i kassa';
+    return null;
+  }
+  function inspect(state, id) {
+    if (inspectProblem(state, id)) return false;
+    var f = find(state, id), cost = inspectCost(state);
+    state.money -= cost;
+    Engine.addCost(state, cost, 'annet');
+    f.inspect = cfg().inspectMonths;
+    Engine.log(state, 'info', '🔍 Du sender inspektører til franchisen i ' + f.town + ' de neste ' + cfg().inspectMonths + ' månedene (' + Engine.formatMoney(cost) + ').');
+    return true;
+  }
+  // Sjansen for dårlig omtale per måned (inspeksjon trekker fra).
+  function badRisk(f) {
+    var c = cfg(), risk = Math.max(0, (c.badBelow - f.quality) * c.badChance);
+    return f.inspect > 0 ? risk * (1 - c.inspectCut) : risk;
   }
 
   // Kjøp deg ut av en avtale (for eksempel en franchisetaker som skader omdømmet).
@@ -120,8 +194,22 @@ var Franchise = (function () {
       f.lastMonth = Math.round(f.month);
       f.month = 0;
       state.brand = Math.min(100, state.brand + c.brand * f.quality);
-      var risk = (c.badBelow - f.quality) * c.badChance;
-      if (risk > 0 && rnd() < risk) {
+      var risk = badRisk(f), roll = rnd();   // fase 77: inspeksjon gir lavere risiko (samme tall trekkes uansett)
+      // Fase 77: kurset hever kvaliteten litt hver måned; inspeksjonen varer noen måneder.
+      if (f.course > 0) {
+        var before = f.quality;
+        f.quality = Math.round(Math.min(c.courseMax, f.quality + c.courseStep) * 100) / 100;
+        f.course -= 1;
+        if (!f.course) Engine.log(state, 'good', '🎓 Kurset i ' + f.town + ' er ferdig. ' + (f.quality > before ? 'De driver bedre enn før.' : ''));
+      }
+      if (f.inspect > 0) f.inspect -= 1;
+      if (!f.known) {
+        f.known = true;
+        var qt = f.quality >= 1.1 ? 'svært flinke' : f.quality >= 0.9 ? 'flinke' : f.quality >= c.badBelow ? 'middels' : 'svake';
+        Engine.log(state, f.quality >= c.badBelow ? 'info' : 'warn', '🤝 Første måned i ' + f.town + ': franchisetakeren er ' + qt + '.' +
+          (f.quality < c.badBelow ? ' Kurs eller inspeksjon kan hjelpe.' : ''));
+      }
+      if (risk > 0 && roll < risk) {
         Marketing.changeReputation(state, -c.badReputation);
         f.trouble = (f.trouble || 0) + 1;
         Engine.log(state, 'bad', 'Franchisen i ' + f.town + ' fikk dårlig omtale (skitne lokaler og sur betjening). Det smitter over på deg: omdømme −' + c.badReputation + '.');
@@ -211,7 +299,9 @@ var Franchise = (function () {
 
   return {
     ensure: ensure, list: list, count: count, limit: limit, fee: fee, requirements: requirements, problem: problem, unlocked: unlocked,
-    sell: sell, buyoutCost: buyoutCost, terminate: terminate, dailyRevenue: dailyRevenue, tick: tick, monthly: monthly,
+    sell: sell, buyoutCost: buyoutCost,
+    applicants: applicants, applicantView: applicantView, courseCost: courseCost, inspectCost: inspectCost, courseProblem: courseProblem,
+    course: course, inspectProblem: inspectProblem, inspect: inspect, badRisk: badRisk, find: find, terminate: terminate, dailyRevenue: dailyRevenue, tick: tick, monthly: monthly,
     homeFactor: homeFactor, adminHours: adminHours, expectedMonthly: expectedMonthly,
     abroad: abroad, abroadFee: abroadFee, abroadRequirements: abroadRequirements, abroadMarkets: abroadMarkets, abroadProblem: abroadProblem,
     abroadPlan: abroadPlan, sellAbroad: sellAbroad, abroadBuyout: abroadBuyout, terminateAbroad: terminateAbroad, abroadDaily: abroadDaily

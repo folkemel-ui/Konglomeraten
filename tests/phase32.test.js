@@ -25,10 +25,11 @@ test('Franchise: salget gir engangssum, og taket følger antall utsalgssteder', 
   var s = game(w);
   ready(w, s);
   var money = s.money, rev = s.month.revenue;
+  var bid = w.Franchise.applicants(s)[0].bid;   // fase 77: budet fra søkeren
   var f = w.Franchise.sell(s);
   assert.ok(f, 'solgt');
-  assert.equal(s.money - money, w.Franchise.fee(s));
-  assert.equal(s.month.revenue - rev, w.Franchise.fee(s));
+  assert.equal(s.money - money, bid);
+  assert.equal(s.month.revenue - rev, bid);
   assert.ok(f.quality >= 0.55 && f.quality <= 1.25, 'kvalitet ' + f.quality);
   assert.ok(s.timeline.seen['franchise-1'], 'tidslinjen');
   for (var i = 0; i < 5; i++) assert.ok(w.Franchise.sell(s));

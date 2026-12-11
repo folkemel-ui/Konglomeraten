@@ -627,6 +627,20 @@
         !!w.document.querySelector('#franchise [data-franchise="sell"]:not([disabled])') &&
         w.document.querySelectorAll('#franchise [data-franchise="end"]').length === 1 && (!frChip || !frChip.hidden));
 
+      // Fase 77: søkere, ukjent kvalitet, kurs og inspeksjon, og grensen i sammendraget
+      report('Fase 77: tre søkere med hint og knappen «Selg (+…)»', w.document.querySelectorAll('#franchise .franchise-applicant').length === 3 &&
+        /^Selg \(\+/.test((w.document.getElementById('franchise-sell-1') || {}).textContent || ''), text(w, 'franchise-applicant-1'));
+      var fr77 = frs.franchise.list[0];
+      report('Fase 77: kvaliteten er «Ukjent ennå» før første måned', /Ukjent ennå/.test(text(w, 'franchise-' + fr77.id)), text(w, 'franchise-' + fr77.id));
+      report('Fase 77: sammendraget forklarer grensen', /1 av 6 franchiser \(2 per eget utsalgssted\)/.test(text(w, 'franchise-summary')), text(w, 'franchise-summary'));
+      w.Franchise.monthly(frs); fr77.quality = 0.6; frs.money = 1e6;
+      w.UI.render(frs);
+      report('Fase 77: svak franchisetaker får kurs og inspeksjon', !!w.document.querySelector('#franchise-course-' + fr77.id + ':not([disabled])') &&
+        !!w.document.querySelector('#franchise-inspect-' + fr77.id + ':not([disabled])') && /Svak/.test(text(w, 'franchise-' + fr77.id)), text(w, 'franchise-' + fr77.id));
+      for (var k77 = 0; k77 < 5; k77++) w.Franchise.sell(frs);
+      w.UI.render(frs);
+      report('Fase 77: fullt – et nytt utsalgssted gir plass til to til', /plass til 2 til/.test(text(w, 'franchise-summary')) && /Åpne flere/.test(text(w, 'franchise-sell')), text(w, 'franchise-summary'));
+
       // Fase 32: kundeklubben i Marked
       frs.money = 1e6;
       w.Marketing.setProgram(frs, 'lojalitet', true);

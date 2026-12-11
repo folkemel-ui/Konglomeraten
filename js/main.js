@@ -237,7 +237,9 @@
     issueBond: undoable(function (amount) { Engine.issueBond(state, amount); }, 'drift', function (amount) { return 'Obligasjoner for ' + Engine.formatMoney(amount); }),
     openOutlet: undoable(function (loc) { Engine.openOutlet(state, loc); }, 'drift', 'Nytt utsalgssted åpnet'),
     upgradePremises: undoable(function () { Engine.upgradePremises(state); }, 'drift', 'Flyttet til større lokaler'),
-    sellFranchise: undoable(function () { Franchise.sell(state); }, 'drift', 'Franchise solgt'),
+    sellFranchise: undoable(function (n) { Franchise.sell(state, n); }, 'drift', 'Franchise solgt'),
+    franchiseCourse: undoable(function (id) { Franchise.course(state, id); }, 'drift', 'Kurset er bestilt'),      // fase 77
+    franchiseInspect: undoable(function (id) { Franchise.inspect(state, id); }, 'drift', 'Inspeksjonen er bestilt'),
     // Fase 68: utsalgssteder, anmeldelser og franchise i utlandet
     closeOutlet: undoable(function (i) { Engine.closeOutlet(state, i); }, 'drift', 'Utsalgsstedet er lagt ned'),
     moveOutlet: undoable(function (i, loc) { Engine.moveOutlet(state, i, loc); }, 'drift', 'Utsalgsstedet er flyttet'),
