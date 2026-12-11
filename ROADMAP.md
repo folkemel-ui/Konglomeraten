@@ -1263,11 +1263,11 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 - [x] Milepæler med feiring og avisoverskrift: første rute, første langdistanse, 1 mill. passasjerer, ruter til alle kontinenter (Oseania er utenfor rekkevidde og teller ikke)
 
 ## Fase 77 – Franchisen: valg i stedet for lotteri
-- [ ] Mellomvalg for svake franchisetakere: «Kurs og oppfølging» (koster litt, hever kvaliteten over tid) eller «Inspeksjon» (lavere sjanse for dårlig omtale en periode), ikke bare «Si opp» til halve engangssummen
-- [ ] Velg franchisetaker: 2–3 søkere med hint om kvalitet («erfaren fra bransjen», «ny, men ivrig»), gjerne med et høyere tilbud fra den svakeste, i stedet for neste by på lista med tilfeldig kvalitet
-- [ ] Salgsknappen leses som en knapp: «Selg (+45 000 kr)», ikke bare «+45 000 kr»
-- [ ] Kvaliteten avsløres ikke før franchisen er i gang («Ukjent ennå» til første måned er over), eller «Angre» tas bort for franchisesalg – nå kan svake franchiser angres og selges på nytt neste dag
-- [ ] Grensen forklares i sammendraget: «3 av 6 (2 per eget utsalgssted)», og at et nytt utsalgssted gir plass til to til
+- [x] Mellomvalg for svake franchisetakere: «Kurs og oppfølging» (koster litt, hever kvaliteten over tid) eller «Inspeksjon» (lavere sjanse for dårlig omtale en periode), ikke bare «Si opp» til halve engangssummen (kurs: +0,04 kvalitet i måneden i 5 måneder, opptil «flink»; inspeksjon: 60 % lavere risiko i 3 måneder; kortet viser sjansen for dårlig omtale)
+- [x] Velg franchisetaker: 2–3 søkere med hint om kvalitet («erfaren fra bransjen», «ny, men ivrig»), gjerne med et høyere tilbud fra den svakeste, i stedet for neste by på lista med tilfeldig kvalitet (tre søkere med hint som stort sett stemmer; budet er høyere jo svakere søkeren er; søkerne står til en av dem får avtalen)
+- [x] Salgsknappen leses som en knapp: «Selg (+45 000 kr)», ikke bare «+45 000 kr»
+- [x] Kvaliteten avsløres ikke før franchisen er i gang («Ukjent ennå» til første måned er over), eller «Angre» tas bort for franchisesalg – nå kan svake franchiser angres og selges på nytt neste dag (valgt: «Ukjent ennå» til første månedsslutt; «Angre» er beholdt, og angre gir samme søkere)
+- [x] Grensen forklares i sammendraget: «3 av 6 (2 per eget utsalgssted)», og at et nytt utsalgssted gir plass til to til
 
 ## Fase 78 – Kundeklubben: synlig vekst og varsel om tomme hyller
 - [ ] Kortet viser om klubben vokser eller krymper: «+24 inn · −6 ut siste 30 dager» og en minigraf (fra `state.club`: `joined`, `left`, `best`)
