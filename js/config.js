@@ -652,6 +652,13 @@ var Config = {
     // Supporterklubb: medlemmer betaler kontingent, kjøper flere drakter og sesongkort, og gjør flere til supportere.
     supporters: { start: 60000, monthly: 12000, fee: 25, share: 0.3, join: 0.01, leave: 0.03, merch: 1, fans: 0.02 },
     naming: { feeMult: 1.5, exposure: 0.6 },
+    // Fase 73: konserter og arrangementer på stadion utenom sesongen (desember–mars, månedene 0-basert).
+    // Inntekt per måned = kapasitet × perSeat × (1 + perLevel × trinn) × fyllingsgrad (fill), så store stadioner tjener mer per sete.
+    events: { months: [11, 0, 1, 2], perSeat: 40, perLevel: 0.1, fill: [0.5, 0.9] },
+    // Fase 73: fotballskole for barn. Koster start + monthly (× 1 + divisjon × divMult) fra klubbkontoen, og regnes som gave til lokalsamfunnet.
+    // Effekten vokser over rampMonths: omdømme til hjemmebedriften (rep per måned) og flere supportere (fans per måned).
+    school: { start: 50000, monthly: 15000, divMult: 0.5, rampMonths: 12, rep: 0.12, leader: 0.04, fans: 0.004, kids: [40, 400], cause: 'lokal' },
+    reports: 12,                        // fase 73: sesongrapporter som tas vare på
     // Verdikjeden: medieselskap i konsernet gir bedre TV-avtale, klesmerke selger flere drakter (full effekt ved chainFull nivåer).
     group: { tv: 0.3, merch: 0.5, homeIndustry: 0.5 },
     towns: ['Nordvik', 'Sørbøen', 'Østmark', 'Vestby', 'Furulund', 'Haugli', 'Bakkeby', 'Strandheim', 'Lia', 'Myra', 'Engen', 'Fossen', 'Bjerke', 'Kleiva',

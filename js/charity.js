@@ -243,5 +243,6 @@ var Charity = (function () {
   return { ensure: ensure, cause: cause, gain: gain, options: options, nice: nice, giftEffect: giftEffect, cooldownLeft: cooldownLeft, give: give, fund: fund, foundation: foundation,
     foundationName: foundationName, setCause: setCause, monthly: monthly, legacy: legacy,
     prizeName: prizeName, prizeAmount: prizeAmount, prizeProblem: prizeProblem, setPrize: setPrize, awardPrize: awardPrize,
-    building: building, buildingName: buildingName, buildProblem: buildProblem, build: build, buildingProgress: buildingProgress, tick: tick };
+    building: building, buildingName: buildingName, buildProblem: buildProblem, build: build, buildingProgress: buildingProgress, tick: tick,
+    record: record };   // fase 73: fotballskolen teller som gave til lokalsamfunnet
 })();

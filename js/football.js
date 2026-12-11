@@ -31,6 +31,10 @@ var Football = (function () {
     if (c.seasonTickets === undefined) c.seasonTickets = 0;
     if (c.lastMatch === undefined) c.lastMatch = null;
     if (!c.hist) c.hist = [];
+    // Fase 73: fotballskole, sesongrapporter og pengene siden forrige sesongslutt
+    if (!c.school) c.school = { on: false, since: 0, kids: 0 };
+    if (!c.reports) c.reports = [];
+    if (!c.seasonMoney) c.seasonMoney = { inc: {}, cost: {} };
     if (!c.rival) {
       var k = cfg().clubs.find(function (x) { return x.id === c.id; });
       c.rival = k && k.rival && k.rival !== c.name ? k.rival : 'Nordvik FK';
@@ -237,6 +241,9 @@ var Football = (function () {
       europe: c.europeNext ? { played: 0, pts: 0, results: [] } : null, done: false, results: [] };
     c.europeNext = false;
     c.stars.forEach(function (x) { x.goals = 0; });
+    c.season.fans0 = Math.round(c.fans);   // fase 73: til sesongrapporten
+    c.season.scorers = {};
+    c.season.bigWin = null;
     if (c.season.europe) stats(state).europe += 1;
     var today = doy(state.day);
     if (today > k.cup.start) c.season.cupOut = 'late';   // kjøpt etter at cupen startet
@@ -391,6 +398,11 @@ var Football = (function () {
       Personal.changeRep(state, res === 'V' ? dk.rep : -dk.rep);
     }
     matchReport(state, res, home, gf, ga, opp, kind, info);
+    // Fase 73: største seier i sesongen
+    var s73 = c.season;
+    if (s73 && res === 'V' && gf > ga && (!s73.bigWin || gf - ga > s73.bigWin.gf - s73.bigWin.ga || (gf - ga === s73.bigWin.gf - s73.bigWin.ga && gf > s73.bigWin.gf))) {
+      s73.bigWin = { gf: gf, ga: ga, opp: opp, kind: kind, day: state.day, home: home };
+    }
     var pos = position(state);
     log(state, res === 'V' ? 'good' : res === 'T' ? 'bad' : 'info', (info.derby ? '🔥 Derby! ' : '⚽ ') + kind + ': ' + (home ? c.name + ' – ' + opp : opp + ' – ' + c.name) + ' ' +
       (home ? gf + '–' + ga : ga + '–' + gf) + ' (' + (res === 'V' ? 'seier' : res === 'U' ? 'uavgjort' : 'tap') + (kind === 'Serien' && pos ? ', ' + pos + '. plass' : '') + ').');
@@ -402,10 +414,16 @@ var Football = (function () {
   function matchReport(state, res, home, gf, ga, opp, kind, info) {
     var c = club(state), r = Investments.dayNoise(state.day, 5300), goals = [];
     var avail = c.stars.filter(function (x) { return !x.out; }), weight = avail.reduce(function (s, x) { return s + x.boost; }, 0) + 12;
+    // Fase 73: resten av troppen har faste navn gjennom sesongen (så toppscoreren i sesongrapporten blir riktig).
+    var squad = c.season && c.season.squad;
+    if (c.season && !squad) {
+      squad = c.season.squad = [];
+      for (var q = 0; q < 8; q++) squad.push(playerName(r));
+    }
     function scorer() {
       var t = r() * weight;
       for (var i = 0; i < avail.length; i++) { t -= avail[i].boost; if (t < 0) return avail[i].name; }
-      return playerName(r);
+      return squad && squad.length ? squad[Math.floor(r() * squad.length)] : playerName(r);
     }
     for (var i = 0; i < gf; i++) goals.push({ min: 1 + Math.floor(r() * 90), mine: true });
     for (var j = 0; j < ga; j++) goals.push({ min: 1 + Math.floor(r() * 90), mine: false });
@@ -415,6 +433,7 @@ var Football = (function () {
       g.who = scorer();
       var st = c.stars.find(function (x) { return x.name === g.who; });
       if (st) st.goals = (st.goals || 0) + 1;   // mål i år (nullstilles ved ny sesong)
+      if (c.season && c.season.scorers) c.season.scorers[g.who] = (c.season.scorers[g.who] || 0) + 1;   // fase 73: toppscorer
     });
     c.lastMatch = { day: state.day, kind: kind, opp: opp, home: home, gf: gf, ga: ga, res: res, derby: !!info.derby, pens: !!info.pens, goals: goals,
       crowd: home ? attendance(state, info.derby) : null };
@@ -526,12 +545,122 @@ var Football = (function () {
       c.stars.push(talent);
     }
     var retired = ageStars(state, r, talent);
+    seasonReport(state, { before: before, pos: pos, prize: prize, text: text, talent: talent, retired: retired });
     c.history.push({ year: s.year, div: before, pos: pos, pts: row(c, c.name).pts, cup: s.cupOut === 'late' ? null : s.cupRound, europe: s.europe ? s.europe.pts : null });
     if (c.history.length > 40) c.history.shift();
     log(state, pos <= 3 ? 'good' : pos > k.teams - k.down ? 'bad' : 'info', '⚽ Sesongen er over: ' + c.name + ' ble nr. ' + pos + ' i ' + d.label + ' og ' + text + '.' +
       (prize ? ' Premie ' + fmt(prize) + '.' : '') + (c.europeNext ? ' Klubben skal spille i Europa neste år!' : '') +
       (talent ? ' Akademiet fant et talent: ' + talent.name + '.' : '') +
       (retired.length ? ' ' + retired.map(function (x) { return x.name; }).join(' og ') + ' la opp.' : ''));
+  }
+
+  // ---------- Fase 73: sesongrapporten ----------
+
+  // Lages i finalize (30. november) og tas vare på i c.reports (nyeste først).
+  function seasonReport(state, o) {
+    var c = club(state), s = c.season, k = cfg(), me = row(c, c.name), sc = s.scorers || {};
+    var top = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; })[0];
+    var inc = sum(c.seasonMoney.inc), out = sum(c.seasonMoney.cost);
+    var trophies = c.trophies.filter(function (t) { return t.year === s.year; }).map(function (t) { return t.name; });
+    var moved = c.div > o.before ? 'up' : c.div < o.before ? 'down' : null;
+    var rep = {
+      year: s.year, day: state.day, name: c.name, div: o.before, divLabel: k.divisions[o.before].label, divNow: c.div, divNowLabel: div(c).label, moved: moved,
+      pos: o.pos, pts: me.pts, w: me.w, d: me.d, l: me.l, gf: me.gf, ga: me.ga, teams: k.teams,
+      top: top ? { name: top, goals: sc[top] } : null, bigWin: s.bigWin || null,
+      cup: s.cupOut === 'late' ? null : s.cupRound, cupWon: s.cupRound >= k.cup.rounds, europe: s.europe ? s.europe.pts : null, europeNext: !!c.europeNext,
+      trophies: trophies, prize: o.prize,
+      money: { inc: inc, cost: out, net: inc - out, top: topKind(c.seasonMoney.inc), account: Math.round(c.account) },
+      fans: { start: s.fans0 || null, end: Math.round(c.fans), members: c.supporters && c.supporters.on ? Math.round(c.supporters.members) : 0 },
+      school: c.school && c.school.on ? c.school.kids : 0,
+      talent: o.talent ? o.talent.name : null, retired: o.retired.map(function (x) { return x.name; }),
+      party: moved === 'up' || trophies.length > 0
+    };
+    c.reports.unshift(rep);
+    if (c.reports.length > k.reports) c.reports.length = k.reports;
+    c.seasonMoney = { inc: {}, cost: {} };
+    return rep;
+  }
+  function topKind(o) {
+    var best = null;
+    Object.keys(o).forEach(function (k) { if (!best || o[k] > o[best]) best = k; });
+    return best ? { kind: best, amount: o[best] } : null;
+  }
+  // Rapporten fra i dag som ikke er vist ennå (visningen merker den som sett i state.ui.seasonSeen).
+  function reportDue(state) {
+    var c = club(state), r = c && c.reports && c.reports[0];
+    return r && state.day - r.day <= 1 && (!state.ui || state.ui.seasonSeen !== r.year) ? r : null;
+  }
+  function report(state, year) {
+    var c = club(state);
+    if (!c || !c.reports || !c.reports.length) return null;
+    return year === undefined ? c.reports[0] : c.reports.find(function (r) { return r.year === year; }) || null;
+  }
+
+  // ---------- Fase 73: stadion hele året ----------
+
+  function isEventMonth(state) { return cfg().events.months.indexOf(Engine.calendar(state.day).month) >= 0; }
+  // Snittinntekt per arrangementsmåned for et stadiontrinn (visningen og stadiumGain).
+  function eventIncomeAt(level) {
+    var e = cfg().events;
+    return Math.round(capacityAt(level) * e.perSeat * (1 + e.perLevel * level) * (e.fill[0] + e.fill[1]) / 2);
+  }
+  function eventIncome(c) { return eventIncomeAt(c.stadium); }
+  function eventsYear(c) { return eventIncome(c) * cfg().events.months.length; }
+  function eventsMonthly(state) {
+    var c = club(state), e = cfg().events;
+    if (!isEventMonth(state) || c.building) return 0;   // ikke mens stadion bygges ut
+    var r = Investments.dayNoise(state.day, 5400);
+    var fill = e.fill[0] + r() * (e.fill[1] - e.fill[0]);
+    var amount = Math.round(capacity(c) * e.perSeat * (1 + e.perLevel * c.stadium) * fill);
+    if (amount > 0) {
+      income(state, 'arrangementer', amount);
+      log(state, 'good', '🎤 Konserter og arrangementer på ' + (arenaName(state) || 'stadion') + ' ga ' + fmt(amount) + ' (' + Math.round(fill * 100) + ' % fullt).');
+    }
+    return amount;
+  }
+
+  // ---------- Fase 73: fotballskole ----------
+
+  function schoolMonthly(c) { var k = cfg().school; return Math.round(k.monthly * (1 + k.divMult * c.div)); }
+  function schoolRamp(state) {
+    var c = club(state);
+    if (!c || !c.school || !c.school.on) return 0;
+    return Math.min(1, (state.day - c.school.since) / 30 / cfg().school.rampMonths);
+  }
+  function schoolProblem(state) {
+    var c = club(state);
+    if (!c) return 'Du eier ingen klubb';
+    if (c.school.on) return null;
+    if (c.account < cfg().school.start) return 'Klubbkontoen mangler ' + fmt(cfg().school.start - c.account);
+    return null;
+  }
+  function setSchool(state, on) {
+    var c = club(state), k = cfg().school;
+    if (!c) return false;
+    if (on) {
+      if (c.school.on || schoolProblem(state)) return false;
+      cost(state, 'fotballskole', k.start);
+      Charity.record(state, k.cause, k.start, true);
+      c.school = { on: true, since: state.day, kids: k.kids[0] };
+      log(state, 'good', '⚽ ' + c.name + ' startet fotballskole for barn. ' + k.kids[0] + ' barn er påmeldt.');
+      Timeline.add(state, '⚽', c.name + ' startet fotballskole for barna i byen.', { key: 'football-school' });
+      return true;
+    }
+    if (!c.school.on) return false;
+    c.school.on = false;
+    log(state, 'warn', '⚽ Fotballskolen i ' + c.name + ' er lagt ned.');
+    return true;
+  }
+  function schoolTick(state) {
+    var c = club(state), k = cfg().school;
+    if (!c.school.on) return;
+    var pay = schoolMonthly(c), ramp = schoolRamp(state);
+    cost(state, 'fotballskole', pay);
+    Charity.record(state, k.cause, pay, true);   // teller som gave til lokalsamfunnet (poengsum og veldedighet)
+    Marketing.changeReputation(state, k.rep * ramp);
+    Personal.changeRep(state, k.leader * ramp);
+    c.fans *= 1 + k.fans * ramp;
+    c.school.kids = Math.round(k.kids[0] + (k.kids[1] - k.kids[0]) * ramp);
   }
 
   function playerName(r) {
@@ -565,12 +694,14 @@ var Football = (function () {
     amount = Math.round(amount);
     c.account += amount;
     c.inc[kind] = (c.inc[kind] || 0) + amount;
+    c.seasonMoney.inc[kind] = (c.seasonMoney.inc[kind] || 0) + amount;   // fase 73
   }
   function cost(state, kind, amount) {
     var c = club(state);
     amount = Math.round(amount);
     c.account -= amount;
     c.cost[kind] = (c.cost[kind] || 0) + amount;
+    c.seasonMoney.cost[kind] = (c.seasonMoney.cost[kind] || 0) + amount;   // fase 73
   }
   function wages(c) { return c.stars.reduce(function (s, x) { return s + x.wage; }, 0); }
   function upkeep(c) { return Math.round(capacity(c) * cfg().stadium.upkeep); }
@@ -597,7 +728,7 @@ var Football = (function () {
     var inc = { tv: d.tv + group.tv, drakter: baseMerch + group.drakter, sponsor: c.shirt ? d.shirtFee : 0, navnerett: c.naming ? namingFee(c) : 0,
       medlemmer: on ? Math.round(c.supporters.members * sp.fee) : 0 };
     var out = { spillere: c.budget + wages(c), trener: c.coach ? c.coach.salary : 0, akademi: academyMonthly(c), stadion: upkeep(c),
-      anlegg: facilityMonthly(c), supporterklubb: on ? sp.monthly : 0 };
+      anlegg: facilityMonthly(c), supporterklubb: on ? sp.monthly : 0, fotballskole: c.school && c.school.on ? schoolMonthly(c) : 0 };
     var sum = function (o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); };
     return { income: inc, cost: out, net: sum(inc) - sum(out), group: group };
   }
@@ -616,7 +747,9 @@ var Football = (function () {
       Engine.addCost(state, plan.income.navnerett, 'markedsforing');
     } else plan.income.navnerett = 0;
     Object.keys(plan.income).forEach(function (k) { if (plan.income[k]) income(state, k, plan.income[k]); });
-    Object.keys(plan.cost).forEach(function (k) { if (plan.cost[k]) cost(state, k, plan.cost[k]); });
+    Object.keys(plan.cost).forEach(function (k) { if (plan.cost[k] && k !== 'fotballskole') cost(state, k, plan.cost[k]); });
+    schoolTick(state);     // fase 73
+    eventsMonthly(state);  // fase 73: konserter utenom sesongen
     var inc = sum(c.inc), out = sum(c.cost);
     c.lastMonth = { income: inc, cost: out, net: inc - out, inc: c.inc, costs: c.cost, day: state.day };
     // Fase 35: tall per måned til minigrafene i visningen (de siste 24).
@@ -762,8 +895,9 @@ var Football = (function () {
     if (!price) return null;
     var cap = capacity(c), next = capacityAt(c.stadium + 1), want = Math.round(c.fans * interest(state));
     var full = want >= cap, extra = Math.max(0, Math.min(next, want) - cap);
-    var perMatch = Math.round(extra * div(c).ticket), perYear = perMatch * homeGames();
-    return { full: full, extra: extra, perMatch: perMatch, cost: price, months: perYear > 0 ? Math.ceil(price / (perYear / 12)) : null };
+    var perMatch = Math.round(extra * div(c).ticket), events = (eventIncomeAt(c.stadium + 1) - eventIncome(c)) * cfg().events.months.length;   // fase 73: konsertene
+    var perYear = perMatch * homeGames() + events;
+    return { full: full, extra: extra, perMatch: perMatch, events: events, cost: price, months: perYear > 0 ? Math.ceil(price / (perYear / 12)) : null };
   }
   function buildStadium(state) {
     var c = club(state), price = c && stadiumCost(c);
@@ -993,6 +1127,9 @@ var Football = (function () {
     injuryLoss: injuryLoss, seasonsLeft: seasonsLeft, ageFactor: ageFactor, fixtures: fixtures, facilityCost: facilityCost, facilityDays: facilityDays,
     buildFacility: buildFacility, seasonTicketPrice: seasonTicketPrice, seasonTicketDemand: seasonTicketDemand, memberShare: memberShare,
     setSupporters: setSupporters, setNaming: setNaming, arenaName: arenaName, namingFee: namingFee, groupLink: groupLink, exposureFor: exposureFor,
-    upgrade: upgrade
+    upgrade: upgrade,
+    // Fase 73
+    monthly: monthly, seasonReport: seasonReport, reportDue: reportDue, report: report, isEventMonth: isEventMonth, eventIncome: eventIncome, eventIncomeAt: eventIncomeAt,
+    eventsYear: eventsYear, schoolMonthly: schoolMonthly, schoolRamp: schoolRamp, schoolProblem: schoolProblem, setSchool: setSchool
   };
 })();

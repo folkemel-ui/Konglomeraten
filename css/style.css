@@ -2661,3 +2661,6 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 /* Fase 72: obligasjoner og stiftelsen som aktør */
 .bonds .buttons { margin-top: 6px; }
 .foundation-acts { display: grid; gap: 8px; margin-top: 12px; }
+
+/* Fase 73: sesongrapporten */
+.season-party { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); font-weight: 600; }

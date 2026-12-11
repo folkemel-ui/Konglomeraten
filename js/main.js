@@ -158,6 +158,7 @@
       case 'facility': Football.buildFacility(state, a); break;            // fase 35
       case 'supporters': Football.setSupporters(state, a === 'on'); break;
       case 'naming': Football.setNaming(state, a || null); break;
+      case 'school': Football.setSchool(state, a === 'on'); break;          // fase 73
     }
     Achievements.check(state);
   }
@@ -454,6 +455,17 @@
         // Månedsslutt: pause og vis månedsrapporten (kan slås av i innstillingene).
         // Ved nyttår vises rapporten alltid (med årsoppsummering).
         // Fase 30: ved nyttår kommer årsrapporten som egen skjerm (med «Se desember»).
+        // Fase 73: sesongrapporten for fotballklubben 30. november («Se november» viser månedsrapporten etterpå).
+        var season73 = Football.reportDue(state);
+        if (season73) {
+          state.ui.seasonSeen = season73.year;
+          speedAfterReport = speed;
+          speed = 0;
+          persist();
+          render();
+          UIFootball.showReport(state, season73.year, { fromLoop: true });
+          break;
+        }
         if (Advisor.yearJustEnded(state)) {
           speedAfterReport = speed;
           speed = 0;

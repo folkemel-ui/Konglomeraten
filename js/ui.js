@@ -1215,6 +1215,7 @@ var UI = (function () {
   function togglePlay() {
     if (reportOpen) { closeMonthReport(); return; }
     if (window.UIYear && UIYear.isOpen()) { UIYear.close(); return; }
+    if (window.UIFootball && UIFootball.isReportOpen()) { UIFootball.closeReport(); return; }   // fase 73
     handlers.setSpeed(lastSpeed > 0 ? 0 : Number($('speed-select').value));
   }
 

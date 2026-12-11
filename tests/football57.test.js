@@ -50,8 +50,8 @@ test('Fotball 57: stadionutbyggingen viser hva den gir når tribunen er full', f
   assert.equal(g.extra, w.Football.capacityAt(c.stadium + 1) - w.Football.capacity(c));
   assert.equal(g.perMatch, g.extra * w.Config.football.divisions[0].ticket);
   assert.ok(g.months > 0 && g.cost === w.Football.stadiumCost(c), JSON.stringify(g));
-  c.fans = 100;                               // tom tribune: ingen ekstra billetter
+  c.fans = 100;                               // tom tribune: ingen ekstra billetter, men konsertene (fase 73) gir fortsatt mer
   var g2 = w.Football.stadiumGain(s);
-  assert.ok(!g2.full && g2.extra === 0 && g2.months === null);
+  assert.ok(!g2.full && g2.extra === 0 && g2.perMatch === 0 && g2.events > 0 && g2.months > g.months, JSON.stringify(g2));
   T.noNaN(g);
 });

@@ -734,7 +734,7 @@
       c57.fans = 50000; c57.account = 1e8;
       w.UIPersonal.render(g57);
       w.document.querySelector('[data-fac-pick="stadium"]').click();
-      report('Fase 57: stadion viser hva neste trinn gir', /≈ \+.+ per hjemmekamp og betaler seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
+      report('Fase 57: stadion viser hva neste trinn gir', /≈ \+.+ per hjemmekamp\. Med konsertene .+ betaler trinnet seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
       g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
       w.UIPersonal.render(g57);
       var brd57 = w.document.querySelector('#football-board .fb-board');
@@ -827,6 +827,26 @@
       w.UI.showTab('drift');
 
       // Fase 37: romprogrammet som ett bilde
+      // Fase 73: konserter på stadion, fotballskole og sesongrapport
+      var g73 = w.Engine.newGame('kaffebar', 'Ballbaren', 'Kari Berg');
+      w.Engine.ensureFields(g73);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g73.ui.unlocked[k] = 1; });
+      g73.money = 1e8; g73.personalWealth = 1e8;
+      w.Football.buy(g73, 'sentrum'); g73.football.account = 1e7;
+      w.Football.setSchool(g73, true);
+      for (var d73 = 0; d73 < 330; d73++) { w.Engine.tick(g73, Math.random); while (g73.decisions.length) w.Engine.resolveDecision(g73, g73.decisions[0].id, g73.decisions[0].choices[g73.decisions[0].choices.length - 1].id); }
+      w.UI.showTab('privat'); w.UIPersonal.showSub('klubb'); w.UI.render(g73, 0);
+      w.UIKit.showPane('fb-pane-spons'); w.UI.render(g73, 0);
+      report('Fase 73: fotballskolen står i Sponsorer med antall barn', /Fotballskole – \d+ barn/.test(text(w, 'fb-school')), text(w, 'fb-school'));
+      report('Fase 73: stadion forteller hva konsertene gir', /konserter og arrangementer ca\./.test(w.document.querySelector('.fb-fac-detail') ? w.document.querySelector('.fb-fac-detail').textContent : ''));
+      report('Fase 73: knapp til sesongrapporten', /Sesongrapport år 1/.test(text(w, 'fb-reports')), text(w, 'fb-reports'));
+      w.document.getElementById('fb-reports').click();
+      var sr73 = w.document.getElementById('season-report');
+      report('Fase 73: sesongrapporten viser plassering, toppscorer og økonomi', !sr73.classList.contains('hidden') && /plass/.test(text(w, 'season-cards')) &&
+        /Toppscorer/i.test(text(w, 'season-cards')) && /Økonomi/i.test(text(w, 'season-cards')) && w.document.getElementById('season-month').hidden, text(w, 'season-cards'));
+      report('Fase 73: fotballskolen står i sesongrapporten', /barn på fotballskolen/.test(text(w, 'season-notes')), text(w, 'season-notes'));
+      w.document.getElementById('season-continue').click();
+      report('Fase 73: «Fortsett» lukker sesongrapporten', sr73.classList.contains('hidden') && !w.UIFootball.isReportOpen());
       // Fase 72: refinansiering, obligasjoner, aksjer i rivalene og stiftelsen
       var g72 = w.Engine.newGame('kaffebar', 'Finans AS', 'Kari Berg');
       w.Engine.ensureFields(g72);
