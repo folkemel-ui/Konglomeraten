@@ -1282,8 +1282,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   (en uke måling, en uke test ±5 %, beholder den som tjente mer per dag; etter to bom hviler prisen en måned; husker opptil seks priser med kunder og fortjeneste; retter en pris som er langt unna med regnestykket; begynner på nytt hvis du endrer prisen selv)
 
 ## Fase 81 – Mindre AI-preg: font og tall
-- [ ] Én font med personlighet til overskrifter og store tall (smal grotesk eller serif med finansavis-preg); brødteksten beholder systemfonten
-- [ ] Tall med fast bredde (`font-variant-numeric: tabular-nums`) i tabeller, nøkkeltall og toppfeltet
+- [x] Én font med personlighet til overskrifter og store tall (smal grotesk eller serif med finansavis-preg); brødteksten beholder systemfonten
+  - Smal grotesk av DIN-typen som allerede finnes på maskinen (Bahnschrift i Windows, DIN Alternate/Condensed på Mac, Roboto Condensed på Android) – ingen nedlasting, virker uten nett. Variablene `--font-head` (overskrifter) og `--font-display` (kassa og store tall i kortene).
+- [x] Tall med fast bredde (`font-variant-numeric: tabular-nums`) i tabeller, nøkkeltall og toppfeltet
+  - Gjelder nå alle tabeller, hele toppfeltet, nøkkeltallskortene, sammendragene og fanemerkene.
 
 ## Fase 82 – Mindre AI-preg: eget ikonsett
 - [ ] Et lite sett strekikoner i SVG (samme strektykkelse og stil, ca. 40) som virker i mørkt og lyst tema
