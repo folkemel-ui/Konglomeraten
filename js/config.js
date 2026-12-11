@@ -1386,6 +1386,7 @@ var Config = {
   // Etterspørselen straffer allerede høye priser, så tilfredsheten tar bare toppen.
   satisfaction: { start: 70, speed: 0.03, priceFree: 0.5, priceHigh: 30, priceMax: 25, priceLow: 30, priceBonus: 8, shelves: 60, shelvesMax: 40,
     qualityLevel: 3, product: 2, productsMax: 10, admin: 10, reputation: 0.0015, demand: 0.001, keep: 8, starRep: 0.3,
+    reviewMemory: 8,   // fase 84: så mange av de siste malene brukes ikke igjen
     // Fase 68: svar på dårlige anmeldelser (høyst 3 stjerner, innen replyDays dager). sat = tilfredshet nå, rep = omdømme,
     // cost = ganger referanseprisen (kompensasjonen).
     replyDays: 14,
