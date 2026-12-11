@@ -772,8 +772,12 @@
         w.document.querySelectorAll('#satisfaction .sat-parts li').length === 5 && /av 100/.test(text(w, 'satisfaction-summary')), text(w, 'satisfaction-summary'));
       w.UI.showTab('konsern'); w.UIGroup.showSub('konsern');
       w.UI.render(g36, 0);
-      report('Fase 36: børsnotering og fusjon i «⋯»-menyen', !!w.document.querySelector('#subsidiaries [data-action="spinoff"]') &&
-        !!w.document.querySelector('#subsidiaries [data-action="merge"]'));
+      // Fase 66: knappene står på siden for selskapet (før: «⋯»-menyen på raden)
+      var mp36 = g36.subsidiaries.find(function (x) { return w.Group.mergePartners(g36, x).length; }) || g36.subsidiaries[0];
+      w.document.querySelector('#subsidiaries [data-action="sub-open"][data-id="' + mp36.id + '"]').click();
+      report('Fase 36: børsnotering og fusjon på siden for selskapet', !!w.document.querySelector('#sub-page [data-action="spinoff"]') &&
+        !!w.document.querySelector('#sub-page [data-action="merge"]'));
+      w.document.querySelector('#sub-page [data-action="sub-close"]').click();
       // Knappene virker på spillet i main.js, så handlingene gjøres rett på kopien her.
       w.Group.spinOff(g36, g36.subsidiaries[0].id);
       w.UI.render(g36, 0);
@@ -1052,7 +1056,8 @@
       report('Fase 45: datterselskapene heter bransje og by', s45[1].name === 'Bank ' + s45[1].city && text(w, 'subsidiaries').indexOf('Kaffebaren Bank') < 0, s45[1].name);
       report('Fase 45: «Utvid» viser hva du får igjen', /≈ \+.*\/mnd · tilbake på/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 200));
       w.localStorage.setItem('konglomerat-test-answer', 'no');
-      w.document.querySelector('#subsidiaries [data-action="sell"][data-id="' + s45[0].id + '"]').click();
+      w.document.querySelector('#subsidiaries [data-action="sub-open"][data-id="' + s45[0].id + '"]').click();
+      w.document.querySelector('#sub-page [data-action="sell"][data-id="' + s45[0].id + '"]').click();
       w.localStorage.removeItem('konglomerat-test-answer');
       s45[0].management = 'manual'; s45[2].management = 'none';   // vanlig sortering ville flyttet det siste øverst
       w.UI.render(g45, 0);
@@ -1060,6 +1065,24 @@
         !!w.document.querySelector('#subsidiaries tr.row-flash [data-manage="' + s45[0].id + '"]'), first45 + ' → ' + order45());
       w.UI.showTab('drift'); w.UI.showTab('konsern'); w.UI.render(g45, 0);
       report('Fase 45: ny fane sorterer på nytt', order45().split(',')[0] === String(s45[2].id), order45());
+      // Fase 66: forklarte tall og en side per selskap
+      report('Fase 66: siden for selskapet viser verdi, faktorer, direktør og knappene', !w.document.getElementById('sub-page').hidden &&
+        /Verdi \(salg\)/.test(text(w, 'sub-page')) && /Hva som trekker opp og ned/.test(text(w, 'sub-page')) && /Direktør/.test(text(w, 'sub-page')) &&
+        !!w.document.querySelector('#sub-page [data-action="spinoff"]'), text(w, 'sub-page').slice(0, 300));
+      report('Fase 66: raden har ikke «⋯»-meny lenger', !w.document.querySelector('#subsidiaries .more-menu') && !!w.document.querySelector('#subsidiaries [data-action="sub-open"]'));
+      w.document.querySelector('#sub-page [data-action="sub-close"]').click();
+      report('Fase 66: siden kan lukkes', w.document.getElementById('sub-page').hidden);
+      s45[1].profitHistory = [1000, -2000, -3000]; s45[1].lastMonthProfit = -3000; s45[1].management = 'none'; s45[1].director = null;
+      w.UIGroup.releaseOrder(); w.UI.showTab('drift'); w.UI.showTab('konsern'); w.UI.render(g45, 0);
+      var row66 = w.document.querySelector('#subsidiaries [data-manage="' + s45[1].id + '"]').closest('tr');
+      report('Fase 66: «Problemer først» viser problemet som merkelapp', /ingen leder/.test(row66.querySelector('.sub-tags').textContent) && /taper 2 mnd på rad/.test(row66.querySelector('.sub-tags').textContent),
+        row66.querySelector('.sub-tags').textContent);
+      var man66 = row66.querySelector('[data-manage] option[value="manual"]');
+      report('Fase 66: «Deg selv» viser ledige timer og grås ut uten tid', /t\/dag · .* t ledig\)$/.test(man66.textContent) && man66.disabled === !w.Group.manualInfo(g45).can, man66.textContent);
+      report('Fase 66: tilbakebetalingen står som title på PC', w.innerWidth < 720 || w.getComputedStyle(row66.querySelector('.up-note')).display === 'none');
+      s45[0].foundedDay = g45.day; w.UI.render(g45, 0);
+      report('Fase 66: sprik i resultatet får en grunn under tallet', /nytt selskap/.test(w.document.querySelector('#subsidiaries [data-manage="' + s45[0].id + '"]').closest('tr').textContent) ||
+        !w.Group.profitGap(g45, s45[0]));
       w.Group.setGroupName(g45, 'Nordlys'); w.UI.render(g45, 0);
       report('Fase 45: konsernnavnet vises og brukes', text(w, 'group-name-now') === 'Nordlys' && s45[1].name === 'Nordlys Bank ' + s45[1].city);
       w.UIGroup.showSub('vekst'); w.UI.render(g45, 0);

@@ -2617,3 +2617,23 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .stock-pressure { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: var(--panel-2); border-left: 3px solid var(--border); }
 .stock-pressure.tone-good { border-left-color: var(--good); } .stock-pressure.tone-warn { border-left-color: var(--warn); } .stock-pressure.tone-bad { border-left-color: var(--bad); }
 .stock-chart-empty { margin: 10px 0; }
+
+/* Fase 66: datterselskapene – grunner, merkelapper og en side per selskap */
+.subs .sub-name { color: var(--text); text-decoration: none; text-align: left; }
+.subs .sub-name:hover strong, .subs .sub-name:hover { text-decoration: underline; }
+.subs .gap-note { font-size: 11px; line-height: 1.3; max-width: 18em; }
+.sub-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; }
+.sub-tags .pill { font-size: 11px; }
+.subs .actions button.icon-only { min-width: 32px; padding-inline: 6px; }
+@media (min-width: 720px) { .subs .up-note { display: none; } }
+.sub-page { margin-top: 10px; display: grid; gap: 8px; }
+.sub-page[hidden] { display: none; }
+.sub-page p { margin: 0; }
+.sub-page .facts { margin: 0; }
+.sub-page-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; }
+.sub-page-block h4 { margin: 4px 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.sub-page-block .sparkline { width: 100%; height: 40px; }
+.sub-factors, .sub-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+.sub-factors li { display: flex; justify-content: space-between; gap: 8px; }
+.sub-events li { font-size: 12px; line-height: 1.35; }
+.gap-why { color: var(--muted); }

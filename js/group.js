@@ -405,6 +405,7 @@ var Group = (function () {
     if (state.money < cost) return false;
     state.money -= cost;
     sub.level += 1;
+    sub.upgradedDay = state.day;   // fase 66: forklarer sprik mellom forrige måned og forventet
     Engine.log(state, 'good', sub.name + ' er utvidet til nivå ' + sub.level + ' (' + fmt(cost) + ').');
     return true;
   }
@@ -432,6 +433,7 @@ var Group = (function () {
       Engine.log(state, 'info', sub.director.name + ' er ikke lenger direktør i ' + sub.name + '.');
       sub.director = null;
     }
+    if (sub.management !== mode) sub.managedDay = state.day;   // fase 66
     sub.management = mode;
     return true;
   }
@@ -453,8 +455,101 @@ var Group = (function () {
     state.directorCandidates = state.directorCandidates.filter(function (d) { return d.id !== candidateId; });
     sub.director = c;
     sub.management = 'director';
+    sub.managedDay = state.day;   // fase 66
     Engine.log(state, 'good', c.name + ' (' + Config.personalities[c.personality].label.toLowerCase() + ') er ny direktør i ' + sub.name + '.');
     return true;
+  }
+
+  // ---------- Fase 66: forklarte tall og en side per selskap ----------
+
+  // Første og siste dag i forrige måned.
+  function lastMonthSpan(state) {
+    var end = Math.floor((state.day - 1) / Config.monthLength) * Config.monthLength;
+    return { start: end - Config.monthLength + 1, end: end };
+  }
+  // Måneder på rad med underskudd (fra profitHistory, nyeste sist).
+  function losingStreak(sub) {
+    var h = sub.profitHistory || [], n = 0;
+    for (var i = h.length - 1; i >= 0 && h[i] < 0; i--) n++;
+    return n;
+  }
+
+  // Korte merkelapper for problemer på raden. level: bad | warn.
+  function subTags(state, sub) {
+    var tags = [], m = World.market(sub.market), streak = losingStreak(sub);
+    if (sub.management === 'none') tags.push({ id: 'leader', text: 'ingen leder', level: 'bad' });
+    if (streak >= 2) tags.push({ id: 'losing', text: 'taper ' + streak + ' mnd på rad', level: 'bad' });
+    else if (sub.lastMonthProfit < 0) tags.push({ id: 'losing', text: 'underskudd forrige mnd', level: 'warn' });
+    if (sub.market !== 'norge' && World.fx(state, sub.market) < 0.9) tags.push({ id: 'fx', text: 'svak valuta', level: 'warn' });
+    var mm = state.marketModifiers[sub.market];
+    if (mm && mm.mult < 1) tags.push({ id: 'market', text: 'uro i ' + m.name, level: 'warn' });
+    if (sub.reputation < 42) tags.push({ id: 'rep', text: 'svakt omdømme', level: 'warn' });
+    if (sub.management === 'director' && sub.director && sub.director.personality === 'gradig') tags.push({ id: 'greedy', text: 'grådig direktør', level: 'warn' });
+    return tags;
+  }
+
+  // Forventet resultat i måneden for din del (det forrige måned også er målt i).
+  function expectedOwn(state, sub) {
+    var e = expectedMonthlyProfit(state, sub), own = e * (1 - listedShare(sub));
+    if (sub.management === 'director' && sub.director && sub.director.personality === 'gradig' && own > 0) own *= 0.92;
+    return own;
+  }
+
+  // Når forrige måned og forventet resultat spriker: grunnen. null når de er omtrent like.
+  function profitGap(state, sub) {
+    var exp = expectedOwn(state, sub), last = sub.lastMonthProfit, span = lastMonthSpan(state);
+    if (span.end < 1 || Math.abs(last - exp) <= Math.max(Math.abs(exp) * 0.2, 10000)) return null;
+    var up = exp > last, mm = state.marketModifiers[sub.market], text;
+    if (sub.foundedDay !== undefined && sub.foundedDay > span.start) {
+      text = sub.foundedDay > span.end ? 'nytt selskap, ikke med forrige måned'
+        : 'nytt selskap, var bare med ' + (span.end - sub.foundedDay + 1) + ' dager forrige måned';
+    } else if (sub.upgradedDay && sub.upgradedDay >= span.start) text = 'utvidet til nivå ' + sub.level + (sub.upgradedDay > span.end ? ' etter' : ' i løpet av') + ' forrige måned';
+    else if (sub.managedDay && sub.managedDay >= span.start) text = sub.management === 'none' ? 'har mistet lederen siden forrige måned' : 'ny ledelse siden forrige måned';
+    else if (sub.boostDays > 0 && up) text = 'kampanje nå (+25 % omsetning)';
+    else if (mm) text = (mm.mult < 1 ? 'uro i markedet nå' : 'oppsving i markedet nå') + (mm.label ? ': ' + mm.label.toLowerCase() : '');
+    else text = up ? 'forholdene er bedre nå enn forrige måned' : 'forholdene er dårligere nå enn forrige måned';
+    return { text: text, up: up, expected: exp, last: last };
+  }
+
+  // Hvorfor resultatet går opp og ned: faktorene som drar omsetningen fra et vanlig nivå (1 = som normalt).
+  function subFactors(state, sub) {
+    var m = World.market(sub.market), trait = sector(sub.sector).trait, out = [];
+    var add = function (label, f) { if (Math.abs(f - 1) >= 0.01) out.push({ label: label, f: f }); };
+    add('Ledelse', managementFactor(sub, state) / cfg().manualFactor);
+    add('Bransjen passer landet', World.culture(m, sub.sector));
+    if (sub.market !== 'norge') add('Valuta', World.fx(state, sub.market));
+    add('Omdømme', 0.6 + 0.8 * sub.reputation / 100);
+    var demand = Events.demandMult(state);
+    add('Etterspørsel nå', trait === 'staple' ? soften(demand) : demand);
+    if (sub.boostDays > 0) add('Kampanje', 1.25);
+    var mm = state.marketModifiers[sub.market];
+    if (mm) add(mm.label || 'Markedet', trait === 'staple' ? soften(mm.mult) : mm.mult);
+    if (trait === 'cyclic') add('Konjunkturene', cfg().cyclic[Investments.marketPhase(state).id] || 1);
+    add('Verdikjeden', chainFactor(state, sub.sector, 'revenue'));
+    add('Megaprosjekter', Projects.subRevenueFactor(state) * Projects.foreignFactor(state, sub));
+    add('Felles forskning', GroupRD.subFactor(state, sub));
+    add('Fotballklubben', Football.subFactor(state, sub));
+    add('Patenter', Patents.subFactor(state, sub));
+    add('Romfarten', Frontier.subFactor(state, sub));
+    return out.sort(function (a, b) { return Math.abs(b.f - 1) - Math.abs(a.f - 1); });
+  }
+
+  // Alt til siden for ett selskap.
+  function subPage(state, sub) {
+    var name = sub.name, events = state.log.filter(function (e) { return e.text.indexOf(name) >= 0; }).slice(0, 8);
+    return {
+      sub: sub, expected: expectedOwn(state, sub), last: sub.lastMonthProfit, history: (sub.profitHistory || []).slice(),
+      value: saleValue(state, sub), assets: Math.round(assetValue(sub)), streak: losingStreak(sub),
+      director: sub.management === 'director' && sub.director ? sub.director : null,
+      tags: subTags(state, sub), gap: profitGap(state, sub), factors: subFactors(state, sub), events: events,
+      age: Math.max(0, state.day - (sub.foundedDay || 1)), skimmed: Math.round(sub.skimmed || 0)
+    };
+  }
+
+  // «Deg selv»: timer per selskap, ledige timer og hvor mange du leder.
+  function manualInfo(state) {
+    var hours = manualHours(state), free = Engine.freeHours(state);
+    return { hours: hours, free: free, count: manualCount(state), can: free >= hours };
   }
 
   // Hvor mye et selskap trenger deg: 0 = uten leder, 1 = underskudd, 2 = i orden.
@@ -717,6 +812,7 @@ var Group = (function () {
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,
+    subTags: subTags, profitGap: profitGap, subFactors: subFactors, subPage: subPage, manualInfo: manualInfo, losingStreak: losingStreak, expectedOwn: expectedOwn,
     setManagement: setManagement, hireDirector: hireDirector, problemRank: problemRank, problemOrder: problemOrder, bestDirector: bestDirector, bulkPlan: bulkPlan, bulk: bulk, buy: buy, competitorPrice: competitorPrice,
     bestDirectorFor: bestDirectorFor, buyProblem: buyProblem, bigBuy: bigBuy, holdingNeed: holdingNeed, competitorPlan: competitorPlan,
     buyCompetitor: buyCompetitor, tick: tick, resolveGreedy: resolveGreedy,
