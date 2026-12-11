@@ -1313,8 +1313,10 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Linjene som står for over 70 % av loggen (bestillinger, leveranser, kampanjer, utvidelser) er 30–40 % kortere: «Autobestilt: 1 599 kopper fra Storkjøkken-grossisten, 23 985 kr – kommer om 3 d.» Forsinkelser oppgis med dager og dato i stedet for dagnummer. Nye faner, ferie, konkurrenter og rangeringen har også fått kortere linjer.
 
 ## Fase 86 – Mindre AI-preg: avisen og årsrapporten får eget uttrykk
-- [ ] Avisen ser ut som en avis (spalter, avisnavn, dato, serif), ikke som et vanlig kort
-- [ ] Årsrapporten ser ut som et trykt dokument (lys side, linjer, tabeller)
+- [x] Avisen ser ut som en avis (spalter, avisnavn, dato, serif), ikke som et vanlig kort
+  - Avishode med «Kapitalposten» i stor serif, ukedag og dato, nummer og «Lokalavis for Strandgata og omegn» (gata fra fase 85). Hovedsaken står midtstilt med stor overskrift, resten i tre spalter med strek mellom (én på mobil). Avispapir i begge temaer (litt mørkere i mørkt tema), uten emoji.
+- [x] Årsrapporten ser ut som et trykt dokument (lys side, linjer, tabeller)
+  - Lys side også i mørkt tema, serif i overskriftene, linjer under hver del og bunntekst med navn og år. Nøkkeltallene er en tabell med i år, året før og endringen i stedet for kort.
 
 ## Fase 87 – Mindre AI-preg: børsen og fotballklubben får eget uttrykk
 - [ ] Børsen ser ut som en terminal (tett, tall med fast bredde, rød/grønn)
