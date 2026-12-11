@@ -1343,8 +1343,13 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Ny test (tests/text89.test.js): loggen i tre bransjer har høyst 3 % linjer med tankestrek (utenom sitater, kamper og ruter) og ingen «≈», og ingen `text`/`description` i Config har «X – Y».
 
 ## Fase 90 – Fokusmodus: velg systemene
-- [ ] Innstilling (og valg ved start) for å skru av systemer du ikke vil bruke: fotballklubben, romselskapet, franchisen, samfunnsrollene og investeringene
-- [ ] Valget lagres i `state.ui` og kan endres når som helst; et system som er i bruk, spør før det skrus av
+- [x] Innstilling (og valg ved start) for å skru av systemer du ikke vil bruke: fotballklubben, romselskapet, franchisen, samfunnsrollene og investeringene
+  - Ny fane «Systemer» i Innstillinger med én bryter per system. Startskjermen har den samme lista bak «Systemer: alle er på».
+  - `js/focus.js` (Focus): `list`, `on`, `set`, `apply` (valget fra start), `inUse` og `offQuestion`.
+- [x] Valget lagres i `state.ui` og kan endres når som helst; et system som er i bruk, spør før det skrus av
+  - `state.ui.systems` har bare systemene som er av (`{ football: false }`). Gamle lagringer får alle på (`Engine.ensureFields`).
+  - Spørsmålet sier hva du har, for eksempel «Du eier Ballbaren FK.» eller «Investeringene dine er verdt 35 mill. kr.», og at det du eier, går videre som før.
+  - Fase 90 lagrer bare valget. Det er fase 91 som skjuler kortene.
 
 ## Fase 91 – Fokusmodus: skjulte systemer forsvinner
 - [ ] Kort, undermeny-chips, varsler, råd og fanemerker for avskrudde systemer skjules
