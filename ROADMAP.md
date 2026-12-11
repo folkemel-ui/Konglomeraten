@@ -1223,9 +1223,12 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - «Berg-prisen» hver desember (1 % av kapitalen, minst 100 k, krever 5 mill. i kapital), og tre bygg (`Config.charity.buildings`: bypark, bibliotek, sykehus) betalt av kapitalen, med byggetid. Åpningen er et stort øyeblikk på tidslinjen. Det som brukes, teller som gitt bort i poengsummen
 
 ## Fase 73 – Fotballklubben: stadion hele året, fotballskole og sesongrapport
-- [ ] Konserter og arrangementer på stadion utenom sesongen (desember–mars): leieinntekter som vokser med stadionstørrelsen, så utbygging lønner seg mer
-- [ ] Fotballskole for barn: liten kostnad som gir omdømme til hjemmebedriften og flere supportere over tid, koblet til veldedigheten («Lokalsamfunnet»)
-- [ ] Sesongrapport for klubben 30. november (som årsrapporten, `UIYear`): sluttplassering, toppscorer, største seier, økonomi og supportere, med feiring ved opprykk eller trofé
+- [x] Konserter og arrangementer på stadion utenom sesongen (desember–mars): leieinntekter som vokser med stadionstørrelsen, så utbygging lønner seg mer
+  - `Config.football.events`: kapasitet × 40 kr × (1 + 0,1 × trinn) × fyllingsgrad hver måned desember–mars (ikke mens stadion bygges ut). `stadiumGain` regner konsertene med i tilbakebetalingstiden; stadionteksten i Anlegg sier hva de gir nå og etter neste trinn
+- [x] Fotballskole for barn: liten kostnad som gir omdømme til hjemmebedriften og flere supportere over tid, koblet til veldedigheten («Lokalsamfunnet»)
+  - `Football.setSchool`: 50 k i oppstart og 15 k/mnd (mer i høyere divisjoner) fra klubbkontoen, ført som gave til lokalsamfunnet (`Charity.record`). Effekten (omdømme, supportere, antall barn) vokser over 12 måneder. Står i Sponsorer-fanen i klubbkortet
+- [x] Sesongrapport for klubben 30. november (som årsrapporten, `UIYear`): sluttplassering, toppscorer, største seier, økonomi og supportere, med feiring ved opprykk eller trofé
+  - `Football.seasonReport` (i `finalize`, lagret i `c.reports`), `reportDue`/`report`. Dialogen `#season-report` pauser spillet 30. november, med «Se november» til månedsrapporten, bla mellom sesongene og et feiringsbanner ved opprykk eller trofé. Knappen «📋 Sesongrapport» i klubbkortet. Resten av troppen har faste navn gjennom sesongen, så toppscoreren blir riktig
 
 ## Fase 74 – Flyselskapet: kjernen
 - [ ] Konsernet starter «[Konsernnavn] Air» med penger fra kassa (ikke privat formue), låst opp når konsernet har selskaper i f.eks. tre land; hovedkontorlandet er knutepunktet (eget `state.airline`, `Config.airline`, egen logikkfil)
