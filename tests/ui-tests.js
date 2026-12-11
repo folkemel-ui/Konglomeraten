@@ -841,6 +841,18 @@
       report('Fase 56: delene står bare i lista ved bildet', w.document.querySelectorAll('#space [id^="space-part-"]').length === 0 &&
         !!w.document.querySelector('#space-scene .space-legend #space-part-kapsel [data-action="space-retest"]'));
       report('Fase 56: totalen for raketten står øverst', /ca\. .+ og ca\. \d+ dager \(2 deler om gangen\)/.test(text(w, 'space')), (w.document.querySelector('.space-plan') || {}).textContent);
+      // Fase 67: rakettraden ved delene, og prosenten stemmer med dagene
+      var side67 = w.document.querySelector('#space-scene .space-side');
+      report('Fase 67: rakettraden står rett under delene ved bildet', !!side67 && !!side67.querySelector('.space-legend + #space-rocket-row') &&
+        !w.document.querySelector('#space #space-rocket-row'));
+      var p67 = w.Space.current(g37).parts.filter(function (p) { return !g37.space.parts[p.id]; })[0];
+      if (p67) {
+        g37.space.parts[p67.id] = { daysLeft: p67.days };
+        w.UI.render(g37, 0);
+        report('Fase 67: 0 % rett etter start', new RegExp('Utvikles 0 % · ' + p67.days + ' d igjen').test(text(w, 'space-part-' + p67.id)), text(w, 'space-part-' + p67.id));
+        delete g37.space.parts[p67.id];
+        w.UI.render(g37, 0);
+      }
       var free56 = w.Config.space.versions[4].parts.filter(function (p) { return !g37.space.parts[p.id]; })[0];
       g37.space.parts.kapsel = { daysLeft: 10, q: 0.6, retest: true };   // to i arbeid: fullt
       w.UI.render(g37, 0);

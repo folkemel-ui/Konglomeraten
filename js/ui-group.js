@@ -112,6 +112,7 @@ var UIGroup = (function () {
             return;
           }
           if (sa === 'launch') { UIKit.ask('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.', { title: 'Oppskyting', ok: 'Skyt opp' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
+          if (sa === 'develop' || sa === 'retest' || sa === 'build') { handlers.spaceUndo(sa, b.dataset.arg); return; }   // fase 67: kan angres
           handlers.space(sa, b.dataset.arg);
           return;
         }
@@ -2222,6 +2223,7 @@ var UIGroup = (function () {
     var key = JSON.stringify(s) + afford + state.business.name + sky.time + sky.season;
     if (key === spaceKey) return;
     spaceKey = key;
+    var rocketRow = Space.founded(state) ? spaceRocketRow(state) : null;   // fase 67: står ved delene
     var scene = $('space-scene');
     var sceneOff = localStorage.getItem('konglomerat-space-scene') === 'off';   // fase 56: bildet kan brettes sammen (visningsvalg)
     var toggle = $('space-scene-toggle');
@@ -2233,7 +2235,7 @@ var UIGroup = (function () {
     if (scene) {   // fase 37: hele romprogrammet som ett bilde (ui-space.js)
       scene.hidden = !Space.founded(state);
       scene.classList.toggle('pic-off', sceneOff);
-      if (Space.founded(state)) UISpace.render(scene, state, { partAction: function (p) { return spacePartAction(state, p); } });
+      if (Space.founded(state)) UISpace.render(scene, state, { partAction: function (p) { return spacePartAction(state, p); }, after: rocketRow });
       else scene.innerHTML = '';
     }
     var h = UIKit.h, fmt = UIKit.fmt;
@@ -2292,9 +2294,14 @@ var UIGroup = (function () {
     var pl = Space.plan(state);
     box.appendChild(h('p', { class: 'space-plan' }, [h('strong', { text: (pl.started ? 'Igjen av ' + v.label.toLowerCase() : v.label) + ': ' }),
       document.createTextNode('ca. ' + fmt(pl.cost) + ' og ca. ' + pl.days + ' dager (' + c.parallel + ' deler om gangen)')]));
-    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø – den starter (og betales) når en plass blir ledig.' }));
+    box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene og raketten står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø – den starter (og betales) når en plass blir ledig.' }));
+  }
 
-    var list = h('div', { class: 'channels' });
+  // Fase 67: rakettraden («Rakett: … · Bygg»), som står rett under delene ved bildet.
+  function spaceRocketRow(state) {
+    var s = state.space, v = Space.current(state), h = UIKit.h, fmt = UIKit.fmt;
+    if (!v) return null;
+    var list = h('div', { class: 'channels space-rocket-row', id: 'space-rocket-row' });
     // Raketten
     var ra, rmeta;
     if (!s.rocket) {
@@ -2322,7 +2329,7 @@ var UIGroup = (function () {
     var rk = [UIKit.titled('Rakett: ' + v.label, '🚀'), ra, h('span', { class: 'meta', text: rmeta })];
     if (s.rocket && !s.rocket.ready) rk.push(UIKit.bar(100 * (1 - s.rocket.daysLeft / v.build.days)));
     list.appendChild(h('div', { class: 'channel' + (s.rocket && s.rocket.ready ? ' running' : '') }, rk));
-    box.appendChild(list);
+    return list;
   }
 
   return { init: init, render: render, miniMap: miniMap, showSub: showSub, releaseOrder: releaseOrder };

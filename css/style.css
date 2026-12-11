@@ -2309,6 +2309,11 @@ body[data-merged-view] #layout > [data-tab="ansatte"] { order: 2; }
   .space-pic { max-width: 520px; }
 }
 .space-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; max-width: 420px; }
+/* Fase 67: delene og rakettraden i samme kolonne */
+.space-side { display: grid; gap: 8px; width: 100%; max-width: 420px; align-content: start; }
+.space-side .space-legend { max-width: none; }
+.space-side .space-rocket-row { margin: 0; }
+.space-side .space-rocket-row .channel { margin: 0; }
 .space-legend li { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: var(--panel-2); border-left: 3px solid var(--border); }
 .space-legend li.sl-done { border-left-color: var(--good); }
 .space-legend li.sl-working, .space-legend li.sl-retest { border-left-color: var(--warn); }

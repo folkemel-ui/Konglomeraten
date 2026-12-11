@@ -93,6 +93,21 @@
     return (e || c || {}).name || '';
   }
 
+  // Handlingene i romselskapet (handlers.space, og handlers.spaceUndo for det som kan angres – fase 67).
+  function spaceAction(action, id) {
+    if (!state) return;
+    if (action === 'found') Space.found(state);
+    if (action === 'develop') Space.develop(state, id);
+    if (action === 'queue') Space.enqueue(state, id);   // fase 56
+    if (action === 'unqueue') Space.unqueue(state, id);
+    if (action === 'retest') Space.retest(state, id);
+    if (action === 'build') Space.build(state);
+    if (action === 'launch') Space.launch(state, Math.random);
+    if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action, id);
+    if (action === 'probe' || action === 'mine' || action === 'solar' || action === 'city') Frontier.act(state, action, id);   // fase 38
+    Achievements.check(state);
+  }
+
   // Fase 4/63: handlingene i konsern, oppkjøp og børs (handlers.group, og handlers.groupUndo for kjøp og direktører).
   function groupAction(action, a, b) {
     if (!state) return;
@@ -203,17 +218,14 @@
     hireManager: undoable(function () { Manager.hire(state); }, 'drift', 'Daglig leder ansatt'),
     fireManager: undoable(function () { Manager.fire(state); }, 'drift', 'Daglig leder sagt opp'),
     buildProject: act(function (id) { Projects.build(state, id); }),
-    space: act(function (action, id) {
-      if (action === 'found') Space.found(state);
-      if (action === 'develop') Space.develop(state, id);
-      if (action === 'queue') Space.enqueue(state, id);   // fase 56
-      if (action === 'unqueue') Space.unqueue(state, id);
-      if (action === 'retest') Space.retest(state, id);
-      if (action === 'build') Space.build(state);
-      if (action === 'launch') Space.launch(state, Math.random);
-      if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action, id);
-      if (action === 'probe' || action === 'mine' || action === 'solar' || action === 'city') Frontier.act(state, action, id);   // fase 38
-      Achievements.check(state);
+    space: act(spaceAction),
+    // Fase 67: utvikling, ny test og bygging av raketten kan angres samme dag
+    spaceUndo: undoable(spaceAction, null, function (action, id) {
+      var part = id && Space.current(state) && Space.current(state).parts.find(function (p) { return p.id === id; });
+      var name = part ? part.label : 'Delen';
+      if (action === 'develop') return name + ': utviklingen har startet';
+      if (action === 'retest') return name + ' testes på nytt';
+      return 'Byggingen av raketten har startet';
     }),
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
     // Fase 36: valutasikring og samfunnsrolle

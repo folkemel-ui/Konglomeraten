@@ -809,6 +809,12 @@ var UISpace = (function () {
 
   // ---------- Liste over delene ved siden av bildet (punkt 16) ----------
   // Fase 56: den eneste lista over delene – status og (med opts.partAction) knappen på samme rad.
+  // Fase 67: «12 % · 44 d igjen» – samme tall som dagene (prosenten rundes ned).
+  function progressText(state, id) {
+    var pr = Space.partProgress(state, id);
+    return pr ? pr.pct + ' % · ' + pr.daysLeft + ' d igjen' : '';
+  }
+
   function legend(state, opts) {
     var v = Space.current(state), h = UIKit.h;
     if (!v) return null;
@@ -818,7 +824,7 @@ var UISpace = (function () {
       var st = info(p.id), q = st.q !== undefined ? Math.round(st.q * 100) : null;
       var qi = queue.indexOf(p.id);
       var text = st.st === 'done' ? 'Kvalitet ' + q + ' %' + (st.warn ? ' ⚠' : '') : st.st === 'none' ? (qi >= 0 ? 'I kø (nr. ' + (qi + 1) + ')' : 'Ikke startet · ' + p.days + ' d') :
-        (st.st === 'retest' ? 'Testes på nytt ' : 'Utvikles ') + Math.round(st.fill * 100) + ' %' + (state.space.parts[p.id] ? ' · ' + state.space.parts[p.id].daysLeft + ' d igjen' : '');
+        (st.st === 'retest' ? 'Testes på nytt ' : 'Utvikles ') + progressText(state, p.id);
       var act = opts.partAction ? opts.partAction(p) : null;
       return h('li', { class: 'sl-' + st.st + (st.warn ? ' warn' : '') + (qi >= 0 ? ' sl-queued' : ''), id: 'space-part-' + p.id }, [
         h('button', { type: 'button', class: 'linklike', 'data-space-part': p.id }, [h('span', { 'aria-hidden': 'true', text: p.icon + ' ' }), h('span', { text: p.label })]),
@@ -880,10 +886,15 @@ var UISpace = (function () {
     pic.innerHTML = '';
     pic.appendChild(scene(state, opts));
     if (keep) pic.appendChild(keep);
-    var old = box.querySelector('.space-legend');
+    // Fase 67: delene og rakettraden i én kolonne (ved siden av bildet på PC, under det ellers)
+    var old = box.querySelector('.space-side');
     if (old) old.remove();
+    var side = document.createElement('div');
+    side.className = 'space-side';
     var lg = legend(state, opts);
-    if (lg) box.appendChild(lg);
+    if (lg) side.appendChild(lg);
+    if (opts && opts.after) { opts.after.classList.add('space-after'); side.appendChild(opts.after); }
+    if (side.children.length) box.appendChild(side);
     // Animasjonen: bare for nye oppskytinger i dette spillet (ikke når siden lastes)
     var n = state.space.launches.length;
     if (seen.state !== state) { seen.state = state; seen.n = n; return; }

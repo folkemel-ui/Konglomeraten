@@ -180,6 +180,15 @@ var Space = (function () {
     return { cost: cost, days: partsDays + buildDays, started: v.parts.some(function (p) { return partStatus(state, p.id) !== 'none'; }) || !!s.rocket };
   }
 
+  // Fase 67: framdriften for en del som utvikles eller testes – prosenten rundes ned, så den stemmer med dagene
+  // (0 % rett etter start, aldri 100 % før delen er ferdig).
+  function partProgress(state, id) {
+    var p = sp(state).parts[id], part = partDef(state, id);
+    if (!p || !(p.daysLeft > 0) || !part) return null;
+    var total = p.retest ? retestDays(part) : part.days;
+    return { daysLeft: p.daysLeft, total: total, pct: Math.max(0, Math.min(99, Math.floor((total - p.daysLeft) / total * 100))) };
+  }
+
   function develop(state, id) {
     if (problem(state, 'develop', id)) return false;
     var part = partDef(state, id);
@@ -343,7 +352,7 @@ var Space = (function () {
   return {
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,
     doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
-    windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, activeCount: activeCount, allPartsDone: allPartsDone,
+    windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, partProgress: partProgress, activeCount: activeCount, allPartsDone: allPartsDone,
     retestCost: retestCost, retestDays: retestDays, problem: problem,
     queue: queue, queueProblem: queueProblem, enqueue: enqueue, unqueue: unqueue, startQueued: startQueued, plan: plan,
     found: found, develop: develop, retest: retest, build: build, chance: chance, launch: launch,
