@@ -133,6 +133,7 @@
       case 'merge': Group.merge(state, a, b); break;
       case 'patent-file': Patents.file(state, a); break;
       case 'patent-mode': Patents.setMode(state, a, b); break;
+      case 'patentBest': Patents.applyBest(state); break;   // fase 99: alle på det beste valget
       case 'groupName': Group.setGroupName(state, a); break;   // fase 45
       case 'rivalBid': Rivals.bid(state, a, Number(b)); break;   // fase 98: bud på hele rivalen
       case 'rivalWithdraw': Rivals.withdraw(state); break;
@@ -331,6 +332,7 @@
       if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
       if (action === 'dividend') return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')';   // fase 64
       if (action === 'airStart') return 'Flyselskapet er startet';   // fase 74
+      if (action === 'patentBest') { var pn = Patents.bestPlan(state).changes.length; return pn + (pn === 1 ? ' patent er byttet' : ' patenter er byttet'); }   // fase 99
       if (action === 'airBuy') return 'Flyet er kjøpt';
       if (action === 'airLease') return 'Flyet er leid';   // fase 75
       if (action === 'airHedge') return 'Drivstoffet er sikret';

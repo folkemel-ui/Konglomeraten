@@ -913,6 +913,19 @@
       var row79 = w.document.querySelector('#patents .patent-compare');
       report('Fase 79: lisens og eksklusiv står side om side i kroner', !!row79 && /Lisens: \+.*\/mnd/.test(row79.textContent) && /Eksklusivt:/.test(row79.textContent) &&
         row79.querySelectorAll('.pc-opt.on').length === 1 && row79.querySelectorAll('.pc-opt.best').length === 1, row79 ? row79.textContent : 'mangler');
+      // Fase 99: velg det beste for alle
+      var keep99 = g36.patents.slice(), free99 = Object.keys(w.Config.sectors).filter(function (sc) { return !g36.subsidiaries.some(function (x) { return x.sector === sc; }); })[0];
+      g36.patents = keep99.concat([{ key: 'rd:' + free99 + ':9', kind: 'rd', sector: free99, label: 'Test 99', income: 40000, mode: 'eksklusiv', until: g36.day + 3600, earned: 0, filed: g36.day }]);
+      w.UI.render(g36, 0);
+      var best99 = w.document.getElementById('patent-best');
+      report('Fase 99: knappen «Velg det beste for alle» står øverst med summen', !!best99 && /Velg det beste for alle \(\+.+\/mnd\)/.test(best99.textContent) &&
+        w.document.querySelector('#patents').firstElementChild.contains(best99), best99 ? best99.textContent : 'mangler');
+      report('Fase 99: sammendraget sier hvor mange som står feil og hva det koster', /står på det dårligste valget, og det koster rundt .+ i måneden/.test(text(w, 'patents-summary')), text(w, 'patents-summary'));
+      w.Patents.applyBest(g36);
+      w.UI.render(g36, 0);
+      report('Fase 99: etter byttet er knappen borte', !w.document.getElementById('patent-best') && !/dårligste/.test(text(w, 'patents-summary')), text(w, 'patents-summary'));
+      g36.patents = keep99;
+      w.UI.render(g36, 0);
       w.UI.showTab('finans');
       w.UI.render(g36, 0);
       report('Fase 36: valutasikring for Sverige', !w.document.getElementById('hedge-card').hidden && !!w.document.querySelector('#hedges [data-hedge="sverige"]'));

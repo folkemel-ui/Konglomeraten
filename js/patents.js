@@ -101,6 +101,55 @@ var Patents = (function () {
     return { license: p.income, exclusive: can ? ex.profit : null, best: best, diff: can ? Math.abs(p.income - ex.profit) : null, detail: ex, can: can };
   }
 
+  // ---------- Fase 99: velg det beste for alle ----------
+  // Planen setter hvert patent til det som gir mest nå. Forsknings- og rompatentene påvirker ikke hverandre
+  // (hvert gir like mye omsetning uansett de andre), så de avgjøres hver for seg. Produktpatentene deler kapasiteten
+  // hjemme, så de byttes ett om gangen, det som gir mest først. Modusene settes tilbake etterpå: planen endrer ingenting.
+  // changes = [{ key, label, from, to, gain }], gain = mer i måneden (før skatt) med alle byttene.
+  var MIN_GAIN = 1000;
+  function bestPlan(state) {
+    var ps = list(state), saved = ps.map(function (p) { return p.mode; }), gains = {};
+    try {
+      ps.forEach(function (p) {
+        if (p.kind === 'product') return;
+        var c = compare(state, p);
+        if (c.can && c.best !== p.mode && c.diff >= MIN_GAIN) gains[p.key] = c.diff;
+      });
+      var products = ps.filter(function (p) { return p.kind === 'product'; });
+      for (var i = 0; i < products.length * 2; i++) {
+        var pick = null;
+        products.forEach(function (p) {
+          var c = compare(state, p);
+          if (c.can && c.best !== p.mode && c.diff >= MIN_GAIN && (!pick || c.diff > pick.gain)) pick = { p: p, to: c.best, gain: c.diff };
+        });
+        if (!pick) break;
+        pick.p.mode = pick.to;
+        gains[pick.p.key] = (gains[pick.p.key] || 0) + pick.gain;
+      }
+      var plan = ps.map(function (p, j) {
+        var to = p.kind === 'product' ? p.mode : gains[p.key] ? (saved[j] === 'lisens' ? 'eksklusiv' : 'lisens') : saved[j];
+        return { key: p.key, label: p.label, from: saved[j], to: to, gain: gains[p.key] || 0 };
+      });
+    } finally {
+      ps.forEach(function (p, j) { p.mode = saved[j]; });
+    }
+    var changes = plan.filter(function (x) { return x.to !== x.from; });
+    // Et produkt som ble byttet fram og tilbake, står likt og teller ikke.
+    var gain = changes.reduce(function (s, x) { return s + x.gain; }, 0);
+    return { changes: changes, gain: Math.round(gain), total: ps.length };
+  }
+  // Bytter alle patentene etter planen. Gir planen (tom når alt står riktig).
+  function applyBest(state) {
+    var plan = bestPlan(state);
+    plan.changes.forEach(function (x) { setMode(state, x.key, x.to); });
+    if (plan.changes.length) {
+      Engine.inArea('konsern', function () {
+        Engine.log(state, 'good', '📜 ' + plan.changes.length + (plan.changes.length === 1 ? ' patent' : ' patenter') + ' byttet til det beste valget: rundt ' + fmt(plan.gain) + ' mer i måneden.');
+      });
+    }
+    return plan;
+  }
+
   // Hver måned: lisensene betales, og gamle patenter går ut.
   function tick(state) {
     if (!state.patents || !state.patents.length || state.day % Config.monthLength !== 0) return;
@@ -121,5 +170,5 @@ var Patents = (function () {
     state.patents = state.patents.filter(function (p) { return state.day < p.until; });
   }
 
-  return { exclusiveGain: exclusiveGain, compare: compare, appliesTo: appliesTo, candidates: candidates, file: file, setMode: setMode, monthlyIncome: monthlyIncome, homeFactor: homeFactor, subFactor: subFactor, tick: tick, list: list };
+  return { bestPlan: bestPlan, applyBest: applyBest, exclusiveGain: exclusiveGain, compare: compare, appliesTo: appliesTo, candidates: candidates, file: file, setMode: setMode, monthlyIncome: monthlyIncome, homeFactor: homeFactor, subFactor: subFactor, tick: tick, list: list };
 })();

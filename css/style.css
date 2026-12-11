@@ -2994,3 +2994,6 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 .rival-owned h3 { font-size: 14px; }
 .owned-rival { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--border); }
 .owned-rival small { grid-column: 1 / -1; }
+
+/* Fase 99: velg det beste for alle patentene */
+.patent-best { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }

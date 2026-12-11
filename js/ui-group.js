@@ -141,6 +141,7 @@ var UIGroup = (function () {
           handlers.space(sa, b.dataset.arg);
           return;
         }
+        if (a === 'patent-best') { handlers.groupUndo('patentBest'); return; }   // fase 99: kan angres
         // Fase 64: børsnotering, emisjon og tilbakekjøp spør med tallene; utbytte kan angres.
         if ((a === 'ipo' || a === 'issue' || a === 'buyback' || a === 'dividend') && lastState) {
           var st64 = lastState, pct64 = Engine.formatPercent, sh64 = UIKit.short;
@@ -1961,12 +1962,19 @@ var UIGroup = (function () {
     var mega = document.getElementById('megaprojects');
     if (mega) mega.closest('.card').classList.toggle('pair', !empty);
     if (empty) return;
-    var inc = Patents.monthlyIncome(state);
+    var inc = Patents.monthlyIncome(state), plan = own.length ? Patents.bestPlan(state) : { changes: [], gain: 0 }, wrong = plan.changes.length;
+    // Fase 99: sammendraget sier hvor mange som står feil, og hva det koster.
+    var wrongText = !wrong ? '' : '. ' + (wrong === own.length ? (wrong === 1 ? 'Det' : 'Alle') : wrong + ' av dem') + ' står på det dårligste valget, og det koster rundt ' + fmt(plan.gain) + ' i måneden';
     document.getElementById('patents-summary').textContent = own.length ?
-      own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') :
+      own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') + wrongText :
       cands.length ? 'Ingen patenter ennå. ' + cands.length + (cands.length === 1 ? ' oppfinnelse' : ' oppfinnelser') + ' kan patenteres.' :
       'Fullfør produktutvikling eller felles forskning for å få noe å patentere.';
     box.innerHTML = '';
+    if (wrong) {
+      var bestBtn = h('button', { id: 'patent-best', class: 'primary small', 'data-action': 'patent-best', text: 'Velg det beste for alle (+' + fmt(plan.gain) + '/mnd)' });
+      box.appendChild(h('div', { class: 'patent-best' }, [bestBtn,
+        h('span', { class: 'muted small', text: wrong === 1 ? 'Ett patent byttes.' : wrong + ' patenter byttes. Du kan angre.' })]));
+    }
     var pctX = Math.round(Config.patents.exclusive * 100);
     own.forEach(function (p) {
       var years = Math.max(1, Math.ceil((p.until - state.day) / 360));
