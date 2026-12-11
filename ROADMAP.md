@@ -1334,8 +1334,13 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - «ca.» og «≈» gikk fra ca. 68 til 27 på skjermen. De som er igjen står på knapper og i valg (salg, utbytte, megaprosjekter, gaver). Markedsføring gjentar ikke lenger «Du har ikke varer til flere kunder nå …» på hver kanal, Forsikring har to linjer per rad i stedet for tre, og oppkjøpskortene sier hva valget gir uten å forklare det på nytt hver gang. «Vis mer» var allerede sjelden (høyst én per kort).
 
 ## Fase 89 – Mindre AI-preg: færre tankestreker og faste mønstre
-- [ ] Gå gjennom spilltekstene og bytt «X – Y»-setninger med punktum eller vanlige setninger der det passer
-- [ ] Varier «≈ +N»-linjer og «·»-lister, så teksten ikke har samme rytme overalt
+- [x] Gå gjennom spilltekstene og bytt «X – Y»-setninger med punktum eller vanlige setninger der det passer
+  - Rundt 180 av 203 steder i koden og index.html er skrevet om til punktum, komma eller kolon: logg, råd, varsler, valg, produkter, sesonger, avisens overskrifter og faste forklaringer. Tankestrek står igjen der den hører hjemme: sitater («…» – navn), kampresultater (2 – 1), ruter (Oslo – Paris), titler og «utvider – igjen».
+  - Valgene som avslutter spillet sier «Spillet er over. Du ender på 1 234 poeng.» i stedet for «Spillet er over – ≈ 1 234 poeng.».
+- [x] Varier «≈ +N»-linjer og «·»-lister, så teksten ikke har samme rytme overalt
+  - «≈» i visningen gikk fra 18 til 6 steder (etter fase 88). Utvidelser sier «+40 k/mnd, betaler seg på 8 måneder», Drift «rundt 40 kunder i dag», patenter «Lisens ca. 12 k/mnd i ti år, eller +30 k/mnd eksklusivt», boliger «Pusse opp for 200 k: +300 k i verdi og +2 k/mnd i leie, men 2 mnd uten leie».
+  - «·»-listene er ikke gått gjennom hver for seg; noen få er byttet med komma der de leste som en setning.
+  - Ny test (tests/text89.test.js): loggen i tre bransjer har høyst 3 % linjer med tankestrek (utenom sitater, kamper og ruter) og ingen «≈», og ingen `text`/`description` i Config har «X – Y».
 
 ## Fase 90 – Fokusmodus: velg systemene
 - [ ] Innstilling (og valg ved start) for å skru av systemer du ikke vil bruke: fotballklubben, romselskapet, franchisen, samfunnsrollene og investeringene
