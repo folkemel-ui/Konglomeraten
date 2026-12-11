@@ -141,7 +141,7 @@ var Personal = (function () {
     if (pr.vacationDays > 0) {
       pr.vacationDays -= 1;
       if (pr.vacationDays === 0) {
-        Engine.log(state, 'info', pr.burnout ? 'Du er tilbake etter sykmeldingen.' : 'Du er tilbake fra ferie, uthvilt og klar.');
+        Engine.log(state, 'info', pr.burnout ? 'Tilbake etter sykmeldingen.' : 'Tilbake fra ferie.');
         pr.burnout = false;
       }
       if (pr.partner) pr.partner.happiness = Math.min(100, pr.partner.happiness + 1);
@@ -413,7 +413,7 @@ var Personal = (function () {
     if (pr.vacationDays > 0 || state.personalWealth < cfg().vacationCost) return false;
     state.personalWealth -= cfg().vacationCost;
     pr.vacationDays = cfg().vacationDays;
-    Engine.log(state, 'info', '🏖️ Du tar ' + cfg().vacationDays + ' dager ferie. Du jobber ikke, og selskaper du leder selv går uten leder så lenge.');
+    Engine.log(state, 'info', '🏖️ Ferie i ' + cfg().vacationDays + ' dager. Selskapene du leder selv står uten leder så lenge.');
     return true;
   }
 

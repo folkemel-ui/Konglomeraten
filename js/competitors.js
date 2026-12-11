@@ -50,10 +50,10 @@ var Competitors = (function () {
     };
     c.leader = makeLeader(state, key, c.id + state.day);
     state.competitors.push(c);
-    if (state.day > 1) News.add(state, c.name + ' utfordrer ' + state.business.name, { icon: '🥊', tag: 'Konkurrenter', tone: 'bad' });
-    var what = { lavpris: 'og lover de laveste prisene i byen', premium: 'og satser på kvalitet og høye priser', holding: 'og har mye penger i ryggen' }[key];
-    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ' har åpnet ' + what +
-      '. Sjefen er ' + c.leader.name + ' (' + cfg().personalities[c.leader.personality].label.toLowerCase() + ').');
+    if (state.day > 1) News.report(state, 'competitor', { c: c.name }, { icon: '🥊', tag: 'Konkurrenter', tone: 'bad' });
+    var what = { lavpris: 'lover de laveste prisene', premium: 'kvalitet og høye priser', holding: 'mye penger i ryggen' }[key];
+    Engine.log(state, key === 'premium' && state.day <= 1 ? 'info' : 'warn', 'Ny konkurrent: ' + c.name + ' – ' + what +
+      '. Sjef: ' + c.leader.name + ' (' + cfg().personalities[c.leader.personality].label.toLowerCase() + ').');
   }
 
   // ---------- Lederen og personligheten ----------
@@ -222,8 +222,8 @@ var Competitors = (function () {
     // Konkurs hos konkurrenter
     state.competitors = state.competitors.filter(function (comp) {
       if (comp.cash >= 0) return true;
-      Engine.log(state, 'good', comp.name + ' har gått konkurs! Kundene deres leter etter et nytt sted å handle.');
-      News.add(state, comp.name + ' er konkurs', { icon: '🪦', tag: 'Konkurrenter', tone: 'good' });
+      Engine.log(state, 'good', comp.name + ' er konkurs. Kundene deres ser etter et nytt sted.');
+      News.report(state, 'comp_bankrupt', { c: comp.name }, { icon: '🪦', tag: 'Konkurrenter', tone: 'good' });
       state.stats.competitorsBeaten = (state.stats.competitorsBeaten || 0) + 1;
       state.competitorNext[comp.strategy] = state.day + c.reentryDays;
       return false;

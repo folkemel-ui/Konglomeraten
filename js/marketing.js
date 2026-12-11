@@ -28,7 +28,7 @@ var Marketing = (function () {
     state.brand = Math.min(100, state.brand + ch.brand);
     changeReputation(state, ch.reputation);
     state.stats.campaigns += 1;
-    Engine.log(state, 'info', 'Kampanje startet: ' + ch.label + ' (' + Engine.formatMoney(price) + ', ' + ch.days + ' dager).');
+    Engine.log(state, 'info', '«' + ch.label + '» i gang – ' + ch.days + ' dager, ' + Engine.formatMoney(price) + '.');
     return true;
   }
 
@@ -137,7 +137,7 @@ var Marketing = (function () {
     state.campaigns.forEach(function (c) { c.daysLeft -= 1; });
     state.campaigns = state.campaigns.filter(function (c) {
       if (c.daysLeft <= 0) {
-        Engine.log(state, 'info', 'Kampanjen «' + channel(c.channelId).label + '» er ferdig.');
+        Engine.log(state, 'info', '«' + channel(c.channelId).label + '» er over.');
         return false;
       }
       return true;

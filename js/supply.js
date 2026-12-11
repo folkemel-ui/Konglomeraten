@@ -91,8 +91,9 @@ var Supply = (function () {
     state.supply.orderedTotal += cost;
     state.supply.orders.push({ id: state.nextId++, supplierId: id, qty: qty, unitPrice: unit, eta: eta, arrival: arrival, delayed: false });
     if (contract) return true;   // faste leveranser logges ikke hver uke
-    Engine.log(state, 'info', (auto ? 'Automatisk bestilling: ' : 'Du bestilte ') + qty + ' ' + Engine.industry(state).unit +
-      ' ' + Engine.industry(state).rawLabel + ' fra ' + s.name + ' for ' + fmt(cost) + '. Ventet om ' + s.leadDays + ' d.');
+    // Fase 85: kort – hva, hvor mye og når. Varetypen står på lagerkortet.
+    Engine.log(state, 'info', (auto ? 'Autobestilt: ' : 'Bestilt: ') + Engine.num(qty) + ' ' + Engine.industry(state).unit +
+      ' fra ' + s.name + ', ' + fmt(cost) + ' – kommer om ' + s.leadDays + ' d.');
     return true;
   }
 
@@ -113,12 +114,14 @@ var Supply = (function () {
         var q = s.quality || 1, total = sp.rawStock + o.qty;
         sp.quality = total > 0 ? (sp.rawStock * (sp.quality || 1) + o.qty * q) / total : q;
         sp.rawStock += o.qty;
-        Engine.log(state, o.delayed ? 'warn' : 'info', 'Leveranse fra ' + s.name + ' kom fram: ' + o.qty + ' ' + Engine.industry(state).unit + '.');
+        Engine.log(state, o.delayed ? 'warn' : 'info', 'Levert: ' + Engine.num(o.qty) + ' ' + Engine.industry(state).unit + ' fra ' + s.name + '.');
         return false;
       }
       if (!o.delayed && o.eta <= state.day) {
         o.delayed = true;
-        Engine.log(state, 'warn', 'Leveransen fra ' + s.name + ' er forsinket! Ny ventet dag: ' + o.arrival + '.');
+        var late = o.arrival - state.day;   // fase 85: dager og dato, ikke dagnummer
+        Engine.log(state, 'warn', 'Forsinket: leveransen fra ' + s.name + ' kommer ' + (late <= 1 ? 'i morgen' : 'om ' + late + ' d') +
+          ' (' + Engine.dateText(o.arrival).replace(/, år \d+$/, '') + ').');
       }
       return true;
     });
@@ -145,7 +148,7 @@ var Supply = (function () {
     qty = Math.min(qty, freeSpace(state));
     var problem = orderProblem(state, s.id, qty);
     if (problem) {
-      if (!sp.autoWarned) Engine.log(state, 'warn', 'Automatisk bestilling feilet: ' + problem + '.');
+      if (!sp.autoWarned) Engine.log(state, 'warn', 'Autobestillingen stoppet: ' + problem.charAt(0).toLowerCase() + problem.slice(1) + '.');
       sp.autoWarned = true;
       return;
     }

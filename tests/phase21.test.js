@@ -94,12 +94,12 @@ test('Rangering: du klatrer og får beskjed når verdien passerer rivalene', fun
   assert.equal(s.ranking.rank, expected);
   assert.ok(expected < w.Rivals.total(), 'har klatret');
   assert.equal(s.ranking.best, expected);
-  assert.ok(/Du har gått forbi/.test(s.log[0].text), 'logglinje: ' + s.log[0].text);
+  assert.ok(/^📈 Forbi .*: nummer \d+ av \d+/.test(s.log[0].text), 'logglinje: ' + s.log[0].text);   // fase 85: kortere
   // Toppen
   s.lastMonthProfit = 1e11;
   s.day = 60;
   w.Rivals.monthly(s);
   assert.equal(s.ranking.rank, 1);
   assert.equal(w.Rivals.next(s), null);
-  assert.ok(/størst av alle/.test(s.log[0].text));
+  assert.ok(/Størst av alle/.test(s.log[0].text), s.log[0].text);
 });

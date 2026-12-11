@@ -347,8 +347,11 @@ var Engine = (function () {
     state.money -= cost;
     state.business.outlets += 1;
     state.business.outletList.push(loc.id);
-    addLog(state, 'good', 'Du åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + (loc.id === 'nabolag' ? '' : ' i ' + loc.label.toLowerCase()) +
-      ' for ' + formatMoney(cost) + '. Flere kunder – men også mer husleie og papirarbeid.');
+    addLog(state, 'good', 'Åpnet ' + b.outletLabel + ' nummer ' + state.business.outlets + (loc.id === 'nabolag' ? '' : ' i ' + loc.label.toLowerCase()) +
+      ' (' + formatMoney(cost) + ').');
+    // Fase 85: lokalavisen skriver om det
+    if (typeof News !== 'undefined') News.report(state, state.business.outlets === 2 ? 'outlet_first' : 'outlet_again',
+      { n: state.business.outlets, where: loc.where || 'i ' + loc.label.toLowerCase() }, { icon: loc.icon, tag: 'Lokalt', tone: 'good' });
     return true;
   }
 

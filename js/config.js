@@ -577,10 +577,10 @@ var Config = {
     // Fase 22: beliggenhet for nye utsalgssteder. demand/rent/cost ganges med outletDemand, outletRent og outletCost.
     // weekend ganges med kundene i helgen, december med kundene i desember.
     locations: [
-      { id: 'nabolag', label: 'Nabolag', icon: '🏘️', demand: 1, rent: 1, cost: 1, weekend: 1, december: 1, text: 'Vanlig beliggenhet blant boligene.' },
-      { id: 'sentrum', label: 'Sentrum', icon: '🏙️', demand: 1.45, rent: 1.9, cost: 1.3, weekend: 0.8, december: 1.1, text: 'Mange folk på hverdager, men dyr husleie og rolig i helgene.' },
-      { id: 'kjopesenter', label: 'Kjøpesenter', icon: '🛍️', demand: 1.15, rent: 1.5, cost: 1.2, weekend: 1.35, december: 1.35, text: 'Fullt i helgene og i julehandelen.' },
-      { id: 'forstad', label: 'Forstad', icon: '🌳', demand: 0.7, rent: 0.5, cost: 0.75, weekend: 1.1, december: 1, text: 'Billig husleie, men færre kunder.' }
+      { id: 'nabolag', label: 'Nabolag', where: 'i nabolaget', icon: '🏘️', demand: 1, rent: 1, cost: 1, weekend: 1, december: 1, text: 'Vanlig beliggenhet blant boligene.' },
+      { id: 'sentrum', label: 'Sentrum', where: 'i sentrum', icon: '🏙️', demand: 1.45, rent: 1.9, cost: 1.3, weekend: 0.8, december: 1.1, text: 'Mange folk på hverdager, men dyr husleie og rolig i helgene.' },
+      { id: 'kjopesenter', label: 'Kjøpesenter', where: 'på kjøpesenteret', icon: '🛍️', demand: 1.15, rent: 1.5, cost: 1.2, weekend: 1.35, december: 1.35, text: 'Fullt i helgene og i julehandelen.' },
+      { id: 'forstad', label: 'Forstad', where: 'i forstaden', icon: '🌳', demand: 0.7, rent: 0.5, cost: 0.75, weekend: 1.1, december: 1, text: 'Billig husleie, men færre kunder.' }
     ]
   },
 
@@ -1349,6 +1349,43 @@ var Config = {
   news: {
     name: 'Kapitalposten',
     max: 80,
+    // Fase 85: lokalavisens stemme. nouns = hva avisen kaller bedriften, streets = gata hovedbutikken ligger i
+    // (fast per bedrift, business.street). voice = overskrifter per hendelse; samme mal brukes ikke to ganger på rad.
+    // {biz} = bedriftens navn, {local} = «Kaffebaren i Storgata», {where} = «i sentrum» osv.
+    nouns: { kaffebar: 'Kaffebaren', bakeri: 'Bakeriet', matbil: 'Matbilen', verksted: 'Verkstedet', klesmerke: 'Klesbutikken', app: 'Appselskapet' },
+    streets: ['Storgata', 'Kirkegata', 'Torggata', 'Strandgata', 'Sjøgata', 'Jernbanegata', 'Dronningens gate', 'Prinsens gate', 'Bakkegata', 'Øvre gate'],
+    creditGap: 90,   // dager mellom nyheter om kredittvurderingen (unntatt under B; AAA kommer fra tidslinjen)
+    recordGap: 120,   // dager mellom nyheter om rekordmåneder
+    voice: {
+      outlet_first: ['{local} åpner nytt utsalg {where}', '{biz} vokser: nå også {where}', 'Fra {street} til resten av byen: {biz} åpner {where}'],
+      outlet_again: ['{local} utvider – igjen', '{biz} åpner enda et sted, denne gangen {where}', 'Nummer {n} for {biz}: åpner {where}', 'Ingen stopp for {biz}: nytt utsalg {where}'],
+      competitor: ['Ny konkurrent for {local}: {c} åpner i byen', 'Kamp om kundene: {c} utfordrer {biz}', '{c} vil ta kundene fra {biz}', '{c} åpner – med {biz} i sikte'],
+      comp_bankrupt: ['{c} er konkurs', 'Slutt for {c} – {biz} står igjen', 'Lysene er slukket hos {c}'],
+      credit_up: ['Bankene har mer tro på {biz}: nå {g}', '{biz} oppgradert til {g}', 'Bedre karakter for {biz}: {g}'],
+      credit_down: ['{biz} nedgradert til {g}', 'Bankene strammer inn mot {biz}: ned til {g}', 'Svakere karakter for {biz}: {g}'],
+      rank_pass: ['{biz} forbi {r} på lista over de største', 'Nå er {biz} større enn {r}', 'Klatring for {biz}: passerer {r}'],
+      rank_top: ['{biz} er størst av alle', 'Ingen er større enn {biz} nå', 'Fra {street} til toppen: {biz} er størst'],
+      unrest: ['Politisk uro i {country}: demonstrasjoner i {city}', 'Demonstranter fyller gatene i {city}', 'Uroen i {country} skremmer investorene'],
+      fx: ['Valutakrise i {country}: {cur} faller {pct} %', '{cur} stuper {pct} % – krise i {country}', 'Ras for {cur}: ned {pct} % på kort tid'],
+      fire: ['Brann hos {biz}', 'Brannvesenet rykket ut til {local}', 'Brann i {street}: {biz} rammet'],
+      first_profit: ['{biz} går med overskudd for første gang', 'Endelig pluss for {local}', 'Første overskudd i {street}'],
+      best_profit: ['Rekordmåned for {biz}: {amount} i overskudd', 'Aldri før har {biz} tjent mer: {amount}', '{local} slår rekord – {amount} på en måned'],
+      'tl:ach:first-hire': ['{local} ansetter', 'Ikke lenger enmannsbedrift: {biz} har fått sin første ansatte'],
+      'tl:ach:millionaire': ['Første million i kassa for {biz}', '{local} har tjent sin første million'],
+      'tl:ach:first-product': ['Nytt hos {biz}', '{local} lanserer noe nytt'],
+      'tl:ach:own-chain': ['{biz} er blitt en kjede', 'Fem utsalg: {local} har blitt en kjede'],
+      'tl:ach:market-leader': ['{biz} er størst i byen', 'Over halvparten av kundene går til {biz}'],
+      'tl:ach:first-subsidiary': ['{biz} blir konsern', 'Fra {street} til konsern: {biz} kjøper og bygger'],
+      'tl:ach:first-abroad': ['{biz} går utenlands', 'Fra {street} til utlandet'],
+      'tl:ach:first-acquisition': ['{biz} kjøper sitt første selskap', 'Oppkjøp: {biz} handler'],
+      'tl:ach:ipo': ['{biz} på børs', 'Ringte i bjella: {biz} er børsnotert'],
+      'tl:ach:employees-1000': ['Tusen ansatte i {biz}', '{biz} har nå tusen på lønningslista'],
+      'tl:first-profit': ['{biz} går med overskudd for første gang', 'Endelig pluss for {local}', 'Første overskudd i {street}'],
+      'tl:credit-aaa': ['Toppkarakter til {biz}: AAA', 'Bankene gir {biz} AAA – beste karakter som finnes'],
+      'tl:rank-10': ['{biz} blant de ti største', 'Topp ti: {biz} er der nå'],
+      'tl:club-1000': ['Tusen i kundeklubben til {biz}', 'Kundeklubben til {local} passerer tusen'],
+      'tl:franchise-1': ['{biz} selger sin første franchise', 'Snart nær deg? {biz} selger franchise']
+    },
     phase: {
       opp: 'Optimismen er tilbake: børsene stiger over hele verden',
       topp: 'Ekspertene advarer: «Prisene er for høye, renta må opp»',

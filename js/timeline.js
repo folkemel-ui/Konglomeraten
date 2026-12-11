@@ -66,7 +66,7 @@ var Timeline = (function () {
     var i = t.list.length;
     while (i > 0 && t.list[i - 1].day > day) i--;
     t.list.splice(i, 0, e);
-    News.fromTimeline(state, e);   // fase 24: det som skjer, kommer i avisen
+    News.fromTimeline(state, e, opts.key);   // fase 24: det som skjer, kommer i avisen (fase 85: med nøkkelen)
     if (t.list.length > MAX) {
       var drop = t.list.findIndex(function (x) { return !x.big; });
       t.list.splice(drop < 0 ? 0 : drop, 1);

@@ -214,8 +214,8 @@ var Events = (function () {
         var list = Supply.list(state).filter(function (s) { return !Supply.owns(state, s.id); });
         var s = list[Math.floor(rand() * list.length)];
         Supply.makeUnavailable(state, s.id, 45);
-        Engine.log(state, 'bad', s.name + ' har store problemer og tar ikke imot bestillinger de neste 45 dagene.' +
-          (state.supply.supplierId === s.id ? ' Velg en annen leverandør!' : ''));
+        Engine.log(state, 'bad', s.name + ' tar ikke imot bestillinger på 45 dager.' +
+          (state.supply.supplierId === s.id ? ' Velg en annen leverandør.' : ''));
       }
     },
 

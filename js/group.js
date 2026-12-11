@@ -322,8 +322,8 @@ var Group = (function () {
     var city = nextCity(state, marketId);
     var sub = addSubsidiary(state, { name: subName(state, sectorId, city), sector: sectorId, market: marketId, city: city });
     state.stats.established += 1;
-    Engine.log(state, 'good', 'Du startet ' + sub.name + ' for ' + fmt(cost) + '.' +
-      (sub.management === 'manual' ? ' Du leder det selv inntil videre (' + hoursText(state) + ' t/dag).' : ' Det trenger en leder!'));
+    Engine.log(state, 'good', 'Startet ' + sub.name + ' (' + fmt(cost) + ').' +
+      (sub.management === 'manual' ? ' Du leder det selv (' + hoursText(state) + ' t/dag).' : ' Trenger en leder.'));
     return true;
   }
 
@@ -408,7 +408,7 @@ var Group = (function () {
     state.money -= cost;
     sub.level += 1;
     sub.upgradedDay = state.day;   // fase 66: forklarer sprik mellom forrige måned og forventet
-    Engine.log(state, 'good', sub.name + ' er utvidet til nivå ' + sub.level + ' (' + fmt(cost) + ').');
+    Engine.log(state, 'good', sub.name + ': nivå ' + sub.level + ' (' + fmt(cost) + ').');
     return true;
   }
 
@@ -900,7 +900,7 @@ var Group = (function () {
     regionMonthly(state);   // fase 68: regionkontorene
     var boost = mediaBoost(state);   // fase 24: mediehuset
     if (boost && state.day % (Config.monthLength * 3) === 0) {
-      Engine.log(state, 'good', '📰 Mediehusene dine ga god omtale: omdømmet steg med ' + boost + ' denne måneden.');
+      Engine.log(state, 'good', '📰 God omtale i egne medier: omdømme +' + boost + '.');
     }
   }
 

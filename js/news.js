@@ -22,16 +22,54 @@ var News = (function () {
     return n;
   }
 
-  // Fra tidslinjen: det som skjer med deg og familien blir nyheter.
-  function fromTimeline(state, e) {
+  // Fra tidslinjen: det som skjer med deg og familien blir nyheter. Fase 85: kjente øyeblikk (key) får avisens egne overskrifter.
+  function fromTimeline(state, e, key) {
     if (state.day <= 1 && e.day === 1) return;   // grunnleggelsen står på forsiden fra start (se front)
     if (e.day !== state.day) return;   // gamle øyeblikk som fylles ut i ettertid blir ikke nyheter
     var family = /👶|💍|💔|🕯️|🌅|👑/.test(e.icon);
-    add(state, e.text.replace(/\.$/, ''), { icon: e.icon, tag: family ? 'Familie' : state.business.name, tone: e.icon === '💔' || e.icon === '🕯️' ? 'bad' : 'good' });
+    var head = key && voice()['tl:' + key] ? say(state, 'tl:' + key) : e.text.replace(/\.$/, '');
+    add(state, head, { icon: e.icon, tag: family ? 'Familie' : state.business.name, tone: e.icon === '💔' || e.icon === '🕯️' ? 'bad' : 'good' });
   }
 
   function fill(text, vars) {
     return text.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; });
+  }
+
+  // ---------- Fase 85: lokalavisens stemme ----------
+  function voice() { return cfg().voice || {}; }
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function noun(state) { return (cfg().nouns || {})[state.industry] || 'Bedriften'; }
+  // Gata hovedbutikken ligger i: fast per bedrift (regnet fra navnet, så rand() ikke brukes).
+  function street(state) {
+    var b = state.business;
+    if (!b.street) {
+      var h = 0, name = String(b.name || '');
+      for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
+      b.street = cfg().streets[h % cfg().streets.length];
+    }
+    return b.street;
+  }
+  function local(state) { return noun(state) + ' i ' + street(state); }
+  // Overskrift for en hendelse: en av malene i Config.news.voice[kind], ikke den samme som sist.
+  function say(state, kind, extra) {
+    var list = voice()[kind];
+    if (!list || !list.length) return null;
+    ensure(state);
+    var last = state.news.voiceLast || (state.news.voiceLast = {});
+    var h = 0;
+    for (var c = 0; c < kind.length; c++) h = (h * 17 + kind.charCodeAt(c)) % 997;
+    var n = Investments.dayNoise(state.day, 2500 + h);
+    var choices = list.map(function (t, i) { return i; }).filter(function (i) { return i !== last[kind] || list.length === 1; });
+    var pick = choices[Math.floor(n() * choices.length)];
+    last[kind] = pick;
+    var vars = Object.assign({ biz: state.business.name, local: local(state), street: street(state), noun: noun(state).toLowerCase() }, extra || {});
+    return cap(fill(list[pick], vars));
+  }
+  // Nyhet med avisens stemme. Gir nyheten (eller null).
+  function report(state, kind, extra, opts) {
+    if (!state.news) return null;
+    var head = say(state, kind, extra);
+    return head ? add(state, head, opts) : null;
   }
 
   // Månedens småsaker og markedsnyheter.
@@ -47,8 +85,12 @@ var News = (function () {
     // Rekorder fra månedsrapporten
     var last = state.monthHistory[state.monthHistory.length - 1];
     if (last && last.records) {
-      if (last.records.indexOf('firstProfit') >= 0) add(state, state.business.name + ' går med overskudd for første gang', { icon: '📈', tag: state.business.name, tone: 'good' });
-      else if (last.records.indexOf('bestProfit') >= 0) add(state, 'Rekordmåned for ' + state.business.name + ': ' + Engine.formatMoney(last.profit) + ' i overskudd', { icon: '🏅', tag: state.business.name, tone: 'good' });
+      // Fase 85: første overskudd kommer fra tidslinjen; rekorder høyst én gang per recordGap dager.
+      if (last.records.indexOf('bestProfit') >= 0 && last.records.indexOf('firstProfit') < 0 &&
+          (!state.news.recordDay || state.day - state.news.recordDay >= cfg().recordGap)) {
+        state.news.recordDay = state.day;
+        report(state, 'best_profit', { amount: Engine.formatMoney(last.profit) }, { icon: '🏅', tag: state.business.name, tone: 'good' });
+      }
     }
     // Den rivalen som har vokst mest
     if (state.ranking && state.day >= Config.monthLength * 3) {
@@ -102,5 +144,6 @@ var News = (function () {
     return { lead: lead, rest: all.filter(function (x) { return x !== lead; }).slice(0, count || 8) };
   }
 
-  return { ensure: ensure, add: add, fromTimeline: fromTimeline, tick: tick, monthly: monthly, latestFor: latestFor, front: front, list: list };
+  return { ensure: ensure, add: add, fromTimeline: fromTimeline, tick: tick, monthly: monthly, latestFor: latestFor, front: front, list: list,
+    say: say, report: report, street: street, local: local };
 })();

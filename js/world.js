@@ -205,13 +205,13 @@ var World = (function () {
       if (n() < m.risk.crisis) {
         var drop = c.crisisDrop[0] + n() * (c.crisisDrop[1] - c.crisisDrop[0]);
         state.fx[m.id] = Math.max(m.fxFloor || 0.6, spot(state, m.id) * (1 - drop));
-        News.add(state, 'Valutakrise i ' + name(m) + ': ' + m.currency + ' faller ' + Math.round(drop * 100) + ' %', { icon: '💱', tag: 'Verden', tone: 'bad', market: m.id });
+        News.report(state, 'fx', { country: name(m), cur: m.currency, pct: Math.round(drop * 100) }, { icon: '💱', tag: 'Verden', tone: 'bad', market: m.id });
         if (mine) Engine.log(state, 'bad', '💱 Valutakrise i ' + name(m) + '! ' + m.currency + ' falt ' + Math.round(drop * 100) +
           ' % mot kronen, og alt du tjener der er verdt mindre.');
       }
       if (n() < m.risk.unrest && !state.marketModifiers[m.id]) {
         state.marketModifiers[m.id] = { mult: c.unrestMult, days: c.unrestDays, label: 'Politisk uro' };
-        News.add(state, 'Politisk uro i ' + name(m) + ': demonstrasjoner i ' + m.city, { icon: '🪧', tag: 'Verden', tone: 'bad', market: m.id });
+        News.report(state, 'unrest', { country: name(m), city: m.city }, { icon: '🪧', tag: 'Verden', tone: 'bad', market: m.id });
         if (mine) Engine.log(state, 'bad', '🪧 Politisk uro i ' + name(m) + '. Selskapene dine der får ' + Math.round((1 - c.unrestMult) * 100) +
           ' % mindre omsetning i ' + c.unrestDays + ' dager.');
       }

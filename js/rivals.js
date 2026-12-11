@@ -174,10 +174,9 @@ var Rivals = (function () {
       var passed = table(state).filter(function (r) { return !r.you && r.rank > now && r.rank <= before; });
       var names = passed.map(function (r) { return r.name; });
       var text = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' og ' + names[names.length - 1];
-      Engine.log(state, 'good', '📈 Du har gått forbi ' + text + ' og er nå nummer ' + now + ' av ' + total() + ' konsern.' +
-        (now === 1 ? ' Du er størst av alle!' : ''));
+      Engine.log(state, 'good', '📈 Forbi ' + text + ': nummer ' + now + ' av ' + total() + '.' + (now === 1 ? ' Størst av alle!' : ''));
       if (now < state.ranking.best) state.ranking.best = now;
-      News.add(state, state.business.name + ' går forbi ' + text + (now === 1 ? ' og er størst av alle' : ' på listen over de største'), { icon: '📈', tag: 'Rangering', tone: 'good' });
+      News.report(state, now === 1 ? 'rank_top' : 'rank_pass', { r: text }, { icon: '📈', tag: 'Rangering', tone: 'good' });
     } else if (now > before) {
       Engine.log(state, 'warn', '📉 Du har falt til nummer ' + now + ' på listen over de største konsernene.');
     }

@@ -276,7 +276,7 @@ var Advisor = (function () {
   // catchUpStart tas når spilleren setter opp farten (5x eller mer); catchUp lager oppsummeringen
   // når farten settes ned igjen. Null hvis det har gått for få dager til at det er verdt å vise.
   var CATCHUP_MIN_DAYS = 7;
-  var ROUTINE = /^(Kundene betalte|Leveranse fra|Automatisk bestilling|Papirarbeidet er under kontroll)/;   // skjer hele tiden
+  var ROUTINE = /^(Kundene betalte|Leveranse fra|Levert:|Automatisk bestilling|Autobestilt:|Papirarbeidet er under kontroll)/;   // skjer hele tiden
   var MONTH_LINE = /^[A-ZÆØÅ][a-zæøå]+ år \d+: /;   // «Mars år 4: overskudd …» står allerede i rapportene
   function catchUpStart(state) {
     return { day: state.day, money: state.money, valuation: Engine.valuation(state),
@@ -332,19 +332,19 @@ var Advisor = (function () {
   // Fase 51: rekkefølgen her er rekkefølgen fanene kommer i (Marked først, Oversikt etter to måneder).
   var TAB_MILESTONES = [
     { tab: 'marked', label: 'Marked og forsyning',
-      reason: 'Du har drevet en hel måned. Nå kan du velge leverandører, følge med på konkurrentene og markedsføre deg.',
+      reason: 'Du har drevet en hel måned. Nå kan du velge leverandører, følge med på konkurrentene og markedsføre deg.', short: 'leverandører, konkurrenter og markedsføring.',
       check: function (s) { return s.monthHistory.length >= 1; } },
     { tab: 'ansatte', label: 'Ansatte',
-      reason: 'Du har gått med overskudd en hel måned. Nå kan du ansette folk.',
+      reason: 'Du har gått med overskudd en hel måned. Nå kan du ansette folk.', short: 'nå kan du ansette folk.',
       check: function (s) { return s.employees.length > 0 || s.monthHistory.some(function (m) { return m.profit > 0; }); } },
     { tab: 'oversikt', label: 'Oversikt',
-      reason: 'Nå er det mer å holde styr på. Oversikten samler kassa, resultat, det viktigste å gjøre og ett tall fra hver fane.',
+      reason: 'Nå er det mer å holde styr på. Oversikten samler kassa, resultat, det viktigste å gjøre og ett tall fra hver fane.', short: 'det viktigste fra alle fanene samlet.',
       check: function (s) { return s.monthHistory.length >= 2; } },
     { tab: 'konsern', label: 'Konsern og børs',
-      reason: 'Du har 250 000 kr i kassa. Nå kan du utvide med datterselskaper og oppkjøp.',
+      reason: 'Du har 250 000 kr i kassa. Nå kan du utvide med datterselskaper og oppkjøp.', short: 'datterselskaper og oppkjøp.',
       check: function (s) { return s.money >= 250000 || s.subsidiaries.length > 0; } },
     { tab: 'privat', label: 'Privatliv',
-      reason: 'Et halvt år har gått. Nå kan du ta ut lønn, kjøpe ting og tenke på familien.',
+      reason: 'Et halvt år har gått. Nå kan du ta ut lønn, kjøpe ting og tenke på familien.', short: 'lønn, eiendeler og familie.',
       check: function (s) { return s.day > 180 || s.personalWealth > 0 || !!s.person.partner; } }
   ];
 
@@ -362,7 +362,7 @@ var Advisor = (function () {
       if (!state.ui.unlocked[m.tab] && m.check(state)) {
         state.ui.unlocked[m.tab] = state.day;
         state.ui.newTabs[m.tab] = true;
-        Engine.log(state, 'good', 'Ny fane: «' + m.label + '». ' + m.reason);
+        Engine.log(state, 'good', 'Ny fane: «' + m.label + '» – ' + (m.short || m.reason));   // fase 85: kort i loggen
         return [m.tab];
       }
     }

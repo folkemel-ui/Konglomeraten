@@ -91,7 +91,7 @@ var Insurance = (function () {
         ', og du har færre kunder i ' + k.fire.days + ' dager.' + (has(state, 'property') ? '' : ' Du hadde ikke brannforsikring.'));
       damage(state, 'property', 'Brannskader', amount, 14);
       incident(state, 'property', 'Brann', amount);
-      if (typeof News !== 'undefined') News.add(state, 'Brann hos ' + state.business.name, { icon: '🔥', tag: 'Lokalt', tone: 'bad' });
+      if (typeof News !== 'undefined') News.report(state, 'fire', null, { icon: '🔥', tag: 'Lokalt', tone: 'bad' });
     } else if (state.day >= k.theft.minDay && theftRoll < k.theft.chance) {
       var loss = scaled(state, k.theft.min, k.theft.share);
       Engine.log(state, 'bad', '🔓 Innbrudd i lokalet! Tyvene tok varer og knuste vinduer for ' + fmt(loss) + '.' +

@@ -91,8 +91,12 @@ var Credit = (function () {
       var up = rank(c.grade) < rank(before);
       Engine.log(state, up ? 'good' : 'bad', 'Kredittvurderingen ble ' + (up ? 'hevet' : 'senket') + ' fra ' + before + ' til ' + c.grade +
         '. Nye lån får ' + (up ? 'lavere' : 'høyere') + ' rente.');
-      if (typeof News !== 'undefined') News.add(state, state.business.name + ' får ' + (up ? 'bedre' : 'dårligere') + ' kredittvurdering: ' + c.grade,
-        { icon: up ? '📈' : '📉', tag: 'Finans', tone: up ? 'good' : 'bad' });
+      // Fase 85: avisen skriver ikke om hver lille endring – høyst én sak per creditGap dager, unntatt toppen og bunnen.
+      var nw = state.news, big = rank(c.grade) > rank('B');
+      if (typeof News !== 'undefined' && nw && c.grade !== 'AAA' && (big || !nw.creditDay || state.day - nw.creditDay >= Config.news.creditGap)) {
+        nw.creditDay = state.day;
+        News.report(state, up ? 'credit_up' : 'credit_down', { g: c.grade }, { icon: up ? '📈' : '📉', tag: 'Finans', tone: up ? 'good' : 'bad' });
+      }
       if (c.grade === 'AAA') Timeline.add(state, '🏦', state.business.name + ' fikk toppkarakteren AAA hos bankene.', { key: 'credit-aaa' });
     }
     return c.grade;
