@@ -1208,8 +1208,9 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Lånegrensen og kredittvurderingen bruker hele resultatet (`Engine.creditValue`): uten det fikk verkstedet større lån etter produktutvikling og gikk oftere konkurs (7 mot 4 av 16 i balansetesten). Balansetesten måler nå kassa + driftsverdi (fra fase 69 hadde verdien kassa i seg, så kassa ble telt to ganger)
 
 ## Fase 71 – Motoren: riktig måned for alle kostnader
-- [ ] Den nye måneden starter helt til slutt i `Engine.tick`, etter at alle modulene er kjørt (nå starter den i steg 9, før Personal, Football og Marketing)
-- [ ] Test: draktsponsor, navnerett, lønn til deg og markedsføringsprogrammene på siste dag havner i riktig måned
+- [x] Den nye måneden starter helt til slutt i `Engine.tick`, etter at alle modulene er kjørt (nå starter den i steg 9, før Personal, Football og Marketing)
+- [x] Test: draktsponsor, navnerett, lønn til deg og markedsføringsprogrammene på siste dag havner i riktig måned
+  - `closeMonth` i engine.js kjøres etter ansatte, markedsføring, hendelser og privatlivet (steg 11). Børsen, rangeringen og avisen leser den avsluttede måneden og kjøres etter den (steg 12), som før. tests/month71.test.js (feilet før: lønn 29 000 av 30 000)
 
 ## Fase 72 – Finans og privat: refinansiering, obligasjoner, aksjer i rivaler og stiftelsen som aktør
 - [ ] Refinansiering: bytt et dyrt lån mot et billigere når kredittkarakteren blir bedre, mot et gebyr (nå beholder lånene renta de fikk)
