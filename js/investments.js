@@ -477,9 +477,11 @@ var Investments = (function () {
     i.startups = i.startups.filter(function (s) { return s.resolveDay > state.day; });
     dueStartups.forEach(function (s) { resolveStartup(state, s, rand); });
 
-    // Fast sparing fra lønna
-    var save = Math.min(autoSaveAmount(state), Math.floor(state.personalWealth));
-    if (save > 0) deposit(state, save, i.autoSave.target, true);
+    // Fast sparing fra lønna (fase 94: med forvalter sparer og flytter den etter profilen i stedet)
+    if (!(typeof Steward !== 'undefined' && Steward.monthly(state))) {
+      var save = Math.min(autoSaveAmount(state), Math.floor(state.personalWealth));
+      if (save > 0) deposit(state, save, i.autoSave.target, true);
+    }
 
     record(state);
   }

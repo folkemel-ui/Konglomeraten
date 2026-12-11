@@ -1704,6 +1704,21 @@
       report('Fase 93: verdikjeden sier «full effekt (N nivåer)» over taket og «4 av 10 nivåer til full effekt» før', /full effekt \(\d+ nivåer\)/.test(chains93) &&
         /4 av 10 nivåer til full effekt/.test(chains93) && !/\d{2,} av 10 nivåer/.test(chains93), chains93.slice(0, 300));
       report('Fase 93: antall ansatte har mellomrom i tabellen', / \d{1,3}[\s ]\d{3} ansatte/.test(text(w, 'subsidiaries')), text(w, 'subsidiaries').slice(0, 120));
+      // Fase 94: forvalteren i porteføljen
+      var s94 = w.Engine.newGame('kaffebar', 'Firma94', 'Ola 94');
+      w.DevTools.apply(s94, 'unlock'); s94.money = 1e8; s94.personalWealth = 3e6; s94.person.salary = 40000;
+      w.Investments.deposit(s94, 1e6, 'indeks');
+      w.UI.render(s94, 0);
+      w.document.querySelector('[data-tab-button="privat"]').click(); w.UIPersonal.showSub('penger'); w.UI.render(s94, 0);
+      var st94 = w.document.getElementById('steward-balansert');
+      report('Fase 94: forvalteren har tre profiler og står av', !!st94 && w.document.querySelectorAll('[id^="steward-"][data-iaction="stewardStart"]').length === 3 &&
+        !w.document.getElementById('steward-stop') && !st94.disabled);
+      w.Steward.start(s94, 'balansert');
+      for (var d94 = 0; d94 < 32; d94++) { w.Engine.tick(s94); while (s94.decisions.length) w.Engine.resolveDecision(s94, s94.decisions[0].id, s94.decisions[0].choices[s94.decisions[0].choices.length - 1].id); }
+      w.UI.render(s94, 0);
+      var save94 = text(w, 'portfolio-save');
+      report('Fase 94: med forvalter står profilen valgt, «Ta over selv» og rapporten', w.document.getElementById('steward-balansert').getAttribute('aria-pressed') === 'true' &&
+        !!w.document.getElementById('steward-stop') && /Forvalteren: satte inn .+ Fondene er verdt/.test(save94) && w.document.getElementById('save-share').disabled, save94.slice(0, 200));
       w.UI.render(g49, 0);
       report('Fase 90: startskjermen har de samme bryterne', start90.length === w.Focus.list().length && /alle er på/.test(w.document.getElementById('start-systems-sum').textContent));
       w.UIKit.showPane('settings-game');

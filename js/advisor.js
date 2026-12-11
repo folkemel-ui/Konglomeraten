@@ -204,7 +204,9 @@ var Advisor = (function () {
     var a = hist[hist.length - 1], b = hist[hist.length - 2];
     var invest = a && b && a.gain !== undefined && b.gain !== undefined && Focus.on(state, 'investments') ? a.gain - b.gain : null;
     var fc = Focus.on(state, 'football') && state.football, club = fc && fc.lastMonth ? { name: fc.name, net: fc.lastMonth.net, account: fc.account } : null;   // fase 33
-    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club,
+    var sr = typeof Steward !== 'undefined' && Steward.active(state) ? Steward.lastReport(state) : null;   // fase 94: forvalterens rapport
+    var steward = sr && state.day - sr.day <= 3 ? { text: Steward.reportText(sr), change: sr.change, fee: sr.fee } : null;
+    return { salary: state.person.salary || 0, wealth: state.personalWealth, invest: invest, club: club, steward: steward,
       stress: Math.round(state.person.stress), stressTone: state.person.stress >= 70 ? 'bad' : state.person.stress >= 45 ? 'warn' : 'good' };
   }
 

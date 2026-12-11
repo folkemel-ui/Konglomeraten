@@ -115,6 +115,7 @@ var Engine = (function () {
     Investments.migrate(state);   // fase 16: flere fond, boligtyper, sparing og porteføljehistorikk
     Competitors.ensureLeaders(state);   // konkurrenter fra gamle lagringer får en leder
     Focus.ensure(state);   // fase 90: systemene spilleren har skrudd av (state.ui.systems)
+    Steward.ensure(state);   // fase 94: forvalteren (state.steward)
     if (state.ui.intros === undefined) {
       // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
       state.ui.intros = {};

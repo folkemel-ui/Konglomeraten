@@ -169,7 +169,7 @@ var UIInvest = (function () {
     var value = Investments.value(state), year = Investments.gainThisYear(state), total = Investments.gain(state);
     var risk = Investments.risk(state), loan = Investments.totalLoan(state), rent = Investments.monthlyRent(state);
     var key = [Math.round(value / 1000), Math.round(year / 1000), Math.round(rent / 100), Math.round(risk * 100), loan, inv.history.length,
-      inv.autoSave.share, inv.autoSave.target, state.person.salary, Math.floor(state.personalWealth / 10000)].join('|');
+      inv.autoSave.share, inv.autoSave.target, state.person.salary, Math.floor(state.personalWealth / 10000), stewardKey(state)].join('|');
     key += '|' + Investments.marketPhase(state).id + '|' + Math.round(inv.market.rate * 1000);
     if (key === portKey || busy(el['portfolio-save'])) return;
     portKey = key;
@@ -178,6 +178,7 @@ var UIInvest = (function () {
       !Investments.allocation(state).some(function (a) { return a.value > 0; });
     $('portfolio-empty').hidden = !none;
     $('portfolio-full').hidden = none;
+    renderSave(state);   // fast sparing og forvalteren står også før du har investert
     if (none) return;
     renderMarket(state);
 
@@ -235,8 +236,16 @@ var UIInvest = (function () {
       ? 'Netto har gått fra ' + fmt(net[0]) + ' til ' + fmt(net[net.length - 1]) + ' de siste ' + (hist.length - 1) + ' månedene.'
       : '';
 
-    // Fast sparing
-    var save = el['portfolio-save'], a = inv.autoSave;
+  }
+
+  // Fast sparing og forvalteren (fase 94).
+  function stewardKey(state) {
+    var x = state.steward && state.steward.invest;
+    return x ? [x.on, x.profile, x.reports.length, x.reports[0] ? x.reports[0].day : 0].join(':') : '';
+  }
+  function renderSave(state) {
+    var inv = state.investments, c = Config.investments;
+    var save = el['portfolio-save'], a = inv.autoSave, managed = Steward.active(state);
     save.innerHTML = '';
     var share = h('select', { id: 'save-share', 'aria-label': 'Andel av lønna' });
     for (var x = 0; x <= c.autoSaveMax + 1e-9; x += 0.05) {
@@ -251,14 +260,39 @@ var UIInvest = (function () {
       target.appendChild(o2);
     });
     var amount = Investments.autoSaveAmount(state);
+    if (managed) { share.disabled = true; target.disabled = true; }
     save.appendChild(vcard({
-      icon: '🐷', cls: a.share ? 'owned' : 'empty', title: 'Fast sparing',
-      value: amount ? short(amount) + '/mnd' : a.share ? Math.round(a.share * 100) + ' % av lønna' : 'Av',
+      icon: '🐷', cls: managed ? 'muted' : a.share ? 'owned' : 'empty', title: 'Fast sparing',
+      value: managed ? 'Forvalteren' : amount ? short(amount) + '/mnd' : a.share ? Math.round(a.share * 100) + ' % av lønna' : 'Av',
       actions: [share, target].concat(state.person.salary ? [] : [btn('to-salary', '', 'Sett opp lønna →', false, 'secondary')]),   // fase 47
-      meta: state.person.salary
+      meta: managed ? 'Forvalteren sparer etter profilen. Valget ditt her gjelder igjen når du tar over.'
+        : state.person.salary
         ? 'Går fra lønna etter skatt til fondet hver måned, så lenge du har pengene.'
         : 'Du tar ikke ut lønn nå. Sett opp lønna i «Deg» for å spare fast.'
     }));
+    save.appendChild(stewardCard(state));
+  }
+
+  // Fase 94: forvalteren. Tre profiler som knapper, «Ta over selv» og siste rapport.
+  function stewardCard(state) {
+    var x = Steward.ensure(state).invest, on = Steward.active(state), cur = Steward.profile(x.profile);
+    var fee = Config.investments.steward.feeYear;
+    var picks = Steward.profiles().map(function (p) {
+      var chosen = on && p.id === x.profile;
+      return btn('stewardStart', p.id, p.icon + ' ' + p.label, chosen, chosen ? 'primary' : 'secondary',
+        { id: 'steward-' + p.id, 'aria-pressed': String(chosen), title: p.text });
+    });
+    if (on) picks.push(btn('stewardStop', '', 'Ta over selv', false, 'secondary', { id: 'steward-stop' }));
+    var last = Steward.lastReport(state);
+    var note = on ? (last && last.day >= (x.since || 0) ? Steward.reportText(last) : 'Første rapport kommer ved månedsslutt.') : null;
+    return vcard({
+      icon: '📊', cls: on ? 'owned' : 'empty', title: 'Forvalter',
+      value: on ? cur.label : 'Av',
+      actions: picks,
+      note: note,
+      meta: (on ? cur.text + ' ' : '') + 'Forvalteren sparer ' + Math.round((cur ? cur.save : 0.2) * 100) + ' % av lønna, holder fondene etter profilen og tar ' +
+        String(Math.round(fee * 1000) / 10).replace('.', ',') + ' % av fondene i året i honorar. Setter du inn selv, fordeles det ved månedsslutt.'
+    });
   }
 
   // ---------- Investeringer ----------

@@ -1004,6 +1004,22 @@ var Config = {
     renovation: { share: 0.1, months: 2, valueGain: 0.15, yieldGain: 0.005, maxLevel: 2 },
     mortgage: { maxShare: 0.6, annualRate: 0.05 },
     autoSaveMax: 0.5,        // fast sparing: høyst halve lønna
+    // Fase 94: forvalteren tar seg av fondene og den faste sparingen etter en profil (js/steward.js).
+    //   weights = andelen i hvert fond, save = andel av lønna etter skatt som spares, feeYear = honorar av fondene i året.
+    //   Fondene flyttes tilbake til profilen når en andel er mer enn band fra målet.
+    steward: {
+      feeYear: 0.006,
+      band: 0.05,
+      reports: 12,
+      profiles: [
+        { id: 'forsiktig', icon: '🛡️', label: 'Forsiktig', text: 'Mest rentefond og obligasjoner. Lite svingning, lav avkastning.', save: 0.1,
+          weights: { rente: 0.45, obligasjon: 0.3, indeks: 0.2, gull: 0.05 } },
+        { id: 'balansert', icon: '⚖️', label: 'Balansert', text: 'Halvparten aksjefond, resten trygt. Passer de fleste.', save: 0.2,
+          weights: { rente: 0.2, obligasjon: 0.15, indeks: 0.4, bransje: 0.1, fremvoksende: 0.1, gull: 0.05 } },
+        { id: 'offensiv', icon: '🚀', label: 'Offensiv', text: 'Nesten bare aksjefond. Store svingninger, høyest avkastning over tid.', save: 0.3,
+          weights: { rente: 0.05, indeks: 0.45, bransje: 0.2, fremvoksende: 0.3 } }
+      ]
+    },
     // Fase 18: markedet går i sykluser (en sinuskurve med tilfeldig lengde). Ekstra avkastning i året = amp x sin(fase).
     //   Renta ligger etter: høyest når oppgangen er på topp. Boliglånsrenta = renta + margin.
     cycle: { minMonths: 72, maxMonths: 120, equity: 0.14, property: 0.05, collectibles: 0.06,

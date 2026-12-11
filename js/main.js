@@ -197,6 +197,8 @@
       case 'borrow': Investments.borrow(state, Number(a)); break;
       case 'repay': Investments.repay(state, Number(a)); break;
       case 'autoSave': Investments.setAutoSave(state, a, b); break;
+      case 'stewardStart': Steward.start(state, a); break;   // fase 94
+      case 'stewardStop': Steward.stop(state); break;
       case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
       case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
       case 'startBuild': Build.start(state, Number(a)); break;
