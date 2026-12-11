@@ -1270,9 +1270,9 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 - [x] Grensen forklares i sammendraget: «3 av 6 (2 per eget utsalgssted)», og at et nytt utsalgssted gir plass til to til
 
 ## Fase 78 – Kundeklubben: synlig vekst og varsel om tomme hyller
-- [ ] Kortet viser om klubben vokser eller krymper: «+24 inn · −6 ut siste 30 dager» og en minigraf (fra `state.club`: `joined`, `left`, `best`)
-- [ ] Når medlemmene går tomhendte hjem, blir det et varsel i Drift og Marked med lenke til produksjonen, ikke bare en linje i loggen
-- [ ] Stamkundene vises uten desimaler: hele kunder, eller per måned («ca. 33 besøk i måneden») i stedet for «ca. 1,1 stamkunder om dagen»
+- [x] Kortet viser om klubben vokser eller krymper: «+24 inn · −6 ut siste 30 dager» og en minigraf (fra `state.club`: `joined`, `left`, `best`) (nytt: `state.club.days` med inn/ut per dag de siste 30 dagene og `hist` med medlemmer de siste 60 dagene til minigrafen)
+- [x] Når medlemmene går tomhendte hjem, blir det et varsel i Drift og Marked med lenke til produksjonen, ikke bare en linje i loggen (varselet `club-empty` står når noen har meldt seg ut på grunn av tomme hyller de siste 3 dagene; varsler kan nå gjelde flere faner med `tabs`)
+- [x] Stamkundene vises uten desimaler: hele kunder, eller per måned («ca. 33 besøk i måneden») i stedet for «ca. 1,1 stamkunder om dagen»
 
 ## Fase 79 – Patentene: lisens og eksklusiv i kroner
 - [ ] Lisens og eksklusiv kan sammenlignes: den eksklusive regnes om til kroner med dagens salg («Eksklusivt: ≈ +1 600 kr/mnd i fortjeneste»), og begge tallene vises ved siden av hverandre før du bytter
@@ -1386,8 +1386,14 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 - [ ] Systemene kan ha `daily`, `monthEnd` og `yearEnd`; månedsslutten i `Engine.tick` flyttes dit
 - [ ] Et system kan skrus av (forbereder fokusmodusen i fase 90–91), og `tests/perf.js` kan vise tid per system
 
+## Fase 107 – Timene dine: hvem som leder, og hvor tiden går
+Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 4 t til to datterselskaper spilleren ledet uten å vite det), og timeraden viste bare 5 av dem.
+- [ ] Ved kjøp eller oppstart uten direktør blir du ikke leder i det stille (`Group.addSubsidiary` setter `manual` når du har ledige timer): spillet sier fra («Du leder Kronebanken selv: 2 t om dagen») eller lar deg velge
+- [ ] Regiondirektøren kan også ta over selskaper du leder selv (eget valg ved «ansett ledere»), og regionkortet viser «2 selskaper ledes av deg (4 t/dag)»
+- [ ] Timeraden i Drift viser alt som bruker timene: egne oppgaver, datterselskaper du leder, samfunnsroller (`Society.hours`, med lenke til Privat → Engasjement), og det som er fritt – og summen blir 10
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 106. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 107. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
