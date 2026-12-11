@@ -135,7 +135,7 @@ var Events = (function () {
     {
       id: 'repair', weight: 1.2,
       run: function (state) {
-        var amount = 4000;
+        var amount = Config.insurance.repairCost;
         Insurance.damage(state, 'property', texts(state).repairBill, amount, 7);   // fase 30: forsikring
         Engine.log(state, 'bad', texts(state).repairLog +
           ' Reparasjonen koster ' + fmt(amount) + ' (betales om 7 dager).');
@@ -175,9 +175,10 @@ var Events = (function () {
     {
       id: 'storm', weight: 0.3, minDay: 60,
       run: function (state) {
-        Insurance.damage(state, 'property', 'Stormskader', 8000, 14);
+        var storm = Config.insurance.stormCost;
+        Insurance.damage(state, 'property', 'Stormskader', storm, 14);
         addModifier(state, 'Etter stormen', { days: 5, demandMult: 0.7 });
-        Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(8000) + ', og færre kunder i 5 dager.');
+        Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(storm) + ', og færre kunder i 5 dager.');
       }
     },
     {
@@ -477,6 +478,17 @@ var Events = (function () {
 
   function byId(id) { return EVENTS.find(function (e) { return e.id === id; }); }
 
+  // Fase 62: hvor mange ganger i året en hendelse ventes, ut fra sjansen per dag, pausen mellom hendelser og vekten
+  // blant hendelsene som kan skje nå (minDay ses bort fra – det gjelder bare starten).
+  function perYear(state, id) {
+    var c = Config.events, e = byId(id);
+    if (!e) return 0;
+    var possible = EVENTS.filter(function (x) { return x === e || !x.when || x.when(state); });
+    var total = possible.reduce(function (s, x) { return s + x.weight; }, 0);
+    var perYearAll = 360 / (Math.max(0, c.minDaysBetween - 1) + 1 / c.chancePerDay);
+    return total > 0 ? perYearAll * e.weight / total : 0;
+  }
+
   function tick(state, rand) {
     state.modifiers.forEach(function (m) { m.daysLeft -= 1; });
     state.modifiers = state.modifiers.filter(function (m) { return m.daysLeft > 0; });
@@ -537,5 +549,5 @@ var Events = (function () {
   }
 
   return { tick: tick, demandMult: demandMult, costMult: costMult, dealSaving: dealSaving, resolve: resolve, trigger: trigger, EVENTS: EVENTS,
-    addModifier: addModifier, schedule: schedule, FOLLOWUPS: FOLLOWUPS };
+    addModifier: addModifier, schedule: schedule, FOLLOWUPS: FOLLOWUPS, perYear: perYear, scaled: scaled };
 })();

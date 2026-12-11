@@ -562,6 +562,22 @@
       report('Kredittvurderingen vises', /^[A-C]{1,3}$/.test(w.document.querySelector('#credit .credit-grade').textContent) &&
         w.document.querySelectorAll('#credit .credit-parts li').length >= 3);
       report('Tre forsikringer med bryter', w.document.querySelectorAll('#insurance [data-insure]').length === 3);
+      // Fase 62: tallene som trengs for å velge
+      var cRows62 = w.document.querySelectorAll('#credit .credit-parts li'), live62 = w.Credit.calc(fs);
+      report('Fase 62: kreditten starter på utgangspunktet og summerer nederst', /Utgangspunkt/.test(cRows62[0].textContent) &&
+        cRows62[cRows62.length - 1].classList.contains('credit-sum') && cRows62[cRows62.length - 1].querySelector('.credit-pts').textContent === String(live62.score) &&
+        !!w.document.querySelector('#credit .credit-parts li:nth-child(2)') && /Forsikret/.test(text(w, 'credit')));
+      report('Fase 62: kreditten viser hva karakteren betyr for renta', !!w.document.querySelector('#credit .credit-save') && /1 mill\./.test(w.document.querySelector('#credit .credit-save').textContent));
+      report('Fase 62: hver forsikring viser hvor ofte og hva det koster', /brann/.test(text(w, 'insure-risk-property')) && /innbrudd/.test(text(w, 'insure-risk-theft')) &&
+        /rettssak/.test(text(w, 'insure-risk-liability')) && w.document.querySelectorAll('#insurance .insure-math').length === 3, text(w, 'insure-risk-property'));
+      var had62 = JSON.stringify(fs.insurance.active);
+      w.Config.insurance.types.forEach(function (t) { fs.insurance.active[t.id] = fs.day; });
+      w.UIFinance.render(fs);
+      report('Fase 62: alle tre gir kredittpoeng, og kreditten viser det med en gang', /det har du nå/.test(text(w, 'insurance-credit')) &&
+        /Alle 3 forsikringer/.test(text(w, 'credit')), text(w, 'insurance-credit'));
+      fs.insurance.active = JSON.parse(had62);
+      w.UIFinance.render(fs);
+      report('Fase 62: og «Forsikret» står igjen med hvor mange du har', /av 3 → \+3 med alle/.test(text(w, 'credit')));
       fs.personalWealth = 5e6;
       w.UI.showTab('privat');
       w.UIPersonal.render(fs);

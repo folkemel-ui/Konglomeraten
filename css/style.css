@@ -2041,6 +2041,11 @@ body[data-logg-sub="historie"] .subnav[data-tab="logg"] [data-sub]:not([data-sub
 .credit-parts li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 40px; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .credit-pts { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .credit-pts.good { color: var(--good); } .credit-pts.bad { color: var(--bad); } .credit-pts.muted { color: var(--muted); }
+.credit-parts li.credit-base .credit-pts { color: var(--muted); }   /* fase 62 */
+.credit-parts li.credit-sum { border-bottom: 0; border-top: 2px solid var(--border); font-weight: 700; }
+.credit-save { margin: 4px 0 0; font-size: 13px; } .credit-save.good { color: var(--good); } .credit-save.bad { color: var(--bad); } .credit-save.muted { color: var(--muted); }
+.insure-risk { color: var(--text); } .insure-math { font-variant-numeric: tabular-nums; }
+.insure-credit { margin: 8px 0 0; font-size: 13px; } .insure-credit.good { color: var(--good); } .insure-credit.muted { color: var(--muted); }
 
 .insure-list { display: grid; gap: 8px; }
 .insure-row {

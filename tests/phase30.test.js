@@ -61,7 +61,7 @@ test('Kreditt: ubetalte regninger i spillet blir registrert', function () {
 test('Forsikring: premien betales ved månedsslutt og dekker det meste av skaden', function () {
   var w = T.world();
   var s = game(w);
-  assert.equal(w.Credit.calc(s).parts.some(function (p) { return p.id === 'insured'; }), false);
+  assert.equal(w.Credit.calc(s).parts.find(function (p) { return p.id === 'insured'; }).points, 0);   // fase 62: raden står alltid
   w.Insurance.setActive(s, 'property', true);
   assert.ok(w.Insurance.has(s, 'property'));
   var prem = w.Insurance.premium(s, 'property');
@@ -87,7 +87,7 @@ test('Forsikring: alle tre gir bonus i kredittvurderingen og en prestasjon', fun
   var s = game(w);
   w.Config.insurance.types.forEach(function (t) { w.Insurance.setActive(s, t.id, true); });
   assert.equal(w.Insurance.activeCount(s), 3);
-  assert.ok(w.Credit.calc(s).parts.some(function (p) { return p.id === 'insured'; }));
+  assert.equal(w.Credit.calc(s).parts.find(function (p) { return p.id === 'insured'; }).points, w.Config.credit.insuredBonus);
   w.Achievements.check(s);
   assert.ok(s.achievements.insured);
 });

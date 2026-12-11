@@ -114,7 +114,8 @@ var UIFinance = (function () {
   function renderCredit(state) {
     if (!state.credit) return;
     var g = Credit.grade(state), live = Credit.calc(state);
-    var key = [g.id, state.credit.score, live.score, state.credit.history.length, Group.loanRateFactor(state)].join('|');
+    var key = [g.id, state.credit.score, live.score, state.credit.history.length, Group.loanRateFactor(state),
+      live.parts.map(function (p) { return p.text; }).join(','), state.day < 360].join('|');
     if (key === creditKey) return;
     creditKey = key;
     var grades = Config.credit.grades, idx = grades.indexOf(g);
@@ -136,7 +137,12 @@ var UIFinance = (function () {
       ]),
       hist.length > 1 ? K.sparkline(hist, 'Poeng per måned') : null
     ]));
+    // Fase 62: utgangspunktet øverst og summen nederst, så delene går opp
     var rows = h('ul', { class: 'credit-parts' });
+    rows.appendChild(h('li', { class: 'credit-base' }, [
+      h('span', { text: 'Utgangspunkt' }), h('span', { class: 'muted small', text: 'Alle selskaper starter her' }),
+      h('span', { class: 'credit-pts', text: String(live.base) })
+    ]));
     live.parts.forEach(function (p) {
       rows.appendChild(h('li', null, [
         h('span', { text: p.label }),
@@ -144,10 +150,22 @@ var UIFinance = (function () {
         h('span', { class: 'credit-pts ' + (p.points > 0 ? 'good' : p.points < 0 ? 'bad' : 'muted'), text: (p.points > 0 ? '+' : p.points < 0 ? '−' : '') + Math.abs(p.points) })
       ]));
     });
+    rows.appendChild(h('li', { class: 'credit-sum' }, [
+      h('span', { text: 'Sum' }),
+      h('span', { class: 'muted small', text: live.sum !== live.score ? live.sum + ', men poengene holdes mellom 0 og 100' :
+        live.score !== state.credit.score ? 'Poeng nå – settes ved månedsslutt' : '' }),
+      h('span', { class: 'credit-pts', text: String(live.score) })
+    ]));
     box.appendChild(rows);
-    box.appendChild(h('p', { class: 'muted small', text: 'Rente på nye lån nå: ' + Config.loanTypes.map(function (t) {
-      return t.label + ' ' + rateText(Engine.loanRate(state, t.id));
+    // Fase 62: hva karakteren betyr for renta, med vanlig rente ved siden av
+    var sv = Credit.savings(state), bank = sv[0];
+    box.appendChild(h('p', { class: 'muted small credit-rates', text: 'Rente på nye lån nå: ' + sv.map(function (x) {
+      return x.label + ' ' + rateText(x.rate) + (Math.abs(x.rate - x.normal) > 0.0001 ? ' (vanlig ' + rateText(x.normal) + ')' : '');
     }).join(' · ') + '.' }));
+    if (bank) box.appendChild(h('p', { class: 'credit-save ' + (bank.perYear > 0 ? 'good' : bank.perYear < 0 ? 'bad' : 'muted'), text: bank.perYear > 0
+      ? g.id + ' sparer deg ca. ' + short(bank.perYear) + ' i året på et banklån på 1 mill.'
+      : bank.perYear < 0 ? g.id + ' koster deg ca. ' + short(-bank.perYear) + ' ekstra i året på et banklån på 1 mill.'
+      : g.id + ' gir vanlig rente. Fra ' + next.id + ' blir lånene billigere.' }));
   }
 
   // ---------- Fase 30: forsikring ----------
@@ -155,7 +173,7 @@ var UIFinance = (function () {
     if (!state.insurance) return;
     var ins = state.insurance;
     var key = [JSON.stringify(ins.active), Insurance.totalPremium(state), ins.covered, ins.incidents.length, ins.claims.length,
-      Config.insurance.types.map(function (t) { return Insurance.premium(state, t.id); }).join(',')].join('|');
+      Config.insurance.types.map(function (t) { return Insurance.premium(state, t.id) + ':' + Insurance.risk(state, t.id).text; }).join(',')].join('|');
     if (key === insureKey) return;
     insureKey = key;
     var n = Insurance.activeCount(state), total = Insurance.totalPremium(state);
@@ -164,19 +182,26 @@ var UIFinance = (function () {
     var box = $('insurance');
     box.innerHTML = '';
     Config.insurance.types.forEach(function (t) {
-      var on = Insurance.has(state, t.id);
+      var on = Insurance.has(state, t.id), r = Insurance.risk(state, t.id);
       var cb = h('input', { type: 'checkbox', 'data-insure': t.id, 'aria-label': t.label });
       cb.checked = on;
       box.appendChild(h('label', { class: 'insure-row' + (on ? ' on' : '') }, [
         h('span', { class: 'vc-icon', 'aria-hidden': 'true', text: t.icon }),
         h('span', { class: 'insure-main' }, [
           h('strong', { text: t.label }),
-          h('span', { class: 'muted small', text: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.' })
+          h('span', { class: 'muted small', text: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.' }),
+          // Fase 62: hvor ofte det skjer og hva det koster, og regnestykket for et år
+          h('span', { class: 'small insure-risk', id: 'insure-risk-' + t.id, text: r.text.charAt(0).toUpperCase() + r.text.slice(1) + '.' }),
+          h('span', { class: 'muted small insure-math', text: 'Uforsikret ca. ' + short(r.expected) + ' i året · forsikringen tar ca. ' + short(r.covered) +
+            ' · premie ' + short(r.premiumYear) + ' i året' })
         ]),
         h('span', { class: 'insure-price', text: short(Insurance.premium(state, t.id)) + '/mnd' }),
         h('span', { class: 'switch' }, [cb, h('span', { class: 'switch-ui', 'aria-hidden': 'true' })])
       ]));
     });
+    var all = Config.insurance.types.length;
+    box.appendChild(h('p', { class: 'insure-credit ' + (n === all ? 'good' : 'muted'), id: 'insurance-credit',
+      text: '🏦 Alle ' + all + ' gir +' + Config.credit.insuredBonus + ' kredittpoeng' + (n === all ? ' – det har du nå.' : ' (du har ' + n + ' av ' + all + ').') }));
     var claims = $('insurance-claims');
     claims.innerHTML = '';
     var items = ins.incidents.slice(0, 4).map(function (x) {

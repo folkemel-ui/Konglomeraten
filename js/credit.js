@@ -44,18 +44,23 @@ var Credit = (function () {
     var late = lateCount(state);
     var histPts = late ? -Math.min(k.maxLatePenalty, late * k.latePenalty)
       : Math.min(k.cleanMax, Math.floor(state.monthHistory.length / 3) * 2);
+    // Fase 62: 0 poeng forklarer seg selv – pluss kommer med tiden, purringer trekker fra.
     parts.push({ id: 'history', label: 'Betalinger', points: histPts,
-      text: late ? late + (late === 1 ? ' regning' : ' regninger') + ' betalt for sent siste år' : 'Alt betalt i tide' });
+      text: late ? late + (late === 1 ? ' regning' : ' regninger') + ' betalt for sent siste år'
+        : histPts >= k.cleanMax ? 'Alt betalt i tide' : 'Alt betalt i tide · +2 per kvartal uten purring (opptil +' + k.cleanMax + ')' });
     // Størrelse: store selskaper regnes som tryggere.
     var value = Engine.valuation(state);
     var sizePts = value > 1e6 ? Math.round(Math.min(k.sizeMax, Math.log10(value / 1e6) * 4)) : 0;
     if (sizePts) parts.push({ id: 'size', label: 'Størrelse', points: sizePts, text: 'Verdi ' + Engine.formatMoney(value) });
-    // Forsikret mot det meste.
-    if (typeof Insurance !== 'undefined' && Insurance.activeCount(state) === Config.insurance.types.length) {
-      parts.push({ id: 'insured', label: 'Forsikret', points: k.insuredBonus, text: 'Alle forsikringer' });
+    // Forsikret mot det meste. Fase 62: raden står alltid, så du ser hva alle tre gir.
+    if (typeof Insurance !== 'undefined') {
+      var nIns = Insurance.activeCount(state), all = Config.insurance.types.length;
+      parts.push({ id: 'insured', label: 'Forsikret', points: nIns === all ? k.insuredBonus : 0,
+        text: nIns === all ? 'Alle ' + all + ' forsikringer' : nIns + ' av ' + all + ' → +' + k.insuredBonus + ' med alle' });
     }
-    var score = clamp(k.base + parts.reduce(function (s, p) { return s + p.points; }, 0), 0, 100);
-    return { score: Math.round(score), parts: parts };
+    var sum = k.base + parts.reduce(function (s, p) { return s + p.points; }, 0);
+    // base og sum til visningen: «Utgangspunkt 50» øverst, og delene går opp i summen (poengene holdes mellom 0 og 100).
+    return { score: Math.round(clamp(sum, 0, 100)), parts: parts, base: k.base, sum: Math.round(sum) };
   }
 
   function gradeFor(score) {
@@ -113,6 +118,16 @@ var Credit = (function () {
     if (state.credit && state.credit.dirty) update(state);
   }
 
-  return { ensure: ensure, calc: calc, grade: grade, gradeFor: gradeFor, rateFactor: rateFactor, update: update,
+  // Fase 62: hva karakteren betyr for renta. Per lånetype: renta nå, vanlig rente og hva det utgjør i året på et lån på 1 mill.
+  // Bare kredittkarakteren (ikke egen bank i konsernet), så tallet er det karakteren gir.
+  function savings(state) {
+    var f = rateFactor(state);
+    return Config.loanTypes.filter(function (t) { return !t.untilDay || state.day < t.untilDay; }).map(function (t) {
+      var rate = Engine.loanRate(state, t.id), mine = t.annualRate * f;
+      return { id: t.id, label: t.label, rate: rate, normal: t.annualRate, perYear: Math.round((t.annualRate - mine) * 1e6 / 100) * 100 };
+    });
+  }
+
+  return { savings: savings, ensure: ensure, calc: calc, grade: grade, gradeFor: gradeFor, rateFactor: rateFactor, update: update,
     monthly: monthly, noteLate: noteLate, daily: daily, lateCount: lateCount };
 })();

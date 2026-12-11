@@ -101,6 +101,50 @@ var Insurance = (function () {
     }
   }
 
+  // ---------- Fase 62: risikoen, så du kan velge ----------
+  // Hvor ofte noe skjer (ganger i året) og hva det koster nå. Brann og innbrudd fra Config.insurance,
+  // reparasjoner, storm og rettssaker fra hendelsene (Events.perYear).
+  function riskItems(state, id) {
+    var k = cfg(), out = [];
+    if (id === 'property') {
+      out.push({ one: 'brann', many: 'branner', perYear: 360 * k.fire.chance, amount: scaled(state, k.fire.min, k.fire.share),
+        extra: k.fire.days + ' dager ' + (k.fire.demandMult === 0.5 ? 'halv drift' : 'med færre kunder') });
+      out.push({ one: 'reparasjon', many: 'reparasjoner', perYear: Events.perYear(state, 'repair'), amount: k.repairCost });
+      out.push({ one: 'storm', many: 'stormer', perYear: Events.perYear(state, 'storm'), amount: k.stormCost });
+    } else if (id === 'theft') {
+      out.push({ one: 'innbrudd', many: 'innbrudd', perYear: 360 * k.theft.chance * (1 - k.fire.chance), amount: scaled(state, k.theft.min, k.theft.share) });
+    } else if (id === 'liability') {
+      // Forlik er 60 % av kravet; tapt rettssak er to ganger kravet pluss advokat (Events: lawsuit, court-verdict).
+      var claim = Events.scaled(state, 15000, 0.15), settle = Math.round(claim * 0.6 / 1000) * 1000, lose = claim * 2 + Math.round(claim * 0.3 / 1000) * 1000;
+      out.push({ one: 'rettssak', many: 'rettssaker', perYear: Events.perYear(state, 'lawsuit'), amount: Math.round((settle + lose) / 2), low: settle, high: lose });
+    }
+    return out;
+  }
+  // Det forsikringen betaler av en skade på amount (etter egenandel), uten å endre noe.
+  function coveredPart(id, amount) {
+    var t = type(id);
+    return t ? Math.max(0, amount - Math.min(amount, cfg().deductible + Math.round(amount * (1 - t.cover)))) : 0;
+  }
+  function freqText(p, one, many) {
+    if (p <= 0.05) return 'sjelden ' + one;
+    if (p < 0.75) { var n = Math.round(1 / p); return '≈ 1 ' + one + (n <= 1 ? ' i året' : ' hvert ' + n + '. år'); }
+    if (p < 1.5) return '≈ 1 ' + one + ' i året';
+    return '≈ ' + Math.round(p) + ' ' + many + ' i året';
+  }
+  // { items, text, expected (kr i året uten forsikring), covered (kr i året forsikringen ville tatt), premiumYear }
+  function risk(state, id) {
+    var items = riskItems(state, id);
+    var expected = 0, covered = 0;
+    var parts = items.map(function (x) {
+      expected += x.perYear * x.amount;
+      covered += x.perYear * (x.low !== undefined ? (coveredPart(id, x.low) + coveredPart(id, x.high)) / 2 : coveredPart(id, x.amount));
+      var cost = x.low !== undefined ? Engine.num(x.low) + '–' + Engine.num(x.high) + ' kr' : 'ca. ' + Engine.num(x.amount) + ' kr';
+      return freqText(x.perYear, x.one, x.many) + ' (' + cost + (x.extra ? ' + ' + x.extra : '') + ')';
+    });
+    return { items: items, text: parts.join(', '), expected: Math.round(expected / 100) * 100, covered: Math.round(covered / 100) * 100,
+      premiumYear: premium(state, id) * 12 };
+  }
+
   // Ved månedsslutt: premien.
   function monthly(state) {
     var s = ensure(state);
@@ -113,5 +157,5 @@ var Insurance = (function () {
   }
 
   return { ensure: ensure, type: type, has: has, activeCount: activeCount, premium: premium, totalPremium: totalPremium,
-    setActive: setActive, cover: cover, damage: damage, tick: tick, monthly: monthly };
+    setActive: setActive, cover: cover, damage: damage, tick: tick, monthly: monthly, risk: risk, coveredPart: coveredPart };
 })();

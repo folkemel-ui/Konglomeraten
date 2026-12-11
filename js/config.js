@@ -517,7 +517,8 @@ var Config = {
         text: 'Dekker forlik, erstatning og advokat når noen saksøker deg.' }
     ],
     fire: { chance: 0.0012, minDay: 90, min: 15000, share: 0.4, days: 7, demandMult: 0.5 },
-    theft: { chance: 0.0016, minDay: 45, min: 3000, share: 0.1 }
+    theft: { chance: 0.0016, minDay: 45, min: 3000, share: 0.1 },
+    repairCost: 4000, stormCost: 8000   // fase 62: fra hendelsene (repair, storm), så forsikringskortet kan vise dem
   },
 
   // Fase 30: veldedighet og stiftelser. leader/company = hvor mye av omdømmet som går til deg og selskapet.
