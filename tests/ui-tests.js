@@ -628,6 +628,18 @@
       report('Fase 81: brødteksten beholder systemfonten', /system-ui/.test(body81.fontFamily.split(',')[0]), body81.fontFamily);
       report('Fase 81: tall med fast bredde i toppfeltet og tabellene', /tabular-nums/.test(money81.fontVariantNumeric) && /tabular-nums/.test(w.getComputedStyle(w.document.querySelector('.topbar')).fontVariantNumeric) && (!w.document.querySelector('table') || /tabular-nums/.test(w.getComputedStyle(w.document.querySelector('table')).fontVariantNumeric)), '');
 
+      // Fase 82: eget ikonsett i fanene og undermenyen
+      var syms82 = w.document.querySelectorAll('symbol[id^="i-"]').length;
+      var uses82 = Array.prototype.slice.call(w.document.querySelectorAll('.section-icon use, .chip-icon use, .subtabs use, .tabs use'));
+      report('Fase 82: ikonsettet har minst 40 ikoner, og alle som brukes finnes', syms82 >= 40 && uses82.length > 40 && uses82.every(function (u) { return !!w.document.querySelector(u.getAttribute('href')); }), syms82 + ' ikoner, ' + uses82.length + ' i bruk');
+      var emoji82 = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+      var subBtns82 = Array.prototype.slice.call(w.document.querySelectorAll('[data-sub-btn], [data-psub-btn], [data-lsub-btn]'));
+      report('Fase 82: underfanene har ikon og ingen emoji', subBtns82.length === 8 && subBtns82.every(function (b) { return b.querySelector('svg.icon') && !emoji82.test(b.textContent); }), subBtns82.map(function (b) { return b.textContent; }).join(', '));
+      var chips82 = Array.prototype.slice.call(w.document.querySelectorAll('.subnav [data-subnav]'));
+      report('Fase 82: snarveiene i undermenyen har ikon', chips82.length > 20 && chips82.every(function (c) { return c.querySelector('.chip-icon'); }), chips82.length + '');
+      var cards82 = Array.prototype.slice.call(w.document.querySelectorAll('#layout section.card[data-tab]')).filter(function (c) { return c.querySelector('h2'); });
+      report('Fase 82: hvert kort har sitt eget ikon (data-icon)', cards82.every(function (c) { return c.dataset.icon && w.document.getElementById('i-' + c.dataset.icon); }), cards82.filter(function (c) { return !c.dataset.icon; }).map(function (c) { return c.querySelector('h2').textContent; }).join(', '));
+
       // Fase 32: franchise i Drift
       var frs = w.Save.load();
       w.Engine.ensureFields(frs);

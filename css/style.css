@@ -2728,3 +2728,16 @@ h2 { font-weight: 600; letter-spacing: .07em; }
 .money, .kpi-big, .loan-big, .vc-big, .fb-score { font-weight: 600; }
 /* Tall med fast bredde i tabeller, nøkkeltall og toppfeltet, så kolonner og tall som teller opp ikke hopper. */
 table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-float { font-variant-numeric: tabular-nums; }
+
+/* Fase 82: eget ikonsett i underfanene og undermenyen (i stedet for emoji). */
+.subtabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.subtabs button .icon { width: 16px; height: 16px; vertical-align: 0; color: var(--muted); }
+.subtabs button.active .icon, .subtabs button:hover .icon { color: var(--area, var(--accent)); }
+.subnav .subtabs button .icon { width: 14px; height: 14px; }
+.subnav .chip { display: inline-flex; align-items: center; gap: 5px; }
+.chip-icon { width: 13px; height: 13px; vertical-align: 0; opacity: .75; }
+.subnav .chip.active .chip-icon { color: var(--area, var(--accent)); opacity: 1; }
+@media (max-width: 720px) {
+  .subnav.has-subtabs .subtabs button { padding: 4px 6px; gap: 3px; font-size: 12.5px; }
+  .subnav .subtabs button .icon { width: 13px; height: 13px; }
+}

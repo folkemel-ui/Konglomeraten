@@ -190,19 +190,23 @@ var UI = (function () {
     });
   }
 
-  // Hver seksjon får ikonet til fanen den hører til.
+  // Hver seksjon får sitt ikon (fase 82: data-icon på kortet, ellers fanens ikon).
+  function iconOf(sec) { return '#i-' + (sec.dataset.icon || sec.dataset.tab); }
+  function svgIcon(href, cls) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('class', cls);
+    icon.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', href);
+    icon.appendChild(use);
+    return icon;
+  }
   function addSectionIcons() {
     document.querySelectorAll('#layout section.card[data-tab]').forEach(function (sec) {
       var h2 = sec.querySelector('h2');
       if (!h2 || h2.id) return; // overskrifter med id får teksten byttet ut underveis
-      var ns = 'http://www.w3.org/2000/svg';
-      var icon = document.createElementNS(ns, 'svg');
-      icon.setAttribute('class', 'icon section-icon');
-      icon.setAttribute('aria-hidden', 'true');
-      var use = document.createElementNS(ns, 'use');
-      use.setAttribute('href', '#i-' + sec.dataset.tab);
-      icon.appendChild(use);
-      h2.insertBefore(icon, h2.firstChild);
+      h2.insertBefore(svgIcon(iconOf(sec), 'icon section-icon'), h2.firstChild);
     });
   }
 
@@ -846,7 +850,7 @@ var UI = (function () {
         var hd = card.querySelector('h2').cloneNode(true);
         hd.querySelectorAll('.tag, .badge').forEach(function (t) { t.remove(); });   // bare selve tittelen
         var title = hd.textContent.trim();
-        var chip = h('button', { class: 'chip', 'data-subnav': card.id, text: title });
+        var chip = h('button', { class: 'chip', 'data-subnav': card.id }, [svgIcon(iconOf(card), 'icon chip-icon'), h('span', { text: title })]);
         if (card.dataset.sub) chip.dataset.sub = card.dataset.sub;   // fase 29: underfanene i Konsern
         if (card.hidden || card.hasAttribute('data-gone')) chip.hidden = true;   // fase 32: skjult til kortet låses opp (også før første tegning)
         nav.appendChild(chip);
