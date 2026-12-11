@@ -1319,9 +1319,13 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Lys side også i mørkt tema, serif i overskriftene, linjer under hver del og bunntekst med navn og år. Nøkkeltallene er en tabell med i år, året før og endringen i stedet for kort.
 
 ## Fase 87 – Mindre AI-preg: børsen og fotballklubben får eget uttrykk
-- [ ] Børsen ser ut som en terminal (tett, tall med fast bredde, rød/grønn)
-- [ ] Fotballklubben ser ut som en kampplakat (klubbfarger, stort resultat)
-- [ ] Vanlige kort forblir enkle
+- [x] Børsen ser ut som en terminal (tett, tall med fast bredde, rød/grønn)
+  - Mørk terminal i begge temaer, med skrift i fast bredde og grønt/rødt/gult. Øverst står kurslinja: ticker (fire bokstaver fra navnet), kurs, endring siden i går (▲/▼, kroner og prosent), endring siden notering og børsverdi. Kurs og børsverdi er fjernet fra lista under, siden de står i kurslinja.
+- [x] Fotballklubben ser ut som en kampplakat (klubbfarger, stort resultat)
+  - Klubben får faste farger fra navnet (åtte drakter). Resultattavla er en plakat i klubbfargene med en skrå stripe, lagnavn i versaler og resultatet i 58 px. Klubbkortet har en stripe i draktfargene øverst.
+  - Rettet i samme slengen: kampprogrammet gjorde siden bredere enn skjermen på mobil.
+- [x] Vanlige kort forblir enkle
+  - Bare børskortet, resultattavla og avisen (fase 86) har eget uttrykk. UI-testen sjekker at et vanlig kort har samme bakgrunn som før.
 
 ## Fase 88 – Mindre AI-preg: færre forklaringer på skjermen
 - [ ] Tall som kan stå alene, står alene; lange forklaringer flyttes til «i»-knappen
