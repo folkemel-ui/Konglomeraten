@@ -318,7 +318,7 @@ var UIMarket = (function () {
     Supply.list(state).forEach(function (s) {
       var save = Supply.contractSaving(state, s.id, qty);   // fase 43: hva du sparer mot vanlige bestillinger
       var btn = h('button', { class: 'small', 'data-contract': s.id,
-        text: s.name + ' · ' + fmt(Supply.contractUnitPrice(state, s.id) * qty) + '/uke · sparer ca. ' + fmt(save) + '/uke',
+        text: s.name + ' · ' + fmt(Supply.contractUnitPrice(state, s.id) * qty) + '/uke · sparer ' + fmt(save) + '/uke',
         'aria-label': 'Fast avtale med ' + s.name + ': ' + fmt(Supply.contractUnitPrice(state, s.id) * qty) + ' per uke, sparer ca. ' + fmt(save) + ' per uke mot vanlige bestillinger' });
       var problem = Supply.contractProblem(state, s.id, qty);
       if (problem) { btn.disabled = true; btn.title = problem; }
@@ -484,14 +484,14 @@ var UIMarket = (function () {
   function estimateLine(e, period) {
     var txt, cls;
     if (e.noRoom) {
-      txt = '⚠ Du har ikke varer til flere kunder nå – ca. ' + Math.round(e.customers) + ' flere om dagen ville gått tomhendt';
+      txt = '⚠ +' + Math.round(e.customers) + ' kunder om dagen, men ingen varer til dem';
       cls = 'bad';
     } else {
       var pays = e.cost === null || e.cost === undefined ? null : e.profit >= e.cost;
-      txt = '≈ +' + Math.max(1, Math.round(e.sellable)) + ' kunder om dagen' +
+      txt = '+' + Math.max(1, Math.round(e.sellable)) + ' kunder om dagen' +
         (e.sellable + 0.5 < e.customers ? ' (varer til ' + Math.round(e.sellable) + ' av ' + Math.round(e.customers) + ')' : '') +
-        ' · ca. ' + (e.profit >= 0 ? '+' : '−') + fmt(Math.abs(e.profit)) + ' fortjeneste ' + period +
-        (pays === null ? '' : pays ? ' – mer enn den koster' : ' – mindre enn den koster');
+        ' · ' + (e.profit >= 0 ? '+' : '−') + fmt(Math.abs(e.profit)) + ' ' + period +
+        (pays === null ? '' : pays ? ', mer enn den koster' : ', mindre enn den koster');
       cls = pays === false ? 'warn' : 'good';
     }
     return h('span', { class: 'meta estimate ' + cls, text: txt });

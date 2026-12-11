@@ -596,8 +596,8 @@
         cRows62[cRows62.length - 1].classList.contains('credit-sum') && cRows62[cRows62.length - 1].querySelector('.credit-pts').textContent === String(live62.score) &&
         !!w.document.querySelector('#credit .credit-parts li:nth-child(2)') && /Forsikret/.test(text(w, 'credit')));
       report('Fase 62: kreditten viser hva karakteren betyr for renta', !!w.document.querySelector('#credit .credit-save') && /1 mill\./.test(w.document.querySelector('#credit .credit-save').textContent));
-      report('Fase 62: hver forsikring viser hvor ofte og hva det koster', /brann/.test(text(w, 'insure-risk-property')) && /innbrudd/.test(text(w, 'insure-risk-theft')) &&
-        /rettssak/.test(text(w, 'insure-risk-liability')) && w.document.querySelectorAll('#insurance .insure-math').length === 3, text(w, 'insure-risk-property'));
+      report('Fase 62: hver forsikring viser hvor ofte og hva det koster', /brann/i.test(text(w, 'insure-risk-property')) && /innbrudd/i.test(text(w, 'insure-risk-theft')) &&
+        /rettssak/i.test(text(w, 'insure-risk-liability')) && w.document.querySelectorAll('#insurance .insure-math').length === 3, text(w, 'insure-risk-property'));
       var had62 = JSON.stringify(fs.insurance.active);
       w.Config.insurance.types.forEach(function (t) { fs.insurance.active[t.id] = fs.day; });
       w.UIFinance.render(fs);
@@ -618,7 +618,7 @@
         /Samfunn/.test(w.document.querySelector('[data-psub-btn="engasjement"]').textContent));
       var gives59 = Array.prototype.map.call(w.document.querySelectorAll('#charity-causes [data-paction="give"]'), function (b) { return b.textContent; });
       report('Fase 59: gavene er pene tall med prosent', gives59.length > 0 && gives59.every(function (t) { return /^Gi (\d+ k|\d+(,\d)? mill\.) \(\d+(,\d)? %\)$/.test(t); }), gives59.slice(0, 3).join(' | '));
-      report('Fase 59: gaven sier hva den gir', /≈ \+[\d,]+ omdømme til deg/.test(text(w, 'charity-causes')), text(w, 'charity-causes').slice(0, 160));
+      report('Fase 59: gaven sier hva den gir', /: \+[\d,]+ omdømme til deg/.test(text(w, 'charity-causes')), text(w, 'charity-causes').slice(0, 160));
       report('Fase 59: stiftelsen har eget beløp, uten doble punktum', !!w.document.querySelector('#charity-foundation #foundation-amount') && !/\.\./.test(text(w, 'charity-foundation')),
         text(w, 'charity-foundation'));
       var vote59 = w.document.querySelector('#society [data-role="bystyre"][data-do="take"]');
@@ -653,6 +653,15 @@
       var emoji82 = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
       var subBtns82 = Array.prototype.slice.call(w.document.querySelectorAll('[data-sub-btn], [data-psub-btn], [data-lsub-btn]'));
       report('Fase 82: underfanene har ikon og ingen emoji', subBtns82.length === 8 && subBtns82.every(function (b) { return b.querySelector('svg.icon') && !emoji82.test(b.textContent); }), subBtns82.map(function (b) { return b.textContent; }).join(', '));
+      // Fase 88: lange faste forklaringer står bak et «i» ved korttittelen, ikke som tekst på kortet
+      var longHints88 = Array.prototype.filter.call(w.document.querySelectorAll('#layout section.card .hint:not([id])'), function (p) { return !p.dataset.full && p.textContent.trim().length > 120; });
+      var notes88 = w.document.querySelectorAll('#layout section.card h2 > .card-note');
+      report('Fase 88: lange forklaringer er flyttet til «i» ved tittelen', longHints88.length === 0 && notes88.length >= 15, longHints88.length + ' igjen, ' + notes88.length + ' «i»');
+      var note88 = notes88[0];
+      if (note88) note88.click();
+      var box88 = w.document.querySelector('.info-box.note');
+      report('Fase 88: «i» ved tittelen viser forklaringen', !!box88 && box88.textContent.length > 120 && box88.textContent.indexOf(note88.dataset.title) === 0, box88 ? box88.textContent.slice(0, 80) : 'mangler');
+      w.document.body.click();
       var chips82 = Array.prototype.slice.call(w.document.querySelectorAll('.subnav [data-subnav]'));
       report('Fase 82: snarveiene i undermenyen har ikon', chips82.length > 20 && chips82.every(function (c) { return c.querySelector('.chip-icon'); }), chips82.length + '');
       var cards82 = Array.prototype.slice.call(w.document.querySelectorAll('#layout section.card[data-tab]')).filter(function (c) { return c.querySelector('h2'); });
@@ -1300,7 +1309,7 @@
         /kunder om dagen/.test(text(w, 'channels')), text(w, 'channels').slice(0, 200));
       report('Fase 43: delene som trekker ned har en lenke dit du fikser dem', !!w.document.querySelector('#satisfaction [data-sat-go="drift"][data-sat-focus="hours-row-production"]') &&
         !!w.document.querySelector('#satisfaction [data-sat-focus="hours-row-admin"]'));
-      report('Fase 43: fast avtale viser hva du sparer', /sparer ca\. .*\/uke/.test(text(w, 'contract')));
+      report('Fase 43: fast avtale viser hva du sparer', /sparer .*\/uke/.test(text(w, 'contract')));
       report('Fase 43: produktutvikling viser hva som mangler', /mangler/.test(text(w, 'products')));
       report('Fase 43: leverandørmerkene er ikoner med tegnforklaring', w.document.querySelectorAll('#suppliers .sup-name .sup-badge').length >= 3 &&
         !!w.document.querySelector('#suppliers .sup-legend') && !w.document.querySelector('#suppliers .sup-name .pill:not([class*="bad"])'));
@@ -1372,7 +1381,7 @@
       w.Group.setGroupName(g45, 'Nordlys'); w.UI.render(g45, 0);
       report('Fase 45: konsernnavnet vises og brukes', text(w, 'group-name-now') === 'Nordlys' && s45[1].name === 'Nordlys Bank ' + s45[1].city);
       w.UIGroup.showSub('vekst'); w.UI.render(g45, 0);
-      report('Fase 45: selskaper til salgs viser resultat uten leder og med direktør', /Uten leder ca\. .*\/mnd · med .* ca\. .*\/mnd/.test(text(w, 'for-sale')), text(w, 'for-sale'));
+      report('Fase 45: selskaper til salgs viser resultat uten leder og med direktør', /Uten leder [+−].*\/mnd · (med .* [+−].*\/mnd|lønner seg ikke)/.test(text(w, 'for-sale')), text(w, 'for-sale'));
       // Fase 63: trygge kjøp og riktige anslag
       var pers63 = Object.keys(w.Config.personalities)[0];
       g45.forSale.push({ id: 9003, name: 'Hotell Med Sjef', sector: 'hotell', market: 'japan', city: 'Kyoto', level: 2, reputation: 50, price: 2e6,
@@ -1383,7 +1392,7 @@
       report('Fase 63: grå kjøpsknapper sier hva som mangler', /Mangler 1\s000\s000 kr/.test(text(w, 'for-sale-9003')) && w.document.querySelector('#for-sale-9003 [data-action="buy"]').disabled, text(w, 'for-sale-9003'));
       report('Fase 63: direktøren som følger med kan velges bort', !!w.document.querySelector('#for-sale-9003 [data-arg2="without"]') && /med Ines ★/.test(text(w, 'for-sale-9003')));
       report('Fase 63: oppkjøperen sier hva som må til', /Kan kjøpes når konsernet er verdt 50 mill\. kr/.test(text(w, 'buy-comp-9006')), text(w, 'buy-comp-9006'));
-      report('Fase 63: «Som datterselskap» forklarer hva du får', /Som datterselskap: eget selskap på nivå 2 i Norge, uten leder/.test(text(w, 'buy-comp-9005')), text(w, 'buy-comp-9005'));
+      report('Fase 63: «Som datterselskap» forklarer hva du får', /Som datterselskap: nivå 2 i Norge, [+−].*\/mnd uten leder/.test(text(w, 'buy-comp-9005')), text(w, 'buy-comp-9005'));
       w.localStorage.setItem('konglomerat-test-answer', 'no');
       w.__lastQuestion = '';
       w.document.querySelector('#buy-comp-9005 [data-arg2="merge"]').click();

@@ -1488,8 +1488,8 @@ var UIGroup = (function () {
       // Fase 63: direktøren som følger med kan velges bort
       var without = c.director ? h('button', { class: 'small secondary', 'data-action': 'buy', 'data-id': c.id, 'data-arg2': 'without', text: 'Kjøp uten direktøren' }) : null;
       if (problem) { btn.disabled = true; if (without) without.disabled = true; }
-      var dirText = fp.own ? 'med ' + c.director.name.split(' ')[0] + ' ' + H.stars(fp.skill) + ' ca. ' + sign(fp.director) + '/mnd'
-        : !fp.worth ? 'lønner seg ikke med direktør' : 'med ' + (fp.typical ? 'en direktør ' + H.stars(3) : fp.name + ' ' + H.stars(fp.skill)) + ' ca. ' + sign(fp.director) + '/mnd';
+      var dirText = fp.own ? 'med ' + c.director.name.split(' ')[0] + ' ' + H.stars(fp.skill) + ' ' + sign(fp.director) + '/mnd'
+        : !fp.worth ? 'lønner seg ikke med direktør' : 'med ' + (fp.typical ? 'en direktør ' + H.stars(3) : fp.name + ' ' + H.stars(fp.skill)) + ' ' + sign(fp.director) + '/mnd';
       el['for-sale'].appendChild(h('div', { class: 'channel', id: 'for-sale-' + c.id }, [
         h('strong', { text: c.name }),
         h('div', { class: 'actions' }, [btn, without]),
@@ -1497,7 +1497,7 @@ var UIGroup = (function () {
           ' · ' + (c.director ? 'direktør ' + c.director.name + ' ' + H.stars(c.director.skill) + ' (' + Config.personalities[c.director.personality].label.toLowerCase() + ', ' +
             fmt(c.director.salary) + '/mnd) følger med' : 'ingen leder') }),
         h('span', { class: 'meta for-sale-profit' }, [
-          h('span', { class: fp.none >= 0 ? '' : 'bad', text: 'Uten leder ca. ' + sign(fp.none) + '/mnd' }),
+          h('span', { class: fp.none >= 0 ? '' : 'bad', text: 'Uten leder ' + sign(fp.none) + '/mnd' }),
           document.createTextNode(' · '),
           h('span', { class: !fp.worth ? 'muted' : fp.director >= 0 ? 'good' : 'bad', text: dirText,
             title: fp.own ? 'Direktøren følger med på kjøpet. Velg «Kjøp uten direktøren» for å slippe lønna.' : !fp.worth ? 'Lønna til direktørene som søker, er høyere enn det de tjener inn i et selskap av denne størrelsen' :
@@ -1524,11 +1524,11 @@ var UIGroup = (function () {
       el['buy-competitors'].appendChild(h('div', { class: 'channel', id: 'buy-comp-' + c.id }, [
         h('strong', { text: c.name }),
         h('div', { class: 'actions' }, [merge, keep]),
-        h('span', { class: 'meta', text: 'Slå sammen: du får kundene deres (+' + plan.customers + ' % kunder), og konkurrenten forsvinner.' }),
+        // Fase 88: kort – hva hvert valg gir. Forskjellen (kundene blir ikke dine som datterselskap) står i kortets «i».
+        h('span', { class: 'meta', text: 'Slå sammen: +' + plan.customers + ' % kunder.' }),
         // Fase 63: hva «Som datterselskap» gir
-        h('span', { class: 'meta comp-keep', text: 'Som datterselskap: eget selskap på nivå ' + k.level + ' i Norge, uten leder (ca. ' + signed(k.none) + '/mnd)' +
-          (k.director > k.none ? ' – med ' + (k.typical ? 'en direktør' : k.name) + ' ca. ' + signed(k.director) + '/mnd' : '') +
-          '. Konkurrenten forsvinner fra markedet ditt, men kundene blir ikke dine.' }),
+        h('span', { class: 'meta comp-keep', text: 'Som datterselskap: nivå ' + k.level + ' i Norge, ' + signed(k.none) + '/mnd uten leder' +
+          (k.director > k.none ? ', ' + signed(k.director) + ' med ' + (k.typical ? 'en direktør' : k.name) : '') + '.' }),
         plan.problem ? h('span', { class: 'meta bad buy-problem', text: plan.problem }) : null
       ]));
     });
@@ -1615,9 +1615,9 @@ var UIGroup = (function () {
       divBtn, bbBtn,
       h('button', { class: 'secondary', 'data-action': 'issue', text: 'Utsted nye aksjer (ca. +' + short(ip64.raised) + ')' })
     ]));
+    // Fase 88: bare tallet som hjelper valget; hva tilbakekjøp er, står i kortets «i».
     box.appendChild(h('p', { class: 'hint', text: bb.problem && bb.shares === 0 ? 'Tilbakekjøp: ' + bb.problem.toLowerCase() + '.'
-      : 'Tilbakekjøp: selskapet kjøper aksjer fra de andre aksjonærene litt over kursen. Eierandelen din stiger til ' + Engine.formatPercent(bb.ownership) +
-        ', og kursen løftes – men pengene forsvinner fra kassa.' }));
+      : 'Etter tilbakekjøp eier du ' + Engine.formatPercent(bb.ownership) + '.' }));
   }
 
   // Fase 87: tickeren er de fire første bokstavene i navnet (konsernnavnet hvis det finnes).
@@ -2024,7 +2024,7 @@ var UIGroup = (function () {
       var now = Math.round((GroupRD.subFactor(state, { sector: id }) - 1) * 100);
       var meta = 'Nivå ' + lv + ' av ' + Config.groupRD.maxLevel + ' · ' + n + (n === 1 ? ' datterselskap' : ' datterselskaper') +
         (now > 0 ? ' · nå +' + now + ' % omsetning' : '');
-      if (!max) meta += ' · neste nivå ca. +' + fmt(GroupRD.nextGain(state, id)) + '/mnd, ' + GroupRD.days(state, id) + ' dager';
+      if (!max) meta += ' · neste nivå +' + fmt(GroupRD.nextGain(state, id)) + '/mnd, ' + GroupRD.days(state, id) + ' dager';
       if (id === state.industry) meta += ' · samme bransje som hjemmebedriften';
       el.grouprd.appendChild(h('div', { class: 'channel' + (running ? ' running' : '') }, [
         UIKit.titled(sec.label, sec.icon), btn, h('span', { class: 'meta', text: meta }),

@@ -150,7 +150,7 @@ var UIPersonal = (function () {
 
     var tips = [];
     var work = Math.round(Personal.workload(state) * 100);
-    tips.push('Du jobber ' + work + ' % av døgnets ' + Config.hoursPerDay + ' timer. Ledige timer gir fritid og mindre stress.');
+    tips.push('Du jobber ' + work + ' % av døgnets ' + Config.hoursPerDay + ' timer.');   // fase 88: tallet, ikke forklaringen
     if (Personal.relief(state) > 0) tips.push('Eiendelene dine tar ' + H.round1(Personal.relief(state)) + ' stress per dag.');
     if (pr.stress > 50) tips.push('Over 50 i stress gjør deg mindre effektiv på jobb.');
     box.appendChild(h('p', { class: 'hint', text: tips.join(' ') }));
@@ -280,7 +280,7 @@ var UIPersonal = (function () {
     if (e.leader >= 0.05) parts.push('+' + one(e.leader) + ' omdømme til deg');
     if (e.company >= 0.05) parts.push('+' + one(e.company) + ' til selskapet');
     if (e.stress >= 0.05) parts.push('−' + one(e.stress) + ' stress');
-    return '≈ ' + parts.join(', ') + (e.half ? ' (halv effekt)' : '');
+    return parts.join(', ') + (e.half ? ' (halv effekt)' : '');   // fase 88: uten «≈»
   }
   function dot(s) { return /\.$/.test(s) ? s : s + '.'; }
 
@@ -322,7 +322,7 @@ var UIPersonal = (function () {
           if (!o.ok) b.disabled = true;
           return b;
         })),
-        mid && mid.ok ? h('p', { class: 'vc-note', text: 'Gi ' + short(mid.amount) + ': ' + effectText(Charity.giftEffect(state, c.id, mid.amount)) + '. Større gaver gir mer.' }) :
+        mid && mid.ok ? h('p', { class: 'vc-note', text: 'Gi ' + short(mid.amount) + ': ' + effectText(Charity.giftEffect(state, c.id, mid.amount)) + '.' }) :
           h('p', { class: 'vc-note muted', text: 'Minste gave er ' + dot(short(Config.charity.minGift)) }),
         h('p', { class: 'vc-meta', text: c.text })
       ]));

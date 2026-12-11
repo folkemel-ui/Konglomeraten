@@ -315,11 +315,11 @@ var UIInvest = (function () {
         cb.checked = Investments.reinvests(state, f.id);
         var last = inv.dividends.last[f.id];
         div = h('div', { class: 'vc-extra' }, [h('label', { class: 'check small dividend-check' }, [cb,
-          h('span', { text: ' Reinvester utbyttet (ca. ' + pctText(f.dividend) + ' i desember)' + (last ? ' · sist ' + short(last) : '') })])]);
+          h('span', { text: ' Reinvester utbyttet (' + pctText(f.dividend) + ' i des.)' + (last ? ' · sist ' + short(last) : '') })])]);
       }
       grid.appendChild(vcard({
         icon: f.icon, cls: 'fund kind-' + f.kind + (owned ? ' owned' : ' empty'),
-        title: [h('span', { text: f.label }), h('span', { class: 'vc-sub', text: 'ca. ' + pctText(f.annualReturn) + '/år' })],
+        title: [h('span', { text: f.label }), h('span', { class: 'vc-sub', text: pctText(f.annualReturn) + '/år' })],
         value: owned ? short(x.value) : 'Ikke investert',
         pill: owned ? gainPill(g, 'Gevinst siden du satte inn') : null,
         side: h('div', { class: 'vc-spark' }, [

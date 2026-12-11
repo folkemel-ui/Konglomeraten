@@ -11,14 +11,14 @@ test('Fase 62: hver forsikring viser hvor ofte det skjer og hva det koster', fun
     var r = w.Insurance.risk(s, t.id);
     assert.ok(r.items.length >= 1, t.id);
     assert.ok(r.items.every(function (x) { return x.perYear > 0 && x.amount > 0; }), t.id);
-    assert.ok(/≈ 1 |≈ \d+ /.test(r.text), r.text);
+    assert.ok(/hvert (\d+\. )?år|\d+ \S+ i året|sjelden/.test(r.text) && !/≈/.test(r.text), r.text);   // fase 88: uten ≈
     assert.above(r.expected, 0);
     assert.ok(r.covered > 0 && r.covered < r.expected, t.id + ' ' + r.covered + ' ' + r.expected);
     T.noNaN(r);
   });
   // Brann: sjansen per dag gir under én i året, med halv drift i 7 dager
   var fire = w.Insurance.risk(s, 'property');
-  assert.ok(/brann hvert \d+\. år \(ca\. 15\s000 kr \+ 7 dager halv drift\)/.test(fire.text), fire.text);
+  assert.ok(/brann hvert \d+\. år \(15\s000 kr \+ 7 dager halv drift\)/.test(fire.text), fire.text);
   assert.ok(/reparasjon/.test(fire.text) && /storm/.test(fire.text), fire.text);
   assert.ok(/rettssak.*–/.test(w.Insurance.risk(s, 'liability').text), w.Insurance.risk(s, 'liability').text);
 });

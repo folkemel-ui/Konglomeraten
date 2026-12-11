@@ -127,9 +127,10 @@ var Insurance = (function () {
   }
   function freqText(p, one, many) {
     if (p <= 0.05) return 'sjelden ' + one;
-    if (p < 0.75) { var n = Math.round(1 / p); return '≈ 1 ' + one + (n <= 1 ? ' i året' : ' hvert ' + n + '. år'); }
-    if (p < 1.5) return '≈ 1 ' + one + ' i året';
-    return '≈ ' + Math.round(p) + ' ' + many + ' i året';
+    // Fase 88: uten «≈» – det er et snitt, og det står i forklaringen.
+    if (p < 0.75) { var n = Math.round(1 / p); return one + (n <= 1 ? ' hvert år' : ' hvert ' + n + '. år'); }
+    if (p < 1.5) return one + ' hvert år';
+    return Math.round(p) + ' ' + many + ' i året';
   }
   // { items, text, expected (kr i året uten forsikring), covered (kr i året forsikringen ville tatt), premiumYear }
   function risk(state, id) {
@@ -138,7 +139,7 @@ var Insurance = (function () {
     var parts = items.map(function (x) {
       expected += x.perYear * x.amount;
       covered += x.perYear * (x.low !== undefined ? (coveredPart(id, x.low) + coveredPart(id, x.high)) / 2 : coveredPart(id, x.amount));
-      var cost = x.low !== undefined ? Engine.num(x.low) + '–' + Engine.num(x.high) + ' kr' : 'ca. ' + Engine.num(x.amount) + ' kr';
+      var cost = x.low !== undefined ? Engine.num(x.low) + '–' + Engine.num(x.high) + ' kr' : Engine.num(x.amount) + ' kr';
       return freqText(x.perYear, x.one, x.many) + ' (' + cost + (x.extra ? ' + ' + x.extra : '') + ')';
     });
     return { items: items, text: parts.join(', '), expected: Math.round(expected / 100) * 100, covered: Math.round(covered / 100) * 100,

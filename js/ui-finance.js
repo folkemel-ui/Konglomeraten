@@ -201,11 +201,10 @@ var UIFinance = (function () {
         UIKit.iconBox(t.icon, 'vc-icon'),
         h('span', { class: 'insure-main' }, [
           h('strong', { text: t.label }),
-          h('span', { class: 'muted small', text: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.' }),
-          // Fase 62: hvor ofte det skjer og hva det koster, og regnestykket for et år
+          // Fase 62: hvor ofte det skjer og hva det koster. Fase 88: to linjer – risikoen og hva forsikringen tar av den.
           h('span', { class: 'small insure-risk', id: 'insure-risk-' + t.id, text: r.text.charAt(0).toUpperCase() + r.text.slice(1) + '.' }),
-          h('span', { class: 'muted small insure-math', text: 'Uforsikret ca. ' + short(r.expected) + ' i året · forsikringen tar ca. ' + short(r.covered) +
-            ' · premie ' + short(r.premiumYear) + ' i året' })
+          h('span', { class: 'muted small insure-math', title: t.text + ' Dekker ' + Math.round(t.cover * 100) + ' % etter egenandel.',
+            text: 'Tar ' + short(r.covered) + ' av ' + short(r.expected) + ' i året · premie ' + short(r.premiumYear) })
         ]),
         h('span', { class: 'insure-price', text: short(Insurance.premium(state, t.id)) + '/mnd' }),
         h('span', { class: 'switch' }, [cb, h('span', { class: 'switch-ui', 'aria-hidden': 'true' })])

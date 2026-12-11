@@ -433,11 +433,13 @@ var UIKit = (function () {
       var same = infoBox && infoBox.dataset.term === b.dataset.info;
       if (infoBox) { infoBox.remove(); infoBox = null; }
       if (same) return;
-      var g = GLOSSARY.find(function (x) { return x[0] === b.dataset.info; });
-      infoBox = h('div', { class: 'info-box', role: 'tooltip', 'data-term': g[0] }, [h('strong', { text: g[0] }), h('div', { text: g[1] })]);
+      // Fase 88: et «i» kan også bære en egen forklaring (data-note), f.eks. kortets faste forklaring.
+      var g = b.dataset.note ? [b.dataset.title || '', b.dataset.note] : GLOSSARY.find(function (x) { return x[0] === b.dataset.info; });
+      infoBox = h('div', { class: 'info-box' + (b.dataset.note ? ' note' : ''), role: 'tooltip', 'data-term': b.dataset.info },
+        [g[0] ? h('strong', { text: g[0] }) : null, h('div', { text: g[1] })]);
       document.body.appendChild(infoBox);
       var r = b.getBoundingClientRect();
-      var w = Math.min(300, window.innerWidth - 24);
+      var w = Math.min(b.dataset.note ? 360 : 300, window.innerWidth - 24);
       infoBox.style.width = w + 'px';
       infoBox.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
       var top = r.bottom + 8;
@@ -853,11 +855,24 @@ var UIKit = (function () {
     p.appendChild(btn);
   }
   // Faste forklaringer i index.html (uten id og uten elementer inni) brettes én gang ved oppstart.
+  // Fase 88: lange forklaringer flyttes til et «i» ved korttittelen (cardNote); kortet viser bare tallene og valgene.
+  function cardNote(h2, text) {
+    var b = h2.querySelector('.card-note');
+    if (b) { b.dataset.note += ' ' + text; return b; }
+    var title = h2.textContent.replace(/\s+/g, ' ').trim();
+    b = h('button', { class: 'info card-note', type: 'button', 'data-info': 'note:' + title, 'data-title': title, 'data-note': text,
+      'aria-label': 'Om ' + title.toLowerCase(), text: 'i' });
+    h2.appendChild(b);
+    return b;
+  }
   function foldHints(root) {
     Array.prototype.forEach.call((root || document).querySelectorAll('.hint'), function (p) {
       if (p.id || p.dataset.full !== undefined || p.children.length) return;
       var t = p.textContent.replace(/\s+/g, ' ').trim();
-      if (t.length > HINT_FOLD) setHint(p, t);
+      if (t.length <= HINT_FOLD) return;
+      var card = p.closest('section.card'), h2 = card && card.querySelector('h2');
+      if (h2 && !h2.id) { cardNote(h2, t); p.remove(); return; }
+      setHint(p, t);
     });
   }
 
@@ -865,6 +880,6 @@ var UIKit = (function () {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, iconBox: iconBox, emojiIcon: emojiIcon, svgIcon: svgIcon, leadIcon: leadIcon, withLead: withLead, EMOJI_ICONS: EMOJI_ICONS, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, setHint: setHint, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, cardNote: cardNote, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();
