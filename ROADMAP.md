@@ -1352,8 +1352,12 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Fase 90 lagrer bare valget. Det er fase 91 som skjuler kortene.
 
 ## Fase 91 – Fokusmodus: skjulte systemer forsvinner
-- [ ] Kort, undermeny-chips, varsler, råd og fanemerker for avskrudde systemer skjules
-- [ ] Låste prestasjoner og poeng fra avskrudde systemer vises ikke som mangler
+- [x] Kort, undermeny-chips, varsler, råd og fanemerker for avskrudde systemer skjules
+  - Kortene har `data-system` i index.html: romselskapet (også i Oversikt), franchise, portefølje og investeringer, fotballklubben (med underfanen Klubben) og samfunnsrollen. `applySystems` i ui.js setter `data-system-off`, og CSS skjuler dem. Undermenyen hopper over dem.
+  - `Focus.hides(state, mål)` sier om et varsel eller råd peker til et avskrudd system (`Focus.TARGETS`). `Advisor.alerts` og `tabStatus` hopper over dem, og dermed også fanemerkene og «Gjør nå». Månedsrapporten nevner ikke klubben eller investeringene, og sesongrapporten for klubben kommer ikke.
+- [x] Låste prestasjoner og poeng fra avskrudde systemer vises ikke som mangler
+  - Prestasjonene for rom og fotball har `system`. `Focus.achievements(state)` er lista som vises og telles («12 / 52», sluttskjermen og delekortet); de du alt har låst opp, står.
+  - Poengsummen viser bare deler du har fått, så den trengte ingen endring.
 
 ## Fase 92 – Søk og hurtigmeny (Ctrl+K)
 - [ ] Et søkefelt som finner kort, handlinger og selskaper («forsikring», «lån», «direktør») og hopper dit med `UI.goTo`
