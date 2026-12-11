@@ -76,3 +76,20 @@ test('Leder 80: altfor høy pris rettes med regnestykket, og et halvt år i spil
   T.noNaN(g.business.manager);
   assert.ok(g.log.some(function (x) { return /Prøvde/.test(x.text); }) || g.business.manager.pricing.rest > 0, 'har prøvd seg fram');
 });
+
+// Funnet i en ekte lagring fra år 45: prisen sto på taket (5 000 kr), og lederen begynte på nytt hver uke uten å lære noe.
+test('Leder 80: på pristaket prøver lederen nedover i stedet for å stå fast', function () {
+  var w = T.world(), M = w.Manager;
+  var s = hired(w);
+  s.business.price = w.Config.manager.trial.maxPrice;
+  s.business.manager.pricing = null;
+  w.Engine.capacity = function () { return 5; };   // som i lagringen: kundene vil ha mer enn du lager
+  w.Engine.expectedDemand = function () { return 50; };
+  w.Supply.capacity = function () { return 1e6; };
+  week(w, s, 5);
+  assert.equal(s.business.price, Math.round(5000 * 0.95), 'tester under taket');
+  week(w, s, 5);   // like mange kunder til lavere pris: tap, tilbake til taket
+  assert.equal(s.business.price, 5000);
+  assert.ok(/Går tilbake til 5 000 kr/.test(M.trialStatus(s).lesson.text.replace(/\u00a0/g, ' ')), M.trialStatus(s).lesson.text);
+  assert.ok(s.log.some(function (x) { return /👔/.test(x.text); }), 'lærdommen står i loggen');
+});

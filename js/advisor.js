@@ -572,7 +572,7 @@ var Advisor = (function () {
     }
     // Fase 78: stamkundene i kundeklubben går tomhendte hjem
     var clubLost = s.club ? Club.emptyLoss(s) : 0;
-    if (clubLost >= Config.club.alertMin && Club.members(s) >= 10) {
+    if (clubLost >= Math.max(Config.club.alertMin, Club.members(s) * Config.club.alertShare) && Club.members(s) >= 10) {
       list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'], focus: 'production', go: 'Til produksjonen',
         level: Math.ceil(clubLost),
         text: 'Medlemmer i kundeklubben går tomhendte hjem – ' + (clubLost < 1.5 ? 'ett' : 'ca. ' + Math.round(clubLost)) + ' har meldt seg ut de siste ' +

@@ -680,7 +680,8 @@ var Config = {
     offDecay: 0.03,          // uten programmet slutter 3 % om dagen
     // Fase 78: historikk og varsel. days = dager med inn/ut, hist = dager i minigrafen,
     // varsel når medlemmer som har gått på grunn av tomme hyller de siste alertDays dagene er minst alertMin.
-    days: 30, hist: 60, alertDays: 3, alertMin: 0.5
+    // alertShare: varselet krever også at minst så stor del av medlemmene har gått (ett tapt medlem i en stor klubb er ikke krise).
+    days: 30, hist: 60, alertDays: 3, alertMin: 0.5, alertShare: 0.02
   },
 
   // Fase 32: franchise – andre driver konseptet ditt mot en engangssum og en andel av omsetningen.
@@ -1093,8 +1094,9 @@ var Config = {
     priceSteps: [0.9, 0.95, 1.05, 1.1],
     // Fase 80: lederen prøver seg fram. En uke med dagens pris (måling), en uke med en ny pris (test), så beholdes den som
     // tjente mest per dag (minst keepGain bedre). Etter to forsøk på rad som ikke lønte seg, hviler prisen i restDays dager.
-    // Er prisen langt unna (under farLow eller over farHigh × vanlig pris), retter lederen den med regnestykket først.
-    trial: { step: 0.05, keepGain: 0.01, restDays: 30, memory: 6, farLow: 0.6, farHigh: 1.6 },
+    // Er prisen langt unna (regnestykket ser en pris i farSteps × dagens som gir minst farGain mer), hopper lederen dit først.
+    // maxPrice = det høyeste prisen kan være (som Engine.setPrice).
+    trial: { step: 0.05, keepGain: 0.01, restDays: 30, memory: 6, farGain: 0.25, farSteps: [0.4, 0.55, 0.7, 0.85, 1.2, 1.5, 2], maxPrice: 5000 },
     names: ['Kari Nordby', 'Sander Lie', 'Maja Eide', 'Omar Haugen', 'Tuva Berge', 'Even Dahl', 'Nora Vik', 'Jonas Rød']
   },
 

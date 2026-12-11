@@ -126,7 +126,31 @@ var Manager = (function () {
     if (!m.pricing) m.pricing = { phase: 'base', price: state.business.price, dir: 1, acc: null, base: null, misses: 0, rest: 0, memory: [], lesson: null };
     return m.pricing;
   }
-  function fairPrice(state) { return Engine.industry(state).referencePrice * Products.priceFactor(state); }
+  // Langt unna: regnestykket ser en pris i farSteps × dagens som gir minst farGain mer per dag. Gir den prisen, ellers null.
+  // (Ikke målt mot «vanlig pris» – sent i spillet kan kundene ville betale mange ganger det, se lagringen fra år 45.)
+  function farOff(state) {
+    var biz = state.business, price = biz.price, now = dayValue(state), best = null, bestV = Math.max(0, now) * (1 + tc().farGain) + 1;
+    tc().farSteps.forEach(function (f) {
+      var p = Math.max(1, Math.min(tc().maxPrice, Math.round(price * f)));
+      biz.price = p;
+      var v = dayValue(state);
+      if (v > bestV) { bestV = v; best = p; }
+    });
+    biz.price = price;
+    return best;
+  }
+  // Neste pris å prøve: ett steg i retningen, innenfor 1–maxPrice. På taket (eller gulvet) prøves den andre veien.
+  function nextTrial(pr) {
+    var k = tc();
+    for (var tries = 0; tries < 2; tries++) {
+      var next = Math.round(pr.price * (1 + pr.dir * k.step));
+      if (next === pr.price) next = pr.price + pr.dir;
+      next = Math.max(1, Math.min(k.maxPrice, next));
+      if (next !== pr.price) return next;
+      pr.dir = -pr.dir;
+    }
+    return null;
+  }
   function newAcc() { return { days: 0, customers: 0, sold: 0, profit: 0 }; }
   function avg(a) { return { customers: a.customers / a.days, sold: a.sold / a.days, profit: a.profit / a.days, days: a.days }; }
   function remember(pr, price, r) {
@@ -168,17 +192,19 @@ var Manager = (function () {
     if (pr.phase === 'base') {
       pr.base = r;
       remember(pr, pr.price, r);
-      // Langt unna en rimelig pris: rett den med regnestykket først.
-      var fair = fairPrice(state);
-      if (pr.price < fair * k.farLow || pr.price > fair * k.farHigh) {
-        tunePrice(state);
+      // Langt unna: rett den med regnestykket først.
+      var far = farOff(state);
+      if (far !== null) {
+        var old = pr.price;
+        Engine.setPrice(state, far);
         pr.price = biz.price; pr.base = null;
-        pr.lesson = { day: state.day, text: 'Prisen var langt unna det kundene er vant til. Satte den til ' + kr(biz.price) + ' og måler videre.' };
+        pr.lesson = { day: state.day, text: 'Prisen var langt unna det som lønner seg. Satte den fra ' + kr(old) + ' til ' + kr(biz.price) + ' og måler videre.' };
+        Engine.log(state, 'info', '👔 ' + m.name + ': ' + pr.lesson.text);
         return;
       }
-      var next = Math.max(1, Math.round(pr.price * (1 + pr.dir * k.step)));
-      if (next === pr.price) next = pr.price + pr.dir;
-      pr.test = Math.max(1, next);
+      var next = nextTrial(pr);
+      if (next === null) { pr.rest = state.day + k.restDays; return; }
+      pr.test = next;
       pr.phase = 'test';
       Engine.setPrice(state, pr.test);
       return;

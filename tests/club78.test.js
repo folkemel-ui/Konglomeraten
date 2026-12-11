@@ -58,3 +58,15 @@ test('Klubb 78: besøk fra stamkundene i hele tall per måned', function () {
   assert.equal(C.monthlyVisits(s), Math.round(18 * w.Config.club.visitRate * 30));
   assert.equal(C.monthlyVisits(s) % 1, 0);
 });
+
+// Funnet i en ekte lagring fra år 45: varselet sto 305 av 360 dager for omtrent én tapt kunde om dagen.
+test('Klubb 78: ett tapt medlem i en stor klubb gir ikke varsel', function () {
+  var w = T.world(), C = w.Club, A = w.Advisor;
+  var s = game(w);
+  s.club.members = 400; s.club.cap = 500;
+  for (var d = 0; d < 3; d++) C.tick(s, { sold: 100, demand: 101, lostCustomers: 1 });
+  assert.ok(C.emptyLoss(s) > 0);
+  assert.ok(!A.alerts(s).some(function (a) { return a.id === 'club-empty'; }), 'ingen varsel for småtap');
+  for (d = 0; d < 3; d++) C.tick(s, { sold: 70, demand: 100, lostCustomers: 30 });
+  assert.ok(A.alerts(s).some(function (a) { return a.id === 'club-empty'; }), 'varsel når mange går');
+});
