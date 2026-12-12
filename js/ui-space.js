@@ -257,13 +257,25 @@ var UISpace = (function () {
     add(g, 'path', { d: 'M' + r1(cx - w * 0.14) + ' ' + r1(y + h * 0.2) + 'Q' + r1(cx - w * 0.26) + ' ' + r1(y + h * 0.7) + ' ' + r1(cx - w * 0.36) + ' ' + r1(y + h * 0.95), class: 'rk-bell-hi' });
   }
 
+  // Fase 138: navnet i store bokstaver, eller forkortet når det ikke får plass: forbokstavene og «AS» til slutt
+  // («Rom AS» → «RAS», «Nordisk Romfart ASA» → «NRASA»), ellers forbokstavene, ellers de første bokstavene.
+  function shortName(name, max) {
+    var t = String(name || '').toUpperCase().trim();
+    if (t.length <= max) return t;
+    var words = t.split(/[\s-]+/).filter(Boolean), last = words[words.length - 1];
+    var legal = /^(AS|ASA|SA|AB|INC|LTD)$/.test(last) && words.length > 1 ? last : '';
+    var initials = (legal ? words.slice(0, -1) : words).map(function (w) { return w.charAt(0); }).join('');
+    if (legal && (initials + legal).length <= max) return initials + legal;
+    if (initials.length > 1 && initials.length <= max) return initials;
+    return (initials.length > 1 ? initials : t.replace(/\s+/g, '')).slice(0, Math.max(1, max));
+  }
+
   // Navnet (eller et merke i bildene) nedover siden på første trinn.
   function drawName(seg, cx, y, w, h, opts, st) {
     if (st.st === 'none' || h < 40) return;
     var fs = r1(Math.min(7.5, w * 0.6)), my = y + h / 2;
     if (opts.name) {
-      var max = Math.floor((h - 12) / (fs * 0.66)), t = String(opts.name).toUpperCase();
-      if (t.length > max) t = t.slice(0, Math.max(3, max - 1)).trim() + '…';
+      var max = Math.floor((h - 12) / (fs * 0.66)), t = shortName(opts.name, max);
       var tx = r1(cx + fs * 0.36);
       add(seg, 'text', { x: tx, y: r1(my), 'text-anchor': 'middle', transform: 'rotate(-90 ' + tx + ' ' + r1(my) + ')', class: 'rk-name', 'font-size': fs }, t);
     } else {
@@ -447,6 +459,11 @@ var UISpace = (function () {
       (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' : '') +
       (sk.sun ? ' sun-' + sk.sunSide + (sk.sun.low ? ' sun-low' : '') : ''), role: 'img' });   // fase 136: bakken mørk om kvelden og natta; fase 137: solsiden
     var defs = add(root, 'defs', {});
+    // Fase 138: utsnittet følger raketten. Bakken, himmelen og raketten (near) forstørres for de små rakettene;
+    // månen, Mars, asteroidene og teksten står fast i rammen.
+    var z = zoomFor(v ? v.id : null), near = function (cls) { return add(root, 'g', { class: 'near' + (cls ? ' ' + cls : ''), transform: z.t }); };
+    if (z.s < 1) root.classList.add('zoomed');
+    var sky0 = near('sky-g');
     // Punkt 13: bakgrunnen følger høyden. Jo lenger programmet har kommet, jo lenger ned går det svarte rommet.
     var gid = 'spg' + (++uid);
     var gr = add(defs, 'linearGradient', { id: gid, x1: '0', y1: '0', x2: '0', y2: '1' });
@@ -455,11 +472,11 @@ var UISpace = (function () {
     add(gr, 'stop', { offset: r1(edge * 100) + '%', class: 'g-space' });
     add(gr, 'stop', { offset: r1((edge + 0.2) * 100) + '%', class: 'g-high' });
     add(gr, 'stop', { offset: '100%', class: 'g-low' });
-    rect(root, 0, 0, W, H, 'bg', { fill: 'url(#' + gid + ')', rx: 10 });
+    rect(sky0, 0, 0, W, H, 'bg', { fill: 'url(#' + gid + ')', rx: z.s < 1 ? 0 : 10 });
 
     // Stjerner som tindrer (punkt 12) – flere jo mørkere det er
     // Fase 61: om dagen bare i det svarte rommet øverst, og de toner ut mot den lyse himmelen.
-    var stars = add(root, 'g', { class: 'stars' });
+    var stars = add(sky0, 'g', { class: 'stars' });
     var limit = sk.time === 'night' ? 420 : sk.time === 'dusk' ? Math.round((edge + 0.12) * H) : Math.round(edge * H);
     var nStars = sk.time === 'night' ? 70 : Math.round(70 * limit / 420);
     for (var i = 0; i < nStars; i++) {
@@ -468,28 +485,29 @@ var UISpace = (function () {
         style: i % 3 === 0 && !fade ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
     }
 
-    drawSun(root, sk, defs);     // fase 137
+    drawSun(root, sk, defs, z);  // fase 137 (fase 138: horisonten følger utsnittet)
     drawMoon(root, state, sk, defs);
     drawMars(root, state);       // fase 38
     drawAsteroids(root, state);  // fase 38
-    drawOrbit(root, state, defs);
-    drawSolar(root, state);      // fase 38
-    drawAurora(root, sk);        // fase 136: bak skylaget, så skyene står som silhuett
-    drawHaze(root, state, sk);   // fase 61: skillet mellom bakken og rommet
-    drawGround(root, state, sk);
+    var low = near('ground-g');
+    drawOrbit(low, state, defs);
+    drawSolar(low, state);       // fase 38
+    drawAurora(low, sk);         // fase 136: bak skylaget, så skyene står som silhuett
+    drawHaze(low, state, sk);    // fase 61: skillet mellom bakken og rommet
+    drawGround(low, state, sk);
 
     // Raketten og byggeplassen
     var label;
     if (v) {
       var info = partInfo(state, v), building = s.rocket && s.rocket.daysLeft > 0, ready = s.rocket && s.rocket.ready;
-      drawSite(root, state, v, info, sk);
-      drawRocket(root, v.id, PAD_X, GROUND - 6, info, {
+      drawSite(low, state, v, info, sk);
+      drawRocket(low, v.id, PAD_X, GROUND - 6, info, {
         defs: defs, clickable: true, titles: partTitle(state, v), structure: building || ready ? 'done' : 'none',
         noseDone: !!(building || ready || Space.allPartsDone(state)),
         closed: !!(building || ready), name: Space.name(state)
       });
-      if (ready) drawVapor(root, v);                            // fase 61: kald damp i stedet for flamme på rampa
-      if (sk.time === 'night') drawFloodlights(root, v, defs);
+      if (ready) drawVapor(low, v);                             // fase 61: kald damp i stedet for flamme på rampa
+      if (sk.time === 'night') drawFloodlights(low, v, defs);
       var doneN = v.parts.filter(function (p) { return Space.partStatus(state, p.id) === 'done'; }).length;
       if (ready && Space.problem(state, 'launch')) label = s.voyage ? 'Venter på at ferden er fram' : 'Venter på vinduet: ' + Space.windowIn(state.day) + ' d';
       else label = building ? 'Raketten bygges: ' + Math.round((1 - s.rocket.daysLeft / v.build.days) * 100) + ' %' :
@@ -518,10 +536,29 @@ var UISpace = (function () {
     return 'M' + top + 'A' + r + ' ' + r + ' 0 0 0 ' + bot + 'A' + rx + ' ' + r + ' 0 0 ' + (p < 0.75 ? 0 : 1) + ' ' + top + 'z';
   }
 
+  // Fase 138: forstørrelsen for en rakett. s = hvor stor del av bildet (i bakkens mål) som vises, 0,78–1.
+  // Raketten med tårn og kran skal fylle rundt 72 % av høyden over bakken. xa = venstre kant i bakkens mål (hallen og vanntårnet med).
+  function zoomFor(vid) {
+    if (!vid) return { s: 1, xa: 0, t: null };
+    var s = Math.min(1, Math.max(0.78, (rocketHeight(vid) + 80) / (GROUND * 0.72)));
+    if (s > 0.98) return { s: 1, xa: 0, t: null };
+    s = Math.round(s * 1000) / 1000;
+    var xa = Math.max(0, 296 - W * s);
+    return { s: s, xa: xa, t: 'translate(' + r1(-xa / s) + ' ' + r1(H * (1 - 1 / s)) + ') scale(' + r1(1 / s * 1000) / 1000 + ')' };
+  }
+  // Et punkt i bakkens mål → rammen (samme som transformasjonen over).
+  function toFrame(z, x, y) { return { x: (x - z.xa) / z.s, y: H - (H - y) / z.s }; }
+
   // Fase 137: sola med glød; lav og rød ved horisonten (skumring), bak skylaget.
-  function drawSun(root, sk, defs) {
+  // Fase 138: høyden følges med utsnittet. Lav sol står ved den forstørrede horisonten, buen går opp til toppen av rammen.
+  function drawSun(root, sk, defs, z) {
     if (!sk.sun) return;
-    var s = sk.sun, g = add(root, 'g', { class: 'sun-g' + (s.low ? ' low' : '') });
+    var s = sk.sun;
+    if (z && z.s < 1) {
+      var base = toFrame(z, 0, 290).y;
+      s = { x: s.x, y: r1(s.low ? toFrame(z, 0, s.y).y : base - (290 - s.y) / 190 * (base - 60)), low: s.low, t: s.t };
+    }
+    var g = add(root, 'g', { class: 'sun-g' + (s.low ? ' low' : '') });
     var gid = 'sps' + (++uid), gr = add(defs, 'radialGradient', { id: gid });
     add(gr, 'stop', { offset: '0', class: 'sun-glow-in' });
     add(gr, 'stop', { offset: '1', class: 'sun-glow-out' });
@@ -677,7 +714,8 @@ var UISpace = (function () {
   // Romstasjonen: lang bjelke, solpaneler i par, kjøleplater, moduler i kors og et dokket romskip.
   // Turismen: et turistskip ved stasjonen, så en oppblåsbar hotellmodul, og til slutt en hotellring.
   function drawStation(root, tl) {
-    var sx = 104, sy = 150, st = add(root, 'g', { class: 'station' });
+    // Fase 138: tegnet mindre enn månen (rundt 45 px bred mot månens 64)
+    var sx = 104, sy = 150, st = add(root, 'g', { class: 'station', transform: 'translate(' + sx + ' ' + sy + ') scale(0.45) translate(' + (-sx) + ' ' + (-sy) + ')' });
     if (tl >= 3) {   // hotellringen bak stasjonen
       add(st, 'ellipse', { cx: sx, cy: sy + 6, rx: 24, ry: 6, class: 'ring' });
       [-1, 1].forEach(function (d) { add(st, 'line', { x1: sx + d * 4, y1: sy + 6, x2: sx + d * 22, y2: sy + 6, class: 'spoke' }); });
@@ -922,9 +960,10 @@ var UISpace = (function () {
     var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg launch-overlay ' + (l.success ? 'ok' : 'fail'), 'aria-hidden': 'true' });
     var defs = add(root, 'defs', {});
     var all = function () { return { st: 'done', fill: 1, q: 1 }; };
+    var z = zoomFor(l.version), lay = z.t ? add(root, 'g', { transform: z.t }) : root;   // fase 138: samme utsnitt som bildet under
     // Lyset fra flammen på bakken
-    add(root, 'ellipse', { cx: PAD_X, cy: GROUND, rx: 90, ry: 14, class: 'launch-glow' });
-    var mover = add(root, 'g', { class: 'mover', style: 'transform-origin:' + PAD_X + 'px ' + (GROUND - 6) + 'px' });
+    add(lay, 'ellipse', { cx: PAD_X, cy: GROUND, rx: 90, ry: 14, class: 'launch-glow' });
+    var mover = add(lay, 'g', { class: 'mover', style: 'transform-origin:' + PAD_X + 'px ' + (GROUND - 6) + 'px' });
     var rk = drawRocket(mover, l.version, PAD_X, GROUND - 6, all, { defs: defs, plain: true, flame: 'launch' });
     if (rk.interY !== null) {   // andre trinn tenner når første trinn faller av
       var w2 = layout(l.version).w * 0.7;
@@ -932,7 +971,7 @@ var UISpace = (function () {
       root.classList.add('staged');
     }
     // Røyk og damp som ruller ut langs bakken til begge sider, og en sky fra flammegrøfta mot øst
-    var smoke = add(root, 'g', { class: 'smoke' });
+    var smoke = add(lay, 'g', { class: 'smoke' });
     for (var i = 0; i < 12; i++) {
       var side = i % 2 ? 'east' : 'west', k = Math.floor(i / 2);
       add(smoke, 'ellipse', { cx: PAD_X + (side === 'east' ? 6 : -6), cy: GROUND - 4 - (k % 3) * 3, rx: 12 + k * 2, ry: 8 + (k % 3) * 2,
@@ -942,7 +981,7 @@ var UISpace = (function () {
       add(smoke, 'circle', { cx: PAD_X + 34 + k * 6, cy: GROUND - 2, r: 10 + k * 3, class: 'steam', style: 'animation-delay:' + (1.7 + k * 0.2).toFixed(2) + 's' });
     });
     if (!l.success) {
-      var bang = add(root, 'g', { class: 'bang' });
+      var bang = add(lay, 'g', { class: 'bang' });
       add(bang, 'circle', { cx: PAD_X, cy: GROUND - 160, r: 30, class: 'burst' });
       add(bang, 'circle', { cx: PAD_X, cy: GROUND - 160, r: 18, class: 'burst-core' });
     }
@@ -1035,5 +1074,5 @@ var UISpace = (function () {
   }
 
   return { scene: scene, render: render, legend: legend, rocketPicture: rocketPicture, versionFor: versionFor, overviewNote: overviewNote,
-    sky: sky, auroraLevel: auroraLevel, sunAt: sunAt, moonPhase: moonPhase, moonAt: moonAt, phaseName: phaseName, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
+    sky: sky, auroraLevel: auroraLevel, zoomFor: zoomFor, shortName: shortName, sunAt: sunAt, moonPhase: moonPhase, moonAt: moonAt, phaseName: phaseName, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
 })();

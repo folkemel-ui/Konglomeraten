@@ -1552,6 +1552,22 @@
       report('Fase 137: månen skifter fase med spilldagen og flytter seg over himmelen', new Set(ph137.map(function (p) { return Math.round(p * 20); })).size === 4 &&
         paths137[0] !== paths137[7] && paths137[7] !== paths137[15] && m1.x > m2.x && m2.x > m3.x && m2.y < m1.y && m2.y < m3.y &&
         /^Månen: /.test(s137n.querySelector('.moon-g title').textContent), JSON.stringify([m1, m2, m3]) + ' ' + s137n.querySelector('.moon-g title').textContent);
+      // Fase 138: utsnittet følger raketten, stasjonen er mindre enn månen, og navnet forkortes
+      var US = w.UISpace, z1 = US.zoomFor('v1'), z8 = US.zoomFor('v8');
+      var ver138 = g37.space.version; g37.space.version = 0;
+      var zs138 = US.scene(g37, { hour: 12 }), nearT138 = zs138.querySelector('.near.ground-g'), moonF138 = zs138.querySelector('.moon-g');
+      g37.space.version = ver138;
+      report('Fase 138: små raketter forstørres, store vises hele', z1.s < 0.85 && z8.s === 1 && !!nearT138 && /scale\(1\.2/.test(nearT138.getAttribute('transform') || '') &&
+        moonF138.parentNode === zs138 && zs138.classList.contains('zoomed'), [z1.s, z8.s, nearT138 && nearT138.getAttribute('transform')].join(' / '));
+      var stTest138 = w.document.createElementNS('http://www.w3.org/2000/svg', 'svg'); w.document.body.appendChild(stTest138);
+      g37.space.version = 7; var big138 = US.scene(g37, { hour: 12 }); g37.space.version = ver138;
+      w.document.body.appendChild(big138);
+      var stW138 = big138.querySelector('.station') ? big138.querySelector('.station').getBBox().width * (+(/scale\(([\d.]+)\)/.exec(big138.querySelector('.station').getAttribute('transform')) || [0, 1])[1]) : 0;
+      var moonW138 = big138.querySelector('.moon-dark').getBBox().width;
+      big138.remove(); stTest138.remove();
+      report('Fase 138: romstasjonen er mindre enn månen', stW138 > 0 && stW138 < moonW138, Math.round(stW138) + ' mot ' + Math.round(moonW138));
+      report('Fase 138: navnet forkortes med forbokstaver når det ikke får plass', US.shortName('Rom AS', 4) === 'RAS' && US.shortName('Rom AS', 10) === 'ROM AS' &&
+        US.shortName('Test Romfart', 5) === 'TR' && US.shortName('Nordisk Romfart ASA', 8) === 'NRASA' && !/…/.test(US.shortName('Romfartsselskapet', 6)));
       report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
       g37.space.parts = {};
       w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });

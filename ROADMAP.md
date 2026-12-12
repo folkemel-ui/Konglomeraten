@@ -1700,9 +1700,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `moonPhase(dag)` (29,5 dager), den lyse delen tegnes som halvsirkel + terminator, kratrene klippes til den. `moonAt(time, fase)` gir banen fra øst til vest (fullmånen høyest ved midnatt), alltid oppe så månebasen synes. Tittelen sier fasen
 
 ## Fase 138 – Romillustrasjonen: bildet fyller rammen, og navnet på små raketter
-- [ ] Utsnittet følger rakettens høyde: mer bakke og himmel for de små rakettene tidlig, mer rom senere (i dag står alt i nedre 40 %, og versjon 1 er liten i et stort bilde)
-- [ ] Romstasjonen gjøres mindre enn månen (i dag ca. 75 px mot månens 64), eller vises som et lite innfelt bilde
-- [ ] Navnet nedover raketten bruker forkortelse eller initialer («RAS») når det ikke får plass, i stedet for «ROM AS R…»
+- [x] Utsnittet følger rakettens høyde: mer bakke og himmel for de små rakettene tidlig, mer rom senere (i dag står alt i nedre 40 %, og versjon 1 er liten i et stort bilde)
+  - `UISpace.zoomFor(versjon)`: bakken, himmelen og raketten (`.near`) forstørres opptil 1,28× for de små rakettene (v1–v4, v6), mens månen, Mars, asteroidene og teksten står fast. Sola følger den forstørrede horisonten, og oppskytingen bruker samme utsnitt. v5 nesten hele, v7–v8 hele bildet
+- [x] Romstasjonen gjøres mindre enn månen (i dag ca. 75 px mot månens 64), eller vises som et lite innfelt bilde
+  - Tegnet med skala 0,45: rundt 45 px bred mot månens 64
+- [x] Navnet nedover raketten bruker forkortelse eller initialer («RAS») når det ikke får plass, i stedet for «ROM AS R…»
+  - `UISpace.shortName(navn, plass)`: hele navnet, ellers forbokstaver + AS/ASA («RAS», «NRASA»), ellers forbokstavene («TR»), aldri «…»
 
 ## Fase 139 – Nordlyset: gardiner med stråler som lever
 - [ ] Fargeovergang i høyden: lys grønn, skarp nedre kant som blekner oppover til gjennomsiktig, med svak rød-lilla topp (`linearGradient` i stedet for flat farge på `a1`/`a2` i `drawGround`)
