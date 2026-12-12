@@ -29,7 +29,9 @@ function bigEmpire(w, subs) {
   return s;
 }
 
-function measure(label, subs, days) {
+function now() { return Number(process.hrtime.bigint()) / 1e6; }
+
+function measure(label, subs, days, bySystem) {
   var w = T.world({ seed: 5 });
   var s = bigEmpire(w, subs);
   // Varm opp
@@ -37,6 +39,16 @@ function measure(label, subs, days) {
   var t0 = process.hrtime.bigint();
   T.run(w, s, days);
   var ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  // Fase 113: tid per steg i Engine.SYSTEMS (egen runde, så målingen ikke gjør tallet over tregere)
+  var sysLine = null;
+  if (bySystem) {
+    w.Engine.startTiming(now);
+    T.run(w, s, days);
+    var tm = w.Engine.stopTiming(), total = Object.keys(tm).reduce(function (a, k) { return a + tm[k]; }, 0);
+    var top = Object.keys(tm).sort(function (a, b) { return tm[b] - tm[a]; }).slice(0, bySystem);
+    sysLine = ('    Tid per steg (' + label.toLowerCase() + ', ' + days + ' dager): ' + top.map(function (k) {
+      return k + ' ' + (tm[k] / days).toFixed(3) + ' ms (' + Math.round(tm[k] / total * 100) + ' %)'; }).join(', '));
+  }
   var per = ms / days;
   var t1 = process.hrtime.bigint();
   var json = w.Save.wrap ? w.Save.wrap(s) : JSON.stringify(s);
@@ -44,6 +56,7 @@ function measure(label, subs, days) {
   console.log('  ' + label + ': ' + subs + ' datterselskaper, ' + days + ' dager på ' + ms.toFixed(0) + ' ms = ' +
     per.toFixed(3) + ' ms per dag, lagring ' + Math.round(json.length / 1024) + ' kB på ' + saveMs.toFixed(1) + ' ms' +
     (s.gameOver ? ' (spillet sluttet: ' + s.gameOverKind + ')' : ''));
+  if (sysLine) console.log(sysLine);
   return per;
 }
 
@@ -51,5 +64,5 @@ console.log('Ytelse i spillmotoren:');
 measure('Lite', 0, 360);
 measure('Middels', 10, 360);
 var big = measure('Stort', 40, 360);
-var huge = measure('Enormt', 100, 360);
+var huge = measure('Enormt', 100, 360, 6);
 console.log(big < 5 && huge < 10 ? '\nOK – godt innenfor budsjettet.' : '\nFOR TREGT – se på hva som tar tid.');

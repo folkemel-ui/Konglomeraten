@@ -6,8 +6,8 @@ var test = T.test, assert = T.assert;
 function spy(w, extra) {
   var ran = [];
   w.Engine.SYSTEMS.forEach(function (sys) {
-    var run = sys.run;
-    sys.run = function (c) { ran.push(sys.id); run(c); if (extra && extra[sys.id]) extra[sys.id](c); };
+    var run = sys.daily;
+    sys.daily = function (c) { ran.push(sys.id); if (run) run(c); if (extra && extra[sys.id]) extra[sys.id](c); };
   });
   return ran;
 }
@@ -20,7 +20,7 @@ function game(w) {
 test('Systemer 112: lista har unike navn, og den faste rekkefølgen holder', function () {
   var w = T.world(), L = w.Engine.SYSTEMS, ids = L.map(function (x) { return x.id; });
   assert.equal(new Set(ids).size, ids.length, 'unike id-er');
-  L.forEach(function (x) { assert.ok(typeof x.run === 'function' && x.label, x.id); });
+  L.forEach(function (x) { assert.ok((x.daily || x.monthEnd || x.yearEnd) && x.label, x.id); });   // fase 113: krokene
   var at = function (id) { var i = ids.indexOf(id); assert.ok(i >= 0, id); return i; };
   assert.ok(at('supply-deliver') === 0);
   assert.ok(at('production') < at('sales') && at('sales') < at('waste'));
