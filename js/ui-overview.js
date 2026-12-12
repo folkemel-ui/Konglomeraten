@@ -10,6 +10,10 @@ var UIOverview = (function () {
       var b = e.target.closest('[data-ov-tab]');
       if (b) UI.goTo(b.dataset.ovTab, b.dataset.ovFocus || '');
     });
+    $('ov-goal').addEventListener('click', function (e) {   // fase 109
+      var b = e.target.closest('[data-ov-tab]');
+      if (b) UI.goTo(b.dataset.ovTab, b.dataset.ovFocus || '');
+    });
     $('ov-map').addEventListener('click', function () { UI.showTab('konsern'); });
     $('ov-space').addEventListener('click', function () { UI.goTo('konsern', 'space-scene'); });   // fase 37
     $('ov-tabs').addEventListener('click', function (e) {
@@ -141,12 +145,50 @@ var UIOverview = (function () {
     renderKpis(state);
     UIPins.renderPinned(state);   // fase 96: tallene du har festet
     renderTodo(state);
+    renderGoal(state);
     renderTabs(state);
     renderNews(state);
     renderMap(state);
     renderSpace(state);
     // Fase 49: kartet står under «Gjør nå», så avisen får hele bredden – med mindre romselskapet står ved siden av.
     $('ov-news-card').classList.toggle('wide', $('ov-space-card').hidden);
+  }
+
+  // Fase 109: hvor mye kassa har vokst siste år, hvor mange års resultat den er, og de store målene.
+  var goalKey = null;
+  function renderGoal(state) {
+    var card = $('ov-goal-card'), show = Endgame.show(state) && UI.isUnlocked(state, 'konsern');
+    card.hidden = !show;
+    if (!show) { goalKey = null; return; }
+    var g = Endgame.cashGrowth(state), years = Endgame.cashYears(state), list = Endgame.goals(state), next = Endgame.next(state);
+    var key = Math.round(state.money / 1e8) + ':' + (g ? Math.round(g.change / 1e8) : '') + ':' + (years ? Math.floor(years) : '') + ':' +
+      list.map(function (x) { return x.id + x.can + Math.round((x.cost || 0) / 1e6); }).join('|');
+    if (key === goalKey) return;
+    goalKey = key;
+    var box = $('ov-goal');
+    box.innerHTML = '';
+    var grow = g ? (g.change >= 0 ? '▲ ' : '▼ ') + signed(g.change) + (g.months >= 12 ? ' siste år' : ' siste ' + g.months + ' mnd') +
+      (g.pct !== null ? ' (' + (g.pct >= 0 ? '+' : '−') + Math.abs(Math.round(g.pct * 100)) + ' %)' : '') : '';
+    box.appendChild(h('div', { class: 'ov-goal-cash' }, [
+      h('span', { class: 'ov-goal-big', text: short(state.money) }),
+      grow ? h('span', { id: 'ov-goal-growth', class: g.change >= 0 ? 'good' : 'bad', text: grow }) : null
+    ]));
+    var idle = Endgame.idle(state);
+    if (years !== null) box.appendChild(h('p', { class: 'small ' + (idle ? 'warn' : 'muted'), id: 'ov-goal-years',
+      text: years >= 1 ? 'Det er ' + Math.floor(years) + ' års resultat' + (idle ? '. Pengene ligger stille.' : '.') : 'Det er ' + Math.max(1, Math.round(years * 12)) + ' måneders resultat.' }));
+    if (!next) return;
+    box.appendChild(h('div', { class: 'channel ov-goal-next', id: 'ov-goal-next' }, [
+      h('strong', { class: 'with-icon' }, [K.icon(next.icon), h('span', { text: 'Neste store mål: ' + next.title })]),
+      h('button', { class: 'small', 'data-ov-tab': next.tab, 'data-ov-focus': next.focus, text: next.go + ' →' }),
+      h('p', { text: next.text })
+    ]));
+    var rest = list.filter(function (x) { return x.id !== next.id; });
+    if (rest.length) box.appendChild(h('ul', { class: 'ov-goal-list' }, rest.map(function (x) {
+      return h('li', { class: x.can ? '' : 'muted' }, [
+        h('button', { type: 'button', class: 'link-button', 'data-ov-tab': x.tab, 'data-ov-focus': x.focus }, [K.titled(x.title, x.icon)]),
+        h('span', { class: 'ov-goal-cost', text: x.cost ? short(x.cost) : '' })
+      ]);
+    })));
   }
 
   // Fase 37: et lite bilde av raketten når den står klar på rampa eller snart er ferdig bygget.

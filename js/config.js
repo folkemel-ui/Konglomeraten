@@ -1125,6 +1125,9 @@ var Config = {
   // Fase 106: Mars som marked. Åpner når kolonien (romversjon v8) har landet. Står ikke i Config.markets (det er landene på
   // jorda): World.market('mars') gir dette. Ingen valuta (kroner), ingen skatt utenom en avgift til kolonien, ingen lokal
   // konkurranse, men alt må fraktes med egne raketter i oppskytingsvinduene (Config.space.mars).
+  // Fase 109: når kassa er mye større enn det spillet bruker. idleYears = kassa over så mange års resultat gir rådet.
+  // Utbytte til eieren (når konsernet ikke er på børs): reserveYears års resultat blir igjen, resten kan tas ut i shares, med skatt.
+  endgame: { idleYears: 8, minCash: 1e9, reserveYears: 2, dividendTax: 0.35, dividendShares: [0.1, 0.25, 0.5] },
   mars: {
     id: 'mars', name: 'Mars', fullName: 'Kolonien på Mars', city: 'Kolonien', region: 'Rommet', currency: 'NOK',
     size: 0.4, costLevel: 2.5, tax: 0.1, competition: 0, setupMult: 6, fxVolatility: 0,

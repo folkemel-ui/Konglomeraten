@@ -32,6 +32,15 @@ var UIFinance = (function () {
       var b = e.target.closest('[data-loan-type]');
       if (b && lastState) { loanTypeId = b.dataset.loanType; renderFinance(lastState); }
     });
+    // Fase 109: utbytte til deg selv (når konsernet ikke er på børs)
+    $('owner-div').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-owner-div]');
+      if (!b || b.disabled || !lastState) return;
+      var p = Endgame.ownerPlan(lastState, Number(b.dataset.ownerDiv));
+      if (p.problem) return;
+      UIKit.ask('Ta ut ' + fmt(p.amount) + ' fra kassa? Skatten er ' + fmt(p.tax) + ', og ' + fmt(p.yours) + ' går til privat formue. Pengene kommer ikke tilbake til selskapet.',
+        { title: 'Utbytte til deg', ok: 'Ta ut ' + short(p.amount) }, function () { handlers.ownerDividend(p.share); });
+    });
     // Fase 30: forsikringene slås av og på
     $('insurance').addEventListener('change', function (e) {
       var cb = e.target.closest('[data-insure]');
@@ -70,6 +79,30 @@ var UIFinance = (function () {
     renderCredit(state);
     renderInsurance(state);
     renderHedges(state);
+    renderOwnerDiv(state);
+  }
+
+  // Fase 109: utbytte til deg selv. Vises når kassa er stor og konsernet ikke er på børs.
+  var ownerKey = null;
+  function renderOwnerDiv(state) {
+    var box = $('owner-div'), show = !state.stock.listed && state.money >= Config.endgame.minCash;
+    box.hidden = !show;
+    if (!show) { ownerKey = null; return; }
+    var plans = Config.endgame.dividendShares.map(function (x) { return Endgame.ownerPlan(state, x); });
+    var key = plans.map(function (p) { return p.amount; }).join('|') + ':' + (state.ownerPaid || 0);
+    if (key === ownerKey) return;
+    ownerKey = key;
+    box.innerHTML = '';
+    box.appendChild(h('h3', { text: 'Utbytte til deg' }));
+    box.appendChild(h('p', { class: 'muted small', id: 'owner-div-note', text: plans[0].problem ? plans[0].problem + '.' :
+      'Kassa over ' + Config.endgame.reserveYears + ' års resultat (' + short(plans[0].reserve) + ') kan tas ut. Skatten er ' + Math.round(Config.endgame.dividendTax * 100) + ' %.' +
+      (state.ownerPaid ? ' Tatt ut hittil: ' + fmt(state.ownerPaid) + '.' : '') }));
+    box.appendChild(h('div', { class: 'buttons' }, plans.map(function (p) {
+      var b = h('button', { class: 'small secondary', 'data-owner-div': String(p.share), text: Math.round(p.share * 100) + ' %: ' + short(p.amount),
+        title: p.problem || 'Du får ' + fmt(p.yours) + ' etter skatt' });
+      b.disabled = !!p.problem;
+      return b;
+    })));
   }
 
   // Fase 36: valutasikring for land med egen valuta der du har selskaper.

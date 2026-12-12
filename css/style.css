@@ -3043,3 +3043,11 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 .flag-badge .emoji-icon svg { width: 13px; height: 13px; }
 .flagship-btn { border-color: var(--accent); }
 .map .flag-star { fill: var(--accent); stroke: var(--map-dot-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* Fase 109: kassa og neste store mål */
+.ov-goal-cash { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ov-goal-big { font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; }
+.ov-goal-next { margin-top: 8px; }
+.ov-goal-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.ov-goal-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.ov-goal-cost { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.owner-div h3 { margin-top: 14px; }

@@ -272,6 +272,7 @@
     }),
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
     stewardInsure: act(function (on) { Steward.setInsure(state, on); }),   // fase 95
+    ownerDividend: act(function (share) { Endgame.ownerDividend(state, share); }),   // fase 109 (spør i ui-finance.js)
     // Fase 36: valutasikring og samfunnsrolle
     hedge: act(function (id, on) { if (on) World.hedge(state, id); else World.unhedge(state, id); }, 'konsern'),
     role: act(function (action, id) { if (action === 'quit') Society.quit(state, id); else Society.take(state, id); Achievements.check(state); }, 'privat'),

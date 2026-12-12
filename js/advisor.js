@@ -478,6 +478,7 @@ var Advisor = (function () {
         if (Space.founded(s) && s.space.rocket && s.space.rocket.ready) return { tone: 'good', text: 'Raketten er klar for oppskyting (' +
           Math.round(Space.chance(s) * 100) + ' % sjanse for å lykkes).', action: { label: 'Til romselskapet', tab: 'konsern', focus: 'space' } };
       },
+      function (s) { return Endgame.advice(s); },   // fase 109: kassa ligger stille – neste store mål
       function (s) {
         var p = Projects.list().filter(function (x) { return !Projects.has(s, x.id); })[0];
         if (p && s.money > p.cost * 1.5) return { tone: 'good', text: 'Du har råd til et megaprosjekt: ' + p.label.toLowerCase() + ' (' + fmt(p.cost) + ').',

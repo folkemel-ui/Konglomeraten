@@ -1146,6 +1146,27 @@
       // Et klikk på kartet filtrerer også konserntabellen: tilbake til alle land med «×» (clear-filter).
       var cf106 = w.document.createElement('button'); cf106.dataset.action = 'clear-filter';
       w.document.getElementById('world-map').closest('section').appendChild(cf106); cf106.click(); cf106.remove();
+      // Fase 109: kassa og neste store mål i Oversikt, utbytte til deg i Finans
+      var mh109 = g104.monthHistory, m109 = g104.money, l109 = g104.stock.listed;
+      g104.monthHistory = [];
+      for (var i109 = 0; i109 < 14; i109++) g104.monthHistory.push({ month: i109, endDay: (i109 + 1) * 30, revenue: 5e8, cost: 3e8, profit: 2e8, cash: 20e9 + i109 * 1e9, operating: 2e8 });
+      g104.money = 30e9; g104.stock.listed = false;
+      w.UI.showTab('oversikt'); w.UI.render(g104, 0);
+      var titles109 = [].map.call(w.document.querySelectorAll('#ov-goal .ov-goal-list li button'), function (b) { return b.textContent; });
+      report('Fase 109: Oversikt viser kassa, veksten siste år og at pengene ligger stille', !w.document.getElementById('ov-goal-card').hidden &&
+        /^▲ \+9 mrd\. siste år \(\+43\s%\)$/.test(text(w, 'ov-goal-growth')) && /12 års resultat\. Pengene ligger stille/.test(text(w, 'ov-goal-years')), text(w, 'ov-goal-growth') + ' | ' + text(w, 'ov-goal-years'));
+      var next109 = w.document.querySelector('#ov-goal-next [data-ov-tab]');
+      report('Fase 109: neste store mål har en knapp, og står ikke en gang til i lista', !!next109 && titles109.length > 0 &&
+        titles109.indexOf(w.document.querySelector('#ov-goal-next strong').textContent.replace('Neste store mål: ', '')) < 0, titles109.join(', '));
+      report('Fase 109: rådet om kassa står i «Gjør nå» eller i lista', /ligger stille/.test(text(w, 'ov-todo')) || w.Advisor.todo(g104, 10).some(function (x) { return x.topic === 'idle-cash'; }));
+      w.UI.showTab('finans'); w.UI.render(g104, 0);
+      var od109 = w.document.querySelectorAll('#owner-div [data-owner-div]');
+      report('Fase 109: Finans har utbytte til deg med tre beløp', !w.document.getElementById('owner-div').hidden && od109.length === 3 && !od109[0].disabled &&
+        /Skatten er 35\s%/.test(text(w, 'owner-div-note')), text(w, 'owner-div-note'));
+      g104.stock.listed = true; w.UI.render(g104, 0);
+      report('Fase 109: på børs er utbyttet til deg skjult (det går via Børs)', w.document.getElementById('owner-div').hidden);
+      g104.monthHistory = mh109; g104.money = m109; g104.stock.listed = l109;
+      w.UI.showTab('konsern'); w.UI.render(g104, 0);
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);

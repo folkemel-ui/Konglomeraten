@@ -68,6 +68,7 @@ var Engine = (function () {
       salesDays: [],   // fase 41: salg og innkjøp de siste dagene, til kassaprognosen
       newCity: null,   // fase 104: den nye byen (NewCity)
       mars: null,   // fase 106: Mars som marked (Mars)
+      ownerPaid: 0,   // fase 109: utbytte du har tatt ut til deg selv (Endgame)
       staffIdle: [],   // fase 101: ansatte for mye per rolle, de siste Config.staff.idleDays dagene
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
