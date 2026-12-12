@@ -32,10 +32,11 @@ var Credit = (function () {
     var debtPts = Math.round(clamp(k.debtMax - use * k.debtSlope, k.debtMin, k.debtMax));
     parts.push({ id: 'debt', label: 'Gjeld', points: debtPts,
       text: debt ? Math.round(use * 100) + ' % av lånetaket' : 'Ingen banklån' });
-    // Resultat: marginen de siste tre månedene.
+    // Resultat: driftsmarginen de siste tre månedene. Fase 115: investeringer (fase 70) er ikke tap, så en stor
+    // investering betalt kontant trekker ikke ned (bruker `operating`, eller `profit` i gamle måneder uten det).
     var months = state.monthHistory.slice(-3);
     var rev = months.reduce(function (s, m) { return s + Math.max(0, m.revenue); }, 0);
-    var prof = months.reduce(function (s, m) { return s + m.profit; }, 0);
+    var prof = months.reduce(function (s, m) { return s + (typeof m.operating === 'number' ? m.operating : m.profit); }, 0);
     var margin = rev > 0 ? prof / rev : 0;
     var profPts = months.length ? Math.round(clamp(margin * k.marginWeight, -k.marginMax, k.marginMax)) : 0;
     parts.push({ id: 'profit', label: 'Resultat', points: profPts,

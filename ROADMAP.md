@@ -1367,71 +1367,426 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
   - Ctrl+K (Cmd+K) åpner og lukker, også mens du skriver i et felt. ↑ ↓ og Tab velger, Enter går dit, Esc lukker, og søket tar tastene før andre vinduer. Uten søkeord står handlingene.
   - Knappen med forstørrelsesglass står i toppfeltet, også i den lukkede raden på mobil.
 
-## Fase 93 – Forvalter: investeringene
-- [ ] En forvalter kan ta seg av fond og fast sparing etter en profil (forsiktig, balansert, offensiv), med et lite honorar
-- [ ] Kort månedsrapport fra forvalteren i stedet for mange små valg; du kan ta over igjen når som helst
+## Fase 93 – Konsern: riktige tall i verdikjeden og antall ansatte
+- [x] Verdikjeden viser «full effekt (160 nivåer)» når lenken er full og «4 av 10 nivåer til full effekt» før det, ikke «160 av 10 nivåer» (`Config.group.chainFull`, ui-group.js ved `r.levels`)
+- [x] Antall ansatte bruker `Engine.num` i nøkkeltallet og i tabellraden («452 016», ikke «452016»)
+  - Også på siden for et selskap og i «Ansatte i alt» i Oversikt.
 
-## Fase 94 – Forvalter: forsikring og veldedighet
-- [ ] Forvalteren kan holde forsikringene oppdatert etter profilen (dekke det som er verdt det)
-- [ ] Og gi til veldedighet etter et fast budsjett og formål, med linje i månedsrapporten
+## Fase 94 – Forvalter: investeringene
+- [x] En forvalter kan ta seg av fond og fast sparing etter en profil (forsiktig, balansert, offensiv), med et lite honorar
+  - `js/steward.js` (Steward, `state.steward.invest`, `Config.investments.steward`): profilene har vekter per fond og en spareandel av lønna (10, 20 eller 30 %). Ved månedsslutt tar forvalteren honoraret (0,6 % av fondene i året), sparer etter profilen og flytter fondene tilbake når en andel er mer enn 5 prosentpoeng fra målet. Den vanlige faste sparingen står mens forvalteren styrer.
+- [x] Kort månedsrapport fra forvalteren i stedet for mange små valg; du kan ta over igjen når som helst
+  - Én linje i loggen og i månedsrapporten («Forvalteren: satte inn 4 800 kr, flyttet 598 531 kr tilbake til profilen, honorar 499 kr. Fondene er verdt 1 002 352 kr.»). Kortet «Forvalter» i Portefølje har profilene som knapper og «Ta over selv»; fondene står som de er når du tar over.
 
-## Fase 95 – Fest egne nøkkeltall i Oversikt
-- [ ] Et tall eller en minigraf fra hvilket som helst kort (fotballtabellen, kursen, kassa i et datterselskap) kan festes til Oversikt
-- [ ] De festede tallene kan flyttes og fjernes, og lagres i `state.ui`
+## Fase 95 – Forvalter: forsikring og veldedighet
+- [x] Forvalteren kan holde forsikringene oppdatert etter profilen (dekke det som er verdt det)
+  - Bryteren «La forvalteren styre» i Forsikring. Ved månedsslutt (før premien) tegner og sier forvalteren opp etter `Insurance.risk`: forsiktig tar alle, balansert de som dekker rundt det de koster, offensiv bare de som lønner seg godt. Bryterne per forsikring er låst så lenge.
+- [x] Og gi til veldedighet etter et fast budsjett og formål, med linje i månedsrapporten
+  - «Fast gave» i Veldedighet: beløp (10 k til 1 mill. i måneden) og formål, via `Charity.give`. Uten nok penger hoppes gaven over, med varsel i loggen. Månedsrapporten viser gaven ved siden av forvalterens rapport.
 
-## Fase 96 – Sluttspill: rivalene kan nås
-- [ ] Rivalenes vekst følger markedssyklusen og konsernets størrelse i stedet for fast 6–12 % i året (i en lagring fra år 41 var de største på 1 000 og 500 mrd.)
-- [ ] De største rivalene kan tape verdi i dårlige år, så en sterk spiller kan nå toppen sent i spillet
+## Fase 96 – Fest egne nøkkeltall i Oversikt
+- [x] Et tall eller en minigraf fra hvilket som helst kort (fotballtabellen, kursen, kassa i et datterselskap) kan festes til Oversikt
+  - Nåla øverst til høyre i 14 kort (grafen i Drift, Markedsføring, Kundetilfredshet, Ansatte, Konsern, Rangering, Børs, Flyselskap, Finansiering, Kredittvurdering, Deg, Portefølje, Fotballklubb, og Status med alle tallene) åpner en liste over tallene derfra. Datterselskapene har «Fest i Oversikt» på siden for selskapet; de har ikke egen kasse, så det er resultatet forrige måned som festes. Tall som ikke finnes ennå (kursen før børsnotering), står ikke i lista.
+- [x] De festede tallene kan flyttes og fjernes, og lagres i `state.ui`
+  - Tallene står under nøkkeltallene i Status, med minigraf der det finnes historikk, og ‹ › × → for å flytte, fjerne og gå dit (med mus vises knappene når du peker på tallet). Høyst 8. Et system som er skrudd av, eller et solgt selskap, forsvinner fra raden.
 
-## Fase 97 – Sluttspill: kjøp en rival
-- [ ] Bud på hele rivalkonsernet fra Konsern (bygger på aksjene i rivalene fra fase 72): pris etter verdien og andelen du alt eier
-- [ ] Rivalen kan svare med motbud eller en «hvit ridder»; et vellykket kjøp gir deg selskapene deres, en plass høyere på rangeringen, avisoppslag og tidslinje
+## Fase 97 – Sluttspill: rivalene kan nås
+- [x] Rivalenes vekst følger markedssyklusen og konsernets størrelse i stedet for fast 6–12 % i året (i en lagring fra år 41 var de største på 1 000 og 500 mrd.)
+  - Veksten er nå trend + syklus + støy. Trenden er den gamle veksten minus 1,8 prosentpoeng per tidobling over 100 mill., så de største krymper litt over tid. Syklusen er den samme som for fondene (±14 % i året), ganget med 0,4–1 etter størrelsen, og finanskrise og pandemi trekker 1,5 % i måneden. Gulvet er 15 % av startverdien (før 30 %).
+  - Profilen til en rival viser veksten nå (kan være negativ: «de krymper 3 % i året nå»), og «går forbi om» sier ingenting over 30 år.
+- [x] De største rivalene kan tape verdi i dårlige år, så en sterk spiller kan nå toppen sent i spillet
+  - Boten (45 år, tre bransjer): toppen var 1 000 mrd. etter 40 år, nå 145–180 mrd. Boten når 2.–4. plass etter 40 år (før 7.), med 53–77 mrd. En spiller som vokser dobbelt så fort, når toppen rundt år 35–40. De første fem årene er som før.
 
-## Fase 98 – Sluttspill: en ny by bygd fra bunnen
-- [ ] Verdensprosjekt etter megaprosjektene: en ny by på et sted du velger, som koster mange mrd. og bygges i etapper over flere år
-- [ ] Etappene kan bli forsinket eller sprenge budsjettet (egen tilfeldighet via `Investments.dayNoise`), med valg underveis
+## Fase 98 – Sluttspill: kjøp en rival
+- [x] Bud på hele rivalkonsernet fra Konsern (bygger på aksjene i rivalene fra fase 72): pris etter verdien og andelen du alt eier
+  - I profilen til en rival (Rangering): tre bud, 20, 35 og 50 % over verdien, med pris og sjanse for ja. Du betaler bare for aksjene du ikke eier privat, og en styreplass (10 %) gir bedre sjanse. Markedet teller også: bedre sjanse i nedgang, dårligere på toppen. Konsernet ditt må være verdt minst en fjerdedel av rivalen, og pengene må stå i kassa. Pengene trekkes først når handelen er klar.
+- [x] Rivalen kan svare med motbud eller en «hvit ridder»; et vellykket kjøp gir deg selskapene deres, en plass høyere på rangeringen, avisoppslag og tidslinje
+  - Styret svarer etter 20 dager: ja, nei (nytt bud tidligst om et halvt år), motbud (15 prosentpoeng mer) eller hvit ridder (den største andre rivalen byr 15 % mer; du kan by 5 % over den, ellers blir rivalen 10 % større). Motbud og hvit ridder er valg i vinduet.
+  - Et rivalkonsern er verdt mye mer enn hundrevis av vanlige datterselskaper, så det blir et datterkonsern: verdien teller i selskapsverdien og følger samme vekstmodell som rivalene, og det betaler 3 % i utbytte i året. Du får også opptil seks av selskapene deres som datterselskaper med ledere. Rivalen forsvinner fra listen, og et kjøp over deg gir en plass høyere. Kjøpet er et stort øyeblikk i tidslinjen og står i avisen.
 
-## Fase 99 – Sluttspill: byen lever
-- [ ] Den ferdige byen vises på kartet, gir datterselskapene i landet flere kunder og gir leieinntekter og prestisje
-- [ ] Feiringsskjerm, avis og tidslinje når byen er ferdig, og byen vokser litt hvert år
+## Fase 99 – Patenter: velg det beste for alle
+- [x] Knappen «Velg det beste for alle» øverst i patentkortet setter hvert patent til lisens eller eksklusivt etter `Patents.compare` (der `can` er sann), med angre og ett varsel med summen; i en lagring fra år 50 sto 48 av 56 patenter på det dårligste valget (60,5 mot ca. 74,6 mill. kr i måneden)
+- [x] Sammendraget sier hvor mange som står på det dårligste valget, og hva det koster i måneden
+  - Forsknings- og rompatentene avgjøres hver for seg. Produktpatentene deler kapasiteten hjemme, så de byttes ett om gangen, det som gir mest først, og et patent som gir under 1 000 kr mer i måneden blir stående. Knappen viser summen, byttet kan angres, og loggen får én linje.
 
-## Fase 100 – Mars som marked: landet på kartet
-- [ ] Når kolonien (versjon 8) er nådd, blir Mars et marked med egen kontur/innfelt kart, egen risiko og transport via egne raketter
-- [ ] Landskuffen viser hva som passer på Mars (bransjer etter `World.culture`)
+## Fase 100 – Romselskapet: riktige tall og tekster
+- [x] Satellittlinja bruker komma («+3,2 %», ikke «+3.2 %»)
+- [x] Linja «Igjen av mannskap til mars: ca. 0 kr og ca. 0 dager» skjules eller sier «Raketten er klar» når alt er bygget, og «Mars» har stor M
+  - Linja sier «Raketten er klar til oppskyting.» når alt er bygget, og «rundt» i stedet for «ca.». Mens raketten settes sammen (delene er ferdige), står bare dagene. `Space.lowerName` gjør bare første bokstav liten, også i loggens «Neste mål» og i tittelen på bildet når ferden er på vei.
 
-## Fase 101 – Mars som marked: datterselskaper
-- [ ] Datterselskaper på Mars med høy risiko og store inntekter, forsinkelser når oppskytingsvinduet er stengt, og kostnader som faller med romteknologien
-- [ ] Mars-selskapene teller i konsernet, rangeringen og poengsummen
+## Fase 101 – Varsler som står halve året
+- [x] Sjekk `idle-staff`, `stock-pressure` og `club-empty` med `tests/savecheck.js` på en sen lagring (de sto 182, 173 og 141 av 360 dager): enten får de en handling med ett klikk i varselet (for eksempel «Si opp 2», «Øk utbyttet»), eller de venter lenger / krever mer før de vises
+- [x] Etter fasen står ingen av dem over 80 % av dagene i savecheck, og terskelen er forklart i en kommentar
+  - `idle-staff`: kundetallet svinger mye fra dag til dag (i app-lagringen 88–295), så varselet krever nå ansatte for mye hver dag i 14 dager (`Config.staff.idleDays`, `Staff.steadyIdle`) og viser det minste antallet. 182 → 58 dager (år 50), 11 dager (år 46).
+  - `stock-pressure`: venter når kvartalet ligger an til å slå forventningene (`Stock.quarterProgress().onTrack`), for da er det ingenting å gjøre. 173 → 0 dager.
+  - `club-empty`: står som før (141 og 179 dager). Tapet er ekte: 431 medlemmer gikk på et år på grunn av tomme hyller, mot rundt 150 i klubben. Lengre vindu og høyere andel (7–30 dager, 5–20 %) endret lite. Teksten har ikke lenger «ca.».
 
-## Fase 102 – Sluttspill: flaggskipnivåer over 20
-- [ ] Datterselskaper på nivå 20 kan bli «flaggskip» i noen få trinn som koster mye og gir lite ekstra, som et sted å bruke penger sent i spillet
-- [ ] Flaggskipene merkes i konserntabellen og på kartet
+## Fase 102 – Flyselskapet: tallene nå, ikke forrige måned
+- [x] Rutetabellen viser belegg og resultat nå (med sesongen, `Airline.week`), og forrige måned ved siden av; i en lagring fra januar sto alle rutene med «100 %» fra desember mens de var 57–83 % fulle og ni av tolv tapte penger
+- [x] Ruter som taper penger også ved den beste prisen (`bestPrice`), merkes «Taper penger ved alle priser: færre avganger, et annet fly eller legg ned»
+- [x] Sjekk med lagringen fra dag 17941 (år 50): selskapet gikk fra +0,6 mill. til −6,1 mill. kr i måneden på et år med 100 % belegg i tabellen; etter fasen skal tabellen vise det, og `tests/savecheck.js` skal ikke vise jevnt underskudd med prisene fra fase 103
+  - `Airline.routesNow` gir hver rute nå (sesong, drivstoff og pris i dag) per måned, med sin del av de faste kostnadene etter setene, som forrige måned. Tabellen og nøkkeltallene viser nå, forrige måned står under.
+  - Funnet: de faste kostnadene (13 mill. i måneden i lagringen) ble ført i månedsslutten og så én gang til i neste måneds kostnader, og siste dag i måneden havnet i neste måned. Kassa var riktig, men «forrige måned» viste −5,8 mill. når rutene til sammen tjente +7,1 mill. Etter rettingen viser lagringen +5,6–5,9 mill. etter skatt fra april til oktober og underskudd i januar–mars (lavsesong og fornyet drivstoffsikring på 32 mill.).
+  - «Taper ved alle priser» regnes på rutens egne kostnader (drivstoff, mannskap, landing), ikke de faste: en rute som dekker sine egne, bidrar. I lagringen gjelder det Argentina (og USA i februar). I et nytt testspill taper også flere av de foreslåtte rutene ved alle priser: verdt å se på i fase 103.
 
-## Fase 103 – Motoren: inntekter som kostnader
-- [ ] `Engine.addIncome(state, beløp, kategori)` som speiler `addCost`: kassa, `month.revenue` og `totals.revenue` på ett sted
-- [ ] Inntektskategorier i `Config` (salg, renter, leie, leverandører, royalty, patenter, romfart, franchise, datterselskaper), og alle steder som i dag legger inn inntekter for hånd, bruker funksjonen
-- [ ] Månedsrapporten viser hvor inntektene kommer fra
+## Fase 103 – Flyselskapet: prisene følger sesongen
+- [x] Knappen «Juster alle priser» øverst i rutetabellen setter hver rute til `bestPrice`, med angre
+- [x] Bryter for automatisk pris per rute (eller for hele selskapet) som justerer prisen ved hvert månedsskifte etter sesongen, og logger det kort
+  - Én bryter for hele selskapet (`airline.autoPrice`). Den justerer med en gang den slås på, og på første dag i hver måned («Prisene er justert for mars: 4 opp, 2 ned.»). Knappen viser hva justeringen gir i måneden.
+  - Lagringen fra år 50 (dag 17941), ett år: med faste priser −13 mill. kr, med automatisk pris +86 mill. kr. Bare januar går i minus (fornyet drivstoffsikring på 32 mill.).
 
-## Fase 104 – Motoren: konkurs bare én gang
-- [ ] `bankrupt` kalles høyst én gang per dag (ikke én gang per ubetalt regning i løkken), og grunnen er regningen som har vært ubetalt lengst
-- [ ] Test med flere regninger som er for gamle samme dag
+## Fase 104 – Sluttspill: en ny by bygd fra bunnen
+- [x] Verdensprosjekt etter megaprosjektene: en ny by på et sted du velger, som koster mange mrd. og bygges i etapper over flere år
+  - Kortet «Ny by» i Konsern → Børs og vekst kommer når seks av ni megaprosjekter står, og byen kan grunnlegges når alle ni står. Fem steder (fjord i Nord-Norge, ørken utenfor Dubai, kyst nord for Rio, prærien i Texas, bukt i Queensland) med egen pris og risiko, og et navn du velger (forslag: etternavnet ditt + vik/stad/havn …).
+  - Fem etapper (planer og tomt, veier/vann/strøm, boliger, sentrum, skoler/sykehus/bane): 15–21 mrd. og rundt 4,3 år. Hver etappe betales når den starter, neste starter av seg selv eller venter til kassa rekker. En uferdig by teller 60 % av det den har kostet i selskapsverdien.
+  - Lagringen fra år 40 (39 mrd. i kassa): byen sto ferdig etter 4,3–4,9 år, og kassa var aldri under 38 mrd.
+- [x] Etappene kan bli forsinket eller sprenge budsjettet (egen tilfeldighet via `Investments.dayNoise`), med valg underveis
+  - Forsinkelse (20–45 % av etappen): godta, eller sett inn flere folk for penger. Budsjettsprekk (15–40 %): betal, kutt i standarden (byen blir 8 % dårligere, brukes i fase 105) eller vent og forhandle (180 dager, halve regningen). Tekstene følger stedet (snøstorm, sandstorm, regntid, streik, syklon).
 
-## Fase 105 – Motoren: systemliste for daglige steg
-- [ ] `Engine.tick` deles i navngitte steg, og modulene står i en liste (`Engine.SYSTEMS`) med fast rekkefølge i stedet for kall spredt i én funksjon på 280 linjer
-- [ ] Samme rekkefølge som før, så testene med faste tilfeldige tall gir samme resultat
+## Fase 105 – Sluttspill: byen lever
+- [x] Den ferdige byen vises på kartet, gir datterselskapene i landet flere kunder og gir leieinntekter og prestisje
+  - Stjerne med navnet på kartet (en stiplet ring mens byen bygges). Leie 5 % av det byen kostet i året, betalt ved månedsslutt (lagringen fra år 40: 70 mill. kr i måneden). Datterselskapene i landet +8 % omsetning (står på selskapssiden), prestisje +4. Alt ganges med standarden, så kutt underveis gir mindre.
+  - Den ferdige byen teller fullt i selskapsverdien (60 % mens den bygges). Kortet viser leie, innbyggere, kunder i landet og prestisje.
+- [x] Feiringsskjerm, avis og tidslinje når byen er ferdig, og byen vokser litt hvert år
+  - Stort øyeblikk i tidslinjen (feiringen og avisen kommer derfra). Hvert år på dagen byen sto ferdig: +3 % (40 000 innbyggere ved start, høyst 1,6 ganger), mer leie, flere kunder og høyere verdi; avisen skriver om det hvert femte år.
 
-## Fase 106 – Motoren: månedsslutt og årsslutt i systemlisten
-- [ ] Systemene kan ha `daily`, `monthEnd` og `yearEnd`; månedsslutten i `Engine.tick` flyttes dit
-- [ ] Et system kan skrus av (forbereder fokusmodusen i fase 90–91), og `tests/perf.js` kan vise tid per system
+## Fase 106 – Mars som marked: landet på kartet
+- [x] Når kolonien (versjon 8) er nådd, blir Mars et marked med egen kontur/innfelt kart, egen risiko og transport via egne raketter
+  - Mars er et innfelt kart nede til venstre på verdenskartet (rød planet med kolonien), og et klikk åpner landskuffen. Logg og tidslinje når Mars åpner (ikke egen feiring: kolonien er alt feiret dagen før).
+  - Tallene: marked 0,4 x, kostnader 250 %, avgift 10 % til kolonien, ingen konkurranse og ingen valuta. Frakt 20 % av omsetningen med egne raketter i oppskytingsvinduene hver 24. måned (kuffen sier når neste vindu åpner).
+  - Risiko: støvstorm (5 % per måned, halv omsetning i 30 dager), med egen tilfeldighet. Mars står ikke i listen over land, så alt som går gjennom landene på jorda er uendret. Følger bryteren for romfarten.
+- [x] Landskuffen viser hva som passer på Mars (bransjer etter `World.culture`)
+  - Alle 13 bransjer sortert med prosent, stolpe og en kort grunn: energi 160 %, eiendom 150 %, verksted 140 % øverst; klesmerke, rederi og matbil nederst.
 
-## Fase 107 – Timene dine: hvem som leder, og hvor tiden går
+## Fase 107 – Mars som marked: datterselskaper
+- [x] Datterselskaper på Mars med høy risiko og store inntekter, forsinkelser når oppskytingsvinduet er stengt, og kostnader som faller med romteknologien
+  - Selskapet bestilles i landskuffen for Mars og betales med en gang (6 ganger prisen i Norge). Utstyret går med neste oppskytingsvindu og er fram 150 dager etter. Når vinduet er stengt, kan det ta over to år. Utvidelser venter på raketten på samme måte, én om gangen («utvidelse på vei»).
+  - Kolonistene betaler mye: omsetningen ×5, så et energiselskap tjener 2–3 ganger så mye som i USA. Frakten tar 20 % av omsetningen. Risikoen: støvstormer (fase 106) og trykkfall (2 % per selskap og måned, stengt i 20 dager, egen tilfeldighet).
+  - Romteknologien (Frontier, nivå 0–4) gir 15 % mindre frakt og 10 % lavere faste kostnader per nivå. Energi på nivå 1 tjener 0,9 mill. kr i måneden uten romteknologi og 1,4 mill. kr med full.
+- [x] Mars-selskapene teller i konsernet, rangeringen og poengsummen
+  - De er vanlige datterselskaper (konserntabellen, selskapssiden med «Kolonistene betaler mye», verdien og dermed rangeringen). Poengsummen har en egen rad: 25 poeng per nivå på Mars. Første selskap på Mars er et stort øyeblikk.
+  - Lagringen fra år 50 med fem Mars-selskaper i tre år: ingen NaN, 1,9 ms per dag.
+
+## Fase 108 – Sluttspill: flaggskipnivåer over 20
+- [x] Datterselskaper på nivå 20 kan bli «flaggskip» i noen få trinn som koster mye og gir lite ekstra, som et sted å bruke penger sent i spillet
+  - Fem trinn. «Utvid» blir «Flaggskip N (pris)» på nivå 20. Trinn 1 koster 4 ganger utvidelsen til nivå 20, og hvert trinn dobbelt så mye som det forrige. Hvert trinn gir 3 % mer omsetning (står på selskapssiden), og en fjerdedel av prisen teller i verdien. Føres som investering.
+  - Lagringen fra år 50: alle 48 selskapene på nivå 20 til topps koster 175 mrd. (kassa har 101). 27 mrd. brukt på flaggskip senket selskapsverdien fra 134 til 129 mrd., og ingen trinn betaler seg innen 10 år. Første flaggskip og første på øverste trinn går i tidslinjen.
+- [x] Flaggskipene merkes i konserntabellen og på kartet
+  - Tabellen: stjerne og trinn ved nivået, og sorteringen på nivå setter flaggskipene øverst blant nivå 20. Kartet: en stjerne ved landprikken, og antallet flaggskip når du holder over landet.
+
+## Fase 109 – Sluttspill: pengene får noe å gjøre
+- [x] Når kassa er mye større enn det spillet kan bruke (for eksempel over 10 × årsresultatet), gir rådgiveren et råd som peker på de store målene: kjøp en rival, den nye byen, Mars som marked, eller utbytte til deg selv
+  - Grensen er 8 års resultat og minst 1 mrd. i kassa. Målene i rekkefølge: megaprosjektene, så byen, det største rivalkonsernet du har råd til, et selskap på Mars (eller å nå Mars), flaggskip, og utbytte. Rådet peker på det første du har råd til.
+  - Nytt: utbytte til deg selv når konsernet ikke er på børs (Finans, under eierskap). To års resultat blir stående, skatten er 35 %, og du tar ut 10, 25 eller 50 % av resten. På børs går utbyttet som før via Børs.
+  - Lagringene dine fra år 40 og 50 har kassa på 10 års resultat begge to, så rådet kommer der.
+- [x] Oversikt viser hvor mye kassa har vokst siste år og hva som er neste store mål, så 100 mrd. kr i kassa ikke bare er et tall som vokser
+  - Kortet «Kassa og neste mål» (fra 1 mrd. i kassa og et halvt års historikk): kassa, veksten siste år, hvor mange års resultat den er, neste store mål med knapp, og de andre målene med pris.
+
+## Fase 110 – Motoren: konkurs bare én gang
+- [x] `bankrupt` kalles høyst én gang per dag (ikke én gang per ubetalt regning i løkken), og grunnen er regningen som har vært ubetalt lengst
+  - Løkken husker den eldste regningen over fristen (`tooOld`), og konkursen kommer etter løkken. Grunnen sier hvor mange dager den faktisk har vært ubetalt (før stod det alltid fristen, 14 dager).
+- [x] Test med flere regninger som er for gamle samme dag (tests/bankrupt110.test.js: én logglinje, eldste som grunn, og fristen dag for dag)
+
+## Fase 111 – Motoren: inntekter som kostnader
+- [x] `Engine.addIncome(state, beløp, kategori)` som speiler `addCost`: kassa, `month.revenue` og `totals.revenue` på ett sted
+  - `{ cash: false }` fører bare regnskapet: salget (kassa får pengene ved salg og når kundene betaler), datterselskapene og flyselskapet (kassa får resultatet netto). Null og minus gjør ingenting.
+- [x] Inntektskategorier i `Config` (salg, renter, leie, leverandører, royalty, patenter, romfart, franchise, datterselskaper), og alle steder som i dag legger inn inntekter for hånd, bruker funksjonen
+  - 16 steder i 9 filer er byttet ut (`Config.incomeCategories`, pluss «annet»). Utbytte fra kjøpte rivaler er «datterselskaper». En test sjekker at ingen logikkfil fører `month.revenue` for hånd. Et spill på 400 dager gir nøyaktig samme tall før og etter.
+- [x] Månedsrapporten viser hvor inntektene kommer fra
+  - «Hvor pengene kom fra» står over «Hvor pengene gikk», med samme stolpe, bare når det er mer enn én kilde. Den som økte mest, er merket i grønt. `monthHistory[].incomes`.
+
+## Fase 112 – Motoren: systemliste for daglige steg
+- [x] `Engine.tick` deles i navngitte steg, og modulene står i en liste (`Engine.SYSTEMS`) med fast rekkefølge i stedet for kall spredt i én funksjon på 280 linjer
+  - 44 steg med `id`, `label`, `run(ctx)` og eventuelt `area` (loggområdet), `gate` (ser på nytt om spillet er slutt) og `alive` (hoppes over når spillet var slutt ved forrige gate). `tick` er nå 20 linjer.
+- [x] Samme rekkefølge som før, så testene med faste tilfeldige tall gir samme resultat
+  - Tre nye spill i 400 dager og lagringene fra år 40 og 50 i 200 dager gir byte for byte samme kasse, logg, aksjekurs og avis før og etter. Testene sjekker rekkefølgen og at konkurs eller død midt på dagen hopper over de samme stegene som før.
+- [x] Gjøres før flere systemer kommer til: fase 155–157 bygger på systemlisten
+
+## Fase 113 – Motoren: månedsslutt og årsslutt i systemlisten
+- [x] Systemene kan ha `daily`, `monthEnd` og `yearEnd`; månedsslutten i `Engine.tick` flyttes dit
+  - Krokene kjøres på stegets plass i lista. `month-bills` og `close-month` har bare `monthEnd`, årshistorikken (`recordYear`) er `yearEnd` i `close-month`, og det nye steget `new-month` starter måneden etterpå (som før). Modulene som sjekker månedsslutt inne i sin egen tick (konsern, fly, romfart, fotball …), er ikke flyttet: det ville endret rekkefølgen.
+  - Tre nye spill og lagringene fra år 40 og 50 (over årsskiftet dag 18 000) gir byte for byte samme tall før og etter.
+- [x] Et system kan skrus av (forbereder fokusmodusen i fase 90–91), og `tests/perf.js` kan vise tid per system
+  - `Engine.setSystem(id, på)` (lagres ikke i spillet), og stegene for franchise, romfart, fotball og samfunn er merket med `focus`. Ikke koblet til fokusmodusen ennå, siden modulene i dag kjører også når systemet er skjult.
+  - perf.js viser de seks tyngste stegene for det enorme konsernet: datterselskapene tar 75 % av tiden.
+
+## Fase 114 – Timene dine: hvem som leder, og hvor tiden går
 Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 4 t til to datterselskaper spilleren ledet uten å vite det), og timeraden viste bare 5 av dem.
-- [ ] Ved kjøp eller oppstart uten direktør blir du ikke leder i det stille (`Group.addSubsidiary` setter `manual` når du har ledige timer): spillet sier fra («Du leder Kronebanken selv: 2 t om dagen») eller lar deg velge
-- [ ] Regiondirektøren kan også ta over selskaper du leder selv (eget valg ved «ansett ledere»), og regionkortet viser «2 selskaper ledes av deg (4 t/dag)»
-- [ ] Timeraden i Drift viser alt som bruker timene: egne oppgaver, datterselskaper du leder, samfunnsroller (`Society.hours`, med lenke til Privat → Engasjement), og det som er fritt – og summen blir 10
+- [x] Ved kjøp eller oppstart uten direktør blir du ikke leder i det stille (`Group.addSubsidiary` setter `manual` når du har ledige timer): spillet sier fra («Du leder Kronebanken selv: 2 t om dagen») eller lar deg velge
+- [x] Regiondirektøren kan også ta over selskaper du leder selv (eget valg ved «ansett ledere»), og regionkortet viser «2 selskaper ledes av deg (4 t/dag)»
+- [x] Timeraden i Drift viser alt som bruker timene: egne oppgaver, datterselskaper du leder, samfunnsroller (`Society.hours`, med lenke til Privat → Engasjement), og det som er fritt – og summen blir 10
+
+## Fase 115 – Kreditt: en investering er ikke et tap
+- [x] `Credit.calc` regner marginen av driftsresultatet (`monthHistory[].operating`, fase 70), ikke hele resultatet. I en lagring fra år 54 falt vurderingen fra BBB til C da konsernet investerte 5,5 mrd. kontant, med 49 mrd. i kassa og ingen gjeld
+  - Gamle måneder uten `operating` bruker `profit` som før. Med lagringen gir måneden med investeringen nå +20 for resultatet (driftsmargin 53 %). Størrelsen (`Engine.creditValue`) ser fortsatt hele resultatet, slik fase 70 bestemte.
+- [x] Test: en stor `Engine.addInvest` endrer ikke «Resultat»-delen av kredittvurderingen
+  - `tests/credit115.test.js`. Begge testene feiler uten rettingen.
+
+## Fase 116 – Kreditt: purringer per dag, ikke per regning
+- [ ] Regninger som går over fristen samme dag, teller som én purring i `credit.late`. I lagringen ga én dag (19050) 40 purringer og største straff (−30) i et helt år; med 116 datterselskaper kommer mange skatteregninger på samme frist
+- [ ] Finn ut hvorfor så mange regninger ikke ble betalt den dagen med milliarder i kassa (etterslep i papirarbeidet?), og om spillet sa tydelig fra før det skjedde
+
+## Fase 117 – Drift: produksjonen bruker de rolige dagene
+- [ ] Automatisk produksjon ser på de neste dagene, ikke bare i dag: er det ledig kapasitet i helgen, lages det på lager før hverdagene (lagringen: rundt 216 kunder på hverdager mot kapasitet 203, og 128 i helgen). Bransjer der varen ikke holder seg (bakeriet), lager ikke på forhånd
+- [ ] Varslene om tomme hyller i kundeklubben (`club-empty`) og «for mange ansatte i produksjon» (`idle-staff`) står ikke mot hverandre (91 og 128 av 360 dager i lagringen); rådet sier heller at kapasiteten er for liten på hverdager
+- [ ] Bransjer uten fysisk vare (app) får tekst som passer, ikke «tomme hyller»
+
+## Fase 118 – Flyselskapet: tap med fulle fly sier fra
+- [ ] Varsel i Konsern når flyselskapet går i minus en måned, og når en rute taper ved alle priser (`Airline.routesNow().losing`), med knapp til ruta. I lagringen var alle 11 rutene fulle, men tapet vokste fra 0,1 til 1,9 mill. i måneden uten et eneste varsel
+- [ ] Rådet foreslår «Juster alle priser» når `Airline.pricePlan` gir en gevinst og automatisk prising er av
+- [ ] Balansen for de lengste rutene: Argentina (12 245 km) taper ved alle priser, fordi prisen som fyller flyet (7 550 kr) er langt under normalprisen (11 620 kr). Etterspørselen faller kanskje for bratt med avstanden (`demand.decayKm`)
+
+## Fase 119 – Daglig leder: sier hvorfor en bedre pris forkastes
+- [ ] Når testprisen ga mer, men under `trial.keepGain` (1 %), sier linja det («+2 596 kr/dag, for lite til å være sikker. Går tilbake til 4 287 kr.») i stedet for bare «Går tilbake»
+
+## Fase 120 – Beløp som vokser med formuen
+- [ ] Forvalterens sparing (180 000 kr i måneden i lagringen) og den faste gaven (høyst 1 mill. i måneden) har valg som passer en formue på mange mrd., eller følger en andel av formuen
+- [ ] Skader med fast beløp (`Config.insurance.repairCost`, «Ny server etter krasj» 4 000 kr) skaleres med bedriften, så de ikke blir støy ved siden av forlik på 250 mill.
+
+## Fase 121 – Konsern: patentkortet holder seg kort
+- [ ] Patentkortet viser de 5–6 viktigste patentene (snart utløpt eller mest inntekt) og resten bak «Vis alle 48»; med 48 patenter var kortet 8 779 px og ga et hull på 7 700 px i «Børs og vekst»
+- [ ] Eksklusiv-knappen er grå med grunnen når den gir +0 kr/mnd (ikke varer til flere kunder), og sammendraget sier hvor mange det gjelder, i stedet for samme forklaring på hver rad
+
+## Fase 122 – Konsern: romselskapet og flyselskapet får plass
+- [ ] Romselskapet og flyselskapet får egen underfane i Konsern («Rom og fly»), eller står først i «Børs og vekst» når de finnes (i dag nederst, under patenter og megaprosjekter)
+- [ ] Snarveiene i undermenyen og `UI.goTo` peker til riktig underfane
+
+## Fase 123 – Romselskapet: satellitter og et kortere kort
+- [ ] Bryter for å erstatte tapte satellitter automatisk, og hva tapene har kostet («56 tapt, 840 mill. kr»)
+- [ ] Kortet deles i faner (Rakett, Virksomhet, Lenger ut) eller får «Vis mer» rundt forklaringene (i dag 1 785 px høyt)
+- [ ] Antall satellitter holdes oppe når erstatningen er på (lagringen fra år 50 hadde 22 av 24 og 68 tapt), og kortet sier fra når nettet er under fullt
+
+## Fase 124 – Konsern: tabellen på smal skjerm
+- [ ] Landgruppene i konserntabellen er lukket som standard under ca. 900 px, eller radkortene gjøres mer kompakte (46 selskaper ga 12 483 px på ca. 800 px bredde)
+- [ ] Valget husker hvilke land som er åpne (visningsvalg i localStorage)
+
+## Fase 125 – Flyselskapet: ny rute og en ryddigere tabell
+- [ ] «Ny rute» velger den beste ruten du kan åpne først, og land utenfor rekkevidde står nederst eller grå (i dag står Sydney først, «for langt»)
+- [ ] Prisknappen og «⋯» står i egne kolonner, så hver rute er én linje i tabellen; flåten og drivstoffet kan legges bak faner i kortet (i dag 1 432 px høyt)
+
+## Fase 126 – Romselskapet: sjansen forklart
+- [ ] Kortet viser hva sjansen består av (delene og risikoen ved ferden, `v.risk` i `Space.chance`), for eksempel «Delene 97 %, risiko ved ferden −14 %»; i en lagring sto sjansen på 83 % med deler på 96–100 %
+- [ ] Det finnes en måte å senke risikoen på, for eksempel mannskapsøvelser eller testferder som gir litt bedre sjanse per måned mens du venter på Mars-vinduet
+
+## Fase 127 – Penger: privatøkonomien i én oversikt
+- [ ] Kort øverst i Privat → Penger: penger inn og ut siste måned, fordelt på kilde (lønn, utbytte fra børsen, aksjer i rivaler, leie, fondsutbytte, styrehonorar, fotballklubben, salg) og bruk (eiendeler, gaver, kjøp, investeringer)
+- [ ] Graf over privat formue måned for måned; inntektene registreres der de skjer (i dag `personalWealth +=` på over ti steder)
+
+## Fase 128 – Penger: hvor pengene kommer fra, og beløp som passer
+- [ ] Linjer øverst i Penger: «Lønn 0 kr/mnd · endre i Liv →» og «Utbytte fra konsernet: se Børs →», så det er tydelig hvordan penger flyttes fra selskapet til privat
+- [ ] Beløpsknappene i fondene følger formuen (for eksempel 1 %, 10 % og «alt»), og «Eget beløp» vises direkte i stedet for bak «⋯» (med 888 mill. privat er «+1 mill.» ca. 0,1 %)
+
+## Fase 129 – Penger: aksjer i rivalene forklarer grå knapper
+- [ ] Grunnen til grå knapper («Høyst 2,6 mill. til», «Mangler 70 mill. i privat formue») står under knappene, ikke bare i `title` (virker ikke på mobil)
+- [ ] Knapp for «Kjøp opp til 49 %»
+
+## Fase 130 – Innstillingene: fanene står stille
+- [ ] Dialogen får fast høyde (eller fast topp), så fanerekken ikke flytter seg når du bytter fane (målt: 174, 74 og 224 px fra toppen i Spill, Lagring og Avansert)
+- [ ] Fanerekken står fast øverst når innholdet ruller (Lagring er høyere enn dialogen)
+
+## Fase 131 – Innstillingene: ryddigere faner
+- [ ] Fanen Spill får små overskrifter (Tid, Lyd, Visning), og forklaringen om musikken vises bare når musikken er på
+- [ ] I Lagring står «Hent inn til» ved importen, ikke over «Last ned lagring» (eller Eksport og Import deles i to)
+- [ ] En linje sier at innstillingene gjelder alle spill på denne enheten, og Spill har en lenke for å starte innføringen og tipsene på nytt
+
+## Fase 132 – Innstillingene: utviklerpanelet sier fra først
+- [ ] Første gang i et spill spør «Åpne utviklerpanel» med `UIKit.ask` at spillet blir merket som testet (`devUsed`, vises i dynastitavla)
+- [ ] Teksten i Avansert sier det samme, ikke bare «for å teste spillet»
+
+## Fase 133 – Innstillingene: tilgjengelighet
+- [ ] Valg for tekststørrelse og høy kontrast
+- [ ] Farger som virker for fargeblinde: et valg som bytter rødt/grønt (resultater, børsterminalen, grafer) til blått/oransje, og tegn eller piler i tillegg til farge
+
+## Fase 134 – Fotballklubben: stadion som passer klubben
+- [ ] Kapasiteten vokser mer per trinn, så et fullt utbygd stadion passer en toppklubb (i dag høyst ca. 19 700 plasser med `seats: 600, growth: 1.15`, mot 266 000 supportere og 72 000 medlemmer i en lagring fra år 45)
+- [ ] «Nytt stadion» som stort sluttprosjekt (40 000–60 000 plasser) med byggetid og navnerett, når det gamle er fullt utbygd
+
+## Fase 135 – Fotballklubben: noe å strekke seg etter på toppen
+- [ ] En Europa-turnering med sluttspill og finale etter gruppespillet
+- [ ] Klubbrekorder (ubeseiret sesong, flest mål, lengste seiersrekke) og motstandere som blir sterkere når du har dominert flere sesonger
+
+## Fase 136 – Fotballklubben: overganger og draktreklame
+- [ ] Med full tropp står «Full tropp: høyst 5 stjerner. Selg en først.» én gang øverst, og hvert tilbud viser hvem det ville erstatte («Bytt ut Aksel Eide (+5) med Ole Lien (+6)»)
+- [ ] Draktreklamen er sortert etter hva selskapet gir, med beløpet i lista, og den beste er foreslått (i dag over 40 selskaper i tilfeldig rekkefølge)
+
+## Fase 137 – Fotballklubben: trofeene samlet
+- [ ] Trofeene vises samlet med antall («Seriemester ×5, Europa-gruppa ×5, alle fire divisjonene»), og hele lista med år bak «Vis alle»
+
+## Fase 138 – Børsterminalen i lyst tema
+- [ ] Børskortet (`#stock-card`, fase 87) får lyse `--term-*`-farger under `[data-theme="light"]` og `prefers-color-scheme: light`, og `color-scheme: light` i kortet, i stedet for å være mørkt i begge temaer; det skal fortsatt se ut som en terminal (monospace, kurslinja, ravgult som aksent)
+- [ ] Opp og ned (`--term-up`/`--term-down`), kursgrafen og knappene har god nok kontrast på lys bakgrunn, og kortet er sjekket i begge temaer
+
+## Fase 139 – Ikoner: kran, penger og stadion
+- [ ] Kranen (`i-crane`, 🏗) ser ikke lenger ut som en galge: skrå bjelke mellom stolpe og bom, krok i stedet for kloss, og motvekt bakerst (eller et hus med stillas til Eiendomsutvikling); 🧱 får eget ikon
+- [ ] Penger (`i-coins`, 💰 💵 💸) er en myntstabel eller en seddel, ikke tre sylindre som ligner databaseikonet
+- [ ] Stadion (`i-stadium`, 🏟) er et ovalt stadion med tribuner og lysmaster, ikke en ring som ligner en tapetrull
+
+## Fase 140 – Romillustrasjonen: natta er mørk
+- [ ] Bakke, snø, bygg, vanntårn og paraboler blir mørke om natta (egen klasse etter `sky-night`/`sky-dusk`, ikke bare `season-*`); bare det flomlyset treffer er lyst, og kontrollbyggets vinduer lyser
+- [ ] Skylaget er mørkt om natta (silhuett mot nordlyset), ikke lyst mot den mørke himmelen
+
+## Fase 141 – Romillustrasjonen: sola og månen beveger seg
+- [ ] Sola går over himmelen om dagen og står lav og rød ved horisonten i skumringen; rakettens kant er lysere på solsiden
+- [ ] Månen har fase etter spilldagen og en bane over himmelen gjennom døgnet, i stedet for fast full måne på samme sted (`drawMoon`, `mx = 290, my = 70`)
+
+## Fase 142 – Romillustrasjonen: bildet fyller rammen
+- [ ] Utsnittet følger rakettens høyde: mer bakke og himmel for de små rakettene tidlig, mer rom senere (i dag står alt i nedre 40 %, og versjon 1 er liten i et stort bilde)
+- [ ] Romstasjonen gjøres mindre enn månen (i dag ca. 75 px mot månens 64), eller vises som et lite innfelt bilde
+
+## Fase 143 – Romillustrasjonen: navnet på små raketter
+- [ ] Navnet nedover raketten bruker forkortelse eller initialer («RAS») når det ikke får plass, i stedet for «ROM AS R…»
+
+## Fase 144 – Nordlyset: gardiner med stråler
+- [ ] Fargeovergang i høyden: lys grønn, skarp nedre kant som blekner oppover til gjennomsiktig, med svak rød-lilla topp (`linearGradient` i stedet for flat farge på `a1`/`a2` i `drawGround`)
+- [ ] 30–60 tynne loddrette stråler langs båndet med ulik høyde og styrke, og lett uskarphet (`feGaussianBlur`)
+
+## Fase 145 – Nordlyset: levende bevegelse
+- [ ] Strålene blinker hver for seg (ulik forsinkelse), gardinen bølger sakte, og av og til blusser nordlyset opp i noen sekunder; alt av når animasjoner er av
+- [ ] Stjernene bak nordlyset dempes der det er sterkt
+
+## Fase 146 – Nordlyset: lys på bakken og ulike netter
+- [ ] Svakt grønt skjær på snøen og refleks i havstripa i øst (passer med mørk natt i fase 140)
+- [ ] Styrken varierer fra natt til natt via `Investments.dayNoise` (noen netter uten, sjeldne netter med kraftig rødt nordlys), og nordlys kan også vises sent på høsten og tidlig på våren
+
+## Fase 147 – Lyden: hendelsene sier hvilken lyd de har
+- [ ] Logglinjer og hendelser kan ha `sound` (achievement, crisis, record …), og `UISettings.onRender` spiller den i stedet for å lete etter 🏆 og kriseord i teksten (`CRISIS`-uttrykket), så nye tekster og ikoner ikke gjør lyden stum eller feil
+- [ ] Test: prestasjon, krise og rekord gir riktig lyd uavhengig av teksten
+
+## Fase 148 – Lyden: musikk som ikke gjentar seg
+- [ ] Flere progresjoner per stemning (calm, good, tense), som byttes etter noen runder, med pauser og litt tilfeldige toner over akkordene
+- [ ] Myk overgang når stemningen skifter, i stedet for brått bytte ved neste takt
+
+## Fase 149 – Lyden: volum hver for seg og egne lyder for store øyeblikk
+- [ ] Eget volum for musikk og effekter i innstillingene, og musikken dempes litt mens en stor lyd (fanfare, oppskyting) spilles
+- [ ] Egne lyder for oppskyting, fotballfest og feiringsskjermen, i stedet for prestasjonslyden
+
+## Fase 150 – Lyden: færre lyder og ingen skurring
+- [ ] Felles grense for lydeffekter, for eksempel høyst én per sekund der den viktigste vinner (krise > rekord > prestasjon > valg > resten). Målt ved 20x: 27 lyder på 40 sekunder, noen samtidig
+- [ ] Månedsslutt-akkorden er stille (eller svakere) fra 10x
+- [ ] `DynamicsCompressor` på hovedvolumet (`master` i ui-sound.js), så lyder som kommer samtidig ikke skurrer
+
+## Fase 151 – Lyden: spilleren får vite om den
+- [ ] Lyd og musikk er av som standard: et lite valg på startskjermen eller et engangstips («Vil du ha lyd og musikk?»)
+- [ ] Prøvelyden ved volum er lengre enn salgs-«klinget» (0,1 s), for eksempel en kort akkord eller en takt med musikk
+
+## Fase 152 – Lyden: musikken følger spillet
+- [ ] Krisemusikken (`tense` i `UISound.moodFor`) bruker fare for konkurs (`Advisor.dangerBill`), negativ kassa eller en ekte krise, ikke én forfalt regning uansett størrelse
+- [ ] Valg i innstillingene om å dempe musikken når spillet er på pause og når fanen er skjult (`visibilitychange`)
+
+## Fase 153 – Ikoner: komet, stein og hakke
+- [ ] Kometen (`i-comet`, 🌠 ☄) er en stjerne med buede striper bak, ikke en fyrstikk
+- [ ] Steinen (`i-rock`, 🪨) er en rund, ujevn form med sprekk, ikke et telt
+- [ ] Hakken (`i-pickaxe`, ⛏) har et tykkere hode som er spisst i begge ender
+
+## Fase 154 – Ikoner: riktig ikon til emojien
+- [ ] Nye ikoner for dokument (📜 📄, i dag boka) og barn (👶 🧒, i dag en voksen person); 🎤 og 🌌 får ikon som passer, eller beholder emojien
+- [ ] Ørnen (`i-bird`, 🦅) og duen (`i-dove`, 🕊) er tydelig forskjellige i 16 px, eller slås sammen
+
+## Fase 155 – Motoren: faktorene i et register
+- [ ] Modulene melder inn faktorene sine med navn (`Engine.addFactor(type, id, fn)`, typene `demand`, `subRevenue`, `subVarCost`, `homeCost`), og `Engine.walkInDemand`, `Group.revenueFactor` og `Group.varCostRate` ganger sammen listen i stedet for å kalle rundt 12 og 10 moduler direkte
+- [ ] `Engine.factorList(state, type, sub)` gir hver faktor med navn og verdi (brukes i fase 165)
+- [ ] Samme tall som før: testene med faste tilfeldige tall og `tests/balance.js` gir samme resultat, og mellomlagringen (`shared` i group.js) beholdes, så `tests/perf.js` ikke blir tregere
+
+## Fase 156 – Motoren: alle systemer har samme form
+- [ ] Hvert system i `Engine.SYSTEMS` (fase 112–113) kan ha `ensure`, `daily`, `monthEnd`, `yearEnd`, `value`, `netWorth`, `prestige` og `score`
+- [ ] `Engine.operatingValue`, `Personal.netWorth`, `Personal.prestige` og `Score.calc` summerer listen i stedet for å kalle hvert system for hånd, og `Engine.ensureFields` kaller `ensure`
+- [ ] Test: verdi, formue, prestisje og poeng er like før og etter på en sen lagring, og et nytt system trenger bare en rad i listen
+
+## Fase 157 – Motoren: tilfeldighetene i et register
+- [ ] Frøene til `Investments.dayNoise` (1950, 2500, 3200, 5000, 7000, 7400, 7450, 7500, 9800 …) står med navn i én tabell, og koden bruker navnet i stedet for tallet
+- [ ] Test som sjekker at områdene ikke overlapper
+- [ ] Ingen frø endres, så alle spill gir samme tall som før
+
+## Fase 158 – Handlingene samlet per system
+- [ ] `handlers.act(system, handling, arg)` med en tabell per system (`{ run, undo, ask }`) i main.js i stedet for `personalAction`, `groupAction`, `spaceAction`, `footballAction` og egne `undoable`-varianter
+- [ ] `undo: true` pakker handlingen i `undoable`, `ask` spør med `UIKit.ask` først; knappene i ui-filene bruker samme data-attributt
+- [ ] UI-testene går som før
+
+## Fase 159 – Visningen: ui-group.js og ui.js delt opp
+- [ ] Flyselskapet til `ui-airline.js`, børsen (terminalen og kurslinja) til `ui-stock.js`, kartet og landskuffen til `ui-map.js`, rivalene og kjøp av rivaler til `ui-rivals.js`; ui-group.js (195 kB) beholder konserntabellen, selskapssiden og oppkjøp
+- [ ] ui.js (95 kB): innføringen (`HINTS`, `renderHint`, `placeCoach`) og varslene (`renderAlerts`, `statusStrip`) i egne filer
+- [ ] Ingen endring i oppførsel; UI-testene går som før
+
+## Fase 160 – Config delt per system
+- [ ] `js/config/*.js` (vanlige script-filer som legger til i `Config`) for rom, fly, fotball, investeringer, konsern, franchise osv.; config.js (116 kB) beholder bransjene, kalenderen og det felles
+- [ ] Testene og `tests/balance.js` får med de nye filene (de leser index.html), og tallene er de samme som før
+
+## Fase 161 – Dokumentasjonen: et kart, ikke fasehistorikk
+- [ ] CLAUDE.md får én kort seksjon per modul (formål, state-felt, koblinger, regler) i stedet for punkter per fase; fasehistorikken flyttes til en egen fil
+- [ ] Ferdige faser i ROADMAP.md flyttes til et arkiv, så roadmapen bare har det som gjenstår og «Senere»
+- [ ] CLAUDE.md under 25 kB uten å miste regler som fortsatt gjelder
+
+## Fase 162 – Innføringen: opplåsing på ett sted
+- [ ] Én tabell i Advisor (`UNLOCKS`: fane, kort, betingelse, tekst) sier når hvert kort og system vises, i stedet for egne `unlocked`-sjekker i frontier.js, spacebiz.js, franchise.js, ui-group.js m.fl.
+- [ ] Tabellen styrer også «Nytt» i statuslinjen, innføringen og søket (`UISearch.index` viser ikke det som er låst)
+- [ ] Test: hvert kort i index.html har en rad eller er alltid synlig
+
+## Fase 163 – Innføringen: spillet i trinn
+- [ ] Fire trinn: Butikken, Bedriften, Konsernet og Dynastiet, hvert med et mål og en pakke systemer fra `UNLOCKS`
+- [ ] Oversikt viser trinnet og hva som skal til for det neste; nytt trinn er et stort øyeblikk i tidslinjen (feiringsskjerm, avis)
+- [ ] Gamle lagringer settes i trinnet de allerede er i (`Engine.ensureFields`)
+
+## Fase 164 – Forklaringen: «Slik virker det» per system
+- [ ] Én kort forklaring per system (hva det gjør, hva som påvirker det og hva det påvirker), åpnet fra kortets «i» og fra søket (Ctrl+K)
+- [ ] Bygger på de faste `.hint`-tekstene og ordlisten (`GLOSSARY`), ikke en ny tekstsamling ved siden av; sammenhengene hentes fra registeret i fase 155
+
+## Fase 165 – Forklaringen: hva påvirker salget
+- [ ] Visning i Drift og på selskapssiden (`#sub-page`) med faktorene fra `Engine.factorList`, med navn og prosent (for eksempel +12 % kampanjer, −8 % konkurrenter), størst først
+- [ ] Faktorer fra systemer som er av eller ikke låst opp, vises ikke; hver rad lenker til kortet der den kan endres (`UI.goTo`)
+
+## Fase 166 – Eide virksomheter: felles kortmal
+- [ ] Romselskapet, flyselskapet, fotballklubben og franchise bruker samme oppsett: nøkkeltall øverst, handlinger, økonomi (inntekt, kostnad og resultat per måned) og historikk, som `.pane`-faner i kortet
+- [ ] Felles hjelper i UIKit (for eksempel `UIKit.venture(boks, { kpis, actions, economy, history })`), og nøkkeltallene kan festes (Pins)
+
+## Fase 167 – Konsern: forskningen samlet
+- [ ] Patenter og Felles forskning blir ett kort «Forskning» med `.pane`-faner (eller egen underfane), i tillegg til «Rom og fly» fra fase 122
+- [ ] Høyst 10 kort per underfane i Konsern; snarveiene og `UI.goTo` peker riktig
+
+## Fase 168 – Privat: livet og formuen hver for seg
+- [ ] Underfanene i Privat ryddes i «Deg og familien» (person, familie, eiendeler, samfunn) og «Formue og eierskap» (portefølje, investeringer, aksjer i rivalene, veldedighet); fotballklubben står sammen med de andre virksomhetene du eier (fase 166) eller som egen underfane
+- [ ] Bygger på fase 127 (privatøkonomien i én oversikt); `data-sub`, `markSubnav` og søket følger med
+
+## Fase 169 – Hendelser på tvers av systemene
+- [ ] Hendelser som rammer to systemer samtidig, med valg: fotballstjernen blir ansiktet utad for flyselskapet eller hjemmebedriften, en finanskrise gjør børsen, boligene og rivalbudene billigere samtidig, en satellitt finner malm som asteroidegruvene kan bruke, en flystreik stopper varene til datterselskapene
+- [ ] Hendelsene har `systems` (listen over systemer de gjelder) og vises bare når alle er i bruk og ikke skrudd av (`Focus.on`); oppfølgingene går via `Events.schedule`/`FOLLOWUPS`, tilfeldigheten via `Investments.dayNoise` med eget frø
+- [ ] Avisen og tidslinjen nevner begge systemene i samme sak, og en test sjekker at ingen slik hendelse kommer uten at systemene finnes
+
+## Fase 170 – Synergier: systemene belønner hverandre
+- [ ] Synergier som låses opp av kombinasjoner, i en tabell i Config (`Config.synergies`: krav, effekt, tekst), for eksempel flyselskap + romturisme gir turistruter til romhavnen, bank + eiendom gir billigere boliglån, medieselskap + stadion gir konserter med mer inntekt, satellitter + felles forskning gir raskere forskning
+- [ ] Effektene går via faktorregisteret fra fase 155 (eller `Group.revenueFactor`/`Engine.walkInDemand` om fase 155 ikke er gjort), og en ny synergi er en stor hendelse i tidslinjen
+- [ ] Visning: synergiene står i Verdikjeden-kortet, både de du har og de som er nær (mangler ett krav), med lenke til det som mangler (`UI.goTo`)
+
+## Fase 171 – Produktutvikling: noe å utvikle hele spillet
+- [ ] Hver bransje får en ny rad med 4–5 produkter i `Config.products` (`tier: 2`), som vises når de fem første er ferdige; dyrere og mer typiske for bransjen, med samme `demand`/`price`-form
+- [ ] Produkter kan gå ut på dato: etter `Config.products.fadeYears` år taper et produkt litt av effekten til det fornyes (billigere enn første gang), så kortet har noe å gjøre også sent i spillet
+- [ ] `tests/balance.js` innenfor grensene i `BANDS`; kvalitetsnivåene som før
+
+## Fase 172 – Felles forskning: større konsern, mer forskning
+- [ ] To prosjekter samtidig når konsernet har mange datterselskaper (`Config.groupRD.slots`, for eksempel 2 fra 20 selskaper), og høyeste nivå økes fra 5 med dyrere trinn
+- [ ] Et ferdig nivå kan gi et patent i bransjen (`Patents.candidates`), så forskningen og patentene henger sammen (forbereder fase 167)
+- [ ] Kortet viser nytten av neste nivå (`GroupRD.nextGain`) for hvert prosjekt som kan startes
+
+## Fase 173 – Hendelser i konsernet
+- [ ] 10–15 tilfeldige hendelser for konsernet, ikke hjemmebedriften: et datterselskap blir saksøkt, streik i et land, oppkjøpsrykter som løfter kursen, en storkunde til et datterselskap, brann på et anlegg, myndighetene gransker en fusjon (ikke direktører som slutter)
+- [ ] Hendelsene gjelder ett selskap eller ett land, står på selskapssiden (`#sub-page`) og i avisen, og noen har valg (`state.decisions`) og oppfølginger (`Events.schedule`)
+- [ ] Hvor ofte de kommer, følger antallet datterselskaper (ikke flere enn noen få i året), og beløpene skaleres med selskapet, ikke hjemmebedriften
+
+## Fase 174 – Prestasjoner og rekorder for de nyere systemene
+- [ ] 2–3 prestasjoner per system uten egne i dag: flyselskap, franchise, patenter, rivaler (bud og kjøp), den nye byen, Mars som marked, investeringer, veldedighet og samfunn; med `system` der fokusmodusen gjelder (`Focus.achievements`)
+- [ ] Nye rader på rekordtavla (`Records.ROWS`, `optional` når de er tomme): flest seire på rad i fotball, flest passasjerer på en måned, største rivalkjøp, største gave
+- [ ] Hver ny emoji har et ikon i `UIKit.EMOJI_ICONS` (UI-test)
+
+## Fase 175 – Samleobjekter: serier og museum
+- [ ] Flere navn per type i `Collect.NAMES`, så samme gjenstand sjelden kommer igjen
+- [ ] Serier: tre malerier av samme kunstner, en vinkjeller fra samme distrikt eller tre biler av samme merke gir en bonus i verdi og prestisje (`Collect.prestige`)
+- [ ] Samlingen kan lånes ut til et museum fra stiftelsen (`Charity`): ingen salg mens den er utlånt, men ettermæle og omdømme
+
+## Fase 176 – Utviklerpanelet: hopp til systemene
+- [ ] Handlinger i `DevTools.apply` for de nyere systemene: flyselskap med noen ruter, rakett ferdig til versjon N, fotballklubb kjøpt, rival klar til bud, ny by ferdig, Mars-kolonien landet
+- [ ] Panelet grupperer handlingene per system, og hver handling setter `state.stats.devUsed` som før; testes i `tests/*.test.js` (logikken) og vises i panelet
 
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 107. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 176. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
