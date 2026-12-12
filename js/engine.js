@@ -708,6 +708,7 @@ var Engine = (function () {
     // 8. Betal regninger som har forfalt
     var auto = adminOk(state);
     state.bills.sort(function (a, c) { return a.dueDay - c.dueDay; });
+    var tooOld = null;   // fase 110: regningen som har vært ubetalt lengst av dem som er over fristen
     state.bills = state.bills.filter(function (bill) {
       if (bill.dueDay > state.day) return true;
       // Med etterslep i papirarbeidet blir regninger betalt, men for sent.
@@ -738,11 +739,14 @@ var Engine = (function () {
         addLog(state, 'warn', 'Du betalte ' + formatMoney(part) + ' av ' + bill.text.toLowerCase() + '. Kreditor venter ' +
           Config.graceDays + ' dager på resten (' + formatMoney(bill.amount) + ').');
       }
-      if (state.day - bill.dueDay >= Config.graceDays) {
-        bankrupt(state, bill.text + ' har vært ubetalt i ' + Config.graceDays + ' dager, og kreditor begjærte deg konkurs.');
-      }
+      if (state.day - bill.dueDay >= Config.graceDays && (!tooOld || bill.dueDay < tooOld.dueDay)) tooOld = bill;
       return true;
     });
+    // Fase 110: konkurs høyst én gang per dag, med den eldste regningen som grunn.
+    if (tooOld && !state.gameOver) {
+      var unpaid = state.day - tooOld.dueDay;
+      bankrupt(state, tooOld.text + ' har vært ubetalt i ' + unpaid + ' dager, og kreditor begjærte deg konkurs.');
+    }
 
     Credit.daily(state);   // fase 31: ny karakter etter purringer, én gang per dag
 
