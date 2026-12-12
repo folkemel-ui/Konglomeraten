@@ -212,9 +212,11 @@ var Manager = (function () {
     // Testuka er over: sammenlign med målingen.
     remember(pr, pr.test, r);
     var base = pr.base, gain = r.profit - base.profit, keep = r.profit > base.profit * (1 + k.keepGain) && gain > 0;
+    // Fase 119: tjente testprisen litt mer, men under keepGain, sier lederen hvorfor den likevel går tilbake.
+    var small = !keep && gain > 0;
     var text = 'Prøvde ' + kr(pr.test) + ': ' + customersText(r.customers - base.customers) + ' om dagen, ' +
-      (keep ? (r.customers < base.customers ? 'men ' : 'og ') + signedKr(gain) + '/dag. Beholder ' + kr(pr.test) + '.'
-        : signedKr(gain) + '/dag. Går tilbake til ' + kr(pr.price) + '.');
+      (keep || small ? (r.customers < base.customers ? 'men ' : 'og ') : '') + signedKr(gain) + '/dag. ' +
+      (keep ? 'Beholder ' + kr(pr.test) + '.' : (small ? 'For lite til å være sikker. ' : '') + 'Går tilbake til ' + kr(pr.price) + '.');
     if (keep) { pr.price = pr.test; pr.misses = 0; }
     else {
       Engine.setPrice(state, pr.price);

@@ -1546,7 +1546,8 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Ikke endret: Argentina-ruta taper fordi den har 2 avganger i uka. Med 1 avgang og den beste prisen gir den rundt 4,1 mill. i måneden i snitt over året, og det sier varselet nå. Etterspørselen faller ikke for bratt med avstanden.
 
 ## Fase 119 – Daglig leder: sier hvorfor en bedre pris forkastes
-- [ ] Når testprisen ga mer, men under `trial.keepGain` (1 %), sier linja det («+2 596 kr/dag, for lite til å være sikker. Går tilbake til 4 287 kr.») i stedet for bare «Går tilbake»
+- [x] Når testprisen ga mer, men under `trial.keepGain` (1 %), sier linja det («+2 596 kr/dag, for lite til å være sikker. Går tilbake til 4 287 kr.») i stedet for bare «Går tilbake»
+  - `Manager.record`: tjente testprisen mer, men under terskelen, blir linja «Prøvde 4 501 kr: 8 færre kunder om dagen, men +2 596 kr/dag. For lite til å være sikker. Går tilbake til 4 287 kr.» Et tap er som før.
 
 ## Fase 120 – Beløp som vokser med formuen
 - [ ] Forvalterens sparing (180 000 kr i måneden i lagringen) og den faste gaven (høyst 1 mill. i måneden) har valg som passer en formue på mange mrd., eller følger en andel av formuen
