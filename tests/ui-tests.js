@@ -1568,6 +1568,26 @@
       report('Fase 138: romstasjonen er mindre enn månen', stW138 > 0 && stW138 < moonW138, Math.round(stW138) + ' mot ' + Math.round(moonW138));
       report('Fase 138: navnet forkortes med forbokstaver når det ikke får plass', US.shortName('Rom AS', 4) === 'RAS' && US.shortName('Rom AS', 10) === 'ROM AS' &&
         US.shortName('Test Romfart', 5) === 'TR' && US.shortName('Nordisk Romfart ASA', 8) === 'NRASA' && !/…/.test(US.shortName('Romfartsselskapet', 6)));
+      // Fase 139: gardiner med fargeovergang, stråler med uskarphet, animasjon bare når den er på, og dempede stjerner
+      var au139 = [1, 2, 3].map(function (a) { return US.scene(g37, { hour: 23, aurora: a }); });
+      var rays139 = au139.map(function (x) { return +x.querySelector('.aurora').dataset.rays; });
+      var a3 = au139[2], grad139 = a3.querySelector('linearGradient.au-grad'), band139 = a3.querySelector('.au-band');
+      report('Fase 139: gardinen har fargeovergang i høyden og 30–60 stråler med uskarphet', rays139[0] >= 30 && rays139[2] <= 60 && rays139[0] < rays139[2] &&
+        !!grad139 && grad139.querySelectorAll('stop').length === 4 && /url\(#/.test(band139.getAttribute('fill')) && !!a3.querySelector('filter feGaussianBlur') &&
+        /url\(#/.test(a3.querySelector('.au-rays').getAttribute('filter')) && grad139.classList.contains('red'), rays139.join(','));
+      w.document.body.appendChild(a3);
+      var noAnim139 = w.document.body.classList.contains('no-anim');
+      w.document.body.classList.remove('no-anim');
+      var rayA = w.getComputedStyle(a3.querySelector('.au-ray')).animationName, curA = w.getComputedStyle(a3.querySelector('.curtain')).animationName, flA = w.getComputedStyle(a3.querySelector('.aurora')).animationName;
+      var delays139 = new Set(Array.prototype.map.call(a3.querySelectorAll('.au-ray'), function (r) { return r.style.animationDelay; })).size;
+      w.document.body.classList.add('no-anim');
+      var off139 = w.getComputedStyle(a3.querySelector('.au-ray')).animationName + w.getComputedStyle(a3.querySelector('.aurora')).animationName;
+      if (!noAnim139) w.document.body.classList.remove('no-anim');
+      var dim139 = a3.querySelector('.star.behind-au'), dimOp139 = dim139 ? +w.getComputedStyle(dim139).opacity : 1;
+      a3.remove();
+      report('Fase 139: strålene blinker hver for seg, gardinen bølger og blusser opp, og alt står stille uten animasjoner', rayA === 'sp-ray' && curA === 'sp-aurora' && flA === 'sp-flare' &&
+        delays139 > 3 && off139 === 'nonenone', [rayA, curA, flA, delays139, off139].join(' / '));
+      report('Fase 139: stjernene bak et sterkt nordlys dempes', !!dim139 && dimOp139 <= 0.3 && !au139[0].querySelector('.star.behind-au') && a3.classList.contains('au-strong'), String(dimOp139));
       report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
       g37.space.parts = {};
       w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });

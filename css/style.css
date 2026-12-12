@@ -2389,8 +2389,7 @@ body[data-merged-view] #layout > [data-tab="ansatte"] { order: 2; }
 .space-svg.season-autumn .ground { fill: var(--sp-ground-autumn); }
 .space-svg.season-spring .ground { fill: var(--sp-ground-spring); }
 .space-svg .snow { fill: var(--sp-snow); }
-.space-svg .aurora path { opacity: .35; }
-.space-svg .aurora .a1 { fill: var(--sp-aurora); } .space-svg .aurora .a2 { fill: var(--sp-aurora-2); opacity: .25; }
+/* Fase 139: nordlyset som gardiner (se lenger ned) */
 .space-svg .limb { fill: none; stroke: var(--sp-glass); stroke-width: 3; opacity: .55; filter: drop-shadow(0 0 4px var(--sp-glass)); }
 
 /* Månen og basen */
@@ -2554,12 +2553,18 @@ body:not(.no-anim) .launch-overlay .flame.go { animation: aura-pulse .25s linear
 
 /* Små animasjoner i bildet */
 body:not(.no-anim) .space-svg .star.tw { animation: sp-twinkle 3s ease-in-out infinite; }
-body:not(.no-anim) .space-svg .aurora path { animation: sp-aurora 7s ease-in-out infinite alternate; }
+body:not(.no-anim) .space-svg .aurora .curtain { animation: sp-aurora 11s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+body:not(.no-anim) .space-svg .aurora .curtain.a2 { animation-duration: 14s; animation-direction: alternate-reverse; }
+body:not(.no-anim) .space-svg .aurora .curtain.a3 { animation-duration: 17s; }
+body:not(.no-anim) .space-svg .aurora .au-ray { animation: sp-ray 3s ease-in-out infinite alternate; }
+body:not(.no-anim) .space-svg .aurora { animation: sp-flare 26s ease-in-out infinite; }
 body:not(.no-anim) .space-svg .site.night .warn-light, body:not(.no-anim) .space-svg .sat-blink { animation: sp-blink 1.4s steps(2) infinite; }
 body:not(.no-anim) .space-svg .hook { animation: sp-hook 4s ease-in-out infinite alternate; }
 body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-out infinite; }
 @keyframes sp-twinkle { 0%, 100% { opacity: .85; } 50% { opacity: .2; } }
-@keyframes sp-aurora { from { transform: translateX(-8px) skewX(-3deg); opacity: .25; } to { transform: translateX(8px) skewX(3deg); opacity: .5; } }
+@keyframes sp-aurora { from { transform: translateX(-6px) skewX(-2.5deg); } to { transform: translateX(6px) skewX(2.5deg); } }
+@keyframes sp-ray { from { opacity: .15; } to { opacity: .9; } }
+@keyframes sp-flare { 0%, 68%, 84%, 100% { filter: none; } 74%, 77% { filter: brightness(1.7) saturate(1.2); } }
 @keyframes sp-blink { 50% { opacity: .15; } }
 @keyframes sp-hook { from { transform: translateY(0); } to { transform: translateY(-12px); } }
 
@@ -2601,8 +2606,16 @@ body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-o
 .space-svg.land-dusk .window-spill { opacity: .06; }
 /* Nordlyset: styrken per natt (lvl-1 svakt, lvl-2 sterkt, lvl-3 kraftig med rødt), skjær på snøen og refleks i havet */
 .space-svg .aurora.lvl-1 { opacity: .45; } .space-svg .aurora.lvl-2 { opacity: .85; } .space-svg .aurora.lvl-3 { opacity: 1; }
-.space-svg .aurora .a3 { fill: var(--sp-aurora); opacity: .2; }
-.space-svg .aurora.red .a2, .space-svg .aurora.red .a3 { fill: var(--sp-aurora-red); }
+.space-svg .au-grad .au-top { stop-color: var(--sp-aurora-2); stop-opacity: .1; }
+.space-svg .au-grad.red .au-top { stop-color: var(--sp-aurora-red); stop-opacity: .7; }
+.space-svg .au-grad .au-mid { stop-color: var(--sp-aurora); stop-opacity: .12; }
+.space-svg .au-grad .au-low { stop-color: var(--sp-aurora); stop-opacity: .55; }
+.space-svg .au-grad .au-edge { stop-color: var(--sp-aurora); stop-opacity: .95; }
+.space-svg .aurora .au-band { opacity: .65; }
+.space-svg .aurora .curtain.a2 { opacity: .75; } .space-svg .aurora .curtain.a3 { opacity: .55; }
+.space-svg .aurora .au-ray { opacity: .55; }
+.space-svg .aurora .au-ray.s1 { opacity: .35; } .space-svg .aurora .au-ray.s2 { opacity: .75; }
+.space-svg.au-strong .star.behind-au { opacity: .25; }
 .space-svg .aurora-glow { fill: var(--sp-aurora); opacity: .1; }
 .space-svg .aurora-glow.lvl-2 { opacity: .16; } .space-svg .aurora-glow.lvl-3 { opacity: .22; }
 .space-svg .aurora-sea { fill: none; stroke: var(--sp-aurora); stroke-width: 1; stroke-linecap: round; opacity: .35; }

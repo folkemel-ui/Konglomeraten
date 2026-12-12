@@ -456,7 +456,7 @@ var UISpace = (function () {
     opts = opts || {};
     var s = state.space, v = Space.current(state), ver = s.version, sk = sky(state, opts);
     var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg program sky-' + sk.time + ' season-' + sk.season +
-      (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' : '') +
+      (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' + (sk.auroraLevel >= 2 ? ' au-strong' : '') : '') +
       (sk.sun ? ' sun-' + sk.sunSide + (sk.sun.low ? ' sun-low' : '') : ''), role: 'img' });   // fase 136: bakken mørk om kvelden og natta; fase 137: solsiden
     var defs = add(root, 'defs', {});
     // Fase 138: utsnittet følger raketten. Bakken, himmelen og raketten (near) forstørres for de små rakettene;
@@ -481,8 +481,10 @@ var UISpace = (function () {
     var nStars = sk.time === 'night' ? 70 : Math.round(70 * limit / 420);
     for (var i = 0; i < nStars; i++) {
       var sy = (i * 53 + 11) % limit, fade = sy > limit * 0.6 ? ' faint' : '';
-      add(stars, 'circle', { cx: (i * 97 + 23) % W, cy: sy, r: i % 7 === 0 ? 1.4 : 0.7, class: 'star' + fade + (i % 3 === 0 && !fade ? ' tw' : ''),
-        style: i % 3 === 0 && !fade ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
+      // Fase 139: stjernene bak et sterkt nordlys dempes (og tindrer ikke)
+      var behind = sk.auroraLevel >= 2 && sy > 250 && sy < 395, tw = i % 3 === 0 && !fade && !behind;
+      add(stars, 'circle', { cx: (i * 97 + 23) % W, cy: sy, r: i % 7 === 0 ? 1.4 : 0.7, class: 'star' + fade + (tw ? ' tw' : '') + (behind ? ' behind-au' : ''),
+        style: tw ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
     }
 
     drawSun(root, sk, defs, z);  // fase 137 (fase 138: horisonten følger utsnittet)
@@ -492,7 +494,7 @@ var UISpace = (function () {
     var low = near('ground-g');
     drawOrbit(low, state, defs);
     drawSolar(low, state);       // fase 38
-    drawAurora(low, sk);         // fase 136: bak skylaget, så skyene står som silhuett
+    drawAurora(low, sk, defs);   // fase 136: bak skylaget, så skyene står som silhuett; fase 139: gardiner med stråler
     drawHaze(low, state, sk);    // fase 61: skillet mellom bakken og rommet
     drawGround(low, state, sk);
 
@@ -758,13 +760,48 @@ var UISpace = (function () {
   }
 
   // Fase 136: nordlyset over horisonten, med styrke (lvl-1..3) og rødt i toppen de sjeldne nettene.
-  function drawAurora(root, sk) {
+  // Fase 139: gardiner – en skarp, lys nedre kant som blekner oppover (grønt, med rød-lilla topp), loddrette stråler
+  // med ulik høyde og styrke, litt uskarpt. Strålene blinker hver for seg, gardinen bølger, og av og til blusser det opp (CSS).
+  var CURTAINS = [
+    { cls: 'a1', base: 356, amp: 14, f: 50, ph: 0.6, amp2: 6, f2: 23, h: 78 },
+    { cls: 'a2', base: 322, amp: 10, f: 62, ph: 2.1, amp2: 4, f2: 19, h: 58 },
+    { cls: 'a3', base: 292, amp: 8, f: 70, ph: 4.0, amp2: 3, f2: 29, h: 46 }
+  ];
+  function curtainY(c, x) { return c.base + c.amp * Math.sin(x / c.f + c.ph) + c.amp2 * Math.sin(x / c.f2); }
+  function drawAurora(root, sk, defs) {
     if (!sk.aurora) return;
-    var au = add(root, 'g', { class: 'aurora lvl-' + sk.auroraLevel + (sk.red ? ' red' : '') });
-    add(au, 'path', { d: 'M0 360 C60 320 120 380 180 340 S300 310 360 350 V380 C300 350 240 390 180 372 S60 360 0 392z', class: 'a1' });
-    add(au, 'path', { d: 'M0 330 C80 300 140 350 220 318 S320 300 360 320 V340 C320 330 260 350 210 342 S80 330 0 352z', class: 'a2' });
-    if (sk.auroraLevel >= 2) add(au, 'path', { d: 'M0 300 C70 270 150 320 230 288 S330 270 360 290 V306 C320 296 260 318 210 310 S70 300 0 320z', class: 'a3' });
-    add(au, 'title', {}, sk.red ? 'Kraftig nordlys i natt, med rødt i toppen' : sk.auroraLevel >= 2 ? 'Sterkt nordlys i natt' : 'Svakt nordlys i natt');
+    var lvl = sk.auroraLevel, au = add(root, 'g', { class: 'aurora lvl-' + lvl + (sk.red ? ' red' : '') });
+    var id = 'spa' + (++uid), blur = id + 'b', soft = id + 's';
+    if (defs) {
+      var gr = add(defs, 'linearGradient', { id: id, x1: '0', y1: '0', x2: '0', y2: '1', class: 'au-grad' + (sk.red ? ' red' : '') });   // toppen → den nedre kanten
+      [['0', 'au-top'], ['0.35', 'au-mid'], ['0.82', 'au-low'], ['1', 'au-edge']].forEach(function (s) { add(gr, 'stop', { offset: s[0], class: s[1] }); });
+      add(add(defs, 'filter', { id: blur, x: '-20%', y: '-20%', width: '140%', height: '140%' }), 'feGaussianBlur', { stdDeviation: '1.1' });
+      add(add(defs, 'filter', { id: soft, x: '-10%', y: '-30%', width: '120%', height: '160%' }), 'feGaussianBlur', { stdDeviation: '2.2' });
+    }
+    var fill = defs ? 'url(#' + id + ')' : null, n = lvl >= 3 ? 60 : lvl >= 2 ? 45 : 30, made = 0;
+    CURTAINS.slice(0, lvl >= 2 ? 3 : 2).forEach(function (c, ci) {
+      var g = add(au, 'g', { class: 'curtain ' + c.cls });
+      // Selve gardinen: nedre kant langs kurven, toppen h over
+      var lowPts = [], topPts = [];
+      for (var x = -10; x <= W + 10; x += 10) {
+        var y = curtainY(c, x);
+        lowPts.push(r1(x) + ' ' + r1(y));
+        topPts.unshift(r1(x) + ' ' + r1(y - c.h * (0.75 + 0.25 * Math.sin(x / 37 + ci))));
+      }
+      add(g, 'path', { d: 'M' + lowPts.join('L') + 'L' + topPts.join('L') + 'z', class: 'au-band', fill: fill, filter: defs ? 'url(#' + soft + ')' : null });
+      // Strålene: tynne og loddrette, fordelt langs kurven (fast mønster, ikke tilfeldig)
+      var rays = add(g, 'g', { class: 'au-rays', filter: defs ? 'url(#' + blur + ')' : null });
+      var share = Math.round(n * (lvl < 2 ? (ci === 0 ? 0.6 : 0.4) : ci === 0 ? 0.45 : ci === 1 ? 0.33 : 0.22));
+      for (var k = 0; k < share; k++) {
+        var rx = r1(((k * 61 + ci * 17) % 97) / 97 * (W + 10) - 5), ry = curtainY(c, rx);
+        var hgt = c.h * (0.55 + ((k * 37 + ci * 11) % 50) / 100), w = 1 + ((k * 13) % 3) * 0.6;
+        add(rays, 'rect', { x: r1(rx - w / 2), y: r1(ry - hgt), width: r1(w), height: r1(hgt), class: 'au-ray s' + (k % 3), fill: fill,
+          style: 'animation-delay:-' + ((k * 0.73 + ci) % 5).toFixed(2) + 's;animation-duration:' + (2.4 + (k % 5) * 0.55).toFixed(2) + 's' });
+        made++;
+      }
+    });
+    au.setAttribute('data-rays', made);
+    add(au, 'title', {}, sk.red ? 'Kraftig nordlys i natt, med rødt i toppen' : lvl >= 2 ? 'Sterkt nordlys i natt' : 'Svakt nordlys i natt');
   }
 
   // Bakken: himmel etter døgn og årstid, nordlys, romsenter (punkt 12 og 14)

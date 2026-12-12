@@ -1708,10 +1708,14 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `UISpace.shortName(navn, plass)`: hele navnet, ellers forbokstaver + AS/ASA («RAS», «NRASA»), ellers forbokstavene («TR»), aldri «…»
 
 ## Fase 139 – Nordlyset: gardiner med stråler som lever
-- [ ] Fargeovergang i høyden: lys grønn, skarp nedre kant som blekner oppover til gjennomsiktig, med svak rød-lilla topp (`linearGradient` i stedet for flat farge på `a1`/`a2` i `drawGround`)
-- [ ] 30–60 tynne loddrette stråler langs båndet med ulik høyde og styrke, og lett uskarphet (`feGaussianBlur`)
-- [ ] Strålene blinker hver for seg (ulik forsinkelse), gardinen bølger sakte, og av og til blusser nordlyset opp i noen sekunder; alt av når animasjoner er av
-- [ ] Stjernene bak nordlyset dempes der det er sterkt
+- [x] Fargeovergang i høyden: lys grønn, skarp nedre kant som blekner oppover til gjennomsiktig, med svak rød-lilla topp (`linearGradient` i stedet for flat farge på `a1`/`a2` i `drawGround`)
+  - Hver gardin (`CURTAINS` i ui-space.js) er en flate langs en kurve med `linearGradient` (`au-grad`): lys grønn og skarp nedre kant, gjennomsiktig midt på, svakt lilla topp (rød de kraftige nettene)
+- [x] 30–60 tynne loddrette stråler langs båndet med ulik høyde og styrke, og lett uskarphet (`feGaussianBlur`)
+  - 30 stråler svakt, 45 sterkt, 60 kraftig, med ulik høyde, bredde og styrke, og `feGaussianBlur` på strålene og gardinen
+- [x] Strålene blinker hver for seg (ulik forsinkelse), gardinen bølger sakte, og av og til blusser nordlyset opp i noen sekunder; alt av når animasjoner er av
+  - `sp-ray` med egen forsinkelse og lengde per stråle, `sp-aurora` bølger gardinene i ulikt tempo, og `sp-flare` blusser opp et par sekunder hvert 26. sekund. Alt står stille med `no-anim`
+- [x] Stjernene bak nordlyset dempes der det er sterkt
+  - Stjernene i nordlysbeltet får `behind-au` (dempet, tindrer ikke) når nordlyset er sterkt (`au-strong`)
 
 ## Fase 140 – Lyden: hendelsene sier hvilken lyd de har
 - [ ] Logglinjer og hendelser kan ha `sound` (achievement, crisis, record …), og `UISettings.onRender` spiller den i stedet for å lete etter 🏆 og kriseord i teksten (`CRISIS`-uttrykket), så nye tekster og ikoner ikke gjør lyden stum eller feil
