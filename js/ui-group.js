@@ -599,6 +599,7 @@ var UIGroup = (function () {
       }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
       Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
       Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',') +
+      (state.newCity ? '|nc' + state.newCity.stage + (state.newCity.done ? 'd' + state.newCity.people : '') : '') +   // fase 105: den nye byen
       (mapMode === 'routes' && state.airline ? '|' + state.airline.routes.map(function (r) { return r.to + r.weekly + ':' + r.price + ':' + r.type; }).join(',') + Math.round(state.airline.fuel * 50) + (UISettings.animations() ? 'a' : '') : '');   // fase 74 (fase 76: flyene)
     if (key === mapKey) return;
     mapKey = key;
@@ -801,6 +802,28 @@ var UIGroup = (function () {
         el.cities.appendChild(g);
       });
     });
+    // Fase 105: den nye byen. En stjerne når den står ferdig, en ring mens den bygges.
+    var nc = state.newCity;
+    if (nc) {
+      var ns = NewCity.site(nc.site), np = World.project(ns.lon, ns.lat), ncap = World.anchor(ns.market);
+      el.cities.appendChild(svg('line', { x1: ncap.x, y1: ncap.y, x2: np.x, y2: np.y, class: 'city-link' }));
+      var ng = svg('g', { class: 'newcity-mark' + (nc.done ? ' done' : ''), id: 'map-newcity' });
+      if (nc.done) {
+        var pts = [];
+        for (var si = 0; si < 10; si++) { var rr = (si % 2 ? 4 : 9.5) * k, aa = -Math.PI / 2 + si * Math.PI / 5; pts.push((np.x + rr * Math.cos(aa)).toFixed(1) + ',' + (np.y + rr * Math.sin(aa)).toFixed(1)); }
+        ng.appendChild(svg('polygon', { points: pts.join(' ') }));
+      } else ng.appendChild(svg('circle', { cx: np.x, cy: np.y, r: 4.5 * k }));
+      if (!zoomedOut || nc.done) {
+        var nt = svg('text', { x: np.x + 9 * k, y: np.y + 4 * k });
+        nt.style.fontSize = (13 * k) + 'px';
+        nt.style.strokeWidth = (2.5 * k) + 'px';
+        nt.textContent = nc.name + (nc.done ? '' : ' (bygges)');
+        ng.appendChild(nt);
+      }
+      ng.appendChild(svg('title', {})).textContent = nc.done ? nc.name + ': ' + Engine.num(nc.people) + ' innbyggere, ' + UIKit.short(NewCity.rentMonthly(state)) + ' i leie i måneden' :
+        nc.name + ' bygges: ' + NewCity.progress(state).pct + ' % ferdig';
+      el.events.appendChild(ng);   // over landprikkene: Dubai ligger nesten midt i Emiratene
+    }
     // Fase 74: flyrutene i kartmodusen «Flyruter» – buer fra knutepunktet, tykkelse = avganger, farge = belegg.
     if (mapMode === 'routes' && state.airline) {
       var hub74 = World.anchor(Config.airline.hub);
@@ -1971,7 +1994,7 @@ var UIGroup = (function () {
     var nameIn = document.getElementById('newcity-name');
     if (nameIn && document.activeElement === nameIn) return;   // ikke tegn på nytt mens navnet skrives
     var pr = C.progress(state);
-    var key = JSON.stringify([c ? [c.stage, c.waiting, c.done, c.quality, c.spent, pr.pct, pr.daysLeft] : null, done, citySite, cityName, Math.floor(state.money / 1e8)]);
+    var key = JSON.stringify([c ? [c.stage, c.waiting, c.done, c.quality, c.spent, pr.pct, pr.daysLeft, c.people, state.subsidiaries.length] : null, done, citySite, cityName, Math.floor(state.money / 1e8)]);
     if (key === cityKey) return;
     cityKey = key;
     var h = UIKit.h, fmt = H.fmt, sum = document.getElementById('newcity-summary');
@@ -2003,7 +2026,20 @@ var UIGroup = (function () {
       return;
     }
     var site = C.site(c.site), m = World.market(site.market);
-    sum.textContent = c.done ? c.name + ' står ferdig (' + m.name + ')' : c.name + ' · etappe ' + (pr.stage + 1) + ' av ' + pr.of + ' · ' + pr.pct + ' % ferdig';
+    sum.textContent = c.done ? c.name + ' · ' + Engine.num(c.people) + ' innbyggere · ' + fmt(C.rentMonthly(state)) + ' i leie i måneden' : c.name + ' · etappe ' + (pr.stage + 1) + ' av ' + pr.of + ' · ' + pr.pct + ' % ferdig';
+    if (c.done) {   // fase 105: byen lever
+      var L = Config.newCity.live, subsHere = state.subsidiaries.filter(function (s) { return s.market === site.market; }).length;
+      var boost = Math.round((C.subFactor(state, { market: site.market }) - 1) * 1000) / 10;
+      box.appendChild(h('div', { class: 'kpi-cards newcity-live', id: 'newcity-live' }, [
+        h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: 'Leie' }), h('span', { class: 'kpi-big', text: fmt(C.rentMonthly(state)) }), h('span', { class: 'small muted', text: 'i måneden' })]),
+        h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: 'Innbyggere' }), h('span', { class: 'kpi-big', text: Engine.num(c.people) }),
+          h('span', { class: 'small muted', text: c.size >= L.maxSize ? 'byen er fullt utbygd' : 'vokser hvert år' })]),
+        h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: 'Kunder i ' + m.name }), h('span', { class: 'kpi-big', text: '+' + String(boost).replace('.', ',') + ' %' }),
+          h('span', { class: 'small muted', text: subsHere ? subsHere + (subsHere === 1 ? ' selskap' : ' selskaper') + ' i landet' : 'ingen selskaper i landet ennå' })]),
+        h('div', { class: 'kpi-card' }, [h('span', { class: 'kpi-label', text: 'Prestisje' }), h('span', { class: 'kpi-big', text: '+' + String(C.prestige(state)).replace('.', ',') }),
+          h('span', { class: 'small muted', text: 'omdømmet ditt' })])
+      ]));
+    }
     if (!c.done) {
       box.appendChild(h('div', { class: 'newcity-now', id: 'newcity-now' }, [
         h('strong', null, [UIKit.titled(pr.label, pr.icon)]),

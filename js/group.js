@@ -69,6 +69,7 @@ var Group = (function () {
     f *= Frontier.subFactor(state, sub);   // fase 38: satellittene og romteknologien
     f *= regionFactor(state, sub);   // fase 68: regionkontoret
     f *= Airline.subFactor(state, sub);   // fase 75: rute fra flyselskapet til landet
+    f *= NewCity.subFactor(state, sub);   // fase 105: den nye byen i landet
     return f;
   }
 
@@ -533,6 +534,7 @@ var Group = (function () {
     add('Fotballklubben', Football.subFactor(state, sub));
     add('Patenter', Patents.subFactor(state, sub));
     add('Romfarten', Frontier.subFactor(state, sub));
+    if (state.newCity) add(state.newCity.name, NewCity.subFactor(state, sub));   // fase 105
     return out.sort(function (a, b) { return Math.abs(b.f - 1) - Math.abs(a.f - 1); });
   }
 

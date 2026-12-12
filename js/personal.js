@@ -62,7 +62,7 @@ var Personal = (function () {
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state) + Airline.prestige(state);   // fase 74: flyselskapet
+    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state) + Airline.prestige(state) + NewCity.prestige(state);   // fase 74: flyselskapet, fase 105: den nye byen
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.
@@ -539,7 +539,7 @@ var Personal = (function () {
   return {
     newPerson: newPerson, age: age, childAge: childAge, adultChildren: adultChildren, onVacation: onVacation,
     efficiency: efficiency, workload: workload, stressChange: stressChange, relief: relief, possessionValue: possessionValue,
-    netWorth: netWorth, repBonus: repBonus, perk: perk, valuationFactor: valuationFactor, changeRep: changeRep,
+    netWorth: netWorth, repBonus: repBonus, prestige: prestige, perk: perk, valuationFactor: valuationFactor, changeRep: changeRep,
     tick: tick, buy: buy, sell: sell, vacation: vacation, donate: donate, setSalary: setSalary, setTrainee: setTrainee,
     retire: retire, resolveSuccession: resolveSuccession, resolvePartner: resolvePartner,
     traitOf: traitOf, triggerLifeEvent: triggerLifeEvent, LIFE_EVENTS: LIFE_EVENTS

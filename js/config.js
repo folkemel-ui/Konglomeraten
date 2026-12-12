@@ -1148,6 +1148,15 @@ var Config = {
     minQuality: 0.6,
     pauseDays: 180,             // «Vent og forhandle»: så mye lenger, og halve sprekken
     unfinishedValue: 0.6,       // en uferdig by er verdt så stor del av det den har kostet
+    // Fase 105: den ferdige byen. Alt ganges med standarden (quality) og størrelsen (size, 1 når den står ferdig).
+    live: {
+      rentYear: 0.05,           // leie i året som del av det byen kostet
+      boost: 0.08,              // datterselskapene i landet får så mye mer omsetning
+      prestige: 4,              // som de dyreste eiendelene (kunst 4, villa 3)
+      growth: 0.03,             // byen vokser så mye hvert år (på dagen den sto ferdig)
+      maxSize: 1.6,
+      people: 40000             // innbyggere når byen står ferdig
+    },
     names: ['vik', 'stad', 'havn', 'dal', 'by', 'strand']
   },
 

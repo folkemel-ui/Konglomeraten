@@ -80,11 +80,49 @@ var NewCity = (function () {
     }
   }
   function complete(state) {
-    var c = city(state);
+    var c = city(state), L = cfg().live, m = World.market(site(c.site).market);
     c.done = state.day; c.event = null; c.waiting = false;
+    c.size = 1; c.people = Math.round(L.people * c.quality / 100) * 100;
+    var years = String(Math.round((state.day - c.founded) / 36) / 10).replace('.', ',');
     Engine.inArea('konsern', function () {
-      Engine.log(state, 'good', '🏙️ ' + c.name + ' står ferdig etter ' + Math.round((state.day - c.founded) / 36) / 10 + ' år. Den kostet ' + fmt(c.spent) + '.');
+      Engine.log(state, 'good', '🏙️ ' + c.name + ' står ferdig etter ' + years + ' år. Den kostet ' + fmt(c.spent) + ' og gir ' + fmt(rentMonthly(state)) + ' i leie i måneden.');
     });
+    // Fase 105: et stort øyeblikk (feiringsskjermen), og tidslinjen gir avisoppslaget.
+    Timeline.add(state, '🏙️', c.name + ' sto ferdig i ' + m.name + ', bygd fra bunnen på ' + years + ' år.', { key: 'city-done', big: true });
+  }
+
+  // ---------- Fase 105: byen lever ----------
+  function live(state) { var c = city(state); return !!(c && c.done); }
+  function size(c) { return c.size || 1; }
+  // Leie per måned fra boligene og næringslokalene.
+  function rentMonthly(state) {
+    var c = city(state);
+    if (!c || !c.done) return 0;
+    return Math.round(c.spent * cfg().live.rentYear / 12 * c.quality * size(c) / 1000) * 1000;
+  }
+  // Datterselskapene i landet får flere kunder (brukes i Group.revenueFactor).
+  function subFactor(state, sub) {
+    var c = state.newCity;
+    if (!c || !c.done || sub.market !== site(c.site).market) return 1;
+    return 1 + cfg().live.boost * c.quality * size(c);
+  }
+  function prestige(state) {
+    var c = city(state);
+    return c && c.done ? Math.round(cfg().live.prestige * c.quality * size(c) * 10) / 10 : 0;
+  }
+  // Hvert år på dagen byen sto ferdig: litt flere innbyggere, mer leie og flere kunder.
+  function grow(state) {
+    var c = city(state), L = cfg().live;
+    if (size(c) >= L.maxSize) return false;
+    var before = c.people;
+    c.size = Math.min(L.maxSize, Math.round(size(c) * (1 + L.growth * c.quality) * 1000) / 1000);
+    c.people = Math.round(L.people * c.quality * c.size / 100) * 100;
+    var age = Math.round((state.day - c.done) / 360);
+    Engine.inArea('konsern', function () {
+      Engine.log(state, 'good', '🏙️ ' + c.name + ' er ' + age + ' år og har ' + Engine.num(c.people) + ' innbyggere (+' + Engine.num(c.people - before) + ' på et år).');
+    });
+    if (age % 5 === 0) News.add(state, c.name + ' fyller ' + age + ' år med ' + Engine.num(c.people) + ' innbyggere', { icon: '🏙️', tag: 'Samfunn', tone: 'good', market: site(c.site).market });
+    return true;
   }
   function pendingDecision(state) {
     return state.decisions.some(function (d) { return d.type === 'city-delay' || d.type === 'city-overrun'; });
@@ -93,7 +131,8 @@ var NewCity = (function () {
   // Hver dag (fra Engine.tick).
   function tick(state) {
     var c = city(state);
-    if (!c || c.done) return;
+    if (!c) return;
+    if (c.done) { if (state.day > c.done && (state.day - c.done) % 360 === 0) grow(state); return; }   // fase 105
     if (c.waiting) {
       if (state.money >= stageCost(c.site, c.stage)) startStage(state, c.stage);
       return;
@@ -194,10 +233,10 @@ var NewCity = (function () {
   function assetValue(state) {
     var c = city(state);
     if (!c) return 0;
-    return Math.round(c.spent * (c.done ? c.quality : cfg().unfinishedValue));
+    return Math.round(c.spent * (c.done ? c.quality * size(c) : cfg().unfinishedValue));   // fase 105: en by som vokser, er verdt mer
   }
 
   return { city: city, sites: sites, site: site, stages: stages, stageCost: stageCost, budget: budget, plannedDays: plannedDays, megaDone: megaDone,
     unlocked: unlocked, suggestName: suggestName, foundPlan: foundPlan, found: found, startStage: startStage, tick: tick, resolve: resolve,
-    progress: progress, assetValue: assetValue, rushCost: rushCost, overrunCost: overrunCost };
+    progress: progress, assetValue: assetValue, live: live, rentMonthly: rentMonthly, subFactor: subFactor, prestige: prestige, grow: grow, rushCost: rushCost, overrunCost: overrunCost };
 })();

@@ -655,6 +655,12 @@ var Engine = (function () {
         state.month.revenue += towerRent;
         state.totals.revenue += towerRent;
       }
+      var cityRent = NewCity.rentMonthly(state);   // fase 105: leie fra den nye byen
+      if (cityRent > 0) {
+        state.money += cityRent;
+        state.month.revenue += cityRent;
+        state.totals.revenue += cityRent;
+      }
       var supplierIncome = Supply.ownedIncome(state);   // fase 23: leverandørene du eier, selger også til andre
       if (supplierIncome > 0) {
         state.money += supplierIncome;

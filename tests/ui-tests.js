@@ -1082,6 +1082,17 @@
       g104.newCity.stage = 1; g104.newCity.waiting = true; g104.money = 1e6;
       w.UI.render(g104, 0);
       report('Fase 104: en etappe som venter på penger sier hva som mangler', /Venter på penger: etappen koster/.test(text(w, 'newcity-now')), text(w, 'newcity-now'));
+      // Fase 105: byen lever
+      g104.money = 50e9; g104.newCity.waiting = false; g104.newCity.stage = 4; g104.newCity.stageEnd = g104.day; g104.newCity.event = null;
+      g104.newCity.history = [1, 2, 3, 4].map(function (i) { return { stage: w.Config.newCity.stages[i - 1].id, day: g104.day, days: 100 }; });
+      w.NewCity.tick(g104);
+      w.UIGroup.showSub('vekst'); w.UI.render(g104, 0);
+      report('Fase 105: den ferdige byen viser leie, innbyggere, kunder og prestisje', !!g104.newCity.done && /Bergstad · 40\s000 innbyggere · .+ i leie i måneden/.test(text(w, 'newcity-summary')) &&
+        w.document.querySelectorAll('#newcity-live .kpi-card').length === 4 && /KunderiEmiratene\+8%/.test(text(w, 'newcity-live').replace(/\s+/g, '')), text(w, 'newcity-summary') + ' | ' + text(w, 'newcity-live'));
+      report('Fase 105: byen er et stort øyeblikk i tidslinjen', g104.timeline.list.some(function (e) { return e.big && /Bergstad sto ferdig i Emiratene/.test(e.text); }));
+      w.UIGroup.showSub('konsern'); w.UI.render(g104, 0);
+      var mark105 = w.document.getElementById('map-newcity');
+      report('Fase 105: den ferdige byen står på kartet som en stjerne', !!mark105 && mark105.classList.contains('done') && !!mark105.querySelector('polygon') && /Bergstad: 40\s000 innbyggere/.test(mark105.textContent), mark105 && mark105.textContent);
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);

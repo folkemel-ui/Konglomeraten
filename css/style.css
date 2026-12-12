@@ -3013,3 +3013,8 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 .newcity-stages { margin: 0 0 8px; padding-left: 1.4em; display: grid; gap: 4px; }
 .newcity-stages li.done { color: var(--muted); }
 .newcity-stages li.now { font-weight: 600; }
+/* Fase 105: byen lever */
+.newcity-live { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+.map .newcity-mark polygon, .map .newcity-mark circle { fill: var(--accent); stroke: var(--map-dot-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .newcity-mark:not(.done) circle { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }
+.map .newcity-mark text { fill: var(--text); font-weight: 600; font-family: system-ui, sans-serif; paint-order: stroke; stroke: var(--map-sea); }
