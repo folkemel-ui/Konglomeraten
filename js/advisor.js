@@ -580,7 +580,7 @@ var Advisor = (function () {
     if (clubLost >= Math.max(Config.club.alertMin, Club.members(s) * Config.club.alertShare) && Club.members(s) >= 10) {
       list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'], focus: 'production', go: 'Til produksjonen',
         level: Math.ceil(clubLost),
-        text: 'Medlemmer i kundeklubben går tomhendte hjem. ' + (clubLost < 1.5 ? 'ett' : 'ca. ' + Math.round(clubLost)) + ' har meldt seg ut de siste ' +
+        text: 'Medlemmer i kundeklubben går tomhendte hjem. ' + (clubLost < 1.5 ? 'Ett' : Math.round(clubLost)) + ' har meldt seg ut de siste ' +
           Config.club.alertDays + ' dagene. Lag mer.' });
     }
     var delayed = s.supply.orders.filter(function (o) { return o.delayed; }).length;
@@ -589,10 +589,12 @@ var Advisor = (function () {
         text: (delayed === 1 ? 'En leveranse er forsinket.' : delayed + ' leveranser er forsinket.') });
     }
     // Fase 44: ansatte som ikke har noe å gjøre
-    var idle = unlocked(s, 'ansatte') ? Staff.idleRole(s) : null;
+    // Fase 101: bare når rollen har hatt for mange hver dag de siste to ukene (Staff.steadyIdle), ikke på en rolig dag.
+    var idle = unlocked(s, 'ansatte') ? Staff.steadyIdle(s) : null;
     if (idle) {
       list.push({ id: 'idle-staff', level: idle.people, topic: 'idle-staff', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'staff-roles', go: 'Til rollene',
-        text: idle.label + ' har ca. ' + idle.people + (idle.people === 1 ? ' ansatt' : ' ansatte') + ' for mye (' + Engine.formatMoney(idle.cost) + '/mnd).' });
+        text: idle.label + ' har hatt minst ' + idle.people + (idle.people === 1 ? ' ansatt' : ' ansatte') + ' for mye hver dag de siste ' + idle.days +
+          ' dagene (' + Engine.formatMoney(idle.cost) + '/mnd).' });
     }
     var lowMot = unlocked(s, 'ansatte') ? s.employees.filter(function (e) { return e.motivation < 40; }).length : 0;
     if (lowMot) {
@@ -604,7 +606,8 @@ var Advisor = (function () {
       list.push({ id: 'leaderless', count: leaderless, level: leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors', go: 'Til direktørene',
         text: leaderless + (leaderless === 1 ? ' datterselskap mangler' : ' datterselskaper mangler') + ' leder og går dårlig.' });
     }
-    if (s.stock && s.stock.listed && s.stock.pressure >= 2) {
+    // Fase 101: presset står til neste kvartalsrapport. Ligger kvartalet an til å slå forventningene, er det ingenting å gjøre, så varselet venter.
+    if (s.stock && s.stock.listed && s.stock.pressure >= 2 && Stock.quarterProgress(s).onTrack !== true) {
       list.push({ id: 'stock-pressure', topic: 'stock', cls: 'warn', icon: '📉', tab: 'konsern', focus: 'stock-panel', go: 'Til børsen', level: s.stock.pressure,
         text: 'Du har bommet på forventningene ' + s.stock.pressure + ' kvartaler på rad. Aksjonærene blir utålmodige.' });
     }

@@ -74,6 +74,30 @@ var Staff = (function () {
     });
     return list;
   }
+  // Fase 101: hvor mange som var for mange i hver rolle, én rad per dag (fra tick).
+  // Kundetallet svinger med sesong, støy og prøveprisene til daglig leder, så ett dagstall sier lite.
+  function noteIdle(state) {
+    var rec = {};
+    roleBalance(state).forEach(function (r) { if (r.people) rec[r.role] = r.people; });
+    var l = state.staffIdle || (state.staffIdle = []);
+    l.push(rec);
+    while (l.length > Config.staff.idleDays) l.shift();
+  }
+  // Rollen med flest ansatte for mye hver dag de siste idleDays dagene (det minste overskuddet i perioden), eller null.
+  // Det er terskelen for varselet: et overskudd som bare kommer på rolige dager, gir ikke varsel.
+  function steadyIdle(state) {
+    var l = state.staffIdle || [];
+    if (l.length < Config.staff.idleDays) return null;
+    var best = null;
+    roleBalance(state).forEach(function (r) {
+      if (!r.people) return;
+      var low = Math.min(r.people, Math.min.apply(null, l.map(function (x) { return x[r.role] || 0; })));
+      if (low < 1) return;
+      var cost = Math.round(r.cost / r.people * low);
+      if (!best || cost > best.cost) best = { role: r.role, label: r.label, people: low, cost: cost, days: l.length };
+    });
+    return best;
+  }
   // Den rollen som har flest ansatte for mye (eller null).
   function idleRole(state) {
     var best = null;
@@ -216,6 +240,7 @@ var Staff = (function () {
 
   function tick(state, rand) {
     if (state.day >= state.candidatesNextDay) refreshCandidates(state, rand);
+    noteIdle(state);   // fase 101
 
     var leadBonus = Config.staff.leaderMotivation * ledShare(state);
     state.employees.forEach(function (e) {
@@ -270,6 +295,7 @@ var Staff = (function () {
   }
 
   return {
+    noteIdle: noteIdle, steadyIdle: steadyIdle,
     ROLES: ROLES,
     WORK_ROLES: WORK_ROLES,
     leaders: leaders, ledCount: ledCount, ledShare: ledShare, adminLoad: adminLoad,

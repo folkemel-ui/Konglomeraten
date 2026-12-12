@@ -388,6 +388,7 @@ var Config = {
 
   // Ansatte
   staff: {
+    idleDays: 14,           // fase 101: varselet «for mange ansatte» krever overskudd hver dag så lenge (kundetallet svinger fra dag til dag)
     hoursPerEmployee: 7.5,  // arbeidstimer per dag; effekt = timer x ferdighet/3 x motivasjonsfaktor
     baseSalary: 6000,       // markedslønn per måned = baseSalary + salaryPerSkill x ferdighet
     salaryPerSkill: 2500,
@@ -681,6 +682,8 @@ var Config = {
     // Fase 78: historikk og varsel. days = dager med inn/ut, hist = dager i minigrafen,
     // varsel når medlemmer som har gått på grunn av tomme hyller de siste alertDays dagene er minst alertMin.
     // alertShare: varselet krever også at minst så stor del av medlemmene har gått (ett tapt medlem i en stor klubb er ikke krise).
+    // Fase 101: prøvd med 7–30 dager og 5–20 %. Det endret lite i en lagring fra år 50 (126–133 av 360 dager), fordi tapet var
+    // jevnt og ekte (431 medlemmer i året mot rundt 150 i klubben). Varselet står derfor som før: det sier fra om noe som koster.
     days: 30, hist: 60, alertDays: 3, alertMin: 0.5, alertShare: 0.02
   },
 

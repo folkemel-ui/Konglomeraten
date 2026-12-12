@@ -66,6 +66,7 @@ var Engine = (function () {
       // Fase 6: historikk til grafer og nøkkeltall, og visningsvalg som lagres med spillet
       prevToday: null, prevMonthProfit: 0, monthHistory: [], shareHistory: [],
       salesDays: [],   // fase 41: salg og innkjøp de siste dagene, til kassaprognosen
+      staffIdle: [],   // fase 101: ansatte for mye per rolle, de siste Config.staff.idleDays dagene
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
         unlocked: (state.day || 1) > 1

@@ -20,6 +20,8 @@ test('Fase 44: for mange i administrasjon gir et varsel med kostnad', function (
   var idle = w.Staff.idleRole(s);
   assert.equal(idle.role, 'admin');
   assert.equal(w.Advisor.tabStatus(s, 'ansatte').topic, 'idle-staff');
+  // Fase 101: varselet kommer først når det har vært for mange hver dag i to uker
+  for (var d = 0; d < w.Config.staff.idleDays; d++) w.Staff.noteIdle(s);
   assert.ok(w.Advisor.alerts(s).some(function (a) { return a.topic === 'idle-staff' && a.tab === 'ansatte'; }));
 });
 
