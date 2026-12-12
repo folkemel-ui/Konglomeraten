@@ -1616,13 +1616,20 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `Rivals.maxBuy` (rundet ned til hele tusen), knappen `#stake-max`
 
 ## Fase 129 – Innstillingene: faste faner, ryddigere innhold og utviklerpanelet
-- [ ] Dialogen får fast høyde (eller fast topp), så fanerekken ikke flytter seg når du bytter fane (målt: 174, 74 og 224 px fra toppen i Spill, Lagring og Avansert)
-- [ ] Fanerekken står fast øverst når innholdet ruller (Lagring er høyere enn dialogen)
-- [ ] Fanen Spill får små overskrifter (Tid, Lyd, Visning), og forklaringen om musikken vises bare når musikken er på
-- [ ] I Lagring står «Hent inn til» ved importen, ikke over «Last ned lagring» (eller Eksport og Import deles i to)
-- [ ] En linje sier at innstillingene gjelder alle spill på denne enheten, og Spill har en lenke for å starte innføringen og tipsene på nytt
-- [ ] Første gang i et spill spør «Åpne utviklerpanel» med `UIKit.ask` at spillet blir merket som testet (`devUsed`, vises i dynastitavla)
-- [ ] Teksten i Avansert sier det samme, ikke bare «for å teste spillet»
+- [x] Dialogen får fast høyde (eller fast topp), så fanerekken ikke flytter seg når du bytter fane (målt: 174, 74 og 224 px fra toppen i Spill, Lagring og Avansert)
+  - `.dialog.settings` har fast høyde (min(680 px, skjermen)); målt: fanerekken 142 px fra toppen og dialogen 666 px i alle fanene
+- [x] Fanerekken står fast øverst når innholdet ruller (Lagring er høyere enn dialogen)
+  - Hodet og fanerekken står, bare `.pane` ruller
+- [x] Fanen Spill får små overskrifter (Tid, Lyd, Visning), og forklaringen om musikken vises bare når musikken er på
+  - Tid (hastighet, konkursfare, månedsrapport), Lyd og Visning; `#music-hint` skjules når musikken er av
+- [x] I Lagring står «Hent inn til» ved importen, ikke over «Last ned lagring» (eller Eksport og Import deles i to)
+  - Lagring er delt i Lagringsplasser, Eksport (fil og lenke) og Import («Hent inn til», fil og kode)
+- [x] En linje sier at innstillingene gjelder alle spill på denne enheten, og Spill har en lenke for å starte innføringen og tipsene på nytt
+  - `#settings-device` øverst i Spill, og `#restart-intro` («Vis tipsene fra starten igjen», `UI.restartIntro`)
+- [x] Første gang i et spill spør «Åpne utviklerpanel» med `UIKit.ask` at spillet blir merket som testet (`devUsed`, vises i dynastitavla)
+  - I `UIDev.toggle` (også F9); svaret huskes i `state.ui.devAsked`, og et spill som alt er merket, spør ikke
+- [x] Teksten i Avansert sier det samme, ikke bare «for å teste spillet»
+  - «Spill der et verktøy er brukt, merkes som testet i dynastitavla.»
 
 ## Fase 130 – Innstillingene: tilgjengelighet
 - [ ] Valg for tekststørrelse og høy kontrast

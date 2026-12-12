@@ -455,8 +455,22 @@
       report('Dynastikortet lukkes', !w.document.getElementById('share-dialog'));
       w.document.querySelector('[data-tab-button="drift"]').click();
 
-      // 6. Utviklerpanelet: spol fram til en månedsslutt
+      // 6. Utviklerpanelet: spol fram til en månedsslutt (fase 129: spør først i et spill som ikke er merket)
+      var g129 = w.Engine.newGame('kaffebar', 'Testfri', 'Ola');
+      w.__lastQuestion = '';
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.UIDev.toggle(true, g129);
+      report('Fase 129: utviklerpanelet spør først om spillet skal merkes som testet', /merket som testet/.test(w.__lastQuestion || '') && !visible(w, 'dev-panel'), w.__lastQuestion);
+      w.localStorage.setItem('konglomerat-test-answer', 'yes');
+      w.UIDev.toggle(true, g129);
+      w.localStorage.removeItem('konglomerat-test-answer');
+      w.UIDev.toggle(false); w.__lastQuestion = '';
+      w.UIDev.toggle(true, g129);
+      report('Fase 129: andre gang åpnes panelet uten spørsmål', visible(w, 'dev-panel') && !w.__lastQuestion && g129.ui.devAsked === true, w.__lastQuestion);
+      w.UIDev.toggle(false);
+      w.localStorage.setItem('konglomerat-test-answer', 'yes');   // spillet under test er alt merket, men svar ja om det spør
       w.UIDev.toggle(true);
+      w.localStorage.removeItem('konglomerat-test-answer');
       report('Utviklerpanelet åpnes', visible(w, 'dev-panel'));
       w.document.querySelector('[data-dev="days"][data-arg="30"]').click();
       await wait(50);
@@ -1959,6 +1973,33 @@
         w.document.getElementById('settings-game').contains(w.document.getElementById('sound-toggle')));
       w.document.querySelector('[data-pane-btn="settings-save"]').click();
       report('Fase 50: Lagring viser lagringsplassene', !w.document.getElementById('settings-save').hidden && w.document.getElementById('settings-game').hidden);
+      // Fase 129: fanerekken står fast, overskrifter i Spill, import samlet, linjen om enheten og innføringen
+      var dlg129 = w.document.getElementById('settings-dialog'), tabs129 = dlg129.querySelector('.pane-tabs'), pos129 = [], hgt129 = [];
+      ['settings-game', 'settings-save', 'settings-advanced'].forEach(function (p) {
+        w.UIKit.showPane(p); pos129.push(Math.round(tabs129.getBoundingClientRect().top)); hgt129.push(Math.round(dlg129.getBoundingClientRect().height));
+      });
+      report('Fase 129: fanerekken og dialogen har samme plass og høyde i alle fanene', pos129[0] === pos129[1] && pos129[1] === pos129[2] && hgt129[0] === hgt129[1] && hgt129[1] === hgt129[2],
+        pos129.join(',') + ' / ' + hgt129.join(','));
+      w.UIKit.showPane('settings-save');
+      var pane129 = w.document.getElementById('settings-save');
+      pane129.scrollTop = pane129.scrollHeight;
+      report('Fase 129: Lagring ruller under fanerekken', pane129.scrollTop > 0 && Math.round(tabs129.getBoundingClientRect().top) === pos129[0], pane129.scrollTop + ' px');
+      pane129.scrollTop = 0;
+      var exp129 = w.document.getElementById('export-save'), imp129 = w.document.getElementById('import-slot');
+      var heads129 = Array.prototype.map.call(pane129.querySelectorAll('h3'), function (x) { return x.textContent; });
+      report('Fase 129: «Hent inn til» står ved importen, ikke over «Last ned lagring»', heads129.join(',') === 'Lagringsplasser,Eksport,Import' &&
+        !!(exp129.compareDocumentPosition(imp129) & 4) && !!(imp129.compareDocumentPosition(w.document.getElementById('save-code')) & 4), heads129.join(','));
+      w.UIKit.showPane('settings-game');
+      var gh129 = Array.prototype.map.call(w.document.querySelectorAll('#settings-game h3'), function (x) { return x.textContent; });
+      var mus129 = w.document.getElementById('music-toggle'), was129 = mus129.checked;
+      if (was129) mus129.click();
+      var hintOff129 = w.document.getElementById('music-hint').hidden;
+      mus129.click();
+      var hintOn129 = !w.document.getElementById('music-hint').hidden;
+      if (!was129) mus129.click();
+      report('Fase 129: Spill har overskriftene Tid, Lyd og Visning, og musikkforklaringen bare med musikk på', gh129.join(',') === 'Tid,Lyd,Visning' && hintOff129 && hintOn129, gh129.join(','));
+      report('Fase 129: linjen om enheten og knappen for innføringen', /alle spill på denne enheten/.test(text(w, 'settings-device')) && !!w.document.getElementById('restart-intro'));
+      w.document.querySelector('[data-pane-btn="settings-save"]').click();
       // Fase 90: fokusmodus i innstillingene og på startskjermen
       w.document.querySelector('[data-pane-btn="settings-systems"]').click();
       var sys90 = w.document.querySelectorAll('#systems-list input[data-system]');

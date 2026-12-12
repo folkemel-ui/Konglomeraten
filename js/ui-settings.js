@@ -131,7 +131,11 @@ var UISettings = (function () {
     });
     $('open-dev').addEventListener('click', function () {
       close();
-      if (window.UIDev) UIDev.toggle(true);
+      if (window.UIDev) UIDev.toggle(true);   // fase 129: spør først i et spill som ikke er merket
+    });
+    $('restart-intro').addEventListener('click', function () {   // fase 129
+      close();
+      UI.restartIntro();
     });
     $('restart-game').addEventListener('click', function () {
       UIKit.ask('Starte på nytt? Spillet på den aktive plassen blir slettet.', { title: 'Nytt spill', ok: 'Start på nytt', danger: true }, function () {
@@ -150,6 +154,8 @@ var UISettings = (function () {
     $('report-setting').value = settings.reportMode;
     $('danger-setting').value = String(dangerPause());
     $('anim-toggle').checked = settings.animations !== false;
+    var st129 = handlers.currentState();
+    $('restart-intro').disabled = !st129 || !!st129.gameOver;
     $('import-status').textContent = '';
     renderSlots();
     renderSystems();
@@ -229,6 +235,7 @@ var UISettings = (function () {
   // Fase 54: lyd og musikk av → volumet betyr ingenting.
   function updateVolume() {
     var off = !settings.sound && !settings.music;
+    $('music-hint').hidden = !settings.music;   // fase 129: forklaringen bare når musikken er på
     $('volume-range').disabled = off;
     var row = $('volume-range').closest('.setting-row');
     if (row) row.classList.toggle('disabled', off);

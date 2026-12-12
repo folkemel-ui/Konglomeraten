@@ -133,9 +133,18 @@ var UIDev = (function () {
     });
   }
 
-  function toggle(show) {
+  // Fase 129: første gang i et spill som ikke er merket, spør først at spillet blir merket som testet.
+  function toggle(show, forState) {   // forState: spillet det gjelder (testene), ellers spillet som spilles
     if (!panel) return;
-    panel.hidden = show === undefined ? !panel.hidden : !show;
+    var open = show === undefined ? panel.hidden : !!show;
+    if (!open) { panel.hidden = true; return; }
+    var state = forState || (handlers && handlers.currentState ? handlers.currentState() : null);
+    if (state && !state.gameOver && !(state.stats && state.stats.devUsed) && !(state.ui && state.ui.devAsked)) {
+      UIKit.ask('Åpne utviklerpanelet? Bruker du et av verktøyene, blir spillet merket som testet i dynastitavla.',
+        { title: 'Utviklerpanel', ok: 'Åpne panelet' }, function () { state.ui.devAsked = true; panel.hidden = false; });
+      return;
+    }
+    panel.hidden = false;
   }
 
   return { init: init, toggle: toggle };

@@ -500,7 +500,7 @@ button.danger:hover:not(:disabled) { background: var(--tint-bad); border-color: 
 }
 .button-like:hover { border-color: var(--accent); }
 input[type=file]:focus-visible + .button-like, .button-like:focus-within { outline: 2px solid var(--accent); }
-.dialog.settings { max-width: 560px; text-align: left; max-height: calc(100vh - 32px); overflow-y: auto; }
+.dialog.settings { max-width: 560px; text-align: left; height: min(680px, calc(100vh - 32px)); max-height: calc(100vh - 32px); overflow: hidden; display: flex; flex-direction: column; }   /* fase 129: fast høyde */
 .dialog.settings h2 { color: var(--text); font-size: 18px; text-transform: none; letter-spacing: 0; }
 .dialog.settings h3 { margin-top: 20px; }
 .slot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
@@ -1610,7 +1610,11 @@ button.kpi[data-kpi-tab] { cursor: pointer; }
   body:not(.topbar-open) #play { position: relative; }
   body:not(.topbar-open) #play::after { content: attr(data-speed); position: absolute; right: 2px; bottom: 1px; font-size: 10px; font-weight: 600; color: var(--muted); }
 }
-.dialog.settings .pane-tabs { margin-top: 8px; }
+.dialog.settings .pane-tabs { margin-top: 8px; flex: none; }
+.dialog.settings > .card-head { flex: none; }
+.dialog.settings > .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }   /* fanerekken står, innholdet ruller */
+.dialog.settings .settings-device { margin: 0 0 4px; }
+.dialog.settings #settings-game > h3 { margin-top: 14px; }
 .dialog.settings .pane > h3:first-child { margin-top: 8px; }
 
 /* Fase 51: pil fra tipset mot målet, vanskelighetsgrad og innlasting på startskjermen */

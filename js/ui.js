@@ -826,6 +826,15 @@ var UI = (function () {
     ['?', 'Denne hjelpen']
   ];
 
+  // Fase 129: innføringen fra starten (fra hjelpen «?» og fra Innstillinger → Spill).
+  function restartIntro() {
+    if (!lastState || lastState.gameOver) return;
+    lastState.ui.hintStep = 0;
+    coachScrolled = null;
+    showTab('drift');
+    renderHint(lastState);
+  }
+
   function toggleShortcuts() {
     var old = $('shortcuts');
     if (old) { old.remove(); return; }
@@ -854,11 +863,8 @@ var UI = (function () {
     again.disabled = !lastState || lastState.gameOver;
     again.addEventListener('click', function () {
       if (!lastState) return;
-      lastState.ui.hintStep = 0;
-      coachScrolled = null;
       done();
-      showTab('drift');
-      renderHint(lastState);
+      restartIntro();
     });
     function done() { overlay.remove(); document.removeEventListener('keydown', onKey); }
     function onKey(e) { if (e.key === 'Escape') done(); }
@@ -1719,6 +1725,7 @@ var UI = (function () {
 
   return {
     init: init, render: render, showStart: showStart, setSaveStatus: setSaveStatus, saveFailed: saveFailed, showMonthReport: showMonthReport, reportToast: reportToast, showCatchUp: showCatchUp, hideCatchUp: hideCatchUp,
+    restartIntro: restartIntro,   // fase 129
     isUnlocked: isUnlocked, showTab: showTab, activeTab: function () { return activeTab; },
     statusStrip: statusStrip, goTo: goTo, toast: toast, undoToast: undoToast, celebrate: celebrate, renderScore: renderScore, toggleShortcuts: toggleShortcuts,
     // Hjelpefunksjoner som ui-group.js og ui-personal.js bruker (samme som UIKit, pluss showTab).
