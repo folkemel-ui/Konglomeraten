@@ -668,6 +668,53 @@ var Airline = (function () {
     });
     return out;
   }
+  // Fase 118: det spillet bør si fra om (varsel og råd). routesNow og pricePlan er tunge (mange prøvepriser per rute),
+  // så svaret mellomlagres per spill til måneden (sesongen) eller planen endres. Drivstoffprisen endrer seg litt hver dag
+  // og er ikke med i nøkkelen. Ikke i state.
+  var troubleCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function troubleKey(state, a) {
+    var cal = Engine.calendar(state.day);
+    return [cal.year, cal.month, state.subsidiaries.length, a.hedge ? a.hedge.rate : '', a.autoPrice ? 1 : 0, a.last ? a.last.day : '',
+      a.routes.map(function (r) { return r.id + ':' + r.type + ':' + r.weekly + ':' + r.price + ':' + (r.lcc ? r.lcc.price : ''); }).join(',')].join('|');
+  }
+  // Snittet per måned over et helt år (sesongen), med den beste prisen hver måned: egne kostnader, uten de faste.
+  function yearOwn(state, r, weekly) {
+    var day = state.day, sum = 0, ml = Config.monthLength;
+    try {
+      for (var m = 0; m < 12; m++) {
+        state.day = (Engine.calendar(day).year - 1) * 12 * ml + m * ml + 15;
+        var bp = bestPrice(state, r.to, r.type, weekly);
+        sum += week(state, { to: r.to, type: r.type, weekly: weekly, price: bp }).profit * 30 / 7;
+      }
+    } finally { state.day = day; }
+    return sum / 12;
+  }
+  // losing = ruter som taper på egne kostnader ved alle priser, også over et helt år (en rute som bare taper i
+  // lavsesongen, er ikke med), med fix = færre avganger som gir overskudd over året ({ weekly, profit } per måned
+  // før faste kostnader). loss = underskuddet forrige måned (0 uten), priceGain/priceChanges = «Juster alle priser» nå.
+  function trouble(state) {
+    var a = air(state);
+    if (!a) return null;
+    var key = troubleKey(state, a), hit = troubleCache && troubleCache.get(state);
+    if (hit && hit.key === key) return hit.val;
+    var now = routesNow(state), losing = [];
+    a.routes.forEach(function (r) {
+      var x = now[r.id];
+      if (!x || !x.losing) return;
+      var year = yearOwn(state, r, r.weekly);
+      if (year >= 0) return;
+      var fix = null;
+      for (var wk = r.weekly - 1; wk >= 1; wk--) {
+        var p = yearOwn(state, r, wk);
+        if (p > 0 && (!fix || p > fix.profit)) fix = { weekly: wk, profit: Math.round(p) };
+      }
+      losing.push({ id: r.id, to: r.to, own: x.own, year: Math.round(year), fix: fix });
+    });
+    var plan = pricePlan(state);
+    var val = { losing: losing, loss: a.last && a.last.profit < 0 ? a.last.profit : 0, priceGain: plan.gain, priceChanges: plan.changes.length, autoPrice: !!a.autoPrice };
+    if (troubleCache) troubleCache.set(state, { key: key, val: val });
+    return val;
+  }
   function assetValue(state) {
     var a = air(state);
     if (!a) return 0;
@@ -683,7 +730,7 @@ var Airline = (function () {
     fleetCount: fleetCount, buyProblem: buyProblem, buyPlane: buyPlane, sellProblem: sellProblem, sellPlane: sellPlane, fleetText: fleetText, planes: planes,
     distance: distance, km: km, fairPrice: fairPrice, baseDemand: baseDemand, demand: demand, routeHours: routeHours, hoursUsed: hoursUsed, hoursFree: hoursFree,
     maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
-    pricePlan: pricePlan, priceAll: priceAll, setAutoPrice: setAutoPrice, routesNow: routesNow, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
+    pricePlan: pricePlan, priceAll: priceAll, setAutoPrice: setAutoPrice, routesNow: routesNow, trouble: trouble, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
     // Fase 75
     upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,
     returnCost: returnCost, returnProblem: returnProblem, returnLease: returnLease, season: season, lccShare: lccShare, fuelPrice: fuelPrice,

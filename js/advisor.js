@@ -494,6 +494,12 @@ var Advisor = (function () {
         if (s.stock.listed && s.stock.pressure >= 2) return { tone: 'warn', text: 'Aksjonærene er misfornøyde. Bedre resultater eller utbytte roer dem.',
           action: { label: 'Til børsen', tab: 'konsern', focus: 'stock-panel' } };
       },
+      function (s) {   // fase 118: prisene på flyrutene kan gi mer
+        var t = typeof Airline !== 'undefined' ? Airline.trouble(s) : null;
+        if (t && !t.autoPrice && t.priceGain >= Config.airline.priceAdviceMin) return { topic: 'air-price', tone: 'good',
+          text: 'Nye priser på ' + (t.priceChanges === 1 ? '1 flyrute' : t.priceChanges + ' flyruter') + ' gir rundt ' + fmt(t.priceGain) + ' mer i måneden. Du kan også la prisene justeres automatisk.',
+          action: { label: 'Juster prisene', tab: 'konsern', focus: 'air-price-all' } };
+      },
       function (s) {
         if (Space.founded(s) && s.space.rocket && s.space.rocket.ready) return { tone: 'good', text: 'Raketten er klar for oppskyting (' +
           Math.round(Space.chance(s) * 100) + ' % sjanse for å lykkes).', action: { label: 'Til romselskapet', tab: 'konsern', focus: 'space' } };
@@ -640,6 +646,18 @@ var Advisor = (function () {
     if (s.stock && s.stock.listed && s.stock.pressure >= 2 && Stock.quarterProgress(s).onTrack !== true) {
       list.push({ id: 'stock-pressure', topic: 'stock', cls: 'warn', icon: '📉', tab: 'konsern', focus: 'stock-panel', go: 'Til børsen', level: s.stock.pressure,
         text: 'Du har bommet på forventningene ' + s.stock.pressure + ' kvartaler på rad. Aksjonærene blir utålmodige.' });
+    }
+    // Fase 118: flyselskapet taper penger. Ruter som taper ved alle priser først (med færre avganger som hjelper),
+    // ellers underskuddet forrige måned. Prisene står i rådet (emnet air-price), ikke her.
+    var airT = typeof Airline !== 'undefined' ? Airline.trouble(s) : null;
+    if (airT && (airT.losing.length || airT.loss < 0)) {
+      var r0 = airT.losing[0], city = r0 ? World.market(r0.to).city : '';
+      var fixText = r0 && r0.fix ? ' Med ' + r0.fix.weekly + (r0.fix.weekly === 1 ? ' avgang' : ' avganger') + ' i uka gir den rundt ' + money(r0.fix.profit) + ' i måneden i snitt.'
+        : r0 ? ' Prøv et annet fly, eller legg den ned.' : '';
+      list.push({ id: 'airline', topic: 'airline', cls: 'warn', icon: '✈️', tab: 'konsern', focus: r0 ? 'air-row-' + r0.to : 'airline-card',
+        go: r0 ? 'Til ruta' : 'Til flyselskapet', level: airT.losing.length * 10 + (airT.loss < 0 ? 1 : 0),
+        text: r0 ? (airT.losing.length === 1 ? 'Flyruta til ' + city + ' taper penger uansett pris, også over året.' : airT.losing.length + ' flyruter taper penger uansett pris, også over året, blant dem ' + city + '.') + fixText
+          : 'Flyselskapet gikk med ' + money(-airT.loss) + ' i underskudd forrige måned.' });
     }
     if (Engine.investorOffer(s)) {
       list.push({ id: 'investor', topic: 'investor', cls: 'note',   // ikke «info» (det er «i»-knappen)

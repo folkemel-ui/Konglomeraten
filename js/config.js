@@ -1604,6 +1604,7 @@ var Config = {
     // Bare kontinenter med et land innen rekkevidde for det største flyet teller.
     planeNames: ['Nordkapp', 'Lofoten', 'Hardanger', 'Jotunheimen', 'Geiranger', 'Senja', 'Røros', 'Trollheimen', 'Rondane', 'Helgeland', 'Varanger', 'Dovre'],
     nameMax: 24,
+    priceAdviceMin: 10000,   // fase 118: rådet om «Juster alle priser» kommer når det gir minst så mye i måneden
     paxMilestone: 1e6,
     continents: [
       { id: 'europa', label: 'Europa', markets: ['sverige', 'danmark', 'tyskland', 'uk'] },

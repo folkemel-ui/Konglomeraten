@@ -1538,9 +1538,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
 - Balansetesten (16 spill): appen 6 konkurser mot 4 før (grensen er 25 %), verkstedet år 1 var utenfor også før. Med 64 app-spill over to år: 13 mot 11 konkurser og median 1,8 mot 1,2 mill., så forskjellen i 16 spill er tilfeldig spredning (spillene tar ulik vei når lageret endres med noen få enheter). Grensene er ikke endret.
 
 ## Fase 118 – Flyselskapet: tap med fulle fly sier fra
-- [ ] Varsel i Konsern når flyselskapet går i minus en måned, og når en rute taper ved alle priser (`Airline.routesNow().losing`), med knapp til ruta. I lagringen var alle 11 rutene fulle, men tapet vokste fra 0,1 til 1,9 mill. i måneden uten et eneste varsel
-- [ ] Rådet foreslår «Juster alle priser» når `Airline.pricePlan` gir en gevinst og automatisk prising er av
-- [ ] Balansen for de lengste rutene: Argentina (12 245 km) taper ved alle priser, fordi prisen som fyller flyet (7 550 kr) er langt under normalprisen (11 620 kr). Etterspørselen faller kanskje for bratt med avstanden (`demand.decayKm`)
+- [x] Varsel i Konsern når flyselskapet går i minus en måned, og når en rute taper ved alle priser (`Airline.routesNow().losing`), med knapp til ruta. I lagringen var alle 11 rutene fulle, men tapet vokste fra 0,1 til 1,9 mill. i måneden uten et eneste varsel
+  - `Airline.trouble(state)` (`losing`, `loss`, `priceGain`, `priceChanges`, `autoPrice`), mellomlagret per spill og måned (WeakMap, ikke i state). En rute regnes som tapende bare når den taper ved alle priser også over et helt år med den beste prisen hver måned (`yearOwn`): i januar er sesongen 0,75, og da tapte til og med rutene spillet selv foreslår. Varselet `airline` går til raden (`air-row-<land>`) og sier hva færre avganger gir. Uten tapende ruter: underskuddet forrige måned.
+- [x] Rådet foreslår «Juster alle priser» når `Airline.pricePlan` gir en gevinst og automatisk prising er av
+  - Råd i Konsern (emnet `air-price`) når gevinsten er minst `Config.airline.priceAdviceMin` (10 000 kr) og automatisk prising er av. I lagringen: «Nye priser på 10 flyruter gir rundt 6 481 627 kr mer i måneden.»
+- [x] Balansen for de lengste rutene: Argentina (12 245 km) taper ved alle priser, fordi prisen som fyller flyet (7 550 kr) er langt under normalprisen (11 620 kr). Etterspørselen faller kanskje for bratt med avstanden (`demand.decayKm`)
+  - Ikke endret: Argentina-ruta taper fordi den har 2 avganger i uka. Med 1 avgang og den beste prisen gir den rundt 4,1 mill. i måneden i snitt over året, og det sier varselet nå. Etterspørselen faller ikke for bratt med avstanden.
 
 ## Fase 119 – Daglig leder: sier hvorfor en bedre pris forkastes
 - [ ] Når testprisen ga mer, men under `trial.keepGain` (1 %), sier linja det («+2 596 kr/dag, for lite til å være sikker. Går tilbake til 4 287 kr.») i stedet for bare «Går tilbake»
