@@ -33,6 +33,11 @@ var UIFootball = (function () {
             { title: 'Kjøp fotballklubb', ok: 'Kjøp' }, function () { handlers.football('buy', b.dataset.arg); });
           return;
         }
+        if (a === 'swapStar') {   // fase 133
+          UIKit.ask('Selge ' + b.dataset.out + ' for ' + b.dataset.sale + ' og kjøpe ' + b.dataset.name + ' for ' + b.dataset.price + '?',
+            { title: 'Bytt spiller', ok: 'Bytt' }, function () { handlers.football('swapStar', b.dataset.arg); });
+          return;
+        }
         if (a === 'arena') {   // fase 131
           UIKit.ask('Bygge ' + b.dataset.name + ' med ' + b.dataset.seats + ' plasser for ' + b.dataset.value + '? Det tar ' + b.dataset.days +
             ' dager. Kampene spilles på det gamle stadionet til det nye står ferdig.', { title: 'Nytt stadion', ok: 'Bygg' }, function () { handlers.football('arena', b.dataset.arg); });
@@ -269,10 +274,18 @@ var UIFootball = (function () {
     ];
     if (s.europe) rows.push(['Europa', europeText(s.europe)]);
     if (s.boost) rows.push(['Motstanderne', '+' + s.boost + ' lagstyrke etter flere gull på rad']);   // fase 132
-    if (c.trophies.length) rows.push(['Trofeer', c.trophies.map(function (t) { return t.name + ' (år ' + t.year + ')'; }).join(', ')]);
+    var tsum = Football.trophySummary(c);   // fase 133: samlet med antall
+    if (tsum.total) rows.push(['Trofeer', tsum.text]);
     K.setList(facts, rows);
     if (c.form.length) facts.querySelectorAll('dd')[0].appendChild(formDots(c.form.slice(-5)));
     left.appendChild(facts);
+    if (tsum.total > 1) {   // fase 133: hele lista med år
+      var byYear = {};
+      c.trophies.forEach(function (t) { (byYear[t.year] = byYear[t.year] || []).push(t.name); });
+      var tl = h('dl', { class: 'facts fb-trophy-list' });
+      K.setList(tl, Object.keys(byYear).map(Number).sort(function (a, b) { return b - a; }).map(function (y) { return ['År ' + y, byYear[y].join(', ')]; }));
+      left.appendChild(h('details', { class: 'more', id: 'fb-trophies' }, [h('summary', { text: 'Vis alle ' + tsum.total + ' trofeer' }), tl]));
+    }
     // Fase 132: klubbrekordene
     var recs = Football.recordList(state);
     if (recs.length) {
@@ -443,14 +456,29 @@ var UIFootball = (function () {
     // Overganger (punkt 14)
     box.appendChild(h('h3', { text: 'Overganger ' + (open ? '– vinduet er åpent' : '– vinduet åpner i januar og juli') }));
     var tr = h('div', { class: 'channels' });
+    // Fase 133: full tropp står én gang øverst, og hvert tilbud kan byttes mot den svakeste stjernen.
+    var full = c.stars.length >= k.transfers.maxStars;
+    if (full && c.market.length) box.appendChild(h('p', { class: 'small fb-why', id: 'fb-full', text: 'Full tropp: høyst ' + k.transfers.maxStars + ' stjerner. Selg en først, eller bytt ut den svakeste.' }));
     c.market.forEach(function (x) {
-      var why = Football.buyStarProblem(state, x.id), b = fbButton('buyStar', x.id, fmt(x.price), !!why);
+      var sw = full ? Football.swapPlan(state, x.id) : null, why, b, swapLine = null;
+      if (sw) {
+        why = sw.problem;
+        b = fbButton('swapStar', x.id, 'Bytt · ' + (sw.net >= 0 ? fmt(sw.net) : 'får ' + fmt(-sw.net)), !!why);
+        b.id = 'fb-swap-' + x.id;
+        b.dataset.name = x.name; b.dataset.out = sw.out.name; b.dataset.value = fmt(sw.net); b.dataset.sale = fmt(sw.sale); b.dataset.price = fmt(x.price);
+        swapLine = h('span', { class: 'meta fb-swap' + (sw.gain > 0 ? '' : ' bad'), text: 'Bytt ut ' + sw.out.name + ' (+' + sw.out.boost + ') med ' + x.name + ' (+' + x.boost + ')' +
+          (sw.gain > 0 ? ': +' + sw.gain + ' lagstyrke.' : sw.gain === 0 ? ': like sterk.' : ': ' + sw.gain + ' lagstyrke, svakere enn den du har.') });
+      } else {
+        why = Football.buyStarProblem(state, x.id);
+        b = fbButton('buyStar', x.id, fmt(x.price), !!why);
+      }
       if (why) b.title = why;
-      tr.appendChild(h('div', { class: 'channel' }, [
+      tr.appendChild(h('div', { class: 'channel', id: 'fb-offer-' + x.id }, [
         h('strong', { text: x.name + (x.age ? ', ' + x.age + ' år' : '') }), b,
-        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · lønn ' + fmt(x.wage) + '/mnd' + (x.retire ? ' · legger opp om ca. ' + Football.seasonsLeft(x) + ' sesonger' : '') }),
-        why ? h('span', { class: 'meta fb-why bad', text: why + '.' }) : null
-      ]));
+        h('span', { class: 'meta', text: '+' + x.boost + ' lagstyrke · ' + fmt(x.price) + ' · lønn ' + fmt(x.wage) + '/mnd' + (x.retire ? ' · legger opp om ca. ' + Football.seasonsLeft(x) + ' sesonger' : '') }),
+        swapLine,
+        why && !/^Full tropp/.test(why) ? h('span', { class: 'meta fb-why bad', text: why + '.' }) : null
+      ].filter(Boolean)));
     });
     if (!c.market.length) tr.appendChild(h('p', { class: 'muted small', text: Football.marketNote(state) }));
     box.appendChild(tr);
@@ -674,24 +702,36 @@ var UIFootball = (function () {
 
   function renderSponsors(state, c) {
     var k = Config.football, cands = Football.chairCandidates(state), sp = c.supporters;
-    var key = [c.shirt, c.naming, c.chair, sp.on, Math.round(sp.members / 10), JSON.stringify(c.school), Math.round(Football.schoolRamp(state) * 20), state.subsidiaries.length, cands.length, c.div, Math.round(c.fans / 500), Math.round(c.account / 10000)].join('|');
+    var key = [c.shirt, c.naming, c.chair, sp.on, Math.round(sp.members / 10), JSON.stringify(c.school), Math.round(Football.schoolRamp(state) * 20), state.subsidiaries.length, cands.length, c.div, Math.round(c.fans / 500), Math.round(c.account / 10000), Math.floor(state.day / 30)].join('|');   // fase 133: beløpene følger måneden
     if (!changed('spons', key)) return;
     var box = $('football-spons');
     box.innerHTML = '';
-    function companySelect(attr, label, current) {
+    // Fase 133: selskapene sortert etter hva reklamen gir dem, med beløpet i lista.
+    function companySelect(attr, label, current, opts) {
       var sel = h('select', { 'aria-label': label });
       sel.setAttribute(attr, '1');
-      [['', 'Ingen'], ['home', state.business.name + ' (hjemme)']].concat(state.subsidiaries.map(function (sub) { return [String(sub.id), sub.name]; }))
+      [['', 'Ingen']].concat(opts.map(function (o) { return [o.id, o.name + (o.home ? ' (hjemme)' : '') + (o.gain > 0 ? ' · +' + fmt(o.gain) + '/mnd' : '')]; }))
         .forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if ((current || '') === o[0]) op.selected = true; sel.appendChild(op); });
       return sel;
     }
+    var shirtOpts = Football.sponsorOptions(state, 1), namingOpts = Football.sponsorOptions(state, k.naming.exposure);
+    var bestShirt = shirtOpts[0], suggest = null;
+    if (bestShirt && bestShirt.gain > 0 && c.shirt !== bestShirt.id) {
+      var curGain = c.shirt ? (shirtOpts.find(function (o) { return o.id === c.shirt; }) || { gain: 0 }).gain : 0;
+      if (bestShirt.gain > curGain) {
+        suggest = h('span', { class: 'meta fb-suggest', id: 'fb-shirt-suggest' }, [
+          h('span', { text: 'Gir mest: ' + bestShirt.name + ' (+' + fmt(bestShirt.gain) + '/mnd' + (c.shirt ? ', ' + fmt(bestShirt.gain - curGain) + ' mer enn nå' : '') + '). ' }),
+          fbButton('shirt', bestShirt.id, 'Velg', false, 'secondary')
+        ]);
+      }
+    }
     var ex = Math.round(Football.exposure(state) * 100);
     var wrap = h('div', { class: 'channels' }, [
-      h('div', { class: 'channel' + (c.shirt ? ' running' : '') }, [K.titled('Reklame på drakta', '👕'), companySelect('data-fshirt', 'Draktreklame', c.shirt),
+      h('div', { class: 'channel' + (c.shirt ? ' running' : ''), id: 'fb-shirt' }, [K.titled('Reklame på drakta', '👕'), companySelect('data-fshirt', 'Draktreklame', c.shirt, shirtOpts),
         h('span', { class: 'meta', text: 'Selskapet betaler klubben ' + fmt(k.divisions[c.div].shirtFee) + '/mnd og får ca. +' + ex +
-          ' % kunder (datterselskaper halvparten). Mer i høyere divisjoner og med flere supportere.' })]),
+          ' % kunder (datterselskaper halvparten). Beløpet i lista er ekstra fortjeneste per måned.' }), suggest].filter(Boolean)),
       h('div', { class: 'channel' + (c.naming ? ' running' : '') }, [K.titled(Football.arenaName(state) ? 'Navnerett: ' + Football.arenaName(state) : 'Navnerett til stadion', '🏟️'),
-        companySelect('data-fnaming', 'Navnerett til stadion', c.naming),
+        companySelect('data-fnaming', 'Navnerett til stadion', c.naming, namingOpts),
         h('span', { class: 'meta', text: 'Stadion får navnet til selskapet. Selskapet betaler ' + fmt(Football.namingFee(c)) + '/mnd og får ca. +' +
           Math.round(Football.exposure(state) * k.naming.exposure * 100) + ' % kunder (datterselskaper halvparten). Kan kombineres med draktreklamen.' })])
     ]);

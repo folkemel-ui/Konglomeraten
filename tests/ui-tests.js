@@ -915,6 +915,34 @@
       report('Fase 132: vunnet Europa', /Vant Europa!/.test(text(w, 'football-main')));
       var fx132 = w.Football.fixtures; c57.season.europe = eu132; c57.season.boost = boost132; delete c57.records; c57.winRun = 0; w.Football.ensure(g57);
       w.UIPersonal.render(g57);
+      // Fase 133: full tropp og bytte, draktreklame sortert, trofeene samlet
+      var keep133 = { stars: c57.stars, market: c57.market, day: g57.day, account: c57.account, trophies: c57.trophies, marketMonth: c57.marketMonth };
+      c57.stars = []; for (var i133 = 0; i133 < 5; i133++) c57.stars.push({ id: 9100 + i133, name: 'Spiller ' + i133, boost: 3 + i133, wage: 1000, age: 26, retire: 34, value: 400000 });
+      g57.day = 1; c57.account = 1e8;
+      var cal133 = w.Engine.calendar(g57.day); c57.marketMonth = cal133.year * 12 + cal133.month;
+      c57.market = [{ id: 9201, name: 'Ole Lien', boost: 6, price: 800000, wage: 30000, age: 24, retire: 34 }, { id: 9202, name: 'Per Svak', boost: 2, price: 200000, wage: 5000, age: 30, retire: 34 }];
+      w.UIPersonal.render(g57);
+      var team133 = w.document.getElementById('football-team');
+      report('Fase 133: «Full tropp» står én gang', team133.textContent.split('Full tropp').length - 1 === 1 && !!w.document.getElementById('fb-full'), text(w, 'fb-full'));
+      report('Fase 133: tilbudet viser hvem det erstatter', /Bytt ut Spiller 0 \(\+3\) med Ole Lien \(\+6\): \+3 lagstyrke/.test(text(w, 'fb-offer-9201')) &&
+        /svakere enn den du har/.test(text(w, 'fb-offer-9202')) && !!w.document.getElementById('fb-swap-9201') && !w.document.getElementById('fb-swap-9201').disabled, text(w, 'fb-offer-9201'));
+      w.localStorage.setItem('konglomerat-test-answer', 'no'); w.__lastQuestion = '';
+      w.document.getElementById('fb-swap-9201').click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 133: byttet spør først og selger ingen ved «Avbryt»', /Selge Spiller 0 for .+ og kjøpe Ole Lien/.test(w.__lastQuestion || '') && c57.stars.length === 5, w.__lastQuestion);
+      w.UIKit.showPane && w.UIKit.showPane('fb-pane-spons');
+      var shirt133 = w.document.querySelector('#fb-shirt select[data-fshirt]');
+      var opts133 = shirt133 ? Array.prototype.slice.call(shirt133.options, 1).map(function (o) { return o.textContent; }) : [];
+      var gains133 = w.Football.sponsorOptions(g57, 1).map(function (o) { return o.gain; });
+      report('Fase 133: draktreklamen er sortert etter gevinst med beløpet i lista', opts133.length === gains133.length && gains133.every(function (g, i) { return i === 0 || gains133[i - 1] >= g; }) &&
+        (gains133[0] <= 0 || /\/mnd/.test(opts133[0])), opts133.slice(0, 3).join(' | '));
+      c57.trophies = [{ name: 'Seriemester', year: 3, div: 4 }, { name: 'Seriemester', year: 4, div: 4 }, { name: 'Cupmester', year: 4, div: 4 }];
+      w.UIPersonal.render(g57);
+      var tro133 = w.document.getElementById('fb-trophies');
+      report('Fase 133: trofeene samlet med antall og hele lista bak «Vis alle»', /Seriemester ×2, Cupmester/.test(text(w, 'football-main')) && !!tro133 &&
+        /Vis alle 3 trofeer/.test(tro133.querySelector('summary').textContent) && /År 4/.test(tro133.textContent), tro133 ? tro133.textContent : text(w, 'football-main').slice(0, 200));
+      c57.stars = keep133.stars; c57.market = keep133.market; g57.day = keep133.day; c57.account = keep133.account; c57.trophies = keep133.trophies; c57.marketMonth = keep133.marketMonth;
+      w.UIPersonal.render(g57);
       g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
       w.UIPersonal.render(g57);
       var brd57 = w.document.querySelector('#football-board .fb-board');

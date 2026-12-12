@@ -1652,9 +1652,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - I lagringen fra år 56: Europa vunnet 2 av 6 sesonger, og etter 6 gull på rad tok motstanderne flere poeng
 
 ## Fase 133 – Fotballklubben: overganger, draktreklame og trofeene samlet
-- [ ] Med full tropp står «Full tropp: høyst 5 stjerner. Selg en først.» én gang øverst, og hvert tilbud viser hvem det ville erstatte («Bytt ut Aksel Eide (+5) med Ole Lien (+6)»)
-- [ ] Draktreklamen er sortert etter hva selskapet gir, med beløpet i lista, og den beste er foreslått (i dag over 40 selskaper i tilfeldig rekkefølge)
-- [ ] Trofeene vises samlet med antall («Seriemester ×5, Europa-gruppa ×5, alle fire divisjonene»), og hele lista med år bak «Vis alle»
+- [x] Med full tropp står «Full tropp: høyst 5 stjerner. Selg en først.» én gang øverst, og hvert tilbud viser hvem det ville erstatte («Bytt ut Aksel Eide (+5) med Ole Lien (+6)»)
+  - «Full tropp: høyst 5 stjerner. Selg en først, eller bytt ut den svakeste.» står én gang. Hvert tilbud har knappen «Bytt · netto» og linjen «Bytt ut … med …» (selger den svakeste og kjøper den nye, spør først)
+- [x] Draktreklamen er sortert etter hva selskapet gir, med beløpet i lista, og den beste er foreslått (i dag over 40 selskaper i tilfeldig rekkefølge)
+  - Lista (og navneretten) er sortert etter ekstra fortjeneste per måned med beløpet bak navnet, og «Gir mest: … · Velg» foreslår det beste. I lagringen fra år 56: 117 selskaper, de beste rundt 2 mill. kr/mnd
+- [x] Trofeene vises samlet med antall («Seriemester ×5, Europa-gruppa ×5, alle fire divisjonene»), og hele lista med år bak «Vis alle»
+  - «Seriemester ×18, Cupmester ×4, Europa-gruppa ×17, alle fire divisjonene» i lagringen fra år 56, og «Vis alle 43 trofeer» med år
 
 ## Fase 134 – Børsterminalen i lyst tema
 - [ ] Børskortet (`#stock-card`, fase 87) får lyse `--term-*`-farger under `[data-theme="light"]` og `prefers-color-scheme: light`, og `color-scheme: light` i kortet, i stedet for å være mørkt i begge temaer; det skal fortsatt se ut som en terminal (monospace, kurslinja, ravgult som aksent)

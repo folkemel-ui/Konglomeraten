@@ -183,6 +183,7 @@
       case 'arena': Football.buildArena(state, Number(a)); break;              // fase 131
       case 'buyStar': Football.buyStar(state, a); break;
       case 'sellStar': Football.sellStar(state, a); break;
+      case 'swapStar': Football.swapStar(state, a); break;                  // fase 133
       case 'shirt': Football.setShirt(state, a || null); break;
       case 'chair': Football.setChair(state, a || null); break;
       case 'facility': Football.buildFacility(state, a); break;            // fase 35

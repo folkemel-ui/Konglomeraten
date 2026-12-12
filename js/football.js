@@ -1145,6 +1145,26 @@ var Football = (function () {
     if (c.account < x.price) return 'For lite på klubbkontoen. Mangler ' + fmt(x.price - c.account);
     return null;
   }
+  // Fase 133: med full tropp kan et tilbud byttes mot den svakeste stjernen (lavest styrke, eldst ved likt).
+  function weakestStar(c) {
+    return c.stars.slice().sort(function (a, b) { return a.boost - b.boost || (b.age || 0) - (a.age || 0); })[0] || null;
+  }
+  function saleValue(c, x) { return Math.round(starValue(c, x) * cfg().transfers.sellShare / 1000) * 1000; }
+  function swapPlan(state, id) {
+    var c = club(state), k = cfg().transfers;
+    var x = c && c.market.find(function (m) { return m.id === Number(id); });
+    if (!x || c.stars.length < k.maxStars) return null;
+    var out = weakestStar(c), sale = saleValue(c, out), net = x.price - sale;
+    var problem = !windowOpen(state) ? 'Overgangsvinduet er stengt. Det åpner i ' + nextWindow(state) :
+      c.account < net ? 'For lite på klubbkontoen. Mangler ' + fmt(net - c.account) : null;
+    return { out: out, star: x, gain: x.boost - out.boost, sale: sale, net: net, problem: problem };
+  }
+  function swapStar(state, id) {
+    var p = swapPlan(state, id);
+    if (!p || p.problem) return false;
+    if (!sellStar(state, p.out.id)) return false;
+    return buyStar(state, id);
+  }
   function sellStarProblem(state) {
     return windowOpen(state) ? null : 'Overgangsvinduet er stengt. Det åpner i ' + nextWindow(state);
   }
@@ -1169,7 +1189,7 @@ var Football = (function () {
     var c = club(state);
     var x = c && c.stars.find(function (m) { return m.id === Number(id); });
     if (!x || sellStarProblem(state)) return false;
-    var value = Math.round(starValue(c, x) * cfg().transfers.sellShare / 1000) * 1000;
+    var value = saleValue(c, x);
     c.stars = c.stars.filter(function (m) { return m !== x; });
     income(state, 'overganger', value);
     log(state, 'good', '⚽ ' + x.name + ' ble solgt for ' + fmt(value) + '.');
@@ -1182,6 +1202,51 @@ var Football = (function () {
   function exposure(state) {
     var c = club(state);
     return c ? Math.min(0.15, 0.02 + 0.02 * c.div + c.fans / 100000 * 0.05) : 0;
+  }
+  // Fase 133: hva draktreklamen (eller navneretten, mult = naming.exposure) gir selskapet i ekstra fortjeneste per måned.
+  // Hjemmebedriften: flere kunder (homeFactor) på salget forrige måned × marginen. Datterselskap: halv effekt på omsetningen × marginen.
+  function sponsorGain(state, target, mult) {
+    var e = exposure(state) * (mult || 1);
+    if (!e) return 0;
+    if (target === 'home') {
+      // Flere kunder om dagen, men høyst det det er kapasitet til, ganger fortjenesten per salg.
+      var biz = state.business, demand = Engine.expectedDemand(state);
+      var room = Math.max(0, Engine.capacity(state) + (biz.stock || 0) - demand);
+      var extra = Math.min(Engine.walkInDemand(state) * e, room);
+      return Math.round(extra * Math.max(0, (biz.price || 0) - (Engine.unitCost(state) || 0)) * Config.monthLength);
+    }
+    var sub = state.subsidiaries.find(function (s) { return String(s.id) === String(target); });
+    if (!sub) return 0;
+    var ex = Group.expected(state, sub);
+    return Math.round(Math.max(0, ex.revenue) * Config.monthLength * e * 0.5 * Math.max(0, 1 - Group.varCostRate(state, sub)));
+  }
+  // Alle selskapene som kan ha reklamen, sortert etter gevinsten (størst først).
+  function sponsorOptions(state, mult) {
+    var list = [{ id: 'home', name: state.business.name, home: true, gain: sponsorGain(state, 'home', mult) }];
+    state.subsidiaries.forEach(function (s) { list.push({ id: String(s.id), name: s.name, gain: sponsorGain(state, String(s.id), mult) }); });
+    return list.sort(function (a, b) { return b.gain - a.gain || (a.home ? -1 : b.home ? 1 : 0); });
+  }
+
+  // Fase 133: trofeene samlet med antall. Fire divisjonstitler (4.–1. divisjon) blir «alle fire divisjonene».
+  var TROPHY_LABELS = { 'Vant Europa': 'Europamester', 'Vant Europa-gruppa': 'Europa-gruppa', 'Seriemester': 'Seriemester', 'Cupmester': 'Cupmester' };
+  var TROPHY_ORDER = ['Vant Europa', 'Seriemester', 'Cupmester', 'Vant Europa-gruppa'];
+  function trophySummary(c) {
+    var groups = {}, k = cfg();
+    (c.trophies || []).forEach(function (t) {
+      var g = groups[t.name] = groups[t.name] || { name: t.name, label: TROPHY_LABELS[t.name] || t.name.replace(/^Vant /, ''), count: 0, years: [] };
+      g.count++; g.years.push(t.year);
+    });
+    var lower = k.divisions.slice(0, -1).map(function (d) { return 'Vant ' + d.label; });
+    var allLower = lower.every(function (n) { return groups[n]; });
+    var list = Object.keys(groups).map(function (n) { return groups[n]; });
+    if (allLower) {
+      list = list.filter(function (g) { return lower.indexOf(g.name) < 0; });
+      list.push({ name: 'divisions', label: 'alle fire divisjonene', count: 1, years: [], all: true });
+    }
+    var rank = function (g) { var i = TROPHY_ORDER.indexOf(g.name); return i < 0 ? 10 + lower.indexOf(g.name) : i; };
+    list.sort(function (a, b) { return rank(a) - rank(b); });
+    return { list: list, total: (c.trophies || []).length,
+      text: list.map(function (g) { return g.label + (g.count > 1 ? ' ×' + g.count : ''); }).join(', ') };
   }
   function setShirt(state, target) {
     var c = club(state);
@@ -1311,6 +1376,7 @@ var Football = (function () {
     prestige: prestige, monthlyPlan: monthlyPlan, deposit: deposit, withdraw: withdraw, styleOf: styleOf,
     refreshCoaches: refreshCoaches, hireCoach: hireCoach, fireCoach: fireCoach, severance: severance, resolveCoach: resolveCoach,
     academyCost: academyCost, upgradeAcademy: upgradeAcademy, stadiumCost: stadiumCost, stadiumDays: stadiumDays, buildStadium: buildStadium,
+    swapPlan: swapPlan, swapStar: swapStar, weakestStar: weakestStar, sponsorGain: sponsorGain, sponsorOptions: sponsorOptions, trophySummary: trophySummary,
     dominance: dominance, records: records, recordList: recordList, recordsAfterMatch: recordsAfterMatch, koMatch: koMatch, koDue: koDue,
     arenaProblem: arenaProblem, arenaPlan: arenaPlan, buildArena: buildArena, arenaProgress: arenaProgress, arenaDefaultName: arenaDefaultName, ticketPrice: ticketPrice,
     windowOpen: windowOpen, starValue: starValue, nextWindow: nextWindow, buyStarProblem: buyStarProblem, sellStarProblem: sellStarProblem,
