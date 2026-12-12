@@ -662,7 +662,7 @@
       report('Fase 82: ikonsettet har minst 40 ikoner, og alle som brukes finnes', syms82 >= 40 && uses82.length > 40 && uses82.every(function (u) { return !!w.document.querySelector(u.getAttribute('href')); }), syms82 + ' ikoner, ' + uses82.length + ' i bruk');
       var emoji82 = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
       var subBtns82 = Array.prototype.slice.call(w.document.querySelectorAll('[data-sub-btn], [data-psub-btn], [data-lsub-btn]'));
-      report('Fase 82: underfanene har ikon og ingen emoji', subBtns82.length === 8 && subBtns82.every(function (b) { return b.querySelector('svg.icon') && !emoji82.test(b.textContent); }), subBtns82.map(function (b) { return b.textContent; }).join(', '));
+      report('Fase 82: underfanene har ikon og ingen emoji', subBtns82.length === 9 && subBtns82.every(function (b) { return b.querySelector('svg.icon') && !emoji82.test(b.textContent); }), subBtns82.map(function (b) { return b.textContent; }).join(', '));
       // Fase 88: lange faste forklaringer står bak et «i» ved korttittelen, ikke som tekst på kortet
       var longHints88 = Array.prototype.filter.call(w.document.querySelectorAll('#layout section.card .hint:not([id])'), function (p) { return !p.dataset.full && p.textContent.trim().length > 120; });
       var notes88 = w.document.querySelectorAll('#layout section.card h2 > .card-note');
@@ -1003,7 +1003,20 @@
       w.Airline.start(g76); w.Airline.buyPlane(g76, 'regional'); w.Airline.buyPlane(g76, 'medium');
       w.Airline.openRoute(g76, 'uk', 'regional', 6, 1480); w.Airline.openRoute(g76, 'usa', 'medium', 2, 5030);
       w.Airline.namePlane(g76, g76.airline.planes[0].id, 'Kari Berg');
-      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g76, 0);
+      w.UI.showTab('konsern'); w.UIGroup.showSub('rom'); w.UI.render(g76, 0);
+      // Fase 123: romselskapet og flyselskapet har egen underfane
+      var romBtn123 = w.document.querySelector('[data-sub-btn="rom"]'), air123 = w.document.getElementById('airline-card');
+      report('Fase 123: underfanen «Rom og fly» viser fly og rom, ikke patentene', !!romBtn123 && /Rom og fly/.test(romBtn123.textContent) &&
+        romBtn123.getAttribute('aria-selected') === 'true' && w.getComputedStyle(air123).display !== 'none' &&
+        w.getComputedStyle(w.document.getElementById('patents').closest('.card')).display === 'none');
+      w.UIGroup.showSub('vekst');
+      report('Fase 123: «Børs og vekst» viser ikke fly og rom', w.getComputedStyle(air123).display === 'none' && w.getComputedStyle(w.document.getElementById('space-card')).display === 'none');
+      w.UI.goTo('konsern', 'airline-card');
+      report('Fase 123: UI.goTo åpner «Rom og fly»', w.document.body.dataset.konsernSub === 'rom' && w.getComputedStyle(air123).display !== 'none', w.document.body.dataset.konsernSub);
+      var chip123 = w.document.querySelector('.subnav [data-subnav="airline-card"]');
+      report('Fase 123: snarveien til flyselskapet hører til «Rom og fly»', !!chip123 && chip123.dataset.sub === 'rom' && w.getComputedStyle(chip123).display !== 'none');
+      if (w.document.activeElement && w.document.activeElement.blur) w.document.activeElement.blur();   // goTo setter fokus i et felt i kortet
+      w.UI.render(g76, 0);
       var fl76 = w.document.getElementById('air-fleet-list');
       report('Fase 76: flåtelisten viser navn, registrering og ruten flyet flyr', !!fl76 && /Kari Berg/.test(fl76.textContent) && /LN-[A-Z]{3}/.test(fl76.textContent) && /London/.test(text(w, 'air-plane-' + g76.airline.planes[0].id)),
         fl76 && fl76.textContent.slice(0, 200));
@@ -1030,7 +1043,7 @@
       w.Airline.start(g75); w.Airline.buyPlane(g75, 'regional'); w.Airline.leasePlane(g75, 'regional');
       w.Airline.openRoute(g75, 'uk', 'regional', 4, 1640);
       g75.airline.routes[0].lcc = { since: g75.day, price: 1150 };
-      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g75, 0);
+      w.UI.showTab('konsern'); w.UIGroup.showSub('rom'); w.UI.render(g75, 0);
       report('Fase 75: flåten viser egne og leide fly, og kan leie flere', /1 egne, 1 leide/.test(text(w, 'air-fleet-regional')) && !!w.document.getElementById('air-lease-medium'), text(w, 'air-fleet-regional'));
       report('Fase 75: sesongen står i oppsummeringen', /høysesong/.test(text(w, 'airline-summary')), text(w, 'airline-summary'));
       report('Fase 75: lavprisselskapet er merket på ruten', /SkyBudget/.test(text(w, 'air-row-uk')), text(w, 'air-row-uk'));
@@ -1046,7 +1059,7 @@
       w.Engine.ensureFields(g74);
       ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g74.ui.unlocked[k] = 1; });
       g74.money = 2e9;
-      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g74, 0);
+      w.UI.showTab('konsern'); w.UIGroup.showSub('rom'); w.UI.render(g74, 0);
       report('Fase 74: flyselskapet er låst til konsernet er i tre land', w.document.getElementById('air-start').disabled && /minst 3 land/.test(w.document.getElementById('air-start').title));
       w.Group.establish(g74, 'kaffebar', 'sverige'); w.Group.establish(g74, 'kaffebar', 'tyskland');
       w.UI.render(g74, 0);
@@ -1297,7 +1310,7 @@
       g37.space.founded = g37.day; g37.space.version = 4;
       g37.space.parts = { lander: { q: 0.95 }, kapsel: { q: 0.6 }, motor: { daysLeft: 50 } };
       var vx = w.SpaceBiz.state(g37); vx.sats = 6; vx.tourism = 1;
-      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst');
+      w.UI.showTab('konsern'); w.UIGroup.showSub('rom');
       w.UI.render(g37, 0);
       var pic = w.document.querySelector('#space-scene svg.program');
       report('Fase 37: ett bilde med måne, satellitter, stasjon og romsenter', !!pic && !!pic.querySelector('.moon') &&
@@ -1376,7 +1389,7 @@
       f38.asteroids.targets = [{ id: 1, name: 'Ymer', size: 120 }];
       f38.solar = { plants: 1, daysLeft: 0 };
       f38.city.built = { lab: 1, helium: 1, turist: 1 }; f38.city.name = 'Nye Rom';
-      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst');
+      w.UI.showTab('konsern'); w.UIGroup.showSub('rom');
       w.UI.render(g37, 0);
       var pic38 = w.document.querySelector('#space-scene svg.program');
       report('Fase 38: Mars med ferden på vei, asteroider, solkraft og månebyen i bildet', !!pic38.querySelector('.mars-g') && !!pic38.querySelector('.voyage-ship') &&

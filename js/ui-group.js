@@ -37,7 +37,7 @@ var UIGroup = (function () {
     ['world-map', 'market-detail', 'subsidiaries', 'chains', 'chain-summary', 'directors', 'for-sale', 'buy-competitors', 'stock-panel',
      'group-summary', 'megaprojects', 'space', 'grouprd', 'grouprd-summary', 'ranking', 'ranking-all', 'ranking-summary'].forEach(function (id) { el[id] = $(id); });
     buildMap();
-    // Fase 29: underfanene «Konsern» og «Børs og vekst» (huskes i nettleseren).
+    // Fase 29: underfanene «Konsern» og «Børs og vekst» (huskes i nettleseren). Fase 123: og «Rom og fly».
     var sub = 'konsern';
     try { sub = localStorage.getItem('konglomerat-konsern-sub') || 'konsern'; } catch (e) { /* ignorer */ }
     showSub(sub);
@@ -1837,7 +1837,7 @@ var UIGroup = (function () {
 
   var currentSub = 'konsern';
   function showSub(name) {
-    currentSub = name === 'vekst' ? 'vekst' : 'konsern';
+    currentSub = name === 'vekst' || name === 'rom' ? name : 'konsern';   // fase 123: «Rom og fly»
     document.body.dataset.konsernSub = currentSub;
     if (typeof UI !== 'undefined' && UI.activeTab) pack();
     document.querySelectorAll('[data-sub-btn]').forEach(function (b) {

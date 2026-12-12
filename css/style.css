@@ -1960,10 +1960,12 @@ body.no-anim .flash-up, body.no-anim .flash-down { animation: none; }
 .subtabs button { flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 600; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
 .subtabs button:hover { color: var(--text); background: var(--panel-2); }
 .subtabs button.active { background: color-mix(in srgb, var(--area, var(--accent)) 22%, var(--panel-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--area, var(--accent)); }
-body[data-konsern-sub="konsern"] [data-tab="konsern"][data-sub="vekst"],
-body[data-konsern-sub="vekst"] [data-tab="konsern"][data-sub="konsern"],
-body[data-konsern-sub="konsern"] .subnav [data-sub="vekst"],
-body[data-konsern-sub="vekst"] .subnav [data-sub="konsern"] { display: none !important; }
+body[data-konsern-sub="konsern"] [data-tab="konsern"][data-sub]:not([data-sub="konsern"]),
+body[data-konsern-sub="vekst"] [data-tab="konsern"][data-sub]:not([data-sub="vekst"]),
+body[data-konsern-sub="rom"] [data-tab="konsern"][data-sub]:not([data-sub="rom"]),
+body[data-konsern-sub="konsern"] .subnav[data-tab="konsern"] [data-sub]:not([data-sub="konsern"]),
+body[data-konsern-sub="vekst"] .subnav[data-tab="konsern"] [data-sub]:not([data-sub="vekst"]),
+body[data-konsern-sub="rom"] .subnav[data-tab="konsern"] [data-sub]:not([data-sub="rom"]) { display: none !important; }
 /* Fase 34: underfaner i Privat */
 body[data-privat-sub="liv"] [data-tab="privat"][data-sub]:not([data-sub="liv"]),
 body[data-privat-sub="penger"] [data-tab="privat"][data-sub]:not([data-sub="penger"]),

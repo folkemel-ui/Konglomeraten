@@ -1570,8 +1570,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `noRoomFor` (produktpatent på lisens, `room: 'none'`, +0 kr): knappen er grå med grunnen i `title`, og sammendraget sier «N produktpatenter gir ingenting eksklusivt nå, fordi du ikke har varer til flere kunder». «Eksklusivt er regnet med dagens salg, før skatt» står én gang i forklaringen, ikke på hver rad. UI-testene for fase 62 og 78 er oppdatert etter fase 115 og 117 (vanlig rente gir ikke «1 mill.», varselet kan gå til timene). 564 UI-tester består.
 
 ## Fase 123 – Konsern: romselskapet og flyselskapet får plass
-- [ ] Romselskapet og flyselskapet får egen underfane i Konsern («Rom og fly»), eller står først i «Børs og vekst» når de finnes (i dag nederst, under patenter og megaprosjekter)
-- [ ] Snarveiene i undermenyen og `UI.goTo` peker til riktig underfane
+- [x] Romselskapet og flyselskapet får egen underfane i Konsern («Rom og fly»), eller står først i «Børs og vekst» når de finnes (i dag nederst, under patenter og megaprosjekter)
+  - Ny underfane «Rom og fly» (`data-sub="rom"`, ikonet `i-rocket`) med kortene Romselskap og Flyselskap. De står der også før de er startet (som smale kort med «Start»). «Børs og vekst» har nå rangering, oppkjøp, børs, patenter, megaprosjekter og ny by. CSS-reglene for underfanene i Konsern er skrevet som i Privat (`:not([data-sub=…])`), så nye underfaner bare trenger en linje til.
+- [x] Snarveiene i undermenyen og `UI.goTo` peker til riktig underfane
+  - Snarveiene får `data-sub` fra kortet (`initSubnav`), og `UI.goTo` åpner underfanen fra kortets `data-sub`, så varslene for flyselskapet og festede tall går rett dit. UI-testene for fase 37, 38, 74–76 åpner «Rom og fly», og fire nye tester sjekker underfanen, snarveien og `goTo`. 569 UI-tester består.
 
 ## Fase 124 – Romselskapet: satellitter og et kortere kort
 - [ ] Bryter for å erstatte tapte satellitter automatisk, og hva tapene har kostet («56 tapt, 840 mill. kr»)
