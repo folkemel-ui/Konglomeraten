@@ -76,14 +76,29 @@ var UIKit = (function () {
   // Fargene leses fra CSS-variablene, og huskes til temaet endres.
   var colorCache = null, colorKey = null;
   function colors() {
-    var key = (document.documentElement.getAttribute('data-theme') || '') +
+    var root = document.documentElement;
+    var key = (root.getAttribute('data-theme') || '') + '|' + (root.getAttribute('data-contrast') || '') + '|' +
+      (root.getAttribute('data-cvd') || '') + '|' + (root.getAttribute('data-text') || '') +
       (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'L' : 'D');
     if (colorCache && colorKey === key) return colorCache;
     var css = getComputedStyle(document.documentElement);
     function v(n) { return css.getPropertyValue(n).trim(); }
     colorKey = key;
-    colorCache = { muted: v('--muted'), border: v('--border'), accent: v('--accent'), good: v('--good'), bad: v('--bad'), text: v('--text') };
+    colorCache = { muted: v('--muted'), border: v('--border'), accent: v('--accent'), good: v('--good'), bad: v('--bad'), text: v('--text'),
+      fs: Number(v('--fs')) || 1, cvd: root.getAttribute('data-cvd') === 'on' };   // fase 130
     return colorCache;
+  }
+  // Fase 130: skrift i grafene følger tekststørrelsen.
+  function font(px, col) { return Math.round(px * ((col || colors()).fs || 1)) + 'px system-ui, sans-serif'; }
+  // Fase 130: for fargeblinde er bra/dårlig også en form – trekant opp eller ned.
+  function markDot(ctx, cx, cy, r, bad, col) {
+    if (!col.cvd) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); return; }
+    var s = r * 1.35, d = bad ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + d * s);
+    ctx.lineTo(cx - s, cy - d * s * 0.7);
+    ctx.lineTo(cx + s, cy - d * s * 0.7);
+    ctx.closePath();
   }
 
   function prepCanvas(c, hgt) {
@@ -100,7 +115,7 @@ var UIKit = (function () {
     var ctx = c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, hgt);
-    ctx.font = '11px system-ui, sans-serif';
+    ctx.font = font(11);
     return { ctx: ctx, w: w, h: hgt, col: colors() };
   }
 
@@ -166,7 +181,7 @@ var UIKit = (function () {
       var off = e.offset || 0;
       ctx.strokeStyle = e.color === 'bad' ? p.col.bad : e.color === 'good' ? p.col.good : e.color === 'muted' ? p.col.muted : (e.color || p.col.muted);
       single(e.data, ctx.strokeStyle);
-      ctx.setLineDash(e.dash ? [6, 4] : []);
+      ctx.setLineDash(e.dash ? [6, 4] : p.col.cvd && e.color === 'bad' ? [2, 3] : []);   // fase 130: dårlig er også prikket
       ctx.beginPath();
       e.data.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i + off), y(v)); else ctx.lineTo(x(i + off), y(v)); });
       ctx.stroke();
@@ -174,15 +189,14 @@ var UIKit = (function () {
       // Små prikker på linjen (f.eks. regninger og innbetalinger)
       (e.dots || []).forEach(function (d) {
         if (d.i < 0 || d.i >= e.data.length) return;
-        ctx.beginPath();
-        ctx.arc(x(d.i + off), y(e.data[d.i]), 3, 0, Math.PI * 2);
+        markDot(ctx, x(d.i + off), y(e.data[d.i]), 3, d.cls === 'bad', p.col);
         ctx.fillStyle = d.cls === 'bad' ? p.col.bad : p.col.good;
         ctx.fill();
       });
     });
     // Forklaring øverst til høyre: [{ label, color }]
     if (opts.legend) {
-      ctx.font = '12px system-ui, sans-serif';
+      ctx.font = font(12, p.col);
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
       var lx = p.w - pad.r - 4;
@@ -199,8 +213,7 @@ var UIKit = (function () {
     // Prikker for hendelser (grønn = bra, rød = dårlig)
     (opts.dots || []).forEach(function (d) {
       if (d.i < 0 || d.i >= data.length) return;
-      ctx.beginPath();
-      ctx.arc(x(d.i), y(data[d.i]), 4, 0, Math.PI * 2);
+      markDot(ctx, x(d.i), y(data[d.i]), 4, d.cls === 'bad', p.col);
       ctx.fillStyle = d.cls === 'bad' ? p.col.bad : p.col.good;
       ctx.fill();
       ctx.lineWidth = 1.5;
@@ -248,6 +261,12 @@ var UIKit = (function () {
       ctx.fillRect(cx - bw - 1, y(m.revenue), bw, y(0) - y(m.revenue));
       ctx.fillStyle = p.col.bad;
       ctx.fillRect(cx + 1, y(m.cost), bw, y(0) - y(m.cost));
+      if (p.col.cvd) {   // fase 130: kostnadene er skravert, så de skilles fra omsetningen uten farge
+        ctx.save(); ctx.beginPath(); ctx.rect(cx + 1, y(m.cost), bw, y(0) - y(m.cost)); ctx.clip();
+        ctx.strokeStyle = 'rgba(0, 0, 0, .45)'; ctx.lineWidth = 1.5;
+        for (var hy = y(m.cost) - bw; hy < y(0) + bw; hy += 4) { ctx.beginPath(); ctx.moveTo(cx + 1, hy + bw); ctx.lineTo(cx + 1 + bw, hy); ctx.stroke(); }
+        ctx.restore();
+      }
       ctx.fillStyle = p.col.muted;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
@@ -337,7 +356,7 @@ var UIKit = (function () {
       ctx.beginPath(); ctx.arc(x(0), y(tops[0]), 3, 0, Math.PI * 2); ctx.fill();
     }
     // Forklaring øverst til venstre
-    ctx.font = '12px system-ui, sans-serif';
+    ctx.font = font(12, p.col);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     var lx = pad.l;

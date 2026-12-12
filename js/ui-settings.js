@@ -3,7 +3,8 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5 };
+  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5,
+    textSize: 'normal', contrast: false, cvd: false };   // fase 130: tilgjengelighet
   var handlers, H;
   var lastLogTop = null;
   var lastDecisionId = null;
@@ -30,6 +31,24 @@ var UISettings = (function () {
     document.querySelectorAll('[data-theme-choice]').forEach(function (b) {
       b.setAttribute('aria-pressed', b.dataset.themeChoice === settings.theme ? 'true' : 'false');
     });
+    applyAccess();
+  }
+
+  // Fase 130: tekststørrelse, høy kontrast og farger for fargeblinde (attributter på <html>, CSS gjør resten).
+  var TEXT_SIZES = ['normal', 'large', 'xl'];
+  function applyAccess() {
+    var root = document.documentElement;
+    if (TEXT_SIZES.indexOf(settings.textSize) < 0) settings.textSize = 'normal';
+    if (settings.textSize === 'normal') root.removeAttribute('data-text'); else root.setAttribute('data-text', settings.textSize);
+    if (settings.contrast) root.setAttribute('data-contrast', 'high'); else root.removeAttribute('data-contrast');
+    if (settings.cvd) root.setAttribute('data-cvd', 'on'); else root.removeAttribute('data-cvd');
+    document.querySelectorAll('[data-text-choice]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.textChoice === settings.textSize ? 'true' : 'false');
+    });
+  }
+  function redraw() {
+    var state = handlers && handlers.currentState();
+    if (state) UI.render(state);   // grafene tegnes med nye farger og ny skrift
   }
 
   function init(hd) {
@@ -126,8 +145,21 @@ var UISettings = (function () {
       settings.theme = b.dataset.themeChoice;
       store();
       applyTheme();
-      var state = handlers.currentState();
-      if (state) UI.render(state); // tegn grafer på nytt med nye farger
+      redraw();
+    });
+    $('text-choice').addEventListener('click', function (e) {   // fase 130
+      var b = e.target.closest('[data-text-choice]');
+      if (!b) return;
+      settings.textSize = b.dataset.textChoice;
+      store(); applyAccess(); redraw();
+    });
+    $('contrast-toggle').addEventListener('change', function () {
+      settings.contrast = $('contrast-toggle').checked;
+      store(); applyAccess(); redraw();
+    });
+    $('cvd-toggle').addEventListener('change', function () {
+      settings.cvd = $('cvd-toggle').checked;
+      store(); applyAccess(); redraw();
     });
     $('open-dev').addEventListener('click', function () {
       close();
@@ -154,6 +186,9 @@ var UISettings = (function () {
     $('report-setting').value = settings.reportMode;
     $('danger-setting').value = String(dangerPause());
     $('anim-toggle').checked = settings.animations !== false;
+    $('contrast-toggle').checked = !!settings.contrast;
+    $('cvd-toggle').checked = !!settings.cvd;
+    applyAccess();
     var st129 = handlers.currentState();
     $('restart-intro').disabled = !st129 || !!st129.gameOver;
     $('import-status').textContent = '';

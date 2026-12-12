@@ -869,6 +869,24 @@
             <button data-theme-choice="light" aria-pressed="false">Lys</button>
           </div>
         </div>
+        <!-- Fase 130: tilgjengelighet -->
+        <div class="setting-row">
+          <span id="text-label">Tekststørrelse</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="text-label" id="text-choice">
+            <button data-text-choice="normal" aria-pressed="true">Vanlig</button>
+            <button data-text-choice="large" aria-pressed="false">Større</button>
+            <button data-text-choice="xl" aria-pressed="false">Størst</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label for="contrast-toggle">Høy kontrast</label>
+          <input type="checkbox" id="contrast-toggle">
+        </div>
+        <div class="setting-row">
+          <label for="cvd-toggle">Farger for fargeblinde</label>
+          <input type="checkbox" id="cvd-toggle">
+        </div>
+        <p class="muted small" id="cvd-hint">Grønt og rødt blir blått og oransje, og grafene får former og skravering i tillegg til farge.</p>
         <div class="setting-row">
           <span>Innføringen</span>
           <button type="button" class="small secondary" id="restart-intro">Vis tipsene fra starten igjen</button>

@@ -867,7 +867,7 @@ var UIDrift = (function () {
     var geom;
     if (chartMode === 'months') {
       title.textContent = 'Inntekt og kostnad per måned';
-      UIKit.setHint(note, 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat.');
+      UIKit.setHint(note, UIKit.colors().cvd ? 'Blå søyle: inntekt · oransje, skravert søyle: kostnad · linje: resultat.' : 'Grønn søyle: inntekt · rød søyle: kostnad · linje: resultat.');
       geom = monthChart(el.chart, state.monthHistory);
       var months = state.monthHistory.slice(-12);
       var last = months[months.length - 1];
@@ -894,7 +894,9 @@ var UIDrift = (function () {
     } else {
       title.textContent = 'Kassa siste dager og neste 30';
       UIKit.setHint(note, 'Heltrukket linje er kassa, stiplet er forventet kassa de neste 30 dagene med vanlig salg (snittet av de siste 7 dagene). ' +
-        'Store prikker er hendelser (grønn bra, rød dårlig). På den stiplede linjen er røde prikker kjente regninger og grønne innbetalinger. ' +
+        (UIKit.colors().cvd   // fase 130: farger for fargeblinde
+          ? 'Store merker er hendelser (blå trekant opp er bra, oransje trekant ned er dårlig). På den stiplede linjen er trekant ned kjente regninger og trekant opp innbetalinger. '
+          : 'Store prikker er hendelser (grønn bra, rød dårlig). På den stiplede linjen er røde prikker kjente regninger og grønne innbetalinger. ') +
         'Hold musa over grafen for detaljer.');
       var hist = state.history;
       var firstDay = state.day - hist.length; // history[i] = kassa ved slutten av dag firstDay + i

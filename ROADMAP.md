@@ -1632,8 +1632,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - «Spill der et verktøy er brukt, merkes som testet i dynastitavla.»
 
 ## Fase 130 – Innstillingene: tilgjengelighet
-- [ ] Valg for tekststørrelse og høy kontrast
-- [ ] Farger som virker for fargeblinde: et valg som bytter rødt/grønt (resultater, børsterminalen, grafer) til blått/oransje, og tegn eller piler i tillegg til farge
+- [x] Valg for tekststørrelse og høy kontrast
+  - Vanlig/Større/Størst (×1,15 og ×1,3) skalerer all tekst og skriften i grafene, men ikke tekst i bildene (kart, rakett, stadion); høy kontrast i både mørkt og lyst tema
+- [x] Farger som virker for fargeblinde: et valg som bytter rødt/grønt (resultater, børsterminalen, grafer) til blått/oransje, og tegn eller piler i tillegg til farge
+  - Bra blir blått og dårlig oransje (også avisen, årsrapporten og børsterminalen); merker får ✓/✕/!, stolper og kostnadssøyler skraveres, hendelsesprikker blir trekanter opp/ned og dårlige linjer prikket; forklaringene i grafene sier riktige farger
 
 ## Fase 131 – Fotballklubben: stadion som passer klubben
 - [ ] Kapasiteten vokser mer per trinn, så et fullt utbygd stadion passer en toppklubb (i dag høyst ca. 19 700 plasser med `seats: 600, growth: 1.15`, mot 266 000 supportere og 72 000 medlemmer i en lagring fra år 45)

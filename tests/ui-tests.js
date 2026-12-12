@@ -1999,6 +1999,42 @@
       if (!was129) mus129.click();
       report('Fase 129: Spill har overskriftene Tid, Lyd og Visning, og musikkforklaringen bare med musikk på', gh129.join(',') === 'Tid,Lyd,Visning' && hintOff129 && hintOn129, gh129.join(','));
       report('Fase 129: linjen om enheten og knappen for innføringen', /alle spill på denne enheten/.test(text(w, 'settings-device')) && !!w.document.getElementById('restart-intro'));
+      // Fase 130: tekststørrelse, høy kontrast og farger for fargeblinde
+      var root130 = w.document.documentElement, body130 = w.document.body;
+      var fs0 = parseFloat(w.getComputedStyle(body130).fontSize);
+      var svgText130 = w.document.querySelector('.map .marker text');
+      var svg0 = svgText130 ? w.getComputedStyle(svgText130).fontSize : '';
+      w.document.querySelector('[data-text-choice="xl"]').click();
+      var fs1 = parseFloat(w.getComputedStyle(body130).fontSize);
+      var svg1 = svgText130 ? w.getComputedStyle(svgText130).fontSize : '';
+      report('Fase 130: «Størst» gjør teksten 30 % større, men ikke tekst i kartet', root130.getAttribute('data-text') === 'xl' && Math.abs(fs1 / fs0 - 1.3) < 0.02 && svg0 === svg1 &&
+        w.document.querySelector('[data-text-choice="xl"]').getAttribute('aria-pressed') === 'true', fs0 + ' → ' + fs1 + ' px, kart ' + svg0 + '/' + svg1);
+      report('Fase 130: tekststørrelsen lagres i innstillingene', JSON.parse(w.localStorage.getItem('konglomerat-settings')).textSize === 'xl');
+      w.document.querySelector('[data-text-choice="normal"]').click();
+      report('Fase 130: «Vanlig» setter størrelsen tilbake', !root130.hasAttribute('data-text') && parseFloat(w.getComputedStyle(body130).fontSize) === fs0);
+      var css130 = function (n) { return w.getComputedStyle(root130).getPropertyValue(n).trim(); };
+      var muted0 = css130('--muted'), good0 = css130('--good'), bad0 = css130('--bad');
+      var ct130 = w.document.getElementById('contrast-toggle');
+      ct130.click();
+      report('Fase 130: høy kontrast gir sterkere tekst', root130.getAttribute('data-contrast') === 'high' && css130('--muted') !== muted0, muted0 + ' → ' + css130('--muted'));
+      ct130.click();
+      var cv130 = w.document.getElementById('cvd-toggle');
+      cv130.click();
+      var good1 = css130('--good'), bad1 = css130('--bad');
+      var hue130 = function (c) {   // fargetone fra #rrggbb
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c); if (!m) return -1;
+        var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (!d) return 0; var hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (hh * 60 + 360) % 360;
+      };
+      var gh = hue130(good1), bh = hue130(bad1);
+      report('Fase 130: fargeblind-valget gjør bra blått og dårlig oransje', root130.getAttribute('data-cvd') === 'on' && gh > 190 && gh < 230 && bh > 15 && bh < 40,
+        good0 + '/' + bad0 + ' → ' + good1 + '/' + bad1);
+      var pill130 = w.document.createElement('span'); pill130.className = 'pill bad'; pill130.textContent = 'Tap'; w.document.getElementById('settings-game').appendChild(pill130);
+      report('Fase 130: merker får tegn i tillegg til farge, og børsterminalen følger med', /✕/.test(w.getComputedStyle(pill130, '::before').content) &&
+        hue130(w.getComputedStyle(root130).getPropertyValue('--term-up').trim()) > 190 && w.UIKit.colors().cvd === true, w.getComputedStyle(pill130, '::before').content);
+      pill130.remove();
+      cv130.click();
+      report('Fase 130: fargene går tilbake når valget skrus av', !root130.hasAttribute('data-cvd') && css130('--good') === good0 && w.UIKit.colors().cvd === false);
       w.document.querySelector('[data-pane-btn="settings-save"]').click();
       // Fase 90: fokusmodus i innstillingene og på startskjermen
       w.document.querySelector('[data-pane-btn="settings-systems"]').click();
