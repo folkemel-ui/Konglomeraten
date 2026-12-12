@@ -28,6 +28,8 @@ var Football = (function () {
     if (!c.injured) c.injured = [];
     if (!c.supporters) c.supporters = { on: false, members: 0 };
     if (c.naming === undefined) c.naming = null;
+    if (c.arena === undefined) c.arena = null;          // fase 131
+    if (c.arenaBuild === undefined) c.arenaBuild = null;
     if (c.seasonTickets === undefined) c.seasonTickets = 0;
     if (c.lastMatch === undefined) c.lastMatch = null;
     if (!c.hist) c.hist = [];
@@ -91,7 +93,9 @@ var Football = (function () {
   // ---------- Lagstyrke (punkt 4 og 5) ----------
 
   function capacityAt(level) { var s = cfg().stadium; return Math.round(s.seats * Math.pow(s.growth, level) / 10) * 10; }
-  function capacity(c) { return capacityAt(c.stadium); }
+  function capacity(c) { return c.arena ? c.arena.seats : capacityAt(c.stadium); }   // fase 131: nytt stadion
+  // Fase 131: billettprisen er høyere på det nye stadionet.
+  function ticketPrice(c) { return Math.round(div(c).ticket * (c.arena ? cfg().arena.ticket : 1)); }
   function styleOf(c) {
     var id = c.coach ? c.coach.style : 'balansert';
     return cfg().coach.styles.find(function (s) { return s.id === id; }) || cfg().coach.styles[0];
@@ -257,7 +261,7 @@ var Football = (function () {
   // ---------- Fase 35: sesongkort og supporterklubb (punkt 14) ----------
 
   function homeGames() { return cfg().teams - 1; }
-  function seasonTicketPrice(c) { return Math.round(div(c).ticket * homeGames() * cfg().seasonTickets.discount); }
+  function seasonTicketPrice(c) { return Math.round(ticketPrice(c) * homeGames() * cfg().seasonTickets.discount); }
   function memberShare(c) { return c.supporters && c.fans ? Math.min(1, c.supporters.members / c.fans) : 0; }
   function seasonTicketDemand(state) {
     var c = club(state), k = cfg().seasonTickets;
@@ -388,7 +392,7 @@ var Football = (function () {
     if (res !== 'T') c.asked = false;
     if (home) {
       var crowd = attendance(state, info.derby), st = info.league ? Math.min(crowd, c.seasonTickets || 0) : 0;
-      income(state, 'billetter', (crowd - st) * d.ticket * (ticketMult || 1) * (info.derby ? dk.ticket : 1));
+      income(state, 'billetter', (crowd - st) * ticketPrice(c) * (ticketMult || 1) * (info.derby ? dk.ticket : 1));
     } else {
       cost(state, 'reiser', d.travel);
     }
@@ -604,14 +608,20 @@ var Football = (function () {
     var e = cfg().events;
     return Math.round(capacityAt(level) * e.perSeat * (1 + e.perLevel * level) * (e.fill[0] + e.fill[1]) / 2);
   }
-  function eventIncome(c) { return eventIncomeAt(c.stadium); }
+  // Fase 131: det nye stadionet regnes som trinn arena.eventLevel.
+  function eventLevel(c) { return c.arena ? cfg().arena.eventLevel : c.stadium; }
+  function arenaEvents(seats) {
+    var e = cfg().events;
+    return Math.round(seats * e.perSeat * (1 + e.perLevel * cfg().arena.eventLevel) * (e.fill[0] + e.fill[1]) / 2);
+  }
+  function eventIncome(c) { return c.arena ? arenaEvents(c.arena.seats) : eventIncomeAt(c.stadium); }
   function eventsYear(c) { return eventIncome(c) * cfg().events.months.length; }
   function eventsMonthly(state) {
     var c = club(state), e = cfg().events;
     if (!isEventMonth(state) || c.building) return 0;   // ikke mens stadion bygges ut
     var r = Investments.dayNoise(state.day, 5400);
     var fill = e.fill[0] + r() * (e.fill[1] - e.fill[0]);
-    var amount = Math.round(capacity(c) * e.perSeat * (1 + e.perLevel * c.stadium) * fill);
+    var amount = Math.round(capacity(c) * e.perSeat * (1 + e.perLevel * eventLevel(c)) * fill);
     if (amount > 0) {
       income(state, 'arrangementer', amount);
       log(state, 'good', '🎤 Konserter og arrangementer på ' + (arenaName(state) || 'stadion') + ' ga ' + fmt(amount) + ' (' + Math.round(fill * 100) + ' % fullt).');
@@ -704,7 +714,7 @@ var Football = (function () {
     c.seasonMoney.cost[kind] = (c.seasonMoney.cost[kind] || 0) + amount;   // fase 73
   }
   function wages(c) { return c.stars.reduce(function (s, x) { return s + x.wage; }, 0); }
-  function upkeep(c) { return Math.round(capacity(c) * cfg().stadium.upkeep); }
+  function upkeep(c) { return Math.round(capacity(c) * (c.arena ? cfg().arena.upkeep : cfg().stadium.upkeep)); }
   function academyMonthly(c) { return c.academy * cfg().academy.monthly; }
   // Trofeene selger drakter, men høyst +50 % (fase 35: før vokste det uten tak).
   function merch(c) { return Math.round(c.fans * cfg().fans.merch * (1 + Math.min(0.5, 0.1 * c.trophies.length))); }
@@ -720,7 +730,7 @@ var Football = (function () {
     var f = cfg().facilities;
     return Object.keys(f).reduce(function (s, id) { return s + ((c.fac && c.fac[id]) || 0) * f[id].monthly; }, 0);
   }
-  function namingFee(c) { return Math.round(div(c).shirtFee * cfg().naming.feeMult); }
+  function namingFee(c) { return Math.round(div(c).shirtFee * cfg().naming.feeMult * (c.arena ? cfg().arena.naming : 1)); }   // fase 131: mer verdt på nytt stadion
   function monthlyPlan(state) {
     var c = club(state), d = div(c), g = cfg().group, sp = cfg().supporters, on = c.supporters && c.supporters.on;
     var baseMerch = Math.round(merch(c) * (1 + sp.merch * memberShare(c)));
@@ -895,7 +905,7 @@ var Football = (function () {
     if (!price) return null;
     var cap = capacity(c), next = capacityAt(c.stadium + 1), want = Math.round(c.fans * interest(state));
     var full = want >= cap, extra = Math.max(0, Math.min(next, want) - cap);
-    var perMatch = Math.round(extra * div(c).ticket), events = (eventIncomeAt(c.stadium + 1) - eventIncome(c)) * cfg().events.months.length;   // fase 73: konsertene
+    var perMatch = Math.round(extra * ticketPrice(c)), events = (eventIncomeAt(c.stadium + 1) - eventIncome(c)) * cfg().events.months.length;   // fase 73: konsertene
     var perYear = perMatch * homeGames() + events;
     return { full: full, extra: extra, perMatch: perMatch, events: events, cost: price, months: perYear > 0 ? Math.ceil(price / (perYear / 12)) : null };
   }
@@ -906,6 +916,62 @@ var Football = (function () {
     c.building = { level: c.stadium + 1, done: state.day + stadiumDays(c), cost: price, start: state.day };
     log(state, 'info', '⚽ Utbygging av stadion startet (trinn ' + c.building.level + ' av ' + cfg().stadium.levels + ', ' + stadiumDays(c) + ' dager).');
     return true;
+  }
+
+  // ---------- Fase 131: nytt stadion (sluttprosjekt når det gamle er fullt utbygd) ----------
+
+  function arenaSize(seats) { return cfg().arena.sizes.find(function (x) { return x.seats === Number(seats); }) || null; }
+  function arenaDefaultName(c) { return 'Nye ' + String(c.name).replace(/\s+(IL|FK|SK|BK|IF)$/, '') + ' stadion'; }
+  // Grunnen til at det nye stadionet ikke kan startes (null = kan).
+  function arenaProblem(state, seats) {
+    var c = club(state);
+    if (!c) return 'Du eier ingen klubb';
+    if (c.arena) return 'Klubben har alt bygd nytt stadion';
+    if (c.arenaBuild) return 'Det nye stadionet bygges nå';
+    var lv = cfg().stadium.levels;
+    if (c.stadium < lv) return 'Bygg ut det gamle stadionet først (trinn ' + c.stadium + ' av ' + lv + ')';
+    if (c.building) return 'Det gamle stadionet bygges ut nå';
+    var z = arenaSize(seats);
+    if (!z) return 'Ukjent størrelse';
+    if (c.account < z.cost) return 'Mangler ' + Endgame.fmt(z.cost - c.account) + ' på klubbkontoen';
+    return null;
+  }
+  // Hva det nye stadionet gir i året med dagens supportere: billetter (fulle hjemmekamper), konserter og navnerett, minus vedlikehold.
+  function arenaPlan(state, seats) {
+    var c = club(state), z = arenaSize(seats);
+    if (!c || !z) return null;
+    var a = cfg().arena, want = Math.round(c.fans * interest(state)), oldCap = capacityAt(cfg().stadium.levels);
+    var oldTicket = div(c).ticket, newTicket = Math.round(oldTicket * a.ticket);
+    var oldCrowd = Math.min(oldCap, want), newCrowd = Math.min(z.seats, want);
+    var tickets = (newCrowd * newTicket - oldCrowd * oldTicket) * homeGames();
+    var events = (arenaEvents(z.seats) - eventIncomeAt(cfg().stadium.levels)) * cfg().events.months.length;
+    var naming = c.naming ? namingFee(c) * (a.naming - 1) * 12 : 0;
+    var upkeepYear = (z.seats * a.upkeep - oldCap * cfg().stadium.upkeep) * 12;
+    var perYear = tickets + events + naming - upkeepYear;
+    return { seats: z.seats, cost: z.cost, days: z.days, crowd: newCrowd, want: want, tickets: tickets, events: events, naming: naming, upkeep: upkeepYear,
+      perYear: perYear, years: perYear > 0 ? Math.round(z.cost / perYear * 10) / 10 : null, problem: arenaProblem(state, seats) };
+  }
+  function buildArena(state, seats, name) {
+    var c = club(state), z = arenaSize(seats);
+    if (arenaProblem(state, seats)) return false;
+    c.account -= z.cost;
+    c.arenaBuild = { seats: z.seats, cost: z.cost, start: state.day, done: state.day + z.days, name: String(name || '').trim().slice(0, 40) || arenaDefaultName(c) };
+    log(state, 'info', '🏗️ Byggingen av ' + c.arenaBuild.name + ' er i gang: ' + Engine.num(z.seats) + ' plasser for ' + fmt(z.cost) + ', ferdig om ' + z.days + ' dager.');
+    Timeline.add(state, '🏗️', c.name + ' begynte å bygge ' + c.arenaBuild.name + ' med ' + Engine.num(z.seats) + ' plasser.', { key: 'football-arena-start' });
+    return true;
+  }
+  function arenaProgress(state) {
+    var c = club(state), b = c && c.arenaBuild;
+    if (!b) return null;
+    return { pct: Math.min(99, Math.floor((state.day - b.start) / Math.max(1, b.done - b.start) * 100)), daysLeft: Math.max(0, b.done - state.day), seats: b.seats, name: b.name, done: b.done };
+  }
+  function arenaTick(state) {
+    var c = club(state), b = c && c.arenaBuild;
+    if (!b || state.day < b.done) return;
+    c.arena = { seats: b.seats, name: b.name, day: state.day, cost: b.cost };
+    c.arenaBuild = null;
+    log(state, 'good', '🏟️ ' + b.name + ' er ferdig: plass til ' + Engine.num(b.seats) + ' tilskuere.');
+    Timeline.add(state, '🏟️', c.name + ' flyttet inn på ' + (arenaName(state) || b.name) + ' med ' + Engine.num(b.seats) + ' plasser.', { key: 'football-arena', big: true });
   }
 
   // ---------- Fase 35: treningsanlegg og medisinsk senter (punkt 8 og 12) ----------
@@ -1022,7 +1088,11 @@ var Football = (function () {
     var sub = state.subsidiaries.find(function (s) { return String(s.id) === c.naming; });
     return sub ? sub.name : null;
   }
-  function arenaName(state) { var n = namingOwner(state); return n ? n + ' Arena' : null; }
+  function arenaName(state) {
+    var n = namingOwner(state), c = club(state);
+    if (n) return n + ' Arena';
+    return c && c.arena ? c.arena.name : null;   // fase 131: det nye stadionet har sitt eget navn uten navnerett
+  }
   function setNaming(state, target) {
     var c = club(state);
     if (!c) return false;
@@ -1056,7 +1126,7 @@ var Football = (function () {
     var c = club(state);
     if (!c) return 0;
     var d = div(c);
-    var stadium = c.stadium / cfg().stadium.levels;
+    var stadium = c.stadium / cfg().stadium.levels + (c.arena ? cfg().arena.value : 0);   // fase 131
     var v = d.value * (0.7 + 0.6 * stadium) + c.fans * 200 + c.trophies.length * d.value * 0.05 +
       c.stars.reduce(function (s, x) { return s + starValue(c, x); }, 0) + c.academy * 300000 +
       (c.fac ? c.fac.training * 400000 + c.fac.medical * 300000 : 0) + (c.supporters ? c.supporters.members * 300 : 0);
@@ -1089,6 +1159,7 @@ var Football = (function () {
       log(state, 'good', '🏟️ Stadion er bygd ut: plass til ' + Engine.num(capacity(c)) + ' tilskuere.');
       if (c.stadium === cfg().stadium.levels) Timeline.add(state, '🏟️', c.name + ' har bygd ferdig storstadion.', { key: 'football-stadium' });
     }
+    arenaTick(state);   // fase 131
     if (c.facBuild && state.day >= c.facBuild.done) {
       var fb = c.facBuild, fl = cfg().facilities[fb.id];
       c.fac[fb.id] = fb.level;
@@ -1119,6 +1190,7 @@ var Football = (function () {
     prestige: prestige, monthlyPlan: monthlyPlan, deposit: deposit, withdraw: withdraw, styleOf: styleOf,
     refreshCoaches: refreshCoaches, hireCoach: hireCoach, fireCoach: fireCoach, severance: severance, resolveCoach: resolveCoach,
     academyCost: academyCost, upgradeAcademy: upgradeAcademy, stadiumCost: stadiumCost, stadiumDays: stadiumDays, buildStadium: buildStadium,
+    arenaProblem: arenaProblem, arenaPlan: arenaPlan, buildArena: buildArena, arenaProgress: arenaProgress, arenaDefaultName: arenaDefaultName, ticketPrice: ticketPrice,
     windowOpen: windowOpen, starValue: starValue, nextWindow: nextWindow, buyStarProblem: buyStarProblem, sellStarProblem: sellStarProblem,
     marketNote: marketNote, stadiumGain: stadiumGain, refreshMarket: refreshMarket, buyStar: buyStar, sellStar: sellStar,
     exposure: exposure, setShirt: setShirt, homeFactor: homeFactor, subFactor: subFactor, chairCandidates: chairCandidates, chair: chair, setChair: setChair,

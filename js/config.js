@@ -624,8 +624,18 @@ var Config = {
     budget: { start: 40000, min: 10000, max: 5000000, step: 10000 },
     goals: 1.3, homeEdge: 1.12, spread: 22,
     fans: { perPoint: 0.003, promotion: 0.15, relegation: -0.1, trophy: 0.2, merch: 10, interest: [0.35, 1] },
-    // Stadion: kapasitet = seats × growth^nivå, 25 utbygginger
-    stadium: { seats: 600, growth: 1.15, levels: 25, cost: 150000, costGrowth: 1.22, days: 10, daysPer: 2, upkeep: 2 },
+    // Stadion: kapasitet = seats × growth^nivå, 25 utbygginger. Fase 131: growth 1.17 (før 1.15), så fullt utbygd er ca. 30 000 plasser (før 19 700).
+    stadium: { seats: 600, growth: 1.17, levels: 25, cost: 150000, costGrowth: 1.22, days: 10, daysPer: 2, upkeep: 2 },
+    // Fase 131: nytt stadion når det gamle er fullt utbygd. Tre størrelser; dyrere billetter (ticket), konserter som et stadion på trinn eventLevel,
+    // navnerett som er naming × vanlig pris, vedlikehold per plass (upkeep) og høyere klubbverdi (value: andel ekstra stadionverdi).
+    arena: {
+      sizes: [
+        { seats: 40000, cost: 400000000, days: 540 },
+        { seats: 50000, cost: 650000000, days: 630 },
+        { seats: 60000, cost: 1000000000, days: 720 }
+      ],
+      ticket: 1.25, eventLevel: 30, naming: 3, upkeep: 3, value: 0.5
+    },
     // Trener: styrke +skill × perSkill. Lønn = salary × skill^1.6 × (1 + divisjon)
     coach: { perSkill: 1.5, salary: 12000, severance: 3, refreshDays: 120, losingStreak: 5, poachChance: 0.08,
       styles: [

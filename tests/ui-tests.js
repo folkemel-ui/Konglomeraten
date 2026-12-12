@@ -869,6 +869,34 @@
       w.UIPersonal.render(g57);
       w.document.querySelector('[data-fac-pick="stadium"]').click();
       report('Fase 57: stadion viser hva neste trinn gir', /Neste trinn gir rundt .+ mer per hjemmekamp\. Med konsertene .+ betaler trinnet seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
+      // Fase 131: nytt stadion
+      report('Fase 131: før det gamle er fullt utbygd står bare en linje om nytt stadion', /Nytt stadion: når det gamle er fullt utbygd/.test(text(w, 'fb-arena-later')) &&
+        !w.document.querySelector('#football-fac [data-fb="arena"]'), text(w, 'fb-arena'));
+      var lv131 = w.Config.football.stadium.levels, st131 = c57.stadium, acc131 = c57.account;
+      c57.stadium = lv131; c57.account = 5e8;
+      w.UIPersonal.render(g57);
+      var ab131 = w.document.querySelectorAll('#football-fac [data-fb="arena"]');
+      var b40 = w.document.getElementById('fb-arena-40000'), b60 = w.document.getElementById('fb-arena-60000');
+      report('Fase 131: tre størrelser, og den du ikke har råd til er grå og sier hvorfor', ab131.length === 3 && b40 && !b40.disabled && b60 && b60.disabled &&
+        /Mangler/.test(b60.title) && /Mangler/.test(text(w, 'fb-arena-size-60000')) && /betaler seg på|Gir ikke mer/.test(text(w, 'fb-arena-size-40000')), text(w, 'fb-arena').slice(0, 240));
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.__lastQuestion = '';
+      b40.click();
+      w.localStorage.removeItem('konglomerat-test-answer');
+      report('Fase 131: «Bygg» spør først', /40.000 plasser/.test((w.__lastQuestion || '').replace(/\s/g, ' ')) && !c57.arenaBuild, w.__lastQuestion);
+      w.Football.buildArena(g57, 40000);
+      w.UIPersonal.render(g57);
+      report('Fase 131: mens det bygges står fremdriften', /40.000 plasser/.test(text(w, 'fb-arena-build').replace(/\s/g, ' ')) && /Kampene spilles på det gamle/.test(text(w, 'fb-arena-build')),
+        text(w, 'fb-arena-build'));
+      c57.arenaBuild.done = g57.day;
+      w.Engine.tick(g57); g57.decisions = [];
+      w.UIPersonal.render(g57);
+      var tile131 = w.document.querySelector('[data-fac-pick="stadium"]');
+      report('Fase 131: ferdig – ruta sier «Nytt stadion» og bildet har plassene', !!c57.arena && /Nytt stadion/.test(tile131.textContent) &&
+        /nytt stadion/.test(w.document.querySelector('#football-fac svg.fb-stadium').getAttribute('aria-label')) && !w.document.querySelector('#football-fac [data-fb="arena"]'),
+        tile131.textContent);
+      c57.arena = null; c57.arenaBuild = null; c57.stadium = st131; c57.account = acc131;
+      w.UIPersonal.render(g57);
       g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
       w.UIPersonal.render(g57);
       var brd57 = w.document.querySelector('#football-board .fb-board');

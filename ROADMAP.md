@@ -1638,8 +1638,11 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Bra blir blått og dårlig oransje (også avisen, årsrapporten og børsterminalen); merker får ✓/✕/!, stolper og kostnadssøyler skraveres, hendelsesprikker blir trekanter opp/ned og dårlige linjer prikket; forklaringene i grafene sier riktige farger
 
 ## Fase 131 – Fotballklubben: stadion som passer klubben
-- [ ] Kapasiteten vokser mer per trinn, så et fullt utbygd stadion passer en toppklubb (i dag høyst ca. 19 700 plasser med `seats: 600, growth: 1.15`, mot 266 000 supportere og 72 000 medlemmer i en lagring fra år 45)
-- [ ] «Nytt stadion» som stort sluttprosjekt (40 000–60 000 plasser) med byggetid og navnerett, når det gamle er fullt utbygd
+- [x] Kapasiteten vokser mer per trinn, så et fullt utbygd stadion passer en toppklubb (i dag høyst ca. 19 700 plasser med `seats: 600, growth: 1.15`, mot 266 000 supportere og 72 000 medlemmer i en lagring fra år 45)
+  - `growth` 1.17: trinn 25 har nå 30 390 plasser (trinn 18: 10 130, før 7 425); små klubber starter nesten som før
+- [x] «Nytt stadion» som stort sluttprosjekt (40 000–60 000 plasser) med byggetid og navnerett, når det gamle er fullt utbygd
+  - Tre størrelser i `Config.football.arena` (40 000 / 50 000 / 60 000 plasser for 400 mill. / 650 mill. / 1 mrd., 18–24 måneder). Dyrere billetter, større konserter, navnerett ×3, eget navn uten navnerett; stort øyeblikk i tidslinjen når klubben flytter inn
+  - I lagringen fra år 56 betaler det nye stadionet seg på 4–5 år
 
 ## Fase 132 – Fotballklubben: noe å strekke seg etter på toppen
 - [ ] En Europa-turnering med sluttspill og finale etter gruppespillet

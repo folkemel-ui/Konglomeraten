@@ -180,6 +180,7 @@
       case 'fire': Football.fireCoach(state); break;
       case 'academy': Football.upgradeAcademy(state); break;
       case 'stadium': Football.buildStadium(state); break;
+      case 'arena': Football.buildArena(state, Number(a)); break;              // fase 131
       case 'buyStar': Football.buyStar(state, a); break;
       case 'sellStar': Football.sellStar(state, a); break;
       case 'shirt': Football.setShirt(state, a || null); break;

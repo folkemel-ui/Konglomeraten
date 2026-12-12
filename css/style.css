@@ -2264,11 +2264,12 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .fb-stadium .st-stand.roof { stroke: var(--muted); stroke-width: 2; }
 .fb-stadium .st-seat { fill: var(--muted); opacity: .25; }
 .fb-stadium .st-fan { fill: var(--area, var(--accent)); }
-.fb-stadium .st-pitch { fill: color-mix(in srgb, var(--good) 55%, var(--panel)); }
+.fb-stadium .st-pitch { fill: color-mix(in srgb, var(--sp-green) 55%, var(--panel)); }   /* fase 131: gresset er grønt også for fargeblinde */
 .fb-stadium .st-line { fill: none; stroke: #fff; stroke-opacity: .7; stroke-width: 1; }
 .fb-stadium .st-light { fill: var(--warn); }
 .fb-stadium .st-name { fill: var(--text); font-size: 11px; font-weight: 700; }
 .fb-stadium .st-info { fill: var(--muted); font-size: 10px; }
+.fb-stadium .st-name, .fb-stadium .st-info { paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; stroke-linejoin: round; }   /* fase 131: leselig oppå tribunen */
 .fb-stadium .st-info.warn { fill: var(--warn); }
 .fb-stand { margin: 0 auto 12px; max-width: 560px; }
 .fb-stand-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--border); }
@@ -2279,6 +2280,11 @@ body.game-ended .status-strip, body.game-ended #alerts { display: none !importan
 .fb-stand-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
 .fb-stand-legend .key::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--border); }
 .fb-fac-detail { margin-top: 4px; }
+/* Fase 131: nytt stadion */
+.fb-arena-head { margin: 14px 0 4px; }
+.fb-arena .fb-arena-why { color: var(--warn); }
+.fb-arena .channel.blocked { opacity: .85; }
+#fb-arena-later { margin: 8px 0 0; }
 .fb-flow { display: grid; gap: 4px; margin-bottom: 6px; }
 .fb-flow-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: calc(13px * var(--fs)); }
 .fb-flow-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel-2); }

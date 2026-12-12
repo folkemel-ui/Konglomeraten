@@ -33,6 +33,11 @@ var UIFootball = (function () {
             { title: 'Kjøp fotballklubb', ok: 'Kjøp' }, function () { handlers.football('buy', b.dataset.arg); });
           return;
         }
+        if (a === 'arena') {   // fase 131
+          UIKit.ask('Bygge ' + b.dataset.name + ' med ' + b.dataset.seats + ' plasser for ' + b.dataset.value + '? Det tar ' + b.dataset.days +
+            ' dager. Kampene spilles på det gamle stadionet til det nye står ferdig.', { title: 'Nytt stadion', ok: 'Bygg' }, function () { handlers.football('arena', b.dataset.arg); });
+          return;
+        }
         if (a === 'sell') {
           UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '? Pengene på klubbkontoen tar du med deg.',
             { title: 'Selg klubben', ok: 'Selg', danger: true }, function () { handlers.football('sell'); });
@@ -453,6 +458,14 @@ var UIFootball = (function () {
   var FAC = ['stadium', 'training', 'medical', 'academy'];
   function facInfo(state, c, id) {
     var k = Config.football;
+    if (id === 'stadium' && (c.arena || c.arenaBuild)) {   // fase 131: nytt stadion
+      var ab = c.arenaBuild, ar = c.arena;
+      return { icon: '🏟️', label: ar ? ar.name : 'Stadion', tile: 'Stadion', level: k.stadium.levels, max: k.stadium.levels, cost: null, days: 0, action: 'arena', arg: '',
+        building: ab ? { start: ab.start, done: ab.done } : null, arena: true,
+        text: ar ? Engine.num(ar.seats) + ' plasser på det nye stadionet. Billettene koster ' + fmt(Football.ticketPrice(c)) + ', og konserter og arrangementer gir ca. ' +
+          fmt(Football.eventIncome(c)) + '/mnd utenom sesongen. Vedlikehold ' + fmt(Math.round(ar.seats * k.arena.upkeep)) + '/mnd.' :
+          'Det gamle stadionet med ' + Engine.num(Football.capacity(c)) + ' plasser brukes til ' + ab.name + ' står ferdig.' };
+    }
     if (id === 'stadium') {
       var sc = Football.stadiumCost(c), b = c.building;
       return { icon: '🏟️', label: 'Stadion', level: c.stadium, max: k.stadium.levels, cost: sc, building: b, days: Football.stadiumDays(c), action: 'stadium', arg: '',
@@ -489,7 +502,8 @@ var UIFootball = (function () {
     var crowd = Football.attendance(state), cap = Football.capacity(c);
     var key = [c.stadium, c.building ? c.building.done : '', c.fac.training, c.fac.medical, c.facBuild ? c.facBuild.id + c.facBuild.done : '', c.academy, facPick,
       Math.round(c.account / 10000), Math.round(crowd / 50), c.seasonTickets, Football.arenaName(state) || '',
-      c.building || c.facBuild ? Math.floor(state.day / 3) : ''].join('|');
+      c.arena ? c.arena.seats : '', c.arenaBuild ? c.arenaBuild.done : '', Math.round(c.fans / 1000),
+      c.building || c.facBuild || c.arenaBuild ? Math.floor(state.day / 3) : ''].join('|');
     if (!changed('fac', key)) return;
     var box = $('football-fac');
     box.innerHTML = '';
@@ -502,8 +516,8 @@ var UIFootball = (function () {
       tiles.appendChild(h('button', { type: 'button', class: 'mega-tile' + (x.level >= x.max ? ' done' : b ? ' building' : can ? ' can' : '') + (id === facPick ? ' selected' : ''),
         'data-fac-pick': id, 'aria-pressed': String(id === facPick) }, [
         h('span', { class: 'mega-icon', 'aria-hidden': 'true', text: x.icon }),
-        h('span', { class: 'mega-name', text: x.label }),
-        h('span', { class: 'mega-status', text: b ? 'Bygges ' + Math.round(p * 100) + ' %' : 'Nivå ' + x.level + ' av ' + x.max }),
+        h('span', { class: 'mega-name', text: x.tile || x.label }),
+        h('span', { class: 'mega-status', text: b ? 'Bygges ' + Math.round(p * 100) + ' %' : x.arena ? 'Nytt stadion' : 'Nivå ' + x.level + ' av ' + x.max }),
         b ? K.bar(p * 100, 'warn') : K.bar(x.level / x.max * 100, x.level >= x.max ? 'good' : '')
       ]));
     });
@@ -515,10 +529,56 @@ var UIFootball = (function () {
       btn = fbButton(x.action, x.arg, 'Bygg ut · ' + fmt(x.cost), c.account < x.cost || !!x.blocked);
       if (x.blocked) btn.title = x.blocked; else if (c.account < x.cost) btn.title = 'For lite på klubbkontoen';
     }
+    if (x.arena && x.building) btn = K.pill('Ferdig ' + Engine.dateText(x.building.done, true), 'warn');
+    else if (x.arena) btn = K.pill(Engine.num(c.arena.seats) + ' plasser', 'good');
     box.appendChild(h('div', { class: 'channel fb-fac-detail' + (x.building ? ' running' : '') }, [
-      K.titled(x.label + ', nivå ' + x.level + ' av ' + x.max, x.icon), btn,
+      K.titled(x.arena ? x.label : x.label + ', nivå ' + x.level + ' av ' + x.max, x.icon), btn,
       h('span', { class: 'meta', text: x.text + (x.cost && !x.building && x.days ? ' Neste trinn tar ' + x.days + ' dager.' : '') + (x.blocked ? ' ' + x.blocked + '.' : '') })
     ]));
+    if (facPick === 'stadium') box.appendChild(arenaBox(state, c));
+  }
+  // Fase 131: nytt stadion som sluttprosjekt (tre størrelser), når det gamle er fullt utbygd.
+  function arenaBox(state, c) {
+    var k = Config.football, A = k.arena, lv = k.stadium.levels;
+    var wrap = h('div', { class: 'fb-arena', id: 'fb-arena' });
+    if (c.arena) return wrap;
+    var pr = Football.arenaProgress(state);
+    if (pr) {
+      wrap.appendChild(h('div', { class: 'channel running', id: 'fb-arena-build' }, [
+        K.titled(pr.name + ': ' + Engine.num(pr.seats) + ' plasser', '🏗️'), K.pill(pr.pct + ' %', 'warn'),
+        h('span', { class: 'meta', text: 'Ferdig ' + Engine.dateText(pr.done, true) + ' (om ' + pr.daysLeft + ' dager). Kampene spilles på det gamle stadionet så lenge.' }),
+        K.bar(pr.pct, 'warn')
+      ]));
+      return wrap;
+    }
+    var seatsText = Engine.num(A.sizes[0].seats) + '–' + Engine.num(A.sizes[A.sizes.length - 1].seats);
+    if (c.stadium < lv) {
+      wrap.appendChild(h('p', { class: 'muted small', id: 'fb-arena-later', text: 'Nytt stadion: når det gamle er fullt utbygd (trinn ' + lv + '), kan klubben bygge et nytt med ' + seatsText + ' plasser.' }));
+      return wrap;
+    }
+    var name = Football.arenaDefaultName(c);
+    wrap.appendChild(h('h3', { class: 'fb-arena-head', text: 'Nytt stadion' }));
+    wrap.appendChild(h('p', { class: 'muted small', text: 'Det gamle stadionet er fullt utbygd. ' + name + ' får dyrere billetter, større konserter og en navnerett som er ' +
+      A.naming + ' ganger så mye verdt.' }));
+    var list = h('div', { class: 'channels fb-arena-sizes' });
+    A.sizes.forEach(function (z) {
+      var p = Football.arenaPlan(state, z.seats);
+      var b = fbButton('arena', z.seats, 'Bygg · ' + fmt(z.cost), !!p.problem);
+      b.id = 'fb-arena-' + z.seats;
+      b.dataset.name = name; b.dataset.value = fmt(z.cost); b.dataset.days = String(z.days); b.dataset.seats = Engine.num(z.seats);
+      if (p.problem) b.title = p.problem;
+      var months = Math.round(z.days / 30);
+      var meta = 'Ferdig etter ' + months + ' måneder. Rundt ' + Engine.num(p.crowd) + ' på en vanlig hjemmekamp' +
+        (p.want < z.seats ? ' (ikke fullt med dagens supportere)' : '') + '. ' +
+        (p.perYear > 0 ? 'Gir ca. ' + fmt(p.perYear) + ' mer i året med billetter, konserter og navnerett, etter vedlikehold, og betaler seg på ' + String(p.years).replace('.', ',') + ' år.' :
+          'Gir ikke mer i året med dagens supportere.');
+      list.appendChild(h('div', { class: 'channel' + (p.problem ? ' blocked' : ''), id: 'fb-arena-size-' + z.seats }, [
+        K.titled(Engine.num(z.seats) + ' plasser', '🏟️'), b, h('span', { class: 'meta', text: meta }),
+        p.problem ? h('span', { class: 'meta fb-arena-why', text: p.problem + '.' }) : null
+      ].filter(Boolean)));
+    });
+    wrap.appendChild(list);
+    return wrap;
   }
   // V11: hvem som sitter på tribunen på en vanlig hjemmekamp.
   function standBar(c, crowd, cap) {
@@ -545,7 +605,7 @@ var UIFootball = (function () {
     svg.setAttribute('class', 'fb-stadium');
     svg.setAttribute('role', 'img');
     var name = Football.arenaName(state) || c.name + ' stadion';
-    svg.setAttribute('aria-label', name + ': ' + Engine.num(cap) + ' plasser, trinn ' + c.stadium + ' av ' + Config.football.stadium.levels);
+    svg.setAttribute('aria-label', name + ': ' + Engine.num(cap) + ' plasser, ' + (c.arena ? 'nytt stadion' : 'trinn ' + c.stadium + ' av ' + Config.football.stadium.levels));
     function el(tag, a, text) {
       var n = document.createElementNS(NS, tag);
       Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); });
@@ -553,7 +613,7 @@ var UIFootball = (function () {
       svg.appendChild(n);
       return n;
     }
-    var lvl = c.stadium, max = Config.football.stadium.levels, t = 8 + lvl * 1.1;   // tribunetykkelse
+    var lvl = c.arena ? Config.football.stadium.levels + 4 : c.stadium, max = Config.football.stadium.levels, t = 8 + lvl * 1.1;   // tribunetykkelse (fase 131: tykkere på nytt stadion)
     var pw = 170, ph = 92, px = (W - pw) / 2, py = (H - ph) / 2 + 8;
     el('rect', { x: 0, y: 0, width: W, height: H, rx: 10, class: 'st-ground' });
     // Tribuner: lang side oppe og nede, kortsider til venstre og høyre (kortsidene kommer fra trinn 3).
@@ -586,7 +646,8 @@ var UIFootball = (function () {
     });
     // Navnet over hovedtribunen
     el('text', { x: W / 2, y: Math.max(12, py - t - 9), 'text-anchor': 'middle', class: 'st-name' }, name);
-    el('text', { x: W - 10, y: H - 8, 'text-anchor': 'end', class: 'st-info' }, Engine.num(cap) + ' plasser · trinn ' + lvl + '/' + max);
+    el('text', { x: W - 10, y: H - 8, 'text-anchor': 'end', class: 'st-info' }, Engine.num(cap) + ' plasser · ' + (c.arena ? 'nytt stadion' : 'trinn ' + lvl + '/' + max));
+    if (c.arenaBuild) el('text', { x: 10, y: H - 8, class: 'st-info warn' }, '🏗️ Nytt stadion: ' + Football.arenaProgress(state).pct + ' %');
     if (c.building) el('text', { x: 10, y: H - 8, class: 'st-info warn' }, '🏗️ Bygges ut: ' + Math.round(progress(state, c.building, Football.stadiumDays(c)) * 100) + ' %');
     return svg;
   }
