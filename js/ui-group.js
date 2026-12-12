@@ -141,7 +141,17 @@ var UIGroup = (function () {
           handlers.space(sa, b.dataset.arg);
           return;
         }
-        if (a === 'patent-best') { handlers.groupUndo('patentBest'); return; }   // fase 99: kan angres
+        if (a === 'patent-best') { handlers.groupUndo('patentBest'); return; }
+        // Fase 104: den nye byen
+        if (a === 'city-site') { citySite = b.dataset.arg; if (cityName === null || lastState && NewCity.sites().some(function (s) { return NewCity.suggestName(lastState, s.id) === cityName; })) cityName = null; cityKey = null; if (lastState) renderNewCity(lastState); return; }
+        if (a === 'city-found' && lastState) {
+          var cp = NewCity.foundPlan(lastState, citySite, cityName);
+          if (cp.problem) { UI.toast(cp.problem, 'warn'); return; }
+          UIKit.ask('Grunnlegge ' + String(cityName).trim() + ' ' + cp.site.label.charAt(0).toLowerCase() + cp.site.label.slice(1) + '? Første etappe koster ' + H.fmt(cp.first) +
+            ', og hele byen rundt ' + H.fmt(cp.budget) + ' over ' + String(cp.years).replace('.', ',') + ' år. Hver etappe betales fra kassa når den starter.',
+            { title: 'Ny by', ok: 'Grunnlegg' }, function () { handlers.groupUndo('cityFound', citySite, String(cityName).trim()); });
+          return;
+        }   // fase 99: kan angres
         // Fase 64: børsnotering, emisjon og tilbakekjøp spør med tallene; utbytte kan angres.
         if ((a === 'ipo' || a === 'issue' || a === 'buyback' || a === 'dividend') && lastState) {
           var st64 = lastState, pct64 = Engine.formatPercent, sh64 = UIKit.short;
@@ -1916,6 +1926,7 @@ var UIGroup = (function () {
     renderRanking(state);
     renderChains(state);
     renderPatents(state);
+    renderNewCity(state);   // fase 104
     pack();
   }
 
@@ -1947,6 +1958,71 @@ var UIGroup = (function () {
 
   // ---------- Fase 36: patenter ----------
   var patentsKey = null;
+  // ---------- Fase 104: en ny by ----------
+  var cityKey = null, citySite = null, cityName = null;   // visningsvalg: stedet og navnet før byen er grunnlagt
+  function renderNewCity(state) {
+    var box = document.getElementById('newcity');
+    if (!box) return;
+    var C = NewCity, c = C.city(state), card = box.closest('.card'), done = C.megaDone(state), all = Config.megaprojects.length;
+    // Kortet kommer når de fleste megaprosjektene står (eller byen finnes).
+    var show = !!c || done >= all - 3;
+    card.toggleAttribute('data-gone', !show);
+    if (!show) return;
+    var nameIn = document.getElementById('newcity-name');
+    if (nameIn && document.activeElement === nameIn) return;   // ikke tegn på nytt mens navnet skrives
+    var pr = C.progress(state);
+    var key = JSON.stringify([c ? [c.stage, c.waiting, c.done, c.quality, c.spent, pr.pct, pr.daysLeft] : null, done, citySite, cityName, Math.floor(state.money / 1e8)]);
+    if (key === cityKey) return;
+    cityKey = key;
+    var h = UIKit.h, fmt = H.fmt, sum = document.getElementById('newcity-summary');
+    box.innerHTML = '';
+    if (!c) {
+      sum.textContent = done < all ? 'Bygg alle megaprosjektene først (' + done + ' av ' + all + ').' : 'Velg et sted og et navn. Byen tar rundt ' +
+        String(Math.round(C.plannedDays() / 36) / 10).replace('.', ',') + ' år å bygge.';
+      if (!citySite) citySite = C.sites()[0].id;
+      var list = h('div', { class: 'channels newcity-sites', role: 'radiogroup', 'aria-label': 'Sted for byen' });
+      C.sites().forEach(function (s) {
+        var risk = s.risk >= 0.45 ? 'høy' : s.risk >= 0.3 ? 'middels' : 'lav', on = s.id === citySite;
+        list.appendChild(h('div', { class: 'channel newcity-site' + (on ? ' running' : ''), id: 'newcity-site-' + s.id }, [
+          UIKit.titled(s.label, s.icon),
+          h('button', { class: 'small' + (on ? '' : ' secondary'), role: 'radio', 'aria-checked': String(on), 'data-action': 'city-site', 'data-arg': s.id, text: on ? 'Valgt' : 'Velg' }),
+          h('span', { class: 'meta', text: World.market(s.market).name + ' · ' + fmt(C.budget(s.id)) + ' i alt · risiko ' + risk + '. ' + s.text })
+        ]));
+      });
+      box.appendChild(list);
+      if (cityName === null) cityName = C.suggestName(state, citySite);
+      var input = h('input', { id: 'newcity-name', type: 'text', maxlength: '24', value: cityName, class: 'amount-input', 'aria-label': 'Navnet på byen' });
+      input.addEventListener('input', function () { cityName = input.value; var p2 = C.foundPlan(state, citySite, cityName), b2 = document.getElementById('newcity-found');
+        if (b2) { b2.disabled = !!p2.problem; } var n2 = document.getElementById('newcity-problem'); if (n2) n2.textContent = p2.problem || ''; });
+      input.addEventListener('blur', function () { if (lastState) renderNewCity(lastState); });
+      var plan = C.foundPlan(state, citySite, cityName);
+      var go = h('button', { id: 'newcity-found', 'data-action': 'city-found', text: 'Grunnlegg byen (første etappe ' + fmt(plan.first) + ')' });
+      go.disabled = !!plan.problem;
+      box.appendChild(h('div', { class: 'newcity-go' }, [h('label', { for: 'newcity-name', text: 'Navn ' }), input, go]));
+      box.appendChild(h('p', { class: 'small muted', id: 'newcity-problem', text: plan.problem || '' }));
+      return;
+    }
+    var site = C.site(c.site), m = World.market(site.market);
+    sum.textContent = c.done ? c.name + ' står ferdig (' + m.name + ')' : c.name + ' · etappe ' + (pr.stage + 1) + ' av ' + pr.of + ' · ' + pr.pct + ' % ferdig';
+    if (!c.done) {
+      box.appendChild(h('div', { class: 'newcity-now', id: 'newcity-now' }, [
+        h('strong', null, [UIKit.titled(pr.label, pr.icon)]),
+        h('span', { class: pr.waiting ? 'bad' : 'muted', text: pr.waiting ? 'Venter på penger: etappen koster ' + fmt(pr.need) + ', og kassa har ' + fmt(state.money) + '.' :
+          pr.stagePct + ' % av etappen · ' + pr.daysLeft + ' dager igjen' }),
+        UIKit.bar(pr.pct, pr.waiting ? 'warn' : 'good', 'Byen er ' + pr.pct + ' % ferdig')
+      ]));
+    }
+    var ol = h('ol', { class: 'newcity-stages' });
+    C.stages().forEach(function (st, i) {
+      var hist = c.history[i], status = hist ? 'ferdig på ' + hist.days + ' dager' : i === c.stage && !c.done ? (c.waiting ? 'venter på penger' : 'bygges') : 'senere';
+      ol.appendChild(h('li', { class: hist ? 'done' : i === c.stage && !c.done ? 'now' : '' }, [
+        UIKit.titled(st.label, st.icon), h('span', { class: 'muted small', text: ' · ' + fmt(C.stageCost(c.site, i)) + ' · ' + status })]));
+    });
+    box.appendChild(ol);
+    box.appendChild(h('p', { class: 'small muted', text: 'Brukt ' + fmt(c.spent) + ' av ' + fmt(pr.budget) + (c.extra ? ' (' + fmt(c.extra) + ' i ekstraregninger)' : '') +
+      (c.quality < 1 ? ' · standarden er kuttet til ' + Math.round(c.quality * 100) + ' %' : '') + ' · ' + site.label + ', ' + m.name + '.' }));
+  }
+
   function renderPatents(state) {
     var box = document.getElementById('patents');
     if (!box) return;

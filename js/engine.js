@@ -66,6 +66,7 @@ var Engine = (function () {
       // Fase 6: historikk til grafer og nøkkeltall, og visningsvalg som lagres med spillet
       prevToday: null, prevMonthProfit: 0, monthHistory: [], shareHistory: [],
       salesDays: [],   // fase 41: salg og innkjøp de siste dagene, til kassaprognosen
+      newCity: null,   // fase 104: den nye byen (NewCity)
       staffIdle: [],   // fase 101: ansatte for mye per rolle, de siste Config.staff.idleDays dagene
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
@@ -182,7 +183,8 @@ var Engine = (function () {
   function operatingValue(state, full) {
     var c = Config.investor;
     var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state) + Airline.assetValue(state)   // fase 74: flåten
-      + Rivals.ownedValue(state);   // fase 98: konsern du har kjøpt
+      + Rivals.ownedValue(state)   // fase 98: konsern du har kjøpt
+      + NewCity.assetValue(state);   // fase 104: den nye byen
     return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
   }
   function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
@@ -476,7 +478,7 @@ var Engine = (function () {
   }
   // Fase 48: hvilket område logglinjene fra et valg hører til (resten er drift).
   var DECISION_AREAS = { partner: 'privat', succession: 'privat', 'football-coach': 'privat', headhunt: 'ansatte',
-    'greedy-director': 'konsern', shareholders: 'konsern', 'rival-counter': 'konsern', 'rival-knight': 'konsern' };
+    'greedy-director': 'konsern', shareholders: 'konsern', 'rival-counter': 'konsern', 'rival-knight': 'konsern', 'city-delay': 'konsern', 'city-overrun': 'konsern' };
 
   function adminOk(state) {
     return state.adminBacklog <= Config.adminBacklogThreshold;
@@ -634,6 +636,7 @@ var Engine = (function () {
       Space.tick(state, rand);
       Airline.tick(state);    // fase 74: flyselskapet
       Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
+      NewCity.tick(state);   // fase 104: den nye byen
     });
 
     // 7. Nye regninger: husleie, lønn og lån

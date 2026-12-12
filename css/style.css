@@ -3005,3 +3005,11 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 /* Fase 103: prisene i flyselskapet */
 .air-price-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 4px 0 8px; }
 .air-price-bar .air-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+/* Fase 104: en ny by */
+.newcity-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.newcity-go input { max-width: 14em; }
+.newcity-now { display: grid; gap: 4px; margin-bottom: 10px; }
+.newcity-stages { margin: 0 0 8px; padding-left: 1.4em; display: grid; gap: 4px; }
+.newcity-stages li.done { color: var(--muted); }
+.newcity-stages li.now { font-weight: 600; }

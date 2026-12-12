@@ -143,6 +143,7 @@
       case 'airSell': Airline.sellPlane(state, a); break;
       case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
       case 'airPriceAll': Airline.priceAll(state); break;   // fase 103
+      case 'cityFound': NewCity.found(state, a, b); break;   // fase 104
       case 'airAuto': Airline.setAutoPrice(state, b === 'on'); break;
       case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
       case 'airClose': Airline.closeRoute(state, Number(a)); break;
@@ -328,7 +329,7 @@
     // Fase 4: én handler for konsern, oppkjøp og børs.
     group: act(groupAction, 'konsern'),
     // Fase 63: oppkjøp og direktører som kan angres samme dag (store kjøp spør først i visningen).
-    groupUndo: undoable(groupAction, 'konsern', function (action, a) {
+    groupUndo: undoable(groupAction, 'konsern', function (action, a, b) {
       if (action === 'hireDirector') { var d = state.directorCandidates.find(function (x) { return x.id === a; }); return (d ? d.name : 'Direktøren') + ' er ansatt'; }
       if (action === 'buy') { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; }
       if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
@@ -342,6 +343,7 @@
       if (action === 'airRoute') return 'Ruten er åpnet';
       if (action === 'airSet') return 'Ruten er endret';
       if (action === 'airPriceAll') return 'Prisene er justert';   // fase 103
+      if (action === 'cityFound') return b + ' er grunnlagt';   // fase 104
       return 'Gjort';
     }),
     decide: function (decisionId, choiceId) {

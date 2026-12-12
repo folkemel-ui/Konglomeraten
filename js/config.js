@@ -1118,6 +1118,39 @@ var Config = {
       text: 'Et tårn med navnet ditt på toppen. Selskapet blir verdt 15 % mer, og leietakerne betaler deg 1,5 mill. i måneden.' }
   ],
 
+  // Fase 104: en ny by bygd fra bunnen, etter megaprosjektene. Hver etappe betales når den starter (kostnaden ganges
+  // med stedets cost). risk = sjansen for at en etappe får en forsinkelse eller en budsjettsprekk (valg underveis).
+  newCity: {
+    sites: [
+      { id: 'fjord', market: 'norge', icon: '🏔️', label: 'Ved en fjord i Nord-Norge', lon: 15.4, lat: 68.8, cost: 1.1, risk: 0.45,
+        text: 'Vakkert og trygt, men vinteren gjør byggingen tung.' },
+      { id: 'orken', market: 'emiratene', icon: '🏜️', label: 'I ørkenen utenfor Dubai', lon: 55.7, lat: 24.8, cost: 1.25, risk: 0.25,
+        text: 'Dyrt å få vann og kjøling fram, men byggingen går fort.' },
+      { id: 'kyst', market: 'brasil', icon: '🏖️', label: 'På kysten nord for Rio', lon: -41.9, lat: -22.4, cost: 0.85, risk: 0.5,
+        text: 'Billig land og arbeidskraft, men regntid og byråkrati.' },
+      { id: 'prerie', market: 'usa', icon: '🌾', label: 'På prærien i Texas', lon: -98.5, lat: 31.2, cost: 1, risk: 0.3,
+        text: 'Flatt og enkelt å bygge, med plass til å vokse.' },
+      { id: 'bukt', market: 'australia', icon: '🌊', label: 'Ved en bukt i Queensland', lon: 149.2, lat: -21.1, cost: 1.05, risk: 0.35,
+        text: 'Varmt og populært, men stormene kan komme brått.' }
+    ],
+    stages: [
+      { id: 'plan', icon: '📐', label: 'Planer og tomt', cost: 800000000, days: 180 },
+      { id: 'infra', icon: '🛣️', label: 'Veier, vann og strøm', cost: 3000000000, days: 360 },
+      { id: 'homes', icon: '🏘️', label: 'Boliger', cost: 4000000000, days: 360 },
+      { id: 'center', icon: '🏙️', label: 'Sentrum og næringsliv', cost: 5000000000, days: 360 },
+      { id: 'services', icon: '🏥', label: 'Skoler, sykehus og bane', cost: 4000000000, days: 300 }
+    ],
+    delayShare: 0.55,           // av hendelsene: forsinkelse (resten er budsjettsprekk)
+    delay: [0.2, 0.45],         // forsinkelsen som del av etappens dager
+    rush: 0.5,                  // å ta igjen forsinkelsen koster etappens pris × forsinkelsen × rush
+    overrun: [0.15, 0.4],       // budsjettsprekken som del av etappens pris
+    cutQuality: 0.08,           // «Kutt i standarden» gjør byen så mye dårligere (byen gir mindre i fase 105)
+    minQuality: 0.6,
+    pauseDays: 180,             // «Vent og forhandle»: så mye lenger, og halve sprekken
+    unfinishedValue: 0.6,       // en uferdig by er verdt så stor del av det den har kostet
+    names: ['vik', 'stad', 'havn', 'dal', 'by', 'strand']
+  },
+
   // Daglig leder for hjemmebedriften (fase 14): jobber selv (hours), fordeler timene sine dit de gir mest,
   // prøver seg fram med prisen (trial, fase 80; priceSteps brukes bare når prisen er langt unna), og slår på automatisk produksjon og innkjøp.
   manager: {

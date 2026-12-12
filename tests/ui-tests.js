@@ -1053,6 +1053,35 @@
       w.Airline.setAutoPrice(g74, false);
       g74.airline.routes.forEach(function (r, i) { r.price = prices103[i]; });   // tilbake, så testene etter ser samme ruter
       w.UI.render(g74, 0);
+      // Fase 104: en ny by
+      var g104 = w.Engine.newGame('kaffebar', 'Bybaren', 'Kari Berg');
+      w.Engine.ensureFields(g104);
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g104.ui.unlocked[k] = 1; });
+      g104.money = 50e9;
+      w.UI.showTab('konsern'); w.UIGroup.showSub('vekst'); w.UI.render(g104, 0);
+      report('Fase 104: kortet for ny by er skjult tidlig i spillet', w.document.getElementById('newcity-card').hasAttribute('data-gone'));
+      w.Config.megaprojects.slice(0, 7).forEach(function (p) { g104.megaprojects[p.id] = 1; });
+      w.UI.render(g104, 0);
+      report('Fase 104: nær slutten vises kortet med kravet, steder og en grå knapp', !w.document.getElementById('newcity-card').hasAttribute('data-gone') &&
+        /Bygg alle megaprosjektene først \(7 av 9\)/.test(text(w, 'newcity-summary')) && w.document.querySelectorAll('#newcity .newcity-site').length === w.Config.newCity.sites.length &&
+        w.document.getElementById('newcity-found').disabled, text(w, 'newcity-summary'));
+      w.Config.megaprojects.forEach(function (p) { g104.megaprojects[p.id] = 1; });
+      w.UI.render(g104, 0);
+      w.document.querySelector('[data-action="city-site"][data-arg="orken"]').click();
+      w.UI.render(g104, 0);
+      report('Fase 104: å velge et sted markerer det, og navnet foreslås', w.document.getElementById('newcity-site-orken').classList.contains('running') &&
+        w.document.getElementById('newcity-name').value === 'Berg' + 'stad' && !w.document.getElementById('newcity-found').disabled, w.document.getElementById('newcity-name').value);
+      w.localStorage.setItem('konglomerat-test-answer', 'no');
+      w.document.getElementById('newcity-found').click();
+      report('Fase 104: grunnleggelsen spør først, med prisen for hele byen', /Grunnlegge Bergstad i ørkenen utenfor Dubai\? Første etappe koster .+ og hele byen rundt .+ over/.test(w.__lastQuestion || ''), w.__lastQuestion);
+      w.localStorage.removeItem('konglomerat-test-answer');
+      w.NewCity.found(g104, 'orken', 'Bergstad');
+      w.UI.render(g104, 0);
+      report('Fase 104: byen viser etappen, fremdriften og alle etappene', /Bergstad · etappe 1 av 5 · 0 % ferdig/.test(text(w, 'newcity-summary')) &&
+        /Planer og tomt/.test(text(w, 'newcity-now')) && w.document.querySelectorAll('#newcity .newcity-stages li').length === 5, text(w, 'newcity-summary'));
+      g104.newCity.stage = 1; g104.newCity.waiting = true; g104.money = 1e6;
+      w.UI.render(g104, 0);
+      report('Fase 104: en etappe som venter på penger sier hva som mangler', /Venter på penger: etappen koster/.test(text(w, 'newcity-now')), text(w, 'newcity-now'));
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);
