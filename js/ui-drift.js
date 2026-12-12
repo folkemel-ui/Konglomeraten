@@ -90,6 +90,10 @@ var UIDrift = (function () {
       var b = e.target.closest('[data-hours]');
       if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
     });
+    el['hours-total'].addEventListener('click', function (e) {   // fase 114: til selskapene du leder, eller samfunnsrollene
+      var g = e.target.closest('[data-hours-go]');
+      if (g) UI.goTo(g.dataset.hoursGo, g.dataset.hoursFocus);
+    });
     $('prod-hours').addEventListener('click', function (e) {
       var b = e.target.closest('[data-hours]');
       if (b) handlers.stepHours(b.dataset.hours, Number(b.dataset.delta));
@@ -691,11 +695,38 @@ var UIDrift = (function () {
         if (r.barClass === 'bad') lvl.querySelector('.bar').className = 'bar bad';
       }
     });
-    var manual = Group.manualCount(state) * Group.manualHours(state);
-    free = Engine.freeHours(state);
-    el['hours-total'].textContent = used + ' av ' + Config.hoursPerDay + ' timer brukt' +
-      (manual ? ' · ' + manual + ' t til å lede datterselskaper' : '') + (free > 0 ? ' · ' + free + ' t fri' : '') +
-      (free <= 0 ? ' · Alle timene er brukt. Ta en time fra en annen oppgave for å gi mer' : '');
+    renderBudget(state);
+  }
+
+  // Fase 114: hvor alle timene går, også de som ikke står i radene over (datterselskaper du leder, samfunnsroller).
+  var BUDGET_COLORS = { production: 'good', sales: 'warn', admin: 'accent', subs: 'sub', society: 'insure' };
+  var budgetKey = null;
+  function renderBudget(state) {
+    var bud = Engine.hoursBudget(state), box = el['hours-total'];
+    var key = JSON.stringify(bud);
+    if (key === budgetKey) return;
+    budgetKey = key;
+    box.innerHTML = '';
+    var shown = bud.parts.filter(function (p) { return p.hours > 0; });
+    var r1 = function (x) { return round1(x) + ' t'; };
+    var head = round1(bud.used) + ' av ' + bud.total + ' timer brukt' + (bud.free > 0 ? ' · ' + r1(bud.free) + ' fri' : '') +
+      (bud.over > 0 ? ' · ' + r1(bud.over) + ' for mye' : bud.free <= 0 ? '. Alle timene er brukt. Ta en time fra en annen oppgave for å gi mer' : '');
+    box.appendChild(h('p', { class: 'small hours-budget-head ' + (bud.over > 0 ? 'bad' : bud.free <= 0 ? 'warn' : 'muted'), id: 'hours-budget-head', text: head }));
+    var bar = h('div', { class: 'cost-bar hours-bar', role: 'img', 'aria-label': 'Timene: ' + shown.map(function (p) { return p.label + ' ' + r1(p.hours); }).join(', ') + ', fri ' + r1(bud.free) });
+    shown.forEach(function (p) {
+      var seg = h('span', { class: 'cost-seg cost-' + BUDGET_COLORS[p.key], title: p.label + ': ' + r1(p.hours) });
+      seg.style.width = (p.hours / Math.max(bud.total, bud.used) * 100) + '%';
+      bar.appendChild(seg);
+    });
+    box.appendChild(bar);
+    box.appendChild(h('ul', { class: 'cost-legend hours-legend' }, shown.map(function (p) {
+      return h('li', { id: 'hours-part-' + p.key }, [
+        h('span', { class: 'cost-dot cost-' + BUDGET_COLORS[p.key], 'aria-hidden': 'true' }),
+        p.tab ? h('button', { type: 'button', class: 'link-button', 'data-hours-go': p.tab, 'data-hours-focus': p.focus, text: p.label }) : h('span', { text: p.label }),
+        h('span', { class: 'cost-value', text: r1(p.hours) })
+      ]);
+    }).concat(bud.free > 0 ? [h('li', { id: 'hours-part-free' }, [h('span', { class: 'cost-dot hours-free', 'aria-hidden': 'true' }),
+      h('span', { text: 'Fri' }), h('span', { class: 'cost-value', text: r1(bud.free) })])] : [])));
   }
 
   // Fase 41: «+» er grå når alle timene er brukt, og sier hvorfor.

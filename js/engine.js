@@ -198,6 +198,21 @@ var Engine = (function () {
     return Config.hoursPerDay - Group.manualHours(state) * Group.manualCount(state) - hoursUsed(state) - Society.hours(state);   // fase 36: samfunnsroller
   }
 
+  // Fase 114: hvor alle timene dine går – egne oppgaver, datterselskaper du leder, samfunnsroller og det som er fritt.
+  // Delene og free summerer til Config.hoursPerDay (over = timer du har lovet bort mer enn du har).
+  function hoursBudget(state) {
+    var n = Group.manualCount(state), per = Group.manualHours(state);
+    var parts = [
+      { key: 'production', label: 'Produksjon', hours: state.hours.production },
+      { key: 'sales', label: 'Salg', hours: state.hours.sales },
+      { key: 'admin', label: 'Administrasjon', hours: state.hours.admin },
+      { key: 'subs', label: n === 1 ? 'Leder 1 datterselskap' : 'Leder ' + n + ' datterselskaper', hours: n * per, count: n, tab: 'konsern', focus: 'subsidiaries' },
+      { key: 'society', label: 'Samfunnsroller', hours: Society.hours(state), tab: 'privat', focus: 'society-card' }
+    ];
+    var used = parts.reduce(function (s, p) { return s + p.hours; }, 0), total = Config.hoursPerDay;
+    return { total: total, parts: parts, used: used, free: Math.max(0, total - used), over: Math.max(0, used - total) };
+  }
+
   function maxDebt(state) {
     return Math.max(Config.loan.maxDebt, Math.round(creditValue(state) * Config.loan.maxDebtShare / 1000) * 1000);
   }
@@ -1226,7 +1241,7 @@ var Engine = (function () {
     tick: tick,
     log: addLog,
     inArea: inArea,
-    SYSTEMS: SYSTEMS, system: system, setSystem: setSystem, systemIsOn: systemIsOn, startTiming: startTiming, stopTiming: stopTiming, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
+    SYSTEMS: SYSTEMS, hoursBudget: hoursBudget, system: system, setSystem: setSystem, systemIsOn: systemIsOn, startTiming: startTiming, stopTiming: stopTiming, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
     bondPlan: bondPlan, bondOptions: bondOptions, issueBond: issueBond,
     addBill: addBill,

@@ -3051,3 +3051,8 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 .ov-goal-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .ov-goal-cost { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .owner-div h3 { margin-top: 14px; }
+/* Fase 114: timebudsjettet i Drift */
+.hours-budget { margin-top: 10px; }
+.hours-budget-head { margin: 0 0 6px; }
+.hours-bar { height: 10px; }
+.hours-free { background: var(--panel-2); border: 1px solid var(--border); }

@@ -1262,7 +1262,7 @@
       report('Fase 68: regionkontor-kortet vises med Norden', !!rc68 && !rc68.hasAttribute('data-gone') && !!w.document.getElementById('region-who-norden'));
       w.Group.appointRegion(g68, 'norden', 'candidate', 9801);
       w.UI.render(g68, 0);
-      report('Fase 68: regiondirektøren står i kortet', /Region Sjef/.test(text(w, 'region-norden')) && w.document.querySelectorAll('#region-norden [data-region-auto]').length === 2);
+      report('Fase 68: regiondirektøren står i kortet', /Region Sjef/.test(text(w, 'region-norden')) && w.document.querySelectorAll('#region-norden [data-region-auto]').length === 3);   // fase 114: også «… der du leder selv»
       w.localStorage.removeItem('konglomerat-test-answer');
       var g37 = w.Engine.newGame('kaffebar', 'Rom AS', 'Rut Rom');
       w.Engine.ensureFields(g37);
@@ -1461,6 +1461,16 @@
         !/−\d+ %/.test(text(w, 'price-hint')) && w.document.getElementById('price-range').min === '1', text(w, 'price-hint'));
       report('Fase 41: «+» er grå når alle timene er brukt', w.document.querySelector('#hours-row-production [data-delta="1"]').disabled &&
         /Alle timene er brukt/.test(text(w, 'hours-total')));
+      // Fase 114: timebudsjettet viser alt som bruker timene, og summen er 10
+      w.Group.addSubsidiary(g41, { name: 'Bakeri Oslo', sector: 'bakeri', market: 'norge' }).management = 'manual';
+      g41.person.roles.push({ id: 'naering', since: 1 });
+      w.UI.render(g41, 0);
+      var parts114 = [].map.call(w.document.querySelectorAll('#hours-total .hours-legend li'), function (li) { return li.id; });
+      report('Fase 114: timeraden viser egne oppgaver, selskapet du leder og samfunnsrollen', ['hours-part-production', 'hours-part-sales', 'hours-part-admin', 'hours-part-subs', 'hours-part-society'].every(function (id) { return parts114.indexOf(id) >= 0; }) &&
+        /Leder 1 datterselskap/.test(text(w, 'hours-total')) && !!w.document.querySelector('#hours-part-society [data-hours-go="privat"]'), parts114.join(','));
+      report('Fase 114: lovet bort for mye vises i rødt', /for mye/.test(text(w, 'hours-budget-head')) && w.document.getElementById('hours-budget-head').classList.contains('bad'), text(w, 'hours-budget-head'));
+      g41.subsidiaries = []; g41.person.roles = [];
+      w.UI.render(g41, 0);
       report('Fase 41: produksjonstimene står i Produksjon-kortet', /Dine timer til produksjon/.test(text(w, 'prod-hours')) && /4 t/.test(text(w, 'prod-hours')));
       report('Fase 41: kassaprognosen tar med vanlig salg', /Salg minus varekjøp/.test(text(w, 'cash-summary')) && /Kassa om 30 dager/.test(text(w, 'cash-summary')));
 

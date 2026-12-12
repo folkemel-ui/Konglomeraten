@@ -111,6 +111,14 @@
   // Fase 4/63: handlingene i konsern, oppkjøp og børs (handlers.group, og handlers.groupUndo for kjøp og direktører).
   function groupAction(action, a, b) {
     if (!state) return;
+    // Fase 114: blir du leder for et nytt selskap, sier spillet fra (ikke bare i loggen).
+    var mineBefore = state.subsidiaries.filter(function (s) { return s.management === 'manual'; }).map(function (s) { return s.id; });
+    groupActionRun(action, a, b);
+    state.subsidiaries.forEach(function (s) {
+      if (s.management === 'manual' && mineBefore.indexOf(s.id) < 0 && s.foundedDay === state.day) UI.toast(Group.selfLedText(state, s), 'info', { group: 'self-led' });
+    });
+  }
+  function groupActionRun(action, a, b) {
     switch (action) {
       case 'establish': Group.establish(state, a, b); break;
       case 'upgrade': Group.upgrade(state, a); break;

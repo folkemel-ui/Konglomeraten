@@ -344,7 +344,12 @@ var Group = (function () {
     if (sub.director) sub.management = 'director';
     else if (Engine.freeHours(state) >= manualHours(state)) sub.management = 'manual';
     state.subsidiaries.push(sub);
+    // Fase 114: du blir ikke leder i det stille – det står i loggen (og i et varsel fra visningen).
+    if (sub.management === 'manual' && !opts.quiet) Engine.log(state, 'info', selfLedText(state, sub));
     return sub;
+  }
+  function selfLedText(state, sub) {
+    return 'Du leder ' + sub.name + ' selv: ' + hoursText(state) + ' t om dagen. En direktør gir deg timene tilbake.';
   }
 
   function establish(state, sectorId, marketId) {
@@ -352,10 +357,10 @@ var Group = (function () {
     if (state.money < cost) return false;
     state.money -= cost;
     var city = nextCity(state, marketId);
-    var sub = addSubsidiary(state, { name: subName(state, sectorId, city), sector: sectorId, market: marketId, city: city });
+    var sub = addSubsidiary(state, { name: subName(state, sectorId, city), sector: sectorId, market: marketId, city: city, quiet: true });
     state.stats.established += 1;
     Engine.log(state, 'good', 'Startet ' + sub.name + ' (' + fmt(cost) + ').' +
-      (sub.management === 'manual' ? ' Du leder det selv (' + hoursText(state) + ' t/dag).' : ' Trenger en leder.'));
+      (sub.management === 'manual' ? ' Du leder det selv: ' + hoursText(state) + ' t om dagen.' : ' Trenger en leder.'));
     return true;
   }
 
@@ -808,8 +813,9 @@ var Group = (function () {
   function regionList(state) {
     return cfg().regions.map(function (r) {
       var subs = regionSubs(state, r.id), o = regionOffice(state, r.id);
+      var mine = subs.filter(function (s) { return s.management === 'manual'; }).length;   // fase 114: selskaper du leder selv
       return { id: r.id, label: r.label, icon: r.icon, subs: subs.length, office: o, salary: regionSalary(o),
-        none: subs.filter(function (s) { return s.management === 'none'; }).length, problem: regionProblem(state, r.id) };
+        none: subs.filter(function (s) { return s.management === 'none'; }).length, mine: mine, mineHours: mine * manualHours(state), problem: regionProblem(state, r.id) };
     });
   }
   function regionProblem(state, id) {
@@ -837,7 +843,7 @@ var Group = (function () {
     if (!d) return false;
     if (!state.regions) state.regions = {};
     var old = state.regions[id];
-    state.regions[id] = { director: d, since: state.day, auto: old ? old.auto : { leaders: true, expand: true }, hired: 0, expanded: 0 };
+    state.regions[id] = { director: d, since: state.day, auto: old ? old.auto : { leaders: true, expand: true, mine: false }, hired: 0, expanded: 0 };
     Engine.log(state, 'good', '🗺️ ' + d.name + ' er ny regiondirektør for ' + r.label + from + '. Lønn ' + fmt(regionSalary(state.regions[id])) + '/mnd.');
     return true;
   }
@@ -850,7 +856,7 @@ var Group = (function () {
   }
   function setRegionAuto(state, id, key, on) {
     var o = regionOffice(state, id);
-    if (!o || (key !== 'leaders' && key !== 'expand')) return false;
+    if (!o || (key !== 'leaders' && key !== 'expand' && key !== 'mine')) return false;   // fase 114: mine = ta over selskaper du leder
     o.auto[key] = !!on;
     return true;
   }
@@ -867,9 +873,12 @@ var Group = (function () {
       Engine.addCost(state, pay, 'konsern');
       var hired = 0, expanded = 0, subs = regionSubs(state, id);
       if (o.auto.leaders) {
-        problemOrder(subs.filter(function (s) { return s.management === 'none'; })).forEach(function (s) {
+        // Fase 114: med «mine» tar regiondirektøren også over selskaper du leder selv (etter dem uten leder), så du får timene tilbake.
+        var lead = problemOrder(subs.filter(function (s) { return s.management === 'none'; }))
+          .concat(o.auto.mine ? problemOrder(subs.filter(function (s) { return s.management === 'manual'; })) : []);
+        lead.forEach(function (s) {
           // Den av kandidatene som gir best resultat for akkurat dette selskapet – bare om det blir bedre enn uten leder.
-          var best = null, bestV = expectedMonthlyProfit(state, s);
+          var best = null, bestV = expectedMonthlyProfit(state, Object.assign({}, s, { management: 'none', director: null }));
           state.directorCandidates.forEach(function (d) {
             var v = expectedMonthlyProfit(state, Object.assign({}, s, { management: 'director', director: d }));
             if (v > bestV + 0.5) { best = d; bestV = v; }
@@ -973,6 +982,6 @@ var Group = (function () {
     buyBackPrice: buyBackPrice, buyBack: buyBack, mergePartners: mergePartners, mergePlan: mergePlan, merge: merge,   // fase 36
     varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
     loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY,
-    upgradeGain: upgradeGain, flagship: flagship, canFlagship: canFlagship, topped: topped, flagshipCost: flagshipCost, flagshipFactor: flagshipFactor, forSaleProfit: forSaleProfit, subName: subName, setGroupName: setGroupName, ensureNames: ensureNames
+    upgradeGain: upgradeGain, selfLedText: selfLedText, flagship: flagship, canFlagship: canFlagship, topped: topped, flagshipCost: flagshipCost, flagshipFactor: flagshipFactor, forSaleProfit: forSaleProfit, subName: subName, setGroupName: setGroupName, ensureNames: ensureNames
   };
 })();

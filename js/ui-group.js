@@ -1389,6 +1389,11 @@ var UIGroup = (function () {
     return 'Deg selv (' + H.round1(mi.hours) + ' t/dag · ' + (sub.management === 'manual' ? 'du leder ' + mi.count : H.round1(free) + ' t ledig') + ')';
   }
 
+  // Fase 114: «2 selskaper ledes av deg (4 t/dag)»
+  function mineText(r) {
+    return r.mine ? ' · ' + r.mine + (r.mine === 1 ? ' selskap ledes av deg (' : ' selskaper ledes av deg (') + H.round1(r.mineHours) + ' t/dag)' : '';
+  }
+
   // ---------- Fase 68: regionkontor ----------
   var regionsKey = null;
   function renderRegions(state) {
@@ -1399,7 +1404,7 @@ var UIGroup = (function () {
     if (show) card.removeAttribute('data-gone'); else card.setAttribute('data-gone', '');
     if (!show) return;
     var cands = Group.regionCandidates(state);
-    var key = list.map(function (r) { return r.id + r.subs + ':' + r.none + ':' + (r.office ? r.office.director.id + JSON.stringify(r.office.auto) + (r.office.last ? r.office.last.day : '') : '') + (r.problem ? 'p' : ''); }).join(',') +
+    var key = list.map(function (r) { return r.id + r.subs + ':' + r.none + ':' + r.mine + ':' + (r.office ? r.office.director.id + JSON.stringify(r.office.auto) + (r.office.last ? r.office.last.day : '') : '') + (r.problem ? 'p' : ''); }).join(',') +
       '|' + cands.map(function (c) { return c.kind + c.id; }).join(',');
     var active = document.activeElement;
     if (key === regionsKey || (active && active.tagName === 'SELECT' && $('regions').contains(active))) return;
@@ -1412,16 +1417,18 @@ var UIGroup = (function () {
     list.filter(function (r) { return r.subs > 0 || r.office; }).forEach(function (r) {
       var o = r.office, row;
       if (o) {
-        var d = o.director, autos = h('div', { class: 'region-auto' }, [['leaders', 'Ansett direktører'], ['expand', 'Utvid det som lønner seg']].map(function (x) {
-          var cb = h('input', { type: 'checkbox', 'data-region': r.id, 'data-region-auto': x[0] });
+        // Fase 114: «… også for selskaper du leder» gir deg timene tilbake (bare når «Ansett direktører» er på).
+        var d = o.director, autos = h('div', { class: 'region-auto' }, [['leaders', 'Ansett direktører'], ['mine', '… også der du leder selv'], ['expand', 'Utvid det som lønner seg']].map(function (x) {
+          var cb = h('input', { type: 'checkbox', 'data-region': r.id, 'data-region-auto': x[0], id: 'region-' + r.id + '-' + x[0] });
           cb.checked = !!o.auto[x[0]];
+          if (x[0] === 'mine') cb.disabled = !o.auto.leaders;
           return h('label', { class: 'small' }, [cb, document.createTextNode(' ' + x[1])]);
         }));
         row = h('div', { class: 'channel running', id: 'region-' + r.id }, [
           UIKit.titled(r.label + ' · ' + d.name + ' ' + H.stars(d.skill), r.icon),
           UIKit.moreMenu('region-' + r.id, [h('button', { class: 'small secondary danger', 'data-action': 'region-close', 'data-arg': r.id, 'data-name': r.label, text: 'Legg ned kontoret' })]),
           h('span', { class: 'meta', text: r.subs + ' selskaper · +' + Math.round(k.bonus * d.skill * 100) + ' % omsetning · lønn ' + fmt(r.salary) + '/mnd · har ansatt ' + o.hired + ' og utvidet ' + o.expanded +
-            (o.last ? ' (forrige måned: ' + o.last.hired + ' og ' + o.last.expanded + ')' : '') + (r.none ? ' · ' + r.none + ' uten leder nå' : '') }),
+            (o.last ? ' (forrige måned: ' + o.last.hired + ' og ' + o.last.expanded + ')' : '') + (r.none ? ' · ' + r.none + ' uten leder nå' : '') + mineText(r) }),
           autos
         ]);
       } else {
@@ -1433,7 +1440,7 @@ var UIGroup = (function () {
         if (r.problem || !cands.length) { btn.disabled = true; sel.disabled = true; btn.title = r.problem || 'Ingen direktører å velge mellom'; }
         row = h('div', { class: 'channel', id: 'region-' + r.id }, [
           UIKit.titled(r.label, r.icon), h('div', { class: 'actions' }, [sel, btn]),
-          h('span', { class: 'meta' + (r.problem ? '' : ''), text: r.subs + ' selskaper' + (r.none ? ' · ' + r.none + ' uten leder' : '') + (r.problem ? ' · ' + r.problem : '') })
+          h('span', { class: 'meta' + (r.problem ? '' : ''), text: r.subs + (r.subs === 1 ? ' selskap' : ' selskaper') + (r.none ? ' · ' + r.none + ' uten leder' : '') + mineText(r) + (r.problem ? ' · ' + r.problem : '') })
         ]);
       }
       box.appendChild(row);
