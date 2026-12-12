@@ -466,7 +466,7 @@ var UIKit = (function () {
   // Emoji som ikke står her, vises som før (tekst). Nøklene er uten U+FE0F.
   var EMOJI_ICONS = {};
   [['ball', '⚽'], ['plane', '✈ 🛩 🛫 🛬'], ['konsern', '🌍 🌏 🌎 🌐'], ['crane', '🏗 🧱'], ['logg', '🏆'], ['fire', '🔥'],
-    ['handshake', '🤝'], ['trend', '📈 ↗'], ['trenddown', '📉 ↘'], ['alert', '⚠ 🚨'], ['rocket', '🚀 🧑‍🚀 👩‍🚀'], ['shield', '🛡'],
+    ['handshake', '🤝'], ['trend', '📈 ↗'], ['trenddown', '📉 ↘'], ['alert', '⚠ 🚨'], ['rocket', '🚀 🧑‍🚀 👩‍🚀 🔴'], ['shield', '🛡'],
     ['finans', '🏦 🏛'], ['building', '🏢 🏨 🏬'], ['city', '🏙 🏘'], ['moon', '🌕'], ['sprout', '🌱 🌳 🌾'], ['tie', '👔 💼 🧑‍💼 👩‍💼 👨‍💼'],
     ['party', '🎉 🎂'], ['sun', '☀ 🌅 🏖 🏝 🏜'], ['news', '📰'], ['stadium', '🏟'], ['factory', '🏭'], ['book', '📜 📚 📄'],
     ['ballot', '🗳'], ['candle', '🕯'], ['crown', '👑'], ['heartbreak', '💔'], ['wrench', '🔧 🛠 🔨'], ['medal', '🏅 🥇'],
@@ -478,7 +478,7 @@ var UIKit = (function () {
     ['tv', '📺'], ['drift', '🏪'], ['medical', '🩹 🏥 🩺 💊'], ['gem', '💍 💎'], ['flow', '💱 🔁 ♻'], ['flag', '🪧 🏁'],
     ['lock', '🔒 🔓'], ['key', '🔑'], ['gift', '🎁'], ['todo', '📋'], ['megaphone', '📣 🎤'], ['hourglass', '⏳'],
     ['privat', '❤'], ['box', '📦'], ['link', '🔗'], ['list', '🧾'], ['target', '🎯'], ['seal', '📃'],
-    ['wave', '🌊'], ['rock', '🪨'], ['bird', '🦅'], ['snow', '🧊 ❄'], ['comet', '🌠 ☄'], ['sparkle', '🌌'], ['bread', '🥐 🍞']
+    ['wave', '🌊 🌪'], ['rock', '🪨'], ['bird', '🦅'], ['snow', '🧊 ❄'], ['comet', '🌠 ☄'], ['sparkle', '🌌'], ['bread', '🥐 🍞']
   ].forEach(function (row) { row[1].split(' ').forEach(function (e) { EMOJI_ICONS[e] = row[0]; }); });
   function emojiIcon(ch) { return ch ? EMOJI_ICONS[String(ch).replace(/\uFE0F/g, '')] || null : null; }
   function svgIcon(id, cls) {
@@ -519,7 +519,7 @@ var UIKit = (function () {
     return [h('span', { class: (cls || 'lead-icon') + ' has-svg', 'aria-hidden': 'true', 'data-icon': l.id }, [svgIcon(l.id)]), l.rest];
   }
   // Merke med landkode (flagg-emoji vises ikke på Windows).
-  var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU', emiratene: 'AE', nigeria: 'NG', sorafrika: 'ZA', argentina: 'AR' };
+  var COUNTRY_CODES = { norge: 'NO', sverige: 'SE', danmark: 'DK', tyskland: 'DE', uk: 'GB', usa: 'US', japan: 'JP', brasil: 'BR', australia: 'AU', emiratene: 'AE', nigeria: 'NG', sorafrika: 'ZA', argentina: 'AR', mars: 'MA' };   // fase 106: Mars
   function countryBadge(id) {
     return h('span', { class: 'country-code', 'aria-hidden': 'true', text: COUNTRY_CODES[id] || id.slice(0, 2).toUpperCase() });
   }

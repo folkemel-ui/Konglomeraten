@@ -8,7 +8,7 @@ var World = (function () {
       Config.markets.forEach(function (m) { byId[m.id] = m; });
       byIdSrc = Config.markets; byIdLen = Config.markets.length;
     }
-    return byId[id];
+    return byId[id] || (id === 'mars' ? Config.mars : undefined);   // fase 106: Mars står ikke blant landene
   }
 
   function fmt(n) { return Engine.formatMoney(n); }

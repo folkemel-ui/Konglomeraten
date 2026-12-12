@@ -1118,6 +1118,25 @@ var Config = {
       text: 'Et tårn med navnet ditt på toppen. Selskapet blir verdt 15 % mer, og leietakerne betaler deg 1,5 mill. i måneden.' }
   ],
 
+  // Fase 106: Mars som marked. Åpner når kolonien (romversjon v8) har landet. Står ikke i Config.markets (det er landene på
+  // jorda): World.market('mars') gir dette. Ingen valuta (kroner), ingen skatt utenom en avgift til kolonien, ingen lokal
+  // konkurranse, men alt må fraktes med egne raketter i oppskytingsvinduene (Config.space.mars).
+  mars: {
+    id: 'mars', name: 'Mars', fullName: 'Kolonien på Mars', city: 'Kolonien', region: 'Rommet', currency: 'NOK',
+    size: 0.4, costLevel: 2.5, tax: 0.1, competition: 0, setupMult: 6, fxVolatility: 0,
+    needs: 'v8',                  // versjonen som må ha landet
+    risk: { storm: 0.05 },        // sjanse per måned for en støvstorm
+    storm: { mult: 0.5, days: 30 },
+    freight: 0.2,                 // frakten tar så stor del av omsetningen
+    // Hva kolonistene trenger: bolig, strøm, mat og kommunikasjon. Turistene vil ha hotell; kaffe og klær er dyrt å frakte.
+    culture: { kaffebar: 0.6, klesmerke: 0.4, app: 1.3, matbil: 0.3, verksted: 1.4, bakeri: 0.8, hotell: 1.2,
+      rederi: 0.5, energi: 1.6, media: 1.0, bank: 0.7, eiendom: 1.5, dagligvare: 1.3 },
+    why: { energi: 'Solkraft og atomkraft er livsviktig', eiendom: 'Alle trenger et trykksatt hjem', verksted: 'Alt som går i stykker, må fikses der',
+      dagligvare: 'Mat fra drivhusene', app: 'Lang forsinkelse til jorda, egne tjenester trengs', hotell: 'Romturistene vil overnatte',
+      media: 'Hjemlengsel og nyheter fra jorda', bakeri: 'Brød fra drivhusmel', bank: 'Lite å låne ut til ennå', kaffebar: 'Kaffebønner er dyre å frakte',
+      rederi: 'Ingen hav å seile på', klesmerke: 'Romdrakt er det eneste moteplagget', matbil: 'Ingen gater å kjøre i' }
+  },
+
   // Fase 104: en ny by bygd fra bunnen, etter megaprosjektene. Hver etappe betales når den starter (kostnaden ganges
   // med stedets cost). risk = sjansen for at en etappe får en forsinkelse eller en budsjettsprekk (valg underveis).
   newCity: {

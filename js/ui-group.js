@@ -333,6 +333,18 @@ var UIGroup = (function () {
     el.events = root.querySelector('#map-events');
     el.tip = H.h('div', { class: 'map-tip', role: 'tooltip', hidden: '' });
     el['world-map'].appendChild(el.tip);
+    // Fase 106: Mars som et lite innfelt kart i hjørnet (Mars er ikke på jordkartet).
+    var marsBtn = H.h('button', { type: 'button', id: 'mars-inset', class: 'mars-inset', hidden: '', 'aria-label': 'Mars: vis kolonien som marked' });
+    var ms = svg('svg', { viewBox: '0 0 80 80', 'aria-hidden': 'true' });
+    ms.appendChild(svg('circle', { cx: 40, cy: 40, r: 30, class: 'mars-globe' }));
+    [[30, 30, 5], [52, 46, 4], [36, 55, 3], [55, 27, 2.5]].forEach(function (c) { ms.appendChild(svg('circle', { cx: c[0], cy: c[1], r: c[2], class: 'mars-crater' })); });
+    ms.appendChild(svg('path', { d: 'M14 36 Q40 30 66 38', class: 'mars-canyon' }));
+    ms.appendChild(svg('circle', { cx: 46, cy: 38, r: 4, class: 'mars-colony' }));
+    marsBtn.appendChild(ms);
+    marsBtn.appendChild(H.h('span', { class: 'mars-name', text: 'Mars' }));
+    marsBtn.addEventListener('click', function () { pickMarket('mars'); });
+    el['world-map'].appendChild(marsBtn);
+    el.mars = marsBtn;
 
     function pickMarket(id) {
       selectedMarket = id;
@@ -559,6 +571,15 @@ var UIGroup = (function () {
   }
 
   function renderMap(state) {
+    // Fase 106: det innfelte Mars-kartet når kolonien er et marked.
+    var marsOpen = Mars.open(state);
+    if (el.mars) {
+      el.mars.hidden = !marsOpen;
+      el.mars.setAttribute('aria-pressed', String(selectedMarket === 'mars'));
+      el.mars.classList.toggle('storm', !!Mars.stormNow(state));
+      el.mars.title = Mars.stormNow(state) ? 'Mars: støvstorm' : 'Mars: kolonien';
+    }
+    if (!marsOpen && selectedMarket === 'mars') selectedMarket = 'norge';
     var vb = currentView();
     el.svg.setAttribute('viewBox', vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h);
     document.querySelectorAll('[data-map-view]').forEach(function (b) {
@@ -902,8 +923,54 @@ var UIGroup = (function () {
 
   // Fase 26: landskuffen under kartet – brikker med fakta, graf, ny virksomhet og selskapene som en liten tabell.
   var detailKey = null;
+  // Fase 106: landskuffen for Mars – fakta, frakten og hva som passer der.
+  function renderMarsDetail(state) {
+    var h = H.h, m = Mars.market(), tr = Mars.transport(state), storm = Mars.stormNow(state);
+    var key = ['mars', drawerOpen, storm ? storm.days : '', tr.open, Math.ceil(tr.next / 10), tr.left].join('|');
+    if (key === detailKey) return;
+    detailKey = key;
+    var box = el['market-detail'];
+    box.innerHTML = '';
+    box.classList.toggle('closed', !drawerOpen);
+    box.appendChild(h('div', { class: 'drawer-head' }, [
+      h('h3', { class: 'with-icon' }, [UIKit.countryBadge('mars'), h('span', { text: m.fullName + ' (' + m.region + ')' })]),
+      h('button', { class: 'small secondary', 'data-action': 'drawer-toggle', 'aria-expanded': String(drawerOpen), text: drawerOpen ? 'Skjul ▴' : 'Vis Mars ▾' })
+    ]));
+    if (!drawerOpen) return;
+    function chip(label, value, tone, title) {
+      return h('span', { class: 'fact-chip' + (tone ? ' tone-' + tone : ''), title: title || '' }, [h('span', { class: 'muted', text: label }), h('strong', { text: value })]);
+    }
+    var chips = [
+      chip('Valuta', 'kroner', '', 'Kolonien bruker kroner, så kursen svinger ikke'),
+      chip('Marked', H.round1(m.size) + ' x', '', 'Markedsstørrelse i forhold til Norge'),
+      chip('Kostnader', Math.round(m.costLevel * 100) + ' %', 'bad', 'Kostnadsnivå i forhold til Norge'),
+      chip('Avgift', Math.round(m.tax * 100) + ' %', 'good', 'Avgift til kolonien på overskuddet'),
+      chip('Konkurranse', 'ingen', 'good', 'Du er alene på Mars'),
+      chip('Frakt', Math.round(m.freight * 100) + ' % av omsetningen', 'warn', 'Alt fraktes med dine egne raketter'),
+      chip('Risiko', 'støvstorm', 'warn', 'Rundt ' + Math.round(Mars.stormsPerYear() * 100) + ' % sjanse for minst én støvstorm i året')
+    ];
+    if (storm) chips.push(chip(storm.label, storm.days + ' d igjen', 'bad'));
+    box.appendChild(h('div', { class: 'fact-chips' }, chips));
+    box.appendChild(h('p', { class: 'small', id: 'mars-transport', text: 'Frakt med egne raketter i oppskytingsvinduet hver ' + tr.months + '. måned. ' +
+      (tr.open ? 'Vinduet er åpent nå, ' + tr.left + ' dager igjen.' : 'Neste vindu åpner om ' + tr.next + ' dager.') }));
+    var list = h('ol', { class: 'mars-fits', id: 'mars-fits', 'aria-label': 'Hva passer på Mars' });
+    var fits = Mars.fits(), top = fits[0].fit;
+    fits.forEach(function (f) {
+      var lv = f.fit >= 1.2 ? 'good' : f.fit >= 0.8 ? 'warn' : 'bad';
+      list.appendChild(h('li', { class: 'mars-fit lv-' + lv, 'data-sector': f.id }, [
+        h('span', { class: 'mf-name' }, [UIKit.titled((f.fit >= top ? '★ ' : '') + f.label, f.icon)]),
+        h('span', { class: 'mf-pct', text: Math.round(f.fit * 100) + ' %' }),
+        UIKit.bar(Math.min(100, f.fit / 1.6 * 100), lv, f.label + ' passer ' + Math.round(f.fit * 100) + ' % på Mars'),
+        h('span', { class: 'small muted mf-why', text: f.why })
+      ]));
+    });
+    box.appendChild(h('h4', { text: 'Hva passer på Mars' }));
+    box.appendChild(list);
+  }
+
   function renderMarketDetail(state) {
     if (document.activeElement && document.activeElement.id === 'establish-sector') return; // ikke lukk listen mens du velger
+    if (selectedMarket === 'mars') { renderMarsDetail(state); return; }   // fase 106
     var h = H.h, fmt = H.fmt, short = H.short;
     var m = World.market(selectedMarket);
     var fxv = World.fx(state, m.id);

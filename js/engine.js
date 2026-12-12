@@ -67,6 +67,7 @@ var Engine = (function () {
       prevToday: null, prevMonthProfit: 0, monthHistory: [], shareHistory: [],
       salesDays: [],   // fase 41: salg og innkjøp de siste dagene, til kassaprognosen
       newCity: null,   // fase 104: den nye byen (NewCity)
+      mars: null,   // fase 106: Mars som marked (Mars)
       staffIdle: [],   // fase 101: ansatte for mye per rolle, de siste Config.staff.idleDays dagene
       ui: {
         // Nye spill starter med få faner. Gamle lagringer får se alt med en gang.
@@ -637,6 +638,7 @@ var Engine = (function () {
       Airline.tick(state);    // fase 74: flyselskapet
       Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
       NewCity.tick(state);   // fase 104: den nye byen
+      Mars.tick(state);   // fase 106: Mars som marked
     });
 
     // 7. Nye regninger: husleie, lønn og lån

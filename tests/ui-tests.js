@@ -1093,6 +1093,29 @@
       w.UIGroup.showSub('konsern'); w.UI.render(g104, 0);
       var mark105 = w.document.getElementById('map-newcity');
       report('Fase 105: den ferdige byen står på kartet som en stjerne', !!mark105 && mark105.classList.contains('done') && !!mark105.querySelector('polygon') && /Bergstad: 40\s000 innbyggere/.test(mark105.textContent), mark105 && mark105.textContent);
+      // Fase 106: Mars som marked
+      report('Fase 106: uten kolonien vises ikke Mars på kartet', w.document.getElementById('mars-inset').hidden);
+      w.Space.found(g104); g104.space.version = 8; g104.space.voyage = null;
+      w.Mars.tick(g104);
+      w.UI.render(g104, 0);
+      var mi106 = w.document.getElementById('mars-inset');
+      report('Fase 106: med kolonien står Mars som et innfelt kart', !mi106.hidden && /Mars/.test(mi106.textContent), mi106.outerHTML.slice(0, 120));
+      mi106.click();
+      w.UI.render(g104, 0);
+      var fits106 = w.document.querySelectorAll('#mars-fits .mars-fit');
+      report('Fase 106: landskuffen for Mars viser frakt, risiko og hva som passer', mi106.getAttribute('aria-pressed') === 'true' && /Kolonien på Mars/.test(text(w, 'market-detail')) &&
+        /Frakt20 % av omsetningen/.test(text(w, 'market-detail').replace(/\s+(?=\d)/g, '')) && /neste vindu åpner om \d+ dager|vinduet er åpent/i.test(text(w, 'mars-transport')) &&
+        fits106.length === Object.keys(w.Config.sectors).length && fits106[0].dataset.sector === 'energi', text(w, 'market-detail').slice(0, 300));
+      g104.marketModifiers.mars = { mult: 0.5, days: 12, label: 'Støvstorm', storm: true };
+      w.UI.render(g104, 0);
+      report('Fase 106: en støvstorm vises på det innfelte kartet og i kuffen', mi106.classList.contains('storm') && /Støvstorm12digjen/.test(text(w, 'market-detail').replace(/\s+/g, '')));
+      delete g104.marketModifiers.mars;
+      w.document.querySelector('#world-map [data-market="norge"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+      w.UI.render(g104, 0);
+      report('Fase 106: et land på jorda tar kuffen tilbake', mi106.getAttribute('aria-pressed') === 'false' && /Norge/.test(text(w, 'market-detail')), text(w, 'market-detail').slice(0, 80));
+      // Et klikk på kartet filtrerer også konserntabellen: tilbake til alle land med «×» (clear-filter).
+      var cf106 = w.document.createElement('button'); cf106.dataset.action = 'clear-filter';
+      w.document.getElementById('world-map').closest('section').appendChild(cf106); cf106.click(); cf106.remove();
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);
