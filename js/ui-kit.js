@@ -484,20 +484,20 @@ var UIKit = (function () {
   // Fase 83: emoji i titler, valgkort, logg og varsler tegnes med ikonsettet (index.html, <symbol id="i-…">).
   // Emoji som ikke står her, vises som før (tekst). Nøklene er uten U+FE0F.
   var EMOJI_ICONS = {};
-  [['ball', '⚽'], ['plane', '✈ 🛩 🛫 🛬'], ['konsern', '🌍 🌏 🌎 🌐'], ['crane', '🏗 🧱'], ['logg', '🏆'], ['fire', '🔥'],
+  [['ball', '⚽'], ['plane', '✈ 🛩 🛫 🛬'], ['konsern', '🌍 🌏 🌎 🌐'], ['crane', '🏗'], ['brick', '🧱'], ['logg', '🏆'], ['fire', '🔥'],
     ['handshake', '🤝'], ['trend', '📈 ↗'], ['trenddown', '📉 ↘'], ['alert', '⚠ 🚨'], ['rocket', '🚀 🧑‍🚀 👩‍🚀 🔴'], ['shield', '🛡'],
     ['finans', '🏦 🏛'], ['building', '🏢 🏨 🏬'], ['city', '🏙 🏘'], ['moon', '🌕'], ['sprout', '🌱 🌳 🌾'], ['tie', '👔 💼 🧑‍💼 👩‍💼 👨‍💼'],
-    ['party', '🎉 🎂'], ['sun', '☀ 🌅 🏖 🏝 🏜'], ['news', '📰'], ['stadium', '🏟'], ['factory', '🏭'], ['book', '📜 📚 📄'],
+    ['party', '🎉 🎂'], ['sun', '☀ 🌅 🏖 🏝 🏜'], ['news', '📰'], ['stadium', '🏟'], ['factory', '🏭'], ['book', '📚'], ['doc', '📜 📄'],
     ['ballot', '🗳'], ['candle', '🕯'], ['crown', '👑'], ['heartbreak', '💔'], ['wrench', '🔧 🛠 🔨'], ['medal', '🏅 🥇'],
     ['cap', '🎓 🧑‍🎓'], ['cart', '🛒'], ['compass', '🧭'], ['home', '🏠 🏡'], ['bars', '📊'], ['ansatte', '👥'],
     ['flask', '🧪 🔬'], ['coins', '💰 💵 💸'], ['calendar', '📅'], ['card', '💳'], ['dove', '🕊'], ['coffee', '☕'],
     ['shirt', '👕 👚'], ['phone', '📱 📲'], ['scales', '⚖'], ['bag', '🛍'], ['ship', '🚢 🛥 ⚓'], ['bolt', '⚡ 🔋 🔌'],
     ['mountain', '🏔 ⛰'], ['sparkle', '✨'], ['image', '🖼'], ['satellite', '🛰 📡'], ['pickaxe', '⛏'], ['burst', '💥'],
-    ['pause', '⏸'], ['person', '👶 🧒'], ['bulb', '💡'], ['bell', '🔔'], ['marked', '🚚'], ['map', '🗺 📐 🛣'], ['star', '⭐ 🌟'],
+    ['pause', '⏸'], ['child', '👶 🧒'], ['bulb', '💡'], ['bell', '🔔'], ['marked', '🚚'], ['map', '🗺 📐 🛣'], ['star', '⭐ 🌟'],
     ['tv', '📺'], ['drift', '🏪'], ['medical', '🩹 🏥 🩺 💊'], ['gem', '💍 💎'], ['flow', '💱 🔁 ♻'], ['flag', '🪧 🏁'],
-    ['lock', '🔒 🔓'], ['key', '🔑'], ['gift', '🎁'], ['todo', '📋'], ['megaphone', '📣 🎤'], ['hourglass', '⏳'],
+    ['lock', '🔒 🔓'], ['key', '🔑'], ['gift', '🎁'], ['todo', '📋'], ['megaphone', '📣'], ['mic', '🎤'], ['hourglass', '⏳'],
     ['privat', '❤'], ['box', '📦'], ['link', '🔗'], ['list', '🧾'], ['target', '🎯'], ['seal', '📃'],
-    ['wave', '🌊 🌪'], ['rock', '🪨'], ['bird', '🦅'], ['snow', '🧊 ❄'], ['comet', '🌠 ☄'], ['sparkle', '🌌'], ['bread', '🥐 🍞']
+    ['wave', '🌊 🌪'], ['rock', '🪨'], ['bird', '🦅'], ['snow', '🧊 ❄'], ['comet', '🌠 ☄'], ['galaxy', '🌌'], ['bread', '🥐 🍞']
   ].forEach(function (row) { row[1].split(' ').forEach(function (e) { EMOJI_ICONS[e] = row[0]; }); });
   function emojiIcon(ch) { return ch ? EMOJI_ICONS[String(ch).replace(/\uFE0F/g, '')] || null : null; }
   function svgIcon(id, cls) {

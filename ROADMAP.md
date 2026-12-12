@@ -1666,14 +1666,22 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Alle terminalfargene har minst 6:1 mot bakgrunnen i begge temaer (5,5:1 med farger for fargeblinde i lyst tema). UI-test sjekker det, og kortet er sett i begge temaer
 
 ## Fase 135 – Ikoner: kran, penger, stadion, komet, stein, hakke og riktig ikon til emojien
-- [ ] Kranen (`i-crane`, 🏗) ser ikke lenger ut som en galge: skrå bjelke mellom stolpe og bom, krok i stedet for kloss, og motvekt bakerst (eller et hus med stillas til Eiendomsutvikling); 🧱 får eget ikon
-- [ ] Penger (`i-coins`, 💰 💵 💸) er en myntstabel eller en seddel, ikke tre sylindre som ligner databaseikonet
-- [ ] Stadion (`i-stadium`, 🏟) er et ovalt stadion med tribuner og lysmaster, ikke en ring som ligner en tapetrull
-- [ ] Kometen (`i-comet`, 🌠 ☄) er en stjerne med buede striper bak, ikke en fyrstikk
-- [ ] Steinen (`i-rock`, 🪨) er en rund, ujevn form med sprekk, ikke et telt
-- [ ] Hakken (`i-pickaxe`, ⛏) har et tykkere hode som er spisst i begge ender
-- [ ] Nye ikoner for dokument (📜 📄, i dag boka) og barn (👶 🧒, i dag en voksen person); 🎤 og 🌌 får ikon som passer, eller beholder emojien
-- [ ] Ørnen (`i-bird`, 🦅) og duen (`i-dove`, 🕊) er tydelig forskjellige i 16 px, eller slås sammen
+- [x] Kranen (`i-crane`, 🏗) ser ikke lenger ut som en galge: skrå bjelke mellom stolpe og bom, krok i stedet for kloss, og motvekt bakerst (eller et hus med stillas til Eiendomsutvikling); 🧱 får eget ikon
+  - Tårnkran med skråstag fra toppen, motvekt bakerst og krok i vaieren. 🧱 har eget ikon (`i-brick`, en mur)
+- [x] Penger (`i-coins`, 💰 💵 💸) er en myntstabel eller en seddel, ikke tre sylindre som ligner databaseikonet
+  - En seddel med mynt i midten
+- [x] Stadion (`i-stadium`, 🏟) er et ovalt stadion med tribuner og lysmaster, ikke en ring som ligner en tapetrull
+  - Tribuneskål med bane i midten og to lysmaster
+- [x] Kometen (`i-comet`, 🌠 ☄) er en stjerne med buede striper bak, ikke en fyrstikk
+  - Femtakket stjerne med tre buede striper bak
+- [x] Steinen (`i-rock`, 🪨) er en rund, ujevn form med sprekk, ikke et telt
+  - Rund, ujevn stein med sprekk
+- [x] Hakken (`i-pickaxe`, ⛏) har et tykkere hode som er spisst i begge ender
+  - Tykt hode som er spisst i begge ender, skrått med skaftet
+- [x] Nye ikoner for dokument (📜 📄, i dag boka) og barn (👶 🧒, i dag en voksen person); 🎤 og 🌌 får ikon som passer, eller beholder emojien
+  - `i-doc` (📜 📄, ark med brettet hjørne), `i-child` (👶 🧒), `i-mic` (🎤) og `i-galaxy` (🌌, spiral). 📚 er fortsatt boka
+- [x] Ørnen (`i-bird`, 🦅) og duen (`i-dove`, 🕊) er tydelig forskjellige i 16 px, eller slås sammen
+  - Ørnen er et ørnehode i profil med krokete nebb, duen er hele fuglen i flukt
 
 ## Fase 136 – Romillustrasjonen: natta er mørk, med nordlys på bakken
 - [ ] Bakke, snø, bygg, vanntårn og paraboler blir mørke om natta (egen klasse etter `sky-night`/`sky-dusk`, ikke bare `season-*`); bare det flomlyset treffer er lyst, og kontrollbyggets vinduer lyser
