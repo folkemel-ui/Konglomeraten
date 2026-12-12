@@ -27,7 +27,7 @@ test('Fase 62: skaden følger omsetningen', function () {
   var w = T.world();
   var s = game(w);
   var before = w.Insurance.risk(s, 'property').items[0].amount;
-  s.month.revenue = 200000;
+  w.Engine.addIncome(s, 200000, 'salg');   // fase 121: skaden følger salget
   assert.above(w.Insurance.risk(s, 'property').items[0].amount, before);
 });
 

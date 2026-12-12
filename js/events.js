@@ -20,8 +20,9 @@ var Events = (function () {
 
   // Størrelse på bøter og forlik: følger omsetningen, men minst et grunnbeløp.
   function scaled(state, min, shareOfMonth) {
+    // Fase 121: salget i hjemmebedriften (Engine.homeSales), ikke all omsetning med datterselskaper og flyselskap.
     var last = state.monthHistory[state.monthHistory.length - 1];
-    var monthly = Math.max(state.month.revenue, last ? last.revenue : 0);
+    var monthly = Math.max(Engine.homeSales(state.month), Engine.homeSales(last));
     return Math.max(min, Math.round(monthly * shareOfMonth / 1000) * 1000);
   }
 

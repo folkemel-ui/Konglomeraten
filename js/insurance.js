@@ -24,14 +24,9 @@ var Insurance = (function () {
   // Salget i hjemmebedriften i måneden (forrige eller denne, det største). Fase 120: inntektskategorien salg (fase 111),
   // ikke all omsetning utenom datterselskapene: flyselskap, patenter, franchise og romfart er ikke lokalet som brenner.
   // Måneder fra før fase 111 (uten incomes) bruker den gamle regelen.
-  function monthHome(m) {
-    if (!m) return 0;
-    if (m.incomes && typeof m.incomes.salg === 'number') return m.incomes.salg;
-    return m.revenue - (m.subRevenue || 0);
-  }
-  function homeRevenue(state) {
+  function homeRevenue(state) {   // fase 121: samme regel som hendelsene og utsalgsstedene (Engine.homeSales)
     var last = state.monthHistory[state.monthHistory.length - 1];
-    return Math.max(0, monthHome(last), monthHome(state.month));
+    return Math.max(0, Engine.homeSales(last), Engine.homeSales(state.month));
   }
 
   function premium(state, id) {

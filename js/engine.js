@@ -387,13 +387,21 @@ var Engine = (function () {
     var l = location(id);
     return l.demand * (5 + 2 * l.weekend) / 7;
   }
+  // Fase 121: salget i hjemmebedriften i en måned (en rad i monthHistory eller state.month): inntektskategorien salg
+  // (fase 111). Ikke all omsetning utenom datterselskapene: flyselskap, patenter, franchise, romfart og renter er ikke
+  // kunder i butikken. Måneder fra før fase 111 (uten incomes): omsetningen minus datterselskapene (og minus extra).
+  function homeSales(m, extra) {
+    if (!m) return 0;
+    if (m.incomes) return m.incomes.salg || 0;
+    return Math.max(0, m.revenue - (m.subRevenue || 0) - (extra || 0));
+  }
   function outletStats(state) {
     var last = state.monthHistory && state.monthHistory[state.monthHistory.length - 1];
     var b = industry(state), list = outletList(state), od = Config.growth.outletDemand;
     var weights = [1].concat(list.map(function (id) { return od * avgWeight(id); }));
     var sum = weights.reduce(function (a, x) { return a + x; }, 0);
     var royalty = state.franchise ? state.franchise.lastRoyalty || 0 : 0;
-    var revenue = last ? Math.max(0, last.revenue - (last.subRevenue || 0) - royalty) : null;
+    var revenue = last ? homeSales(last, royalty) : null;   // fase 121
     var goods = last && last.costs ? last.costs.varer || 0 : 0;
     var rows = weights.map(function (w, i) {
       var id = i === 0 ? 'hoved' : list[i - 1], l = i === 0 ? null : location(id);
@@ -1297,7 +1305,7 @@ var Engine = (function () {
     setPrice: setPrice,
     setProduction: setProduction,
     setAutoProduction: setAutoProduction,
-    autoProductionTarget: autoProductionTarget, demandAhead: demandAhead, canStockAhead: canStockAhead, productionNeed: productionNeed, shortage: shortage,
+    homeSales: homeSales, autoProductionTarget: autoProductionTarget, demandAhead: demandAhead, canStockAhead: canStockAhead, productionNeed: productionNeed, shortage: shortage,
     setHours: setHours, hoursRoom: hoursRoom,
     avgSales: avgSales, salesForecast: salesForecast,
     payBill: payBill, payOverdue: payOverdue,
