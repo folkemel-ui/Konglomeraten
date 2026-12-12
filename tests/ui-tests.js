@@ -1136,7 +1136,21 @@
       // Fase 56: delene står én gang (lista ved bildet har knappene), totalen øverst, kø og sammenbrettet bilde
       report('Fase 56: delene står bare i lista ved bildet', w.document.querySelectorAll('#space [id^="space-part-"]').length === 0 &&
         !!w.document.querySelector('#space-scene .space-legend #space-part-kapsel [data-action="space-retest"]'));
-      report('Fase 56: totalen for raketten står øverst', /ca\. .+ og ca\. \d+ dager \(2 deler om gangen\)/.test(text(w, 'space')), (w.document.querySelector('.space-plan') || {}).textContent);
+      report('Fase 56: totalen for raketten står øverst', /rundt .+ og rundt \d+ dager \(2 deler om gangen\)/.test(text(w, 'space')), (w.document.querySelector('.space-plan') || {}).textContent);
+      // Fase 100: komma i satellittlinja, og en ferdig marsrakett får ingen nulltall
+      var keep100 = g37.space;   // testen bruker en kopi, så testene etter ser det samme som før
+      g37.space = JSON.parse(JSON.stringify(keep100));
+      w.SpaceBiz.state(g37).roles = { kom: 1 };
+      w.UI.render(g37, 0);
+      report('Fase 100: satellittlinja bruker komma', /\+0,4 % for/.test(text(w, 'space')) && !/\d\.\d %/.test(text(w, 'space')), (text(w, 'space').match(/.{20}% for.{10}/) || [''])[0]);
+      var v100 = w.Config.space.versions.findIndex(function (x) { return x.id === 'v7'; });
+      g37.space.version = v100; g37.space.parts = {};
+      w.Config.space.versions[v100].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });
+      g37.space.rocket = { ready: true };
+      w.UI.render(g37, 0);
+      report('Fase 100: ferdig rakett: «Raketten er klar», og Mars med stor M', /^Igjen av mannskap til Mars: Raketten er klar til oppskyting\.$/.test(text(w, 'space-plan')), text(w, 'space-plan'));
+      g37.space = keep100;
+      w.UI.render(g37, 0);
       // Fase 67: rakettraden ved delene, og prosenten stemmer med dagene
       var side67 = w.document.querySelector('#space-scene .space-side');
       report('Fase 67: rakettraden står rett under delene ved bildet', !!side67 && !!side67.querySelector('.space-legend + #space-rocket-row') &&

@@ -255,7 +255,7 @@ var Space = (function () {
       var next = current(state);
       Timeline.add(state, v.icon || '🚀', v.label + ' ble skutt opp.', { key: 'launch:' + v.id, big: true });   // fase 37: feiringsskjerm
       Engine.log(state, 'good', '🎉 ' + v.icon + ' ' + v.label + ' ble skutt opp, og det gikk bra! ' + v.text +
-        (next ? ' Neste mål: ' + next.label.toLowerCase() + '.' : ' Romselskapet har nådd alle målene.'));
+        (next ? ' Neste mål: ' + lowerName(next) + '.' : ' Romselskapet har nådd alle målene.'));
     } else {
       // Ingeniørene lærer av feilen: den svakeste delen blir bedre. Raketten må bygges på nytt.
       var weakest = null;
@@ -346,10 +346,13 @@ var Space = (function () {
   function pct(q) { return Math.round(q * 100) + ' %'; }
   // Bestemt form: «bæreraketten», «den gjenbrukbare raketten».
   function the(v) { return v.the || v.label.toLowerCase() + 'en'; }
+  // Fase 100: navnet midt i en setning: bare første bokstav blir liten («mannskap til Mars»).
+  function lowerName(v) { var t = v.label || String(v); return t.charAt(0).toLowerCase() + t.slice(1); }
   function versionById(id) { return versions().find(function (v) { return v.id === id; }); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
   return {
+    lowerName: lowerName,
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,
     doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
     windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, partProgress: partProgress, activeCount: activeCount, allPartsDone: allPartsDone,

@@ -2325,7 +2325,7 @@ var UIGroup = (function () {
     })) : h('span');
     var roleText = Object.keys(roles).map(function (id) {
       var n = x.roles[id] || 0, r = roles[id];
-      return r.icon + ' ' + n + (n ? ' (+' + (Math.round(Frontier.roleBonus(state, id) * 1000) / 10) + ' % for ' + r.sectors.map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(' og ') + ')' : '');
+      return r.icon + ' ' + n + (n ? ' (+' + String(Math.round(Frontier.roleBonus(state, id) * 1000) / 10).replace('.', ',') + ' % for ' + r.sectors.map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(' og ') + ')' : '');
     }).join(' · ');
     list.appendChild(h('div', { class: 'channel' + (x.sats > 0 ? ' running' : '') }, [
       UIKit.titled('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️'), satBtns,
@@ -2817,8 +2817,12 @@ var UIGroup = (function () {
     box.appendChild(h('h3', {}, [UIKit.titled(v.label, v.icon)]));
     // Fase 56: hva resten av raketten koster og tar.
     var pl = Space.plan(state);
-    box.appendChild(h('p', { class: 'space-plan' }, [h('strong', { text: (pl.started ? 'Igjen av ' + v.label.toLowerCase() : v.label) + ': ' }),
-      document.createTextNode('ca. ' + fmt(pl.cost) + ' og ca. ' + pl.days + ' dager (' + c.parallel + ' deler om gangen)')]));
+    // Fase 100: stor forbokstav beholdes inni navnet («mannskap til Mars»), og en ferdig rakett får ingen nulltall.
+    var vName = Space.lowerName(v);
+    var plText = !pl.cost && !pl.days ? 'Raketten er klar til oppskyting.' :
+      (pl.cost ? 'rundt ' + fmt(pl.cost) + ' og ' : '') + 'rundt ' + pl.days + ' dager' + (pl.cost ? ' (' + c.parallel + ' deler om gangen)' : '');
+    box.appendChild(h('p', { class: 'space-plan', id: 'space-plan' }, [h('strong', { text: (pl.started ? 'Igjen av ' + vName : v.label) + ': ' }),
+      document.createTextNode(plText)]));
     box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene og raketten står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø. Den starter (og betales) når en plass blir ledig.' }));
   }
 

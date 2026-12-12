@@ -541,7 +541,7 @@ var UISpace = (function () {
       var ship = add(root, 'g', { class: 'voyage-ship' });
       add(ship, 'circle', { cx: r1(qx), cy: r1(qy), r: 2.4 });
       add(ship, 'title', {}, v.label + ' på vei til Mars: ' + s.voyage.daysLeft + ' dager igjen');
-      title += ' – ' + v.label.toLowerCase() + ' er på vei';
+      title += ' – ' + Space.lowerName(v) + ' er på vei';
     }
     add(g, 'title', {}, title);
   }
