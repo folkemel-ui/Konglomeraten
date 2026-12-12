@@ -589,8 +589,14 @@ var Advisor = (function () {
           '. ' + (overdue.length === 1 ? 'Konkurs om ' : 'Første frist om ') + dayWord(left) + '.' });
     }
     if (!Engine.adminOk(s)) {
-      list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours-row-admin', go: 'Til timene',
-        text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter. Regninger betales for sent, og kundene får ikke fakturaer.' });
+      // Fase 116: si hvor mange regninger som forfaller snart, og når den første kommer (de blir purret med en gang).
+      var soon = s.bills.filter(function (b) { return !b.overdue && b.dueDay - s.day <= Config.adminLatePayDays; });
+      var first = soon.reduce(function (m, b) { return Math.min(m, b.dueDay); }, Infinity);
+      list.push({ id: 'admin', topic: 'admin', cls: 'warn', icon: '⚠', tab: 'drift', focus: 'hours-row-admin', go: 'Til timene', level: soon.length,
+        text: 'Papirarbeidet er ' + String(Math.round(s.adminBacklog * 10) / 10).replace('.', ',') + ' t etter. ' +
+          (soon.length ? (soon.length === 1 ? '1 regning forfaller ' : soon.length + ' regninger forfaller ') +
+            (first <= s.day ? 'i dag' : 'om ' + dayWord(first - s.day)) + ' og blir betalt for sent, med purregebyr.'
+            : 'Regninger betales for sent.') + ' Kundene får ikke fakturaer.' });
     }
     if (unlocked(s, 'marked') && Supply.daysLeft(s) <= 2 && !s.supply.orders.length) {
       list.push({ id: 'raw', topic: 'raw', cls: 'warn', icon: '⚠', tab: 'marked', focus: 'suppliers', go: 'Bestill', level: 3 - Supply.daysLeft(s),

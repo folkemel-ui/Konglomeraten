@@ -47,7 +47,7 @@ var Credit = (function () {
       : Math.min(k.cleanMax, Math.floor(state.monthHistory.length / 3) * 2);
     // Fase 62: 0 poeng forklarer seg selv – pluss kommer med tiden, purringer trekker fra.
     parts.push({ id: 'history', label: 'Betalinger', points: histPts,
-      text: late ? late + (late === 1 ? ' regning' : ' regninger') + ' betalt for sent siste år'
+      text: late ? 'Purringer ' + (late === 1 ? '1 dag' : late + ' dager') + ' siste år'
         : histPts >= k.cleanMax ? 'Alt betalt i tide' : 'Alt betalt i tide · +2 per kvartal uten purring (opptil +' + k.cleanMax + ')' });
     // Størrelse: store selskaper regnes som tryggere.
     var value = Engine.creditValue(state);   // fase 70: banken ser hele resultatet, også investeringene
@@ -111,8 +111,11 @@ var Credit = (function () {
   }
 
   // En regning ble ikke betalt i tide. Fase 31: karakteren regnes ut én gang per dag (daily), ikke per regning.
+  // Fase 116: purringer teller per dag. Mange regninger med samme frist (skatten for alle datterselskapene)
+  // gir én purring, ikke én per regning.
   function noteLate(state) {
     var c = ensure(state);
+    if (c.late[c.late.length - 1] === state.day) return;
     c.late.push(state.day);
     if (c.late.length > 40) c.late = c.late.filter(function (d) { return state.day - d < cfg().lateMemoryDays; }).slice(-40);
     c.dirty = true;

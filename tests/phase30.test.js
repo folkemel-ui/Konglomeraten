@@ -19,7 +19,7 @@ test('Kreditt: gjeld og purringer senker karakteren, og renta på nye lån stige
   assert.ok(w.Engine.takeLoan(s, 30000, 'bank'));
   var withDebt = w.Credit.calc(s).score;
   assert.below(withDebt, before, 'gjeld');
-  for (var i = 0; i < 4; i++) w.Credit.noteLate(s);
+  for (var i = 0; i < 4; i++) { w.Credit.noteLate(s); s.day += 1; }   // fase 116: purringer teller per dag
   assert.equal(w.Credit.lateCount(s), 4);
   assert.ok(s.credit.dirty, 'regnes ut ved dagens slutt');
   w.Credit.daily(s);

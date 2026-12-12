@@ -1523,8 +1523,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `tests/credit115.test.js`. Begge testene feiler uten rettingen.
 
 ## Fase 116 – Kreditt: purringer per dag, ikke per regning
-- [ ] Regninger som går over fristen samme dag, teller som én purring i `credit.late`. I lagringen ga én dag (19050) 40 purringer og største straff (−30) i et helt år; med 116 datterselskaper kommer mange skatteregninger på samme frist
-- [ ] Finn ut hvorfor så mange regninger ikke ble betalt den dagen med milliarder i kassa (etterslep i papirarbeidet?), og om spillet sa tydelig fra før det skjedde
+- [x] Regninger som går over fristen samme dag, teller som én purring i `credit.late`. I lagringen ga én dag (19050) 40 purringer og største straff (−30) i et helt år; med 116 datterselskaper kommer mange skatteregninger på samme frist
+  - `Credit.noteLate` legger inn dagen bare én gang. Raden i kredittvurderingen sier «Purringer 3 dager siste år».
+- [x] Finn ut hvorfor så mange regninger ikke ble betalt den dagen med milliarder i kassa (etterslep i papirarbeidet?), og om spillet sa tydelig fra før det skjedde
+  - Etterslep i papirarbeidet: dag 19050 var 30. november, da skatten for alle datterselskapene forfaller, og en ansatt i administrasjonen ble ansatt dagen etter. Mangler administrasjonen mer enn daglig leder rekker (10 t), passerer etterslepet 3 t, og alle regningene blir purret samme dag (i lagringen 124 regninger med to færre i administrasjonen). Varselet om papirarbeidet sto, men sa ikke at regningene snart forfaller. Nå sier det «118 regninger forfaller om 5 dager og blir betalt for sent, med purregebyr» (`level` = antallet, så et lukket varsel kommer tilbake).
 
 ## Fase 117 – Drift: produksjonen bruker de rolige dagene
 - [ ] Automatisk produksjon ser på de neste dagene, ikke bare i dag: er det ledig kapasitet i helgen, lages det på lager før hverdagene (lagringen: rundt 216 kunder på hverdager mot kapasitet 203, og 128 i helgen). Bransjer der varen ikke holder seg (bakeriet), lager ikke på forhånd
