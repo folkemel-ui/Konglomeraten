@@ -1110,6 +1110,19 @@
       w.UI.render(g104, 0);
       report('Fase 106: en støvstorm vises på det innfelte kartet og i kuffen', mi106.classList.contains('storm') && /Støvstorm12digjen/.test(text(w, 'market-detail').replace(/\s+/g, '')));
       delete g104.marketModifiers.mars;
+      // Fase 107: selskaper på Mars
+      w.UI.render(g104, 0);
+      report('Fase 107: kuffen for Mars har bestilling med pris, anslag og ventetid', !!w.document.getElementById('mars-establish') &&
+        /Bestill for/.test(text(w, 'mars-order')) && /i måneden før skatt .+ framme om \d+ dager/.test(text(w, 'mars-order-note')), text(w, 'mars-order-note'));
+      w.Mars.order(g104, 'energi');
+      w.UI.render(g104, 0);
+      report('Fase 107: bestillingen står under «På vei til Mars»', /Energi \(nytt selskap\) · framme om \d+ dager/.test(text(w, 'mars-orders')), text(w, 'mars-orders'));
+      var o107 = w.Mars.orders(g104)[0], d107 = g104.day;
+      g104.day = o107.arrive - 1; w.Mars.tick(g104); g104.day += 1; w.Mars.tick(g104);
+      w.UI.render(g104, 0);
+      report('Fase 107: når raketten er fram, står selskapet i kuffen og i konserntabellen', /nivå 1/.test(text(w, 'mars-subs')) &&
+        g104.subsidiaries.some(function (x) { return x.market === 'mars'; }) && /Mars/.test(text(w, 'subsidiaries')), text(w, 'mars-subs'));
+      g104.subsidiaries = g104.subsidiaries.filter(function (x) { return x.market !== 'mars'; }); g104.day = d107;
       w.document.querySelector('#world-map [data-market="norge"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
       w.UI.render(g104, 0);
       report('Fase 106: et land på jorda tar kuffen tilbake', mi106.getAttribute('aria-pressed') === 'false' && /Norge/.test(text(w, 'market-detail')), text(w, 'market-detail').slice(0, 80));

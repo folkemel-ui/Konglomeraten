@@ -144,6 +144,7 @@
       case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
       case 'airPriceAll': Airline.priceAll(state); break;   // fase 103
       case 'cityFound': NewCity.found(state, a, b); break;   // fase 104
+      case 'marsOrder': Mars.order(state, a); break;   // fase 107
       case 'airAuto': Airline.setAutoPrice(state, b === 'on'); break;
       case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
       case 'airClose': Airline.closeRoute(state, Number(a)); break;
@@ -344,6 +345,7 @@
       if (action === 'airSet') return 'Ruten er endret';
       if (action === 'airPriceAll') return 'Prisene er justert';   // fase 103
       if (action === 'cityFound') return b + ' er grunnlagt';   // fase 104
+      if (action === 'marsOrder') return Config.sectors[a].label + ' på Mars er bestilt';   // fase 107
       return 'Gjort';
     }),
     decide: function (decisionId, choiceId) {

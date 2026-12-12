@@ -1090,6 +1090,7 @@ var Config = {
     perGeneration: 500,       // for hver generasjon etter den første
     perYear: 20,
     perSpaceVersion: 250,     // for hver vellykket versjon i romselskapet
+    perMarsLevel: 25,         // fase 107: per nivå i selskapene på Mars (et selskap på nivå 10 = en romversjon)
     // Fase 30: veldedighet regnes via Charity.legacy (kroner) delt på krPerPoint
     endMultiplier: { bankrupt: 0.75, fired: 0.9, retired: 1.1 },
     hallSize: 20              // så mange dynastier dynastitavlen husker
@@ -1128,6 +1129,11 @@ var Config = {
     risk: { storm: 0.05 },        // sjanse per måned for en støvstorm
     storm: { mult: 0.5, days: 30 },
     freight: 0.2,                 // frakten tar så stor del av omsetningen
+    // Fase 107: datterselskaper på Mars.
+    revenueMult: 5,               // kolonistene betaler mye: omsetningen ganges med dette (marked 0,4 × 5 = 2 × Norge)
+    travel: 150,                  // dager fra oppskyting til utstyret er på Mars
+    accident: { chance: 0.02, days: 20 },   // per selskap og måned: trykkfall eller brann i modulen, ingen salg så mange dager
+    tech: { freight: 0.15, fixed: 0.1, min: 0.4 },   // per nivå i romteknologien (Frontier.techLevel): mindre frakt og faste kostnader
     // Hva kolonistene trenger: bolig, strøm, mat og kommunikasjon. Turistene vil ha hotell; kaffe og klær er dyrt å frakte.
     culture: { kaffebar: 0.6, klesmerke: 0.4, app: 1.3, matbil: 0.3, verksted: 1.4, bakeri: 0.8, hotell: 1.2,
       rederi: 0.5, energi: 1.6, media: 1.0, bank: 0.7, eiendom: 1.5, dagligvare: 1.3 },

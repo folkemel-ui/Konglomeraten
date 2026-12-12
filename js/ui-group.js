@@ -207,6 +207,7 @@ var UIGroup = (function () {
           });
           return;
         }
+        if (a === 'mars-order') { handlers.groupUndo('marsOrder', marsSector); return; }   // fase 107
         if (a === 'establish') {
           var sel = $('establish-sector');
           handlers.group('establish', sel.value, selectedMarket);
@@ -280,6 +281,7 @@ var UIGroup = (function () {
         if (e.target.id === 'subs-market' && lastState) { filterMarket = e.target.value || null; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-sector' && lastState) { filterSector = e.target.value || null; e.target.blur(); render(lastState); }
         if (e.target.id === 'establish-sector' && lastState) { establishSector = e.target.value; e.target.blur(); render(lastState); }
+        if (e.target.id === 'mars-sector' && lastState) { marsSector = e.target.value; detailKey = null; e.target.blur(); render(lastState); }   // fase 107
       });
     });
   }
@@ -924,9 +926,13 @@ var UIGroup = (function () {
   // Fase 26: landskuffen under kartet – brikker med fakta, graf, ny virksomhet og selskapene som en liten tabell.
   var detailKey = null;
   // Fase 106: landskuffen for Mars – fakta, frakten og hva som passer der.
+  // Fase 107: start et selskap på Mars (utstyret går med raketten), bestillinger på vei og selskapene der.
+  var marsSector = 'energi';
   function renderMarsDetail(state) {
     var h = H.h, m = Mars.market(), tr = Mars.transport(state), storm = Mars.stormNow(state);
-    var key = ['mars', drawerOpen, storm ? storm.days : '', tr.open, Math.ceil(tr.next / 10), tr.left].join('|');
+    var orders = Mars.orders(state), msubs = Mars.subs(state);
+    var key = ['mars', drawerOpen, storm ? storm.days : '', tr.open, Math.ceil(tr.next / 10), tr.left, marsSector, state.money >= Group.setupCost(marsSector, 'mars'),
+      orders.map(function (o) { return o.kind + o.arrive; }).join(','), msubs.map(function (x) { return x.id + ':' + x.level + ':' + (x.marsDown || 0) + ':' + Math.round(x.lastMonthProfit / 1e5); }).join(',')].join('|');
     if (key === detailKey) return;
     detailKey = key;
     var box = el['market-detail'];
@@ -964,12 +970,44 @@ var UIGroup = (function () {
         h('span', { class: 'small muted mf-why', text: f.why })
       ]));
     });
+    // Fase 107: start et selskap
+    var plan = Mars.orderPlan(state, marsSector);
+    var sel = h('select', { id: 'mars-sector', 'aria-label': 'Bransje på Mars' });
+    fits.forEach(function (f) {
+      var o = h('option', { value: f.id, text: (f.fit >= top ? '★ ' : '') + (f.icon ? f.icon + ' ' : '') + f.label + ' (passer ' + Math.round(f.fit * 100) + ' %)' });
+      if (f.id === marsSector) o.selected = true;
+      sel.appendChild(o);
+    });
+    var preview = { sector: marsSector, market: 'mars', level: 1, management: 'manual', reputation: 50, boostDays: 0 };
+    var go = h('button', { class: 'primary small', id: 'mars-order', 'data-action': 'mars-order', text: 'Bestill for ' + H.fmt(plan.cost) });
+    go.disabled = !!plan.problem;
+    box.appendChild(h('div', { class: 'establish', id: 'mars-establish' }, [
+      h('label', { for: 'mars-sector', text: 'Start et selskap på Mars' }),
+      h('div', { class: 'buttons' }, [sel, go]),
+      h('div', { class: 'hint', id: 'mars-order-note', text: (plan.problem ? plan.problem + '. ' : '') + 'Rundt ' + H.fmt(Math.round(Group.expectedMonthlyProfit(state, preview) / 1000) * 1000) +
+        ' i måneden før skatt hvis du leder det selv (nivå 1). ' + (plan.waits ? 'Utstyret går med neste oppskytingsvindu og er framme om ' : 'Utstyret er framme om ') + plan.days + ' dager. Utvidelser går også med raketten.' })
+    ]));
+    if (orders.length) {
+      box.appendChild(h('h4', { text: 'På vei til Mars' }));
+      box.appendChild(h('ul', { class: 'mars-orders', id: 'mars-orders' }, orders.map(function (o) {
+        var sub = o.kind === 'upgrade' ? Group.find(state, o.sub) : null;
+        return h('li', { text: (o.kind === 'upgrade' ? (sub ? sub.name + ': nivå ' + (sub.level + 1) : 'Utvidelse') : Config.sectors[o.sector].label + ' (nytt selskap)') +
+          ' · framme om ' + Math.max(0, o.arrive - state.day) + ' dager' });
+      })));
+    }
+    if (msubs.length) {
+      box.appendChild(h('h4', { text: 'Selskapene på Mars' }));
+      box.appendChild(h('ul', { class: 'mars-orders', id: 'mars-subs' }, msubs.map(function (x) {
+        return h('li', { class: x.marsDown > 0 ? 'bad' : '', text: x.name + ' · nivå ' + x.level + ' · ' + (x.marsDown > 0 ? 'stengt i ' + x.marsDown + ' dager etter trykkfall' :
+          H.short(x.lastMonthProfit) + ' forrige mnd') });
+      })));
+    }
     box.appendChild(h('h4', { text: 'Hva passer på Mars' }));
     box.appendChild(list);
   }
 
   function renderMarketDetail(state) {
-    if (document.activeElement && document.activeElement.id === 'establish-sector') return; // ikke lukk listen mens du velger
+    if (document.activeElement && (document.activeElement.id === 'establish-sector' || document.activeElement.id === 'mars-sector')) return; // ikke lukk listen mens du velger
     if (selectedMarket === 'mars') { renderMarsDetail(state); return; }   // fase 106
     var h = H.h, fmt = H.fmt, short = H.short;
     var m = World.market(selectedMarket);

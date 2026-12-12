@@ -70,6 +70,7 @@ var Group = (function () {
     f *= regionFactor(state, sub);   // fase 68: regionkontoret
     f *= Airline.subFactor(state, sub);   // fase 75: rute fra flyselskapet til landet
     f *= NewCity.subFactor(state, sub);   // fase 105: den nye byen i landet
+    f *= Mars.subFactor(state, sub);   // fase 107: kolonistene betaler mye (0 mens modulen er stengt)
     return f;
   }
 
@@ -79,13 +80,14 @@ var Group = (function () {
   // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
   function varCostRate(state, sub) {
     return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost') *
-      Frontier.costFactor(state, sub) * Airline.costFactor(state, sub);   // fase 38: solkraft fra rommet, fase 75: flyrute til landet
+      Frontier.costFactor(state, sub) * Airline.costFactor(state, sub)   // fase 38: solkraft fra rommet, fase 75: flyrute til landet
+      + Mars.freightRate(state, sub);   // fase 107: frakt til Mars
   }
 
   function fixedPerDay(state, sub) {
     var m = World.market(sub.market);
     var f = sector(sub.sector).fixed * Math.pow(sub.level, 0.9) * m.costLevel * World.fx(state, sub.market) / Config.monthLength *
-      chainFactor(state, sub.sector, 'fixed');
+      chainFactor(state, sub.sector, 'fixed') * Mars.fixedFactor(state, sub);   // fase 107: romteknologien gjør Mars billigere
     if (sub.management === 'director' && sub.director) f += sub.director.salary / Config.monthLength;
     return f;
   }
@@ -406,6 +408,7 @@ var Group = (function () {
     if (!sub || sub.level >= cfg().maxLevel) return false;
     var cost = upgradeCost(sub);
     if (state.money < cost) return false;
+    if (sub.market === 'mars') return Mars.orderUpgrade(state, sub, cost);   // fase 107: nivået kommer med raketten
     state.money -= cost;
     sub.level += 1;
     sub.upgradedDay = state.day;   // fase 66: forklarer sprik mellom forrige måned og forventet
@@ -485,7 +488,9 @@ var Group = (function () {
     else if (sub.lastMonthProfit < 0) tags.push({ id: 'losing', text: 'underskudd forrige mnd', level: 'warn' });
     if (sub.market !== 'norge' && World.fx(state, sub.market) < 0.9) tags.push({ id: 'fx', text: 'svak valuta', level: 'warn' });
     var mm = state.marketModifiers[sub.market];
-    if (mm && mm.mult < 1) tags.push({ id: 'market', text: 'uro i ' + m.name, level: 'warn' });
+    if (mm && mm.mult < 1) tags.push({ id: 'market', text: mm.storm ? 'støvstorm' : 'uro i ' + m.name, level: 'warn' });   // fase 107: støvstorm på Mars
+    if (sub.marsDown > 0) tags.push({ id: 'mars-down', text: 'stengt ' + sub.marsDown + ' d', level: 'bad' });
+    if (sub.market === 'mars' && Mars.upgradeProblem(state, sub)) tags.push({ id: 'mars-upgrade', text: 'utvidelse på vei', level: 'good' });
     if (sub.reputation < 42) tags.push({ id: 'rep', text: 'svakt omdømme', level: 'warn' });
     if (sub.management === 'director' && sub.director && sub.director.personality === 'gradig') tags.push({ id: 'greedy', text: 'grådig direktør', level: 'warn' });
     return tags;
@@ -535,6 +540,7 @@ var Group = (function () {
     add('Patenter', Patents.subFactor(state, sub));
     add('Romfarten', Frontier.subFactor(state, sub));
     if (state.newCity) add(state.newCity.name, NewCity.subFactor(state, sub));   // fase 105
+    if (sub.market === 'mars') add(sub.marsDown > 0 ? 'Stengt etter trykkfall' : 'Kolonistene betaler mye', Mars.subFactor(state, sub));   // fase 107
     return out.sort(function (a, b) { return Math.abs(b.f - 1) - Math.abs(a.f - 1); });
   }
 

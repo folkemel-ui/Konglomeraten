@@ -29,6 +29,11 @@ var Score = (function () {
     if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' +
       (town ? ' · månebyen ' + state.space.frontier.city.name : moon ? ' · månebase' : ''),
       points: (spaceDone + (moon ? 1 : 0) + (town ? 1 : 0)) * (c.perSpaceVersion || 0) });
+    var mars = Mars.subs(state);   // fase 107: selskapene på Mars
+    if (mars.length) {
+      var lv = mars.reduce(function (s, x) { return s + x.level; }, 0);
+      parts.push({ id: 'mars', label: 'Mars', detail: mars.length + (mars.length === 1 ? ' selskap' : ' selskaper') + ', nivå ' + lv + ' i alt', points: lv * (c.perMarsLevel || 0) });
+    }
     var base = parts.reduce(function (s, p) { return s + p.points; }, 0);
     var mult = state.gameOver ? (c.endMultiplier[state.gameOverKind] || 1) : 1;
     if (mult !== 1) {
