@@ -605,7 +605,7 @@
       report('Fase 62: kreditten starter på utgangspunktet og summerer nederst', /Utgangspunkt/.test(cRows62[0].textContent) &&
         cRows62[cRows62.length - 1].classList.contains('credit-sum') && cRows62[cRows62.length - 1].querySelector('.credit-pts').textContent === String(live62.score) &&
         !!w.document.querySelector('#credit .credit-parts li:nth-child(2)') && /Forsikret/.test(text(w, 'credit')));
-      report('Fase 62: kreditten viser hva karakteren betyr for renta', !!w.document.querySelector('#credit .credit-save') && /1 mill\./.test(w.document.querySelector('#credit .credit-save').textContent));
+      report('Fase 62: kreditten viser hva karakteren betyr for renta', !!w.document.querySelector('#credit .credit-save') && /1 mill\.|vanlig rente/.test(w.document.querySelector('#credit .credit-save').textContent), w.document.querySelector('#credit .credit-save') ? w.document.querySelector('#credit .credit-save').textContent : '');
       report('Fase 62: hver forsikring viser hvor ofte og hva det koster', /brann/i.test(text(w, 'insure-risk-property')) && /innbrudd/i.test(text(w, 'insure-risk-theft')) &&
         /rettssak/i.test(text(w, 'insure-risk-liability')) && w.document.querySelectorAll('#insurance .insure-math').length === 3, text(w, 'insure-risk-property'));
       var had62 = JSON.stringify(fs.insurance.active);
@@ -746,7 +746,7 @@
       report('Fase 78: besøk i hele tall per måned (ingen desimaler)', /ca\. \d+ besøk i måneden/.test(cb78) && !/\d,\d stamkunder/.test(cb78), cb78);
       var line78 = w.Advisor.alertLine(frs, 'marked').concat(w.Advisor.alertLine(frs, 'drift'));
       var al78 = line78.find(function (a) { return a.id === 'club-empty'; });
-      report('Fase 78: varsel om tomme hyller i Marked med lenke til produksjonen', !!al78 && al78.focus === 'production' && /Til produksjonen/.test(al78.go), al78 ? al78.text : 'mangler');
+      report('Fase 78: varsel om tomme hyller i Marked med lenke til produksjonen', !!al78 && (al78.focus === 'production' && /Til produksjonen/.test(al78.go) || al78.focus === 'hours-row-production' && /Til timene/.test(al78.go)), al78 ? al78.text : 'mangler');
 
       // Fase 32: tilbakekjøp på børsen
       frs.stock = { listed: true, shares: 100000, price: 200, ipoPrice: 100, history: [200], pressure: 0, nextQuarterDay: frs.day + 30, quarterProfit: 0, lastQuarterProfit: null };
@@ -934,6 +934,32 @@
       w.Patents.applyBest(g36);
       w.UI.render(g36, 0);
       report('Fase 99: etter byttet er knappen borte', !w.document.getElementById('patent-best') && !/dårligste/.test(text(w, 'patents-summary')), text(w, 'patents-summary'));
+      // Fase 122: mange patenter – de viktigste først, resten bak «Vis alle», og grå eksklusiv-knapp når den ikke gir noe
+      var many122 = [], sec122 = Object.keys(w.Config.sectors);
+      for (var i122 = 0; i122 < 20; i122++) {
+        many122.push({ key: 'rd:' + sec122[i122 % sec122.length] + ':' + (20 + i122), kind: 'rd', sector: sec122[i122 % sec122.length], label: 'Patent ' + i122,
+          income: 1000 + i122 * 100, mode: 'lisens', until: g36.day + (i122 === 13 ? 100 : 3000), earned: 0, filed: g36.day });
+      }
+      many122.push({ key: 'p:test122', kind: 'product', label: 'Tomt lager', income: 500, mode: 'lisens', until: g36.day + 3000, earned: 0, filed: g36.day });
+      var cmpOrig122 = w.Patents.compare;
+      w.Patents.compare = function (st, p) {
+        if (p.key !== 'p:test122') return cmpOrig122(st, p);
+        return { license: 500, exclusive: 0, best: 'lisens', diff: 500, detail: { profit: 0, customers: 0, room: 'none' }, can: true };
+      };
+      g36.patents = keep99.concat(many122);
+      w.UI.render(g36, 0);
+      var rows122 = w.document.querySelectorAll('#patents .patent-compare').length, all122 = w.document.getElementById('patents-all');
+      var first122 = w.document.querySelector('#patents .insure-row strong');
+      report('Fase 122: patentkortet viser de 6 viktigste og «Vis alle»', rows122 === 6 && !!all122 && /Vis alle \d+ patenter/.test(all122.textContent), rows122 + ' rader');
+      report('Fase 122: et patent som snart utløper er blant de viktigste', /Patent 13/.test(text(w, 'patents')) && /Utløper om 100 dager/.test(text(w, 'patents')), first122 ? first122.textContent : '');
+      all122.click();
+      report('Fase 122: «Vis alle» viser alle patentene', w.document.querySelectorAll('#patents .patent-compare').length === g36.patents.length &&
+        /Vis bare de viktigste/.test(w.document.getElementById('patents-all').textContent));
+      var ex122 = w.document.querySelector('#patents [data-arg="p:test122"][data-arg2="eksklusiv"]');
+      report('Fase 122: eksklusivt er grått når det ikke gir noe, og sammendraget sier hvorfor', !!ex122 && ex122.disabled &&
+        /Ett produktpatent gir ingenting eksklusivt nå/.test(text(w, 'patents-summary')) && !/dagens salg, før skatt/.test(text(w, 'patents')), text(w, 'patents-summary'));
+      w.document.getElementById('patents-all').click();
+      w.Patents.compare = cmpOrig122;
       g36.patents = keep99;
       w.UI.render(g36, 0);
       w.UI.showTab('finans');

@@ -1564,8 +1564,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `tests/events121.test.js`. Testen «skaden følger omsetningen» fra fase 62 satte `month.revenue` direkte og fører nå salget med `addIncome`.
 
 ## Fase 122 – Konsern: patentkortet holder seg kort
-- [ ] Patentkortet viser de 5–6 viktigste patentene (snart utløpt eller mest inntekt) og resten bak «Vis alle 48»; med 48 patenter var kortet 8 779 px og ga et hull på 7 700 px i «Børs og vekst»
-- [ ] Eksklusiv-knappen er grå med grunnen når den gir +0 kr/mnd (ikke varer til flere kunder), og sammendraget sier hvor mange det gjelder, i stedet for samme forklaring på hver rad
+- [x] Patentkortet viser de 5–6 viktigste patentene (snart utløpt eller mest inntekt) og resten bak «Vis alle 48»; med 48 patenter var kortet 8 779 px og ga et hull på 7 700 px i «Børs og vekst»
+  - De 6 viktigste først (`rankPatents` i ui-group.js): de som står på feil valg, så de som utløper innen ett år (eldste først, «Utløper om N dager»), så de som gir mest. «Vis alle N patenter» / «Vis bare de viktigste» er et visningsvalg (`patentsAll`), ikke i state. Lista «Kan patenteres» var allerede kuttet til 6.
+- [x] Eksklusiv-knappen er grå med grunnen når den gir +0 kr/mnd (ikke varer til flere kunder), og sammendraget sier hvor mange det gjelder, i stedet for samme forklaring på hver rad
+  - `noRoomFor` (produktpatent på lisens, `room: 'none'`, +0 kr): knappen er grå med grunnen i `title`, og sammendraget sier «N produktpatenter gir ingenting eksklusivt nå, fordi du ikke har varer til flere kunder». «Eksklusivt er regnet med dagens salg, før skatt» står én gang i forklaringen, ikke på hver rad. UI-testene for fase 62 og 78 er oppdatert etter fase 115 og 117 (vanlig rente gir ikke «1 mill.», varselet kan gå til timene). 564 UI-tester består.
 
 ## Fase 123 – Konsern: romselskapet og flyselskapet får plass
 - [ ] Romselskapet og flyselskapet får egen underfane i Konsern («Rom og fly»), eller står først i «Børs og vekst» når de finnes (i dag nederst, under patenter og megaprosjekter)

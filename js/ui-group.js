@@ -142,6 +142,7 @@ var UIGroup = (function () {
           return;
         }
         if (a === 'patent-best') { handlers.groupUndo('patentBest'); return; }
+        if (a === 'patents-all') { patentsAll = !patentsAll; patentsKey = null; if (lastState) renderPatents(lastState); return; }   // fase 122
         // Fase 104: den nye byen
         if (a === 'city-site') { citySite = b.dataset.arg; if (cityName === null || lastState && NewCity.sites().some(function (s) { return NewCity.suggestName(lastState, s.id) === cityName; })) cityName = null; cityKey = null; if (lastState) renderNewCity(lastState); return; }
         if (a === 'city-found' && lastState) {
@@ -2116,7 +2117,8 @@ var UIGroup = (function () {
   }
 
   // ---------- Fase 36: patenter ----------
-  var patentsKey = null;
+  var patentsKey = null, patentsAll = false;   // fase 122: «Vis alle» er et visningsvalg
+  var PATENTS_FIRST = 6;
   // ---------- Fase 104: en ny by ----------
   var cityKey = null, citySite = null, cityName = null;   // visningsvalg: stedet og navnet før byen er grunnlagt
   function renderNewCity(state) {
@@ -2195,6 +2197,23 @@ var UIGroup = (function () {
       (c.quality < 1 ? ' · standarden er kuttet til ' + Math.round(c.quality * 100) + ' %' : '') + ' · ' + site.label + ', ' + m.name + '.' }));
   }
 
+  // Fase 122: et produktpatent som ikke gir noe eksklusivt (ingen varer til flere kunder), mens det står på lisens.
+  var SOON = 360;
+  function noRoomFor(p, cmp) {
+    return p.kind === 'product' && p.mode === 'lisens' && cmp.can && cmp.detail.room === 'none' && !cmp.exclusive;
+  }
+  // De viktigste først: de som står på feil valg, så de som snart utløper, så de som gir mest.
+  function rankPatents(state, own, cmps, wrongKeys) {
+    function worth(p) { var c = cmps[p.key]; return Math.max(c.license || 0, c.exclusive || 0); }
+    return own.slice().sort(function (a, b) {
+      var wa = wrongKeys[a.key] ? 0 : 1, wb = wrongKeys[b.key] ? 0 : 1;
+      if (wa !== wb) return wa - wb;
+      var sa = a.until - state.day <= SOON ? 0 : 1, sb = b.until - state.day <= SOON ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      if (!sa) return a.until - b.until;
+      return worth(b) - worth(a);
+    });
+  }
   function renderPatents(state) {
     var box = document.getElementById('patents');
     if (!box) return;
@@ -2202,7 +2221,7 @@ var UIGroup = (function () {
     var own = Patents.list(state), cands = Patents.candidates(state);
     var key = JSON.stringify(own.map(function (p) { return [p.key, p.mode, Math.round(p.earned / 1000)]; })) + '|' +
       cands.map(function (c) { return c.key + (state.money >= c.fee ? 1 : 0); }).join(',') + '|' + Math.floor(state.day / Config.monthLength) +
-      '|' + own.map(function (p) { return Math.round(Patents.compare(state, p).exclusive / 1000); }).join(',');   // fase 79: tallene følger salget
+      '|' + own.map(function (p) { return Math.round(Patents.compare(state, p).exclusive / 1000); }).join(',') + '|' + patentsAll;   // fase 79: tallene følger salget
     if (key === patentsKey) return;
     patentsKey = key;
     // Fase 45: ingenting å patentere og ingen patenter – kortet skjules, og megaprosjektene får hele bredden.
@@ -2214,8 +2233,14 @@ var UIGroup = (function () {
     var inc = Patents.monthlyIncome(state), plan = own.length ? Patents.bestPlan(state) : { changes: [], gain: 0 }, wrong = plan.changes.length;
     // Fase 99: sammendraget sier hvor mange som står feil, og hva det koster.
     var wrongText = !wrong ? '' : '. ' + (wrong === own.length ? (wrong === 1 ? 'Det' : 'Alle') : wrong + ' av dem') + ' står på det dårligste valget, og det koster rundt ' + fmt(plan.gain) + ' i måneden';
+    // Fase 122: tallene per patent én gang, og de viktigste først.
+    var cmps = {}, wrongKeys = {};
+    own.forEach(function (p) { cmps[p.key] = Patents.compare(state, p); });
+    plan.changes.forEach(function (c) { wrongKeys[c.key] = true; });
+    var noRoom = own.filter(function (p) { return noRoomFor(p, cmps[p.key]); }).length;
+    var roomText = !noRoom ? '' : '. ' + (noRoom === 1 ? 'Ett produktpatent' : noRoom + ' produktpatenter') + ' gir ingenting eksklusivt nå, fordi du ikke har varer til flere kunder';
     document.getElementById('patents-summary').textContent = own.length ?
-      own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') + wrongText :
+      own.length + (own.length === 1 ? ' patent' : ' patenter') + (inc ? ' · lisensene gir ' + fmt(inc) + ' i måneden' : '') + wrongText + roomText :
       cands.length ? 'Ingen patenter ennå. ' + cands.length + (cands.length === 1 ? ' oppfinnelse' : ' oppfinnelser') + ' kan patenteres.' :
       'Fullfør produktutvikling eller felles forskning for å få noe å patentere.';
     box.innerHTML = '';
@@ -2225,19 +2250,21 @@ var UIGroup = (function () {
         h('span', { class: 'muted small', text: wrong === 1 ? 'Ett patent byttes.' : wrong + ' patenter byttes. Du kan angre.' })]));
     }
     var pctX = Math.round(Config.patents.exclusive * 100);
-    own.forEach(function (p) {
-      var years = Math.max(1, Math.ceil((p.until - state.day) / 360));
+    var ranked = rankPatents(state, own, cmps, wrongKeys), shown = patentsAll ? ranked : ranked.slice(0, PATENTS_FIRST);
+    shown.forEach(function (p) {
+      var daysLeft = p.until - state.day, years = Math.max(1, Math.ceil(daysLeft / 360));
       var seg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Bruk av patentet på ' + p.label }, [['lisens', 'Lisens'], ['eksklusiv', 'Eksklusivt']].map(function (o) {
         var pb = h('button', { 'data-action': 'patent-mode', 'data-arg': p.key, 'data-arg2': o[0], 'aria-pressed': String(p.mode === o[0]), text: o[1] });
         if (o[0] === 'eksklusiv' && p.kind === 'space' && !(p.sectors && p.sectors.length)) { pb.disabled = true; pb.title = 'Medisin kan bare lisensieres'; }   // fase 38
+        if (o[0] === 'eksklusiv' && noRoomFor(p, cmps[p.key])) { pb.disabled = true; pb.title = 'Gir ingenting nå: du har ikke varer til flere kunder'; }   // fase 122
         return pb;
       }));
       // Fase 79: begge valgene i kroner, side om side.
-      var cmp = Patents.compare(state, p), who = p.kind === 'product' ? 'hjemme' :
+      var cmp = cmps[p.key], who = p.kind === 'product' ? 'hjemme' :
         p.kind === 'space' ? 'for ' + (p.sectors || []).map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(', ') : 'i bransjen';
       var exText = !cmp.can ? 'kan ikke holdes selv' : '+' + fmt(cmp.exclusive) + '/mnd i fortjeneste';
       var exNote = !cmp.can ? '' : p.kind === 'product' ? (cmp.detail.room === 'full' ? ' (+' + pctX + ' % kunder ' + who + ')' : cmp.detail.room === 'part' ?
-          ' (du har bare varer til noen av de nye kundene, så lag mer for å få hele effekten)' : ' (du har ikke varer til flere kunder nå)')
+          ' (varer til noen av de nye kundene)' : '')   // fase 122: grunnen står i sammendraget
         : ' (+' + pctX + ' % omsetning for ' + (cmp.detail.subs || 0) + (cmp.detail.subs === 1 ? ' selskap' : ' selskaper') + ' ' + (p.kind === 'space' ? who : 'i bransjen') + ')';
       var opts = h('span', { class: 'patent-compare', id: 'patent-cmp-' + p.key.replace(/[^a-z0-9]/gi, '-') }, [
         h('span', { class: 'pc-opt' + (p.mode === 'lisens' ? ' on' : '') + (cmp.best === 'lisens' ? ' best' : '') }, [h('b', { text: 'Lisens:' }), document.createTextNode(' +' + fmt(cmp.license) + '/mnd')]),
@@ -2247,11 +2274,15 @@ var UIGroup = (function () {
       box.appendChild(h('div', { class: 'insure-row opt-row on' }, [
         UIKit.iconBox(p.icon || '📜', 'vc-icon'),
         h('span', { class: 'insure-main' }, [h('strong', { text: p.label }), opts,
-          h('span', { class: 'muted small', text: years + ' år igjen' + (p.earned ? ' · har gitt ' + fmt(p.earned) + ' i lisens' : '') + ' · eksklusivt er regnet med dagens salg, før skatt' }),
+          h('span', { class: daysLeft <= SOON ? 'warn small' : 'muted small', text: (daysLeft <= SOON ? 'Utløper om ' + Math.max(0, daysLeft) + ' dager' : years + ' år igjen') + (p.earned ? ' · har gitt ' + fmt(p.earned) + ' i lisens' : '') }),
           advice ? h('span', { class: 'small patent-advice', text: advice }) : null]),
         seg
       ]));
     });
+    if (own.length > PATENTS_FIRST) {   // fase 122
+      box.appendChild(h('div', { class: 'more-row' }, [h('button', { class: 'small secondary', id: 'patents-all', 'data-action': 'patents-all', 'aria-expanded': String(patentsAll),
+        text: patentsAll ? 'Vis bare de viktigste' : 'Vis alle ' + own.length + ' patenter' })]));
+    }
     if (cands.length) {
       if (own.length) box.appendChild(h('h3', { class: 'section-title', text: 'Kan patenteres' }));
       cands.slice(0, 6).forEach(function (c) {
