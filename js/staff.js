@@ -56,7 +56,7 @@ var Staff = (function () {
   function roleBalance(state) {
     var b = Engine.industry(state), perHour = b.unitsPerHour * state.upgrades.productivity * Engine.premises(state).productivity;
     var list = [
-      { role: 'production', have: Engine.totalHours(state, 'production'), need: perHour > 0 ? Engine.expectedDemand(state) / perHour : 0 },
+      { role: 'production', have: Engine.totalHours(state, 'production'), need: perHour > 0 ? Engine.productionNeed(state) / perHour : 0 },   // fase 117: de neste dagene, ikke bare i dag
       { role: 'sales', have: Engine.totalHours(state, 'sales'), need: null },
       { role: 'admin', have: Engine.totalHours(state, 'admin'), need: Engine.adminNeeded(state) }
     ];

@@ -124,6 +124,7 @@ var Config = {
       product: 'lisenser',
       unit: 'lisenser',
       unitSingular: 'lisens',
+      shortage: { label: 'Nok kapasitet', went: 'får ikke lisens', why: 'det ikke var kapasitet' },   // fase 117: ordene når kundene ikke får det de kom for (ellers «tomme hyller»)
       unitCost: 60,          // servere og kundestøtte per lisens
       startPrice: 399,
       referencePrice: 399,
@@ -226,6 +227,7 @@ var Config = {
       product: 'reparasjoner',
       unit: 'reparasjoner',
       unitSingular: 'reparasjon',
+      shortage: { label: 'Ledige timer', went: 'får ikke time', why: 'verkstedet var fullt' },   // fase 117: ordene når kundene ikke får det de kom for (ellers «tomme hyller»)
       unitCost: 190,         // bildeler per reparasjon
       startPrice: 590,
       referencePrice: 590,
@@ -426,7 +428,7 @@ var Config = {
         text: 'Navnet ditt på drakta. Omdømmet stiger måned for måned så lenge avtalen varer.' },
       // Fase 32: lojalitetsprogrammet er kundeklubben. Kundene kommer fra medlemmene (Config.club), ikke fra demand.
       { id: 'lojalitet', label: 'Kundeklubb', icon: '💳', revenueShare: 0.03, demand: 0, protection: 0.6, build: 0.01, decay: 0.03,
-        text: 'Medlemskort og medlemspriser. Stamkundene kommer jevnt uansett sesong og konkurrenter, men går hvis hyllene er tomme.' }
+        text: 'Medlemskort og medlemspriser. Stamkundene kommer jevnt uansett sesong og konkurrenter, men går hvis de ikke får det de kom for.' }
     ],
     brandDemand: 0.006,     // merkevare 50 = +30 % kunder
     brandDecayPerDay: 0.05,
@@ -560,6 +562,11 @@ var Config = {
     homeRate: 0.22        // skatt på overskuddet i hjemmebedriften (underskudd kan trekkes fra senere)
   },
   cashInterestRate: 0.02, // årlig rente på penger i kassa, betales ved månedsslutt
+
+  // Fase 117: automatisk produksjon. margin = sikkerhetsmargin over forventede kunder i dag, lookAhead = dager den ser
+  // framover når lageret holder seg (spoilRate 0), aheadMargin = margin for dagene framover (kundetallet svinger ±20 %
+  // fra dag til dag, demandNoise, så et lager bygd med bare 5 % ekstra blir tomt midt i uka).
+  production: { margin: 1.05, lookAhead: 7, aheadMargin: 1.15 },
 
   // Hjemmebedriften kan vokse: flere utsalgssteder og større lokale.
   growth: {

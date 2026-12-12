@@ -952,9 +952,52 @@ var Engine = (function () {
     state.business.production = clamp(Math.round(amount), 0, 999);
   }
 
-  function autoProductionTarget(state) {
-    return clamp(Math.ceil(expectedDemand(state) * 1.05) - state.business.stock, 0, 999);
+  // Fase 117: forventede kunder de neste n dagene (i dag først). Samme regnestykke som expectedDemand med dagen
+  // flyttet (helg, sesong, høytider); dagen legges tilbake etterpå.
+  function demandAhead(state, n) {
+    var day = state.day, out = [];
+    try {
+      for (var i = 0; i < n; i++) { state.day = day + i; out.push(expectedDemand(state)); }
+    } finally { state.day = day; }
+    return out;
   }
+  // Fase 117: kan varen lages på forhånd? Bare når lageret holder seg (spoilRate 0).
+  function canStockAhead(state) { return !industry(state).spoilRate; }
+  // «Lag det kundene trenger»: dagens kunder (+5 %) minus lageret. Fase 117: holder lageret seg, lages også nok til
+  // at de neste dagene går opp med kapasiteten de har. Ledig kapasitet på rolige dager fyller da lageret før travle
+  // dager. Får alle dagene plass innenfor kapasiteten, blir tallet det samme som før.
+  function autoProductionTarget(state) {
+    var m = Config.production.margin, stock = state.business.stock;
+    if (!canStockAhead(state)) return clamp(Math.ceil(expectedDemand(state) * m) - stock, 0, 999);
+    var d = demandAhead(state, Config.production.lookAhead), cap = capacity(state);
+    return clamp(Math.ceil(aheadNeed(d, cap)) - stock, 0, 999);
+  }
+  // Det som må være laget i dag (lageret ikke trukket fra) for at dagene d går opp når hver dag etter i dag kan lage cap.
+  // I dag med margin, dagene framover med aheadMargin.
+  function aheadNeed(d, cap) {
+    var p = Config.production, sum = 0, need = 0;
+    for (var k = 0; k < d.length; k++) {
+      sum += d[k] * (k ? p.aheadMargin : p.margin);
+      need = Math.max(need, sum - k * cap);
+    }
+    return need;
+  }
+  // Fase 117: enheter per dag produksjonen må klare de neste dagene, til ansatte-regnestykket (samme marginer som
+  // automatisk produksjon). Lager som holder seg: det høyeste snittet fra i dag til en dag framover, minus lageret.
+  // Ellers den travleste dagen, siden de ansatte jobber like mye hver dag.
+  function productionNeed(state) {
+    var d = demandAhead(state, Config.production.lookAhead);
+    if (!canStockAhead(state)) return Math.max.apply(null, d);
+    var p = Config.production, stock = state.business.stock, sum = 0, need = 0;
+    for (var k = 0; k < d.length; k++) {
+      sum += d[k] * (k ? p.aheadMargin : p.margin);
+      need = Math.max(need, (sum - stock) / (k + 1));
+    }
+    return Math.max(0, need);
+  }
+  // Fase 117: ordene når kundene ikke får det de kom for (hyller, lisenser, verkstedtimer).
+  var SHORTAGE = { label: 'Fulle hyller', went: 'går tomhendte hjem', why: 'hyllene var tomme' };
+  function shortage(state) { return industry(state).shortage || SHORTAGE; }
 
   function setAutoProduction(state, on) {
     state.business.autoProduction = !!on;
@@ -1254,7 +1297,7 @@ var Engine = (function () {
     setPrice: setPrice,
     setProduction: setProduction,
     setAutoProduction: setAutoProduction,
-    autoProductionTarget: autoProductionTarget,
+    autoProductionTarget: autoProductionTarget, demandAhead: demandAhead, canStockAhead: canStockAhead, productionNeed: productionNeed, shortage: shortage,
     setHours: setHours, hoursRoom: hoursRoom,
     avgSales: avgSales, salesForecast: salesForecast,
     payBill: payBill, payOverdue: payOverdue,

@@ -116,7 +116,8 @@ var UIMarket = (function () {
     SAT_PARTS.forEach(function (x) {
       var n = Math.round(p[x[0]] || 0);
       var fix = n < 0 && SAT_FIX[x[0]] && UI.isUnlocked(state, SAT_FIX[x[0]][0]) ? SAT_FIX[x[0]] : null;
-      parts.appendChild(h('li', { class: n > 0 ? 'good' : n < 0 ? 'bad' : 'muted' }, [h('span', { text: x[1] }), h('strong', { text: n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0' }),
+      var label = x[0] === 'shelves' ? Engine.shortage(state).label : x[1];   // fase 117: «Nok kapasitet» i appen
+      parts.appendChild(h('li', { class: n > 0 ? 'good' : n < 0 ? 'bad' : 'muted' }, [h('span', { text: label }), h('strong', { text: n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0' }),
         fix ? h('button', { type: 'button', class: 'small ghost', 'data-sat-go': fix[0], 'data-sat-focus': fix[1], text: fix[2] + ' →' }) : null]));
     });
     box.appendChild(parts);
@@ -513,7 +514,7 @@ var UIMarket = (function () {
           (visits ? 'ca. ' + Engine.num(visits) + ' besøk i måneden fra stamkundene' : 'ingen faste besøk ennå') +
           (on ? '' : ' · melder seg ut når klubben er stoppet'))
       ]),
-      trend ? h('span', { class: 'meta club-trend ' + dir, id: 'club-trend', text: trend + (lost >= Config.club.alertMin ? ' · noen gikk fordi hyllene var tomme' : '') }) : null,
+      trend ? h('span', { class: 'meta club-trend ' + dir, id: 'club-trend', text: trend + (lost >= Config.club.alertMin ? ' · noen gikk fordi ' + Engine.shortage(state).why : '') }) : null,
       hist.length >= 2 ? K.sparkline(hist, 'Medlemmer de siste ' + hist.length + ' dagene') : null
     ].filter(Boolean));
   }

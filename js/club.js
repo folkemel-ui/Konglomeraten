@@ -68,7 +68,7 @@ var Club = (function () {
     var lostNow = before >= 20 && t.demand > 0 && t.lostCustomers / t.demand > 0.25;
     if (lostNow && !cl.warned) {
       cl.warned = true;
-      Engine.log(state, 'warn', '💳 Medlemmene i kundeklubben går tomhendte hjem og begynner å melde seg ut. Lag mer!');
+      Engine.log(state, 'warn', '💳 Medlemmene i kundeklubben ' + Engine.shortage(state).went + ' og begynner å melde seg ut.');
     } else if (!lostNow && t.lostCustomers === 0) cl.warned = false;
   }
 

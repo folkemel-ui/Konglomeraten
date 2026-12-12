@@ -75,7 +75,7 @@ var Advisor = (function () {
     var biz = state.business, demand = Engine.expectedDemand(state), cap = Engine.capacity(state);
     var want = biz.autoProduction ? Engine.autoProductionTarget(state) : biz.production;
     var effective = Math.min(want, cap) + biz.stock;
-    if (cap < demand * 0.95 && want >= cap) return { kind: 'capacity', lost: Math.max(1, Math.round(demand - cap - biz.stock)), demand: demand, want: want, cap: cap };
+    if (cap + biz.stock < demand * 0.95 && want >= cap) return { kind: 'capacity', lost: Math.max(1, Math.round(demand - cap - biz.stock)), demand: demand, want: want, cap: cap };
     if (effective < demand * 0.95) return { kind: 'short', lost: Math.max(1, Math.round(demand - effective)), demand: demand, want: want, cap: cap };
     if (effective > demand * 1.2) return { kind: 'over', lost: 0, demand: demand, want: want, cap: cap };
     return { kind: 'ok', lost: 0, demand: demand, want: want, cap: cap };
@@ -605,10 +605,13 @@ var Advisor = (function () {
     // Fase 78: stamkundene i kundeklubben går tomhendte hjem
     var clubLost = s.club ? Club.emptyLoss(s) : 0;
     if (clubLost >= Math.max(Config.club.alertMin, Club.members(s) * Config.club.alertShare) && Club.members(s) >= 10) {
-      list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'], focus: 'production', go: 'Til produksjonen',
+      // Fase 117: lager du allerede så mye kapasiteten tillater, er det kapasiteten som mangler, ikke viljen til å lage mer.
+      var full = s.business.autoProduction || s.business.production >= Engine.capacity(s);
+      list.push({ id: 'club-empty', topic: 'club-empty', cls: 'warn', icon: '💳', tab: 'drift', tabs: ['marked'],
+        focus: full ? 'hours-row-production' : 'production', go: full ? 'Til timene' : 'Til produksjonen',
         level: Math.ceil(clubLost),
-        text: 'Medlemmer i kundeklubben går tomhendte hjem. ' + (clubLost < 1.5 ? 'Ett' : Math.round(clubLost)) + ' har meldt seg ut de siste ' +
-          Config.club.alertDays + ' dagene. Lag mer.' });
+        text: 'Medlemmer i kundeklubben ' + Engine.shortage(s).went + '. ' + (clubLost < 1.5 ? 'Ett' : Math.round(clubLost)) + ' har meldt seg ut de siste ' +
+          Config.club.alertDays + ' dagene. ' + (full ? 'Kapasiteten rekker ikke på travle dager.' : 'Lag mer.') });
     }
     var delayed = s.supply.orders.filter(function (o) { return o.delayed; }).length;
     if (unlocked(s, 'marked') && delayed) {
