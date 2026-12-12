@@ -1332,7 +1332,7 @@
       g37.space = JSON.parse(JSON.stringify(keep100));
       w.SpaceBiz.state(g37).roles = { kom: 1 };
       w.UI.render(g37, 0);
-      report('Fase 100: satellittlinja bruker komma', /\+0,4 % for/.test(text(w, 'space')) && !/\d\.\d %/.test(text(w, 'space')), (text(w, 'space').match(/.{20}% for.{10}/) || [''])[0]);
+      report('Fase 100: satellittlinja bruker komma', /\+0,4 % for/.test(text(w, 'space-biz')) && !/\d\.\d %/.test(text(w, 'space-biz')), (text(w, 'space-biz').match(/.{20}% for.{10}/) || [''])[0]);
       var v100 = w.Config.space.versions.findIndex(function (x) { return x.id === 'v7'; });
       g37.space.version = v100; g37.space.parts = {};
       w.Config.space.versions[v100].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });
@@ -1368,7 +1368,7 @@
       w.document.getElementById('space-scene-toggle').click();
       report('Fase 56: og vises igjen', !w.document.getElementById('space-scene').classList.contains('pic-off'));
       if (sceneWas56 === null) w.localStorage.removeItem('konglomerat-space-scene'); else w.localStorage.setItem('konglomerat-space-scene', sceneWas56);
-      report('Fase 56: forklaringen nevner kolonien på Mars', /kolonien på Mars/.test(w.document.querySelector('#space-scene ~ .hint').textContent));
+      report('Fase 56: forklaringen nevner kolonien på Mars', /kolonien på Mars/.test(w.document.querySelector('#space-card > .hint').textContent));
       var day37 = w.UISpace.scene(g37, { hour: 12 }), night37 = w.UISpace.scene(g37, { hour: 23 });
       report('Fase 37: himmelen følger døgnet og årstiden (nordlys en vinternatt)', day37.classList.contains('sky-day') &&
         night37.classList.contains('sky-night') && night37.classList.contains('season-winter') && !!night37.querySelector('.aurora') && !day37.querySelector('.aurora'));
@@ -1395,10 +1395,28 @@
       report('Fase 38: Mars med ferden på vei, asteroider, solkraft og månebyen i bildet', !!pic38.querySelector('.mars-g') && !!pic38.querySelector('.voyage-ship') &&
         !!pic38.querySelector('.asteroids .rock.found') && !!pic38.querySelector('.solar-plants .plant') && /Nye Rom/.test((pic38.querySelector('.city-name') || {}).textContent || ''));
       report('Fase 38: satellittene har egne farger og knapper for hver oppgave', pic38.querySelectorAll('.sat.role-obs').length === 2 &&
-        w.document.querySelectorAll('#space [data-action="space-satellite"]').length === 3);
-      report('Fase 38: kortene for asteroider, solkraft, månebyen og romteknologi', /Gruvedrift på asteroider/.test(text(w, 'space')) && /Solkraft fra rommet/.test(text(w, 'space')) &&
-        /Månebyen Nye Rom/.test(text(w, 'space')) && /Romteknologi i konsernet/.test(text(w, 'space')) && !!w.document.querySelector('#space [data-action="space-mine"]'));
+        w.document.querySelectorAll('#space-biz [data-action="space-satellite"]').length === 3);
+      report('Fase 38: kortene for asteroider, solkraft, månebyen og romteknologi', /Gruvedrift på asteroider/.test(text(w, 'space-far')) && /Solkraft fra rommet/.test(text(w, 'space-far')) &&
+        /Månebyen Nye Rom/.test(text(w, 'space-far')) && /Romteknologi i konsernet/.test(text(w, 'space-far')) && !!w.document.querySelector('#space-far [data-action="space-mine"]'));
       report('Fase 38: Mars-ferden vises med dager igjen', /på vei til Mars/.test(text(w, 'space')) && /60 d igjen/.test(text(w, 'space')));
+      // Fase 124: fanene i romkortet, erstatning av satellitter, sjansen og øvelsene
+      var tabs124 = w.document.getElementById('space-tabs');
+      report('Fase 124: romkortet har fanene Rakett, Virksomhet og Lenger ut', !!tabs124 && !tabs124.hidden &&
+        Array.prototype.filter.call(tabs124.querySelectorAll('[data-pane-btn]'), function (b) { return !b.hidden; }).length === 3);
+      w.UIKit.showPane('space-pane-far');
+      report('Fase 124: «Lenger ut» viser asteroidene og skjuler raketten', !w.document.getElementById('space-pane-far').hidden && w.document.getElementById('space-pane-rocket').hidden);
+      w.UIKit.showPane('space-pane-rocket');
+      vx.satsLost = 3; vx.peak = 9; vx.missing = ['kom', 'kom', 'kom']; g37.space.parts = {};
+      w.UI.render(g37, 0);
+      var auto124 = w.document.getElementById('sat-auto');
+      report('Fase 124: tapene står med pris, og nettet under fullt sier fra', !!auto124 && /Tapt til romskrot: 3 \(.+\)\. Nettet har 6 av 9/.test(text(w, 'sat-losses')), text(w, 'sat-losses'));
+      var dr124 = w.document.getElementById('space-drill');
+      report('Fase 124: øvelser kan startes ved raketten', !!dr124 && !dr124.disabled && /Øv \(.+\/mnd\)/.test(dr124.textContent) && /−0 %/.test(text(w, 'space-drill-row')), dr124 ? dr124.textContent : 'mangler');
+      var v124 = w.Space.current(g37);
+      v124.parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.97 }; });
+      w.UI.render(g37, 0);
+      report('Fase 124: sjansen sier hva den består av', /Delene 97 %, risiko ved ferden −15 %\./.test(text(w, 'space-rocket-row')), text(w, 'space-rocket-row').slice(0, 300));
+      g37.space.parts = {};
       report('Fase 38: rakettene til Mars har eget bilde', ['v6', 'v7', 'v8'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }) &&
         !!pic38.querySelector('.rk-v7 .k-habitat'));
       // Fase 60: slanke raketter med trinn, motorklokker, sideraketter og last inne i nesekappa

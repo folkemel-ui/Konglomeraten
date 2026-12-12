@@ -2585,9 +2585,11 @@ var UIGroup = (function () {
   }
   // Fase 22: virksomhetene etter rakettene. Vises når den første er låst opp (eller i gang).
   function renderVentures(state, box) {
-    var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.ventures, x = SpaceBiz.state(state);
-    if (!SpaceBiz.unlocked(state, 'satellites')) return;
-    box.appendChild(h('h3', { text: 'Virksomhet i rommet' }));
+    var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.ventures;
+    var far = $('space-far');
+    box.innerHTML = ''; if (far) far.innerHTML = '';   // fase 124: egne faner i kortet
+    if (!Space.founded(state) || !SpaceBiz.unlocked(state, 'satellites')) return;
+    var x = SpaceBiz.state(state);
     var list = h('div', { class: 'channels' });
     function card(title, icon, action, label, meta, running) {
       var why = SpaceBiz.problem(state, action);
@@ -2607,11 +2609,17 @@ var UIGroup = (function () {
       var n = x.roles[id] || 0, r = roles[id];
       return r.icon + ' ' + n + (n ? ' (+' + String(Math.round(Frontier.roleBonus(state, id) * 1000) / 10).replace('.', ',') + ' % for ' + r.sectors.map(function (sc) { return Config.sectors[sc].label.toLowerCase(); }).join(' og ') + ')' : '');
     }).join(' · ');
+    // Fase 124: tap, hva de har kostet, og automatisk erstatning
+    var missing = SpaceBiz.satsMissing(state);
+    var autoBtn = x.sats || x.satsLost ? h('button', { class: 'small' + (x.auto ? '' : ' secondary'), id: 'sat-auto', 'data-action': 'space-satauto', 'data-arg': x.auto ? 'off' : 'on',
+      'aria-pressed': String(x.auto), text: x.auto ? '✓ Erstatter tapte' : 'Erstatt tapte automatisk' }) : null;
+    var lossLine = x.satsLost ? h('span', { class: 'meta ' + (missing && !x.auto ? 'warn' : 'muted'), id: 'sat-losses', text: 'Tapt til romskrot: ' + x.satsLost + ' (' + fmt(SpaceBiz.lossCost(state)) + ').' +
+      (missing ? ' Nettet har ' + x.sats + ' av ' + x.peak + (x.auto ? ', og de som mangler kjøpes når kassa rekker.' : '. Slå på erstatning for å holde det oppe.') : ' Nettet er helt.') }) : null;
     list.appendChild(h('div', { class: 'channel' + (x.sats > 0 ? ' running' : '') }, [
-      UIKit.titled('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️'), satBtns,
+      UIKit.titled('Satellitter (' + x.sats + ' av ' + c.satellites.max + ')', '🛰️'), h('div', { class: 'sat-roles' }, [satBtns, autoBtn]),
       h('span', { class: 'meta', text: (x.sats ? 'Gir ' + fmt(SpaceBiz.satIncome(state)) + '/mnd. ' + roleText + '. ' : '') + 'Hver satellitt koster ' + fmt(c.satellites.cost) +
         ', gir ' + fmt(c.satellites.income) + '/mnd og hjelper sektoren for oppgaven sin. Nettverket blir ' +
-        Math.round(c.satellites.network * 100) + ' % mer verdt per satellitt. Romskrot kan treffe dem.' + (x.satsLost ? ' Tapt så langt: ' + x.satsLost + '.' : '') })
+        Math.round(c.satellites.network * 100) + ' % mer verdt per satellitt. Romskrot kan treffe dem.' }), lossLine
     ]));
     // Romturisme
     if (SpaceBiz.unlocked(state, 'tourism')) {
@@ -2633,14 +2641,13 @@ var UIGroup = (function () {
       card('Månebase', '🌕', 'base', null, 'Låses opp når måneferden er fullført.');
     }
     box.appendChild(list);
-    renderFrontier(state, box);
+    if (far) renderFrontier(state, far);
   }
 
   // Fase 38: lenger ut – asteroider, solkraft, månebyen og romteknologien.
   function renderFrontier(state, box) {
     if (!Frontier.unlocked(state, 'asteroids')) return;
     var h = UIKit.h, fmt = UIKit.fmt, c = Config.space.frontier, f = Frontier.state(state);
-    box.appendChild(h('h3', { text: 'Lenger ut i rommet' }));
     var list = h('div', { class: 'channels' });
     function btn(action, arg, label, cls) {
       var b = h('button', { class: 'small' + (cls ? ' ' + cls : ''), 'data-action': 'space-' + action, 'data-arg': arg === null ? null : String(arg), text: label });
@@ -3060,6 +3067,8 @@ var UIGroup = (function () {
     var h = UIKit.h, fmt = UIKit.fmt;
     var box = el.space;
     box.innerHTML = '';
+    spaceTabs(state);   // fase 124: Rakett, Virksomhet og Lenger ut
+    renderVentures(state, $('space-biz'));
 
     if (!Space.founded(state)) {
       var fb = h('button', { class: 'small', 'data-action': 'space-found', 'data-name': Space.name(state),
@@ -3101,7 +3110,6 @@ var UIGroup = (function () {
         UIKit.bar(vp, 'warn', 'Ferden er ' + vp + ' % fram')
       ])]));
     }
-    renderVentures(state, box);
 
     var v = Space.current(state);
     if (!v) {
@@ -3120,6 +3128,37 @@ var UIGroup = (function () {
     box.appendChild(h('p', { class: 'muted small', text: v.text + ' Delene og raketten står ved bildet. Er ingeniørene opptatt, kan du sette en del i kø. Den starter (og betales) når en plass blir ledig.' }));
   }
 
+  // Fase 124: fanene i romkortet. Virksomhet og Lenger ut vises når de er låst opp; er fanen du sto i borte, går du til Rakett.
+  function spaceTabs(state) {
+    var tabs = $('space-tabs');
+    if (!tabs) return;
+    var on = Space.founded(state), biz = on && SpaceBiz.unlocked(state, 'satellites'), far = on && Frontier.unlocked(state, 'asteroids');
+    $('space-tab-biz').hidden = !biz;
+    $('space-tab-far').hidden = !far;
+    tabs.hidden = !biz;
+    var open = tabs.querySelector('[aria-selected="true"]');
+    if (!biz || !open || open.hidden) UIKit.showPane('space-pane-rocket');
+  }
+  // Fase 124: hva sjansen består av, og øvelsene som senker risikoen.
+  function chanceText(state) {
+    var p = Space.chanceParts(state), pc = function (x) { return Math.round(x * 100) + ' %'; };
+    var t = 'Delene ' + pc(p.parts);
+    if (p.risk) t += ', risiko ved ferden −' + pc(p.risk - p.drill) + (p.drill ? ' (øvelsene har tatt bort ' + pc(p.drill) + ')' : '');
+    return t + (p.capped === 'max' ? ', høyst ' + pc(Config.space.chanceMax) : p.capped === 'min' ? ', minst ' + pc(Config.space.chanceMin) : '') + '.';
+  }
+  function drillRow(state) {
+    var v = Space.current(state), h = UIKit.h, fmt = UIKit.fmt, d = Space.drillState(state);
+    if (!v || !v.risk) return null;
+    var why = Space.drillProblem(state), cut = Math.round(Space.drillCut(state) * 100);
+    var b = d.on ? h('button', { class: 'small secondary', id: 'space-drill', 'data-action': 'space-drill', 'data-arg': 'off', text: 'Stans øvelsene' })
+      : h('button', { class: 'small', id: 'space-drill', 'data-action': 'space-drill', 'data-arg': 'on', text: 'Øv (' + fmt(Space.drillCost(state)) + '/mnd)' });
+    if (!d.on && why) b.disabled = true;
+    var st = Config.space.drill;
+    return h('div', { class: 'channel' + (d.on ? ' running' : ''), id: 'space-drill-row' }, [UIKit.titled('Øvelser og testferder', '🧑‍🚀'), b,
+      h('span', { class: 'meta', text: (why && !d.on ? why + ' ' : '') + 'Hver måned tar bort ' + Math.round(st.step * 100) + ' % av risikoen ved ferden, høyst ' + Math.round(st.max * 100) +
+        ' %. Nå: −' + cut + ' %. Starter på nytt for neste versjon.' })]);
+  }
+
   // Fase 67: rakettraden («Rakett: … · Bygg»), som står rett under delene ved bildet.
   function spaceRocketRow(state) {
     var s = state.space, v = Space.current(state), h = UIKit.h, fmt = UIKit.fmt;
@@ -3132,7 +3171,7 @@ var UIGroup = (function () {
       var bp = Space.problem(state, 'build');
       if (bp) ra.disabled = true;
       rmeta = v.build.days + ' dager. ' + (Space.allPartsDone(state) ? 'Sjanse for å lykkes med disse delene: ' +
-        Math.round(Space.chance(state) * 100) + ' %.' : 'Alle delene må være ferdige først.');
+        Math.round(Space.chance(state) * 100) + ' %. ' + chanceText(state) : 'Alle delene må være ferdige først.');
     } else if (!s.rocket.ready) {
       ra = UIKit.pill(s.rocket.daysLeft + ' d igjen', 'warn');
       rmeta = 'Raketten bygges.';
@@ -3140,7 +3179,7 @@ var UIGroup = (function () {
       var ch = Math.round(Space.chance(state) * 100) + ' %', lp = Space.problem(state, 'launch');
       ra = h('button', { class: 'small', 'data-action': 'space-launch', 'data-value': ch, text: 'Skyt opp' });
       if (lp) { ra.disabled = true; ra.title = lp; }
-      rmeta = (lp ? lp + ' ' : 'Klar på rampa. ') + 'Sjanse for å lykkes: ' + ch + '. Mislykkes det, må raketten bygges på nytt.';
+      rmeta = (lp ? lp + ' ' : 'Klar på rampa. ') + 'Sjanse for å lykkes: ' + ch + '. ' + chanceText(state) + ' Mislykkes det, må raketten bygges på nytt.';
     }
     // Fase 38: Mars-versjonene skytes opp i vinduet hvert annet år og bruker lang tid på reisen.
     if (v.window) {
@@ -3152,6 +3191,8 @@ var UIGroup = (function () {
     var rk = [UIKit.titled('Rakett: ' + v.label, '🚀'), ra, h('span', { class: 'meta', text: rmeta })];
     if (s.rocket && !s.rocket.ready) rk.push(UIKit.bar(100 * (1 - s.rocket.daysLeft / v.build.days)));
     list.appendChild(h('div', { class: 'channel' + (s.rocket && s.rocket.ready ? ' running' : '') }, rk));
+    var dr = drillRow(state);   // fase 124
+    if (dr) list.appendChild(dr);
     return list;
   }
 

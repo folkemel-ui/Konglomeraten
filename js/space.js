@@ -219,14 +219,60 @@ var Space = (function () {
   }
 
   // Sjansen for at oppskytingen lykkes, ut fra kvaliteten på delene.
-  function chance(state) {
+  function chance(state) { return chanceParts(state).chance; }
+  // Fase 124: hva sjansen består av: delene (svakeste og snitt), risikoen ved ferden og det øvelsene har tatt bort.
+  function chanceParts(state) {
     var c = cfg(), v = current(state);
-    if (!v) return 0;
+    if (!v) return { parts: 0, risk: 0, drill: 0, chance: 0, capped: null };
     var qs = v.parts.map(function (p) { var x = sp(state).parts[p.id]; return x && x.q !== undefined ? x.q : 0; });
     var min = Math.min.apply(null, qs);
     var avg = qs.reduce(function (a, b) { return a + b; }, 0) / qs.length;
-    var ch = min * c.minWeight + avg * (1 - c.minWeight) - v.risk;
-    return Math.max(c.chanceMin, Math.min(c.chanceMax, ch));
+    var parts = min * c.minWeight + avg * (1 - c.minWeight), risk = riskNow(state);
+    var raw = parts - risk, ch = Math.max(c.chanceMin, Math.min(c.chanceMax, raw));
+    return { parts: parts, risk: v.risk, drill: v.risk - risk, chance: ch, capped: raw > c.chanceMax ? 'max' : raw < c.chanceMin ? 'min' : null };
+  }
+
+  // ---------- Fase 124: øvelser som senker risikoen ved ferden ----------
+  function drillState(state) {
+    var s = sp(state);
+    if (!s.drill) s.drill = { on: false, months: 0 };
+    return s.drill;
+  }
+  function drillCut(state) { return Math.min(cfg().drill.max, drillState(state).months * cfg().drill.step); }
+  function riskNow(state) { var v = current(state); return v ? v.risk * (1 - drillCut(state)) : 0; }
+  function drillCost(state) {
+    var v = current(state);
+    return v ? Math.max(100000, Math.round(v.build.cost * cfg().drill.costShare / 100000) * 100000) : 0;
+  }
+  function drillProblem(state) {
+    var v = current(state);
+    if (!founded(state) || !v) return 'Ingen rakett å øve til.';
+    if (!v.risk) return 'Denne ferden har ingen egen risiko.';
+    if (drillCut(state) >= cfg().drill.max) return 'Øvelsene har tatt bort det de kan (−' + Math.round(cfg().drill.max * 100) + ' % av risikoen).';
+    return null;
+  }
+  function setDrill(state, on) {
+    var d = drillState(state);
+    on = !!on;
+    if (d.on === on || (on && drillProblem(state))) return false;
+    d.on = on;
+    Engine.log(state, 'info', on ? '🧑‍🚀 Mannskapet øver og gjør testferder. Det koster ' + fmt(drillCost(state)) + ' i måneden og tar bort ' +
+      Math.round(cfg().drill.step * 100) + ' % av risikoen ved ferden hver måned.' : '🧑‍🚀 Øvelsene er stanset.');
+    return true;
+  }
+  // Ved månedsslutt (fra tick): en måned med øvelser.
+  function drillMonth(state) {
+    var d = drillState(state);
+    if (!d.on) return;
+    if (drillProblem(state)) { d.on = false; return; }
+    var cost = drillCost(state);
+    Engine.addBill(state, 'other', 'Øvelser i ' + name(state), cost, state.day);
+    Engine.addCost(state, cost, 'utvikling');
+    d.months += 1;
+    if (drillCut(state) >= cfg().drill.max) {
+      d.on = false;
+      Engine.log(state, 'good', '🧑‍🚀 Øvelsene er ferdige: risikoen ved ferden er halvert. Sjanse for å lykkes nå: ' + pct(chance(state)) + '.');
+    }
   }
 
   function launch(state, rand) {
@@ -235,6 +281,7 @@ var Space = (function () {
     var c = cfg(), v = current(state), s = state.space;
     var ch = chance(state);
     var success = rand() < ch;
+    if (success) s.drill = { on: false, months: 0 };   // fase 124: neste versjon øves fra start
     s.launches.push({ day: state.day, version: v.id, success: success, chance: Math.round(ch * 100) / 100 });
     s.rocket = null;
     if (success && v.travel) {
@@ -336,6 +383,7 @@ var Space = (function () {
       var cost = Math.round(monthlyCost(state) * days / Config.monthLength);
       Engine.addBill(state, 'other', 'Drift av ' + name(state), cost, state.day);
       Engine.addCost(state, cost, 'utvikling');
+      drillMonth(state);   // fase 124
     }
   }
 
@@ -351,6 +399,7 @@ var Space = (function () {
     lowerName: lowerName,
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,
     doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
+    chanceParts: chanceParts, riskNow: riskNow, drillCut: drillCut, drillCost: drillCost, drillProblem: drillProblem, setDrill: setDrill, drillState: drillState,
     windowOpen: windowOpen, windowIn: windowIn, windowLeft: windowLeft, partStatus: partStatus, partProgress: partProgress, activeCount: activeCount, allPartsDone: allPartsDone,
     retestCost: retestCost, retestDays: retestDays, problem: problem,
     queue: queue, queueProblem: queueProblem, enqueue: enqueue, unqueue: unqueue, startQueued: startQueued, plan: plan,

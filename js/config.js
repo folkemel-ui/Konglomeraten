@@ -1237,6 +1237,9 @@ var Config = {
     chanceMin: 0.2, chanceMax: 0.97,
     failRep: -5,
     failLearning: 0.1,           // den svakeste delen blir så mye bedre etter et mislykket forsøk
+    // Fase 124: øvelser (mannskap og testferder) senker risikoen ved ferden med step per måned, høyst max av den.
+    // Koster costShare av byggeprisen til raketten i måneden. Nullstilles når versjonen er skutt opp.
+    drill: { step: 0.1, max: 0.5, costShare: 0.01 },
     versions: [
       { id: 'v1', icon: '🚀', label: 'Testrakett', the: 'testraketten', risk: 0, income: 0, value: 0.03, rep: 5,
         text: 'En liten rakett som skal vise at teknologien virker.',

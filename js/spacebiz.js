@@ -1,5 +1,6 @@
 // Fase 22: romselskapet videre – satellitter, romturisme og månebase etter rakettene. Ren logikk.
 // state.space.ventures = { sats, satsLost, tourism (nivå 0–3), paused (måneder), base: { stage, daysLeft } }
+//   fase 124: auto (erstatt tapte satellitter), peak (nettet som holdes oppe), missing (oppgavene til de tapte)
 //   base.stage = antall ferdige trinn, daysLeft > 0 = neste trinn bygges
 // Inntektene kommer daglig (som romselskapets andre inntekter), risikoen sjekkes hver måned med egen tilfeldighet.
 var SpaceBiz = (function () {
@@ -10,6 +11,10 @@ var SpaceBiz = (function () {
     if (!s.ventures) s.ventures = { sats: 0, satsLost: 0, tourism: 0, paused: 0, base: { stage: 0, daysLeft: 0 } };
     // Fase 38: hver satellitt har en oppgave. Gamle satellitter regnes som kommunikasjon.
     if (!s.ventures.roles) s.ventures.roles = { kom: s.ventures.sats, obs: 0, nav: 0 };
+    // Fase 124: gamle lagringer har hatt minst én satellitt mer per tap (høyst fullt nett).
+    if (typeof s.ventures.peak !== 'number') s.ventures.peak = Math.min(cfg().satellites.max, s.ventures.sats + (s.ventures.satsLost || 0));
+    if (!s.ventures.missing) s.ventures.missing = [];
+    if (typeof s.ventures.auto !== 'boolean') s.ventures.auto = false;
     return s.ventures;
   }
 
@@ -28,6 +33,35 @@ var SpaceBiz = (function () {
   function satIncome(state) {
     var n = v(state).sats, c = cfg().satellites;
     return n * c.income * (1 + c.network * Math.max(0, n - 1));
+  }
+
+  // ---------- Fase 124: tapte satellitter erstattes automatisk ----------
+  // Hva tapene har kostet (prisen for en ny satellitt per tap).
+  function lossCost(state) { return (v(state).satsLost || 0) * cfg().satellites.cost; }
+  // Hvor mange som mangler i nettet du har bygget.
+  function satsMissing(state) { var x = v(state); return Math.max(0, x.peak - x.sats); }
+  // Kjøp nye for de tapte så langt kassa rekker. Gir antallet.
+  function replace(state) {
+    var x = v(state), c = cfg().satellites, n = 0;
+    while (x.auto && x.sats < x.peak && x.sats < c.max && state.money >= c.cost) {
+      var role = x.missing.pop() || 'kom';
+      pay(state, c.cost);
+      x.sats += 1;
+      x.roles[role] = (x.roles[role] || 0) + 1;
+      n += 1;
+    }
+    if (n) Engine.log(state, 'info', '🛰️ ' + (n === 1 ? 'En ny satellitt erstatter den tapte' : n + ' nye satellitter erstatter de tapte') +
+      ' (' + fmt(n * c.cost) + '). Nettet har ' + x.sats + '.');
+    return n;
+  }
+  function setAuto(state, on) {
+    var x = v(state);
+    on = !!on;
+    if (x.auto === on) return false;
+    x.auto = on;
+    Engine.log(state, 'info', on ? '🛰️ Tapte satellitter erstattes automatisk, opp til ' + x.peak + '.' : '🛰️ Tapte satellitter erstattes ikke lenger automatisk.');
+    if (on) replace(state);
+    return true;
   }
 
   // ---------- Romturisme ----------
@@ -88,6 +122,7 @@ var SpaceBiz = (function () {
       var roleDef = Config.space.frontier.roles[role] ? role : 'kom';
       pay(state, c.satellites.cost);
       x.sats += 1;
+      x.peak = Math.max(x.peak, x.sats);   // fase 124
       x.roles[roleDef] = (x.roles[roleDef] || 0) + 1;
       Engine.log(state, 'good', '🛰️ Satellitt nummer ' + x.sats + ' er i bane (' + Config.space.frontier.roles[roleDef].label.toLowerCase() +
         '). Nettverket gir nå ' + fmt(satIncome(state)) + ' i måneden.');
@@ -135,9 +170,10 @@ var SpaceBiz = (function () {
       x.sats -= 1;
       x.satsLost += 1;
       var most = Object.keys(x.roles).sort(function (a, b) { return x.roles[b] - x.roles[a]; })[0];   // fase 38
-      if (x.roles[most] > 0) x.roles[most] -= 1;
+      if (x.roles[most] > 0) { x.roles[most] -= 1; x.missing.push(most); }
       Engine.log(state, 'bad', '💥 En satellitt ble truffet av romskrot og er tapt. Du har ' + x.sats + ' igjen.');
     }
+    replace(state);   // fase 124: også de som ikke ble erstattet forrige måned (kassa)
     // Ulykker i romturismen
     if (x.tourism > 0 && x.paused <= 0 && n() < c.tourism.accidentChance) {
       x.paused = c.tourism.pauseMonths;
@@ -150,6 +186,7 @@ var SpaceBiz = (function () {
   return {
     unlocked: unlocked, needsLabel: needsLabel, satIncome: satIncome, tourismLevel: tourismLevel, nextTourism: nextTourism,
     tourismIncome: tourismIncome, baseDone: baseDone, nextStage: nextStage, baseBuilding: baseBuilding, baseIncome: baseIncome,
-    monthlyIncome: monthlyIncome, valueBonus: valueBonus, problem: problem, act: act, tick: tick, monthly: monthly, state: v
+    monthlyIncome: monthlyIncome, valueBonus: valueBonus, problem: problem, act: act, tick: tick, monthly: monthly, state: v,
+    lossCost: lossCost, satsMissing: satsMissing, replace: replace, setAuto: setAuto
   };
 })();

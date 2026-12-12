@@ -518,9 +518,18 @@
     <section data-tab="konsern" data-sub="rom" class="card wide group-panel" id="space-card" data-icon="rocket" data-system="space">
       <h2>Romselskap</h2>
       <p class="card-summary" id="space-summary"></p>
-      <button class="small ghost space-scene-toggle" id="space-scene-toggle" aria-controls="space-scene" hidden>Skjul bildet</button>
-      <div class="space-scene" id="space-scene" hidden></div>
-      <div id="space"></div>
+      <div class="pane-tabs" role="tablist" aria-label="Romselskapet" id="space-tabs" hidden>
+        <button type="button" role="tab" data-pane-btn="space-pane-rocket">Rakett</button>
+        <button type="button" role="tab" data-pane-btn="space-pane-biz" id="space-tab-biz">Virksomhet</button>
+        <button type="button" role="tab" data-pane-btn="space-pane-far" id="space-tab-far">Lenger ut</button>
+      </div>
+      <div class="pane" id="space-pane-rocket" role="tabpanel">
+        <button class="small ghost space-scene-toggle" id="space-scene-toggle" aria-controls="space-scene" hidden>Skjul bildet</button>
+        <div class="space-scene" id="space-scene" hidden></div>
+        <div id="space"></div>
+      </div>
+      <div class="pane" id="space-pane-biz" role="tabpanel"><div id="space-biz"></div></div>
+      <div class="pane" id="space-pane-far" role="tabpanel"><div id="space-far"></div></div>
       <p class="hint">Utvikle deler til et romskip, bygg raketten og skyt den opp, fra testraketten til kolonien på Mars.</p>
     </section>
 

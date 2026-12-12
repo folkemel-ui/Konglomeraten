@@ -1576,11 +1576,16 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Snarveiene får `data-sub` fra kortet (`initSubnav`), og `UI.goTo` åpner underfanen fra kortets `data-sub`, så varslene for flyselskapet og festede tall går rett dit. UI-testene for fase 37, 38, 74–76 åpner «Rom og fly», og fire nye tester sjekker underfanen, snarveien og `goTo`. 569 UI-tester består.
 
 ## Fase 124 – Romselskapet: satellitter, sjansen og et kortere kort
-- [ ] Bryter for å erstatte tapte satellitter automatisk, og hva tapene har kostet («56 tapt, 840 mill. kr»)
-- [ ] Kortet deles i faner (Rakett, Virksomhet, Lenger ut) eller får «Vis mer» rundt forklaringene (i dag 1 785 px høyt)
-- [ ] Antall satellitter holdes oppe når erstatningen er på (lagringen fra år 50 hadde 22 av 24 og 68 tapt), og kortet sier fra når nettet er under fullt
-- [ ] Kortet viser hva sjansen består av (delene og risikoen ved ferden, `v.risk` i `Space.chance`), for eksempel «Delene 97 %, risiko ved ferden −14 %»; i en lagring sto sjansen på 83 % med deler på 96–100 %
-- [ ] Det finnes en måte å senke risikoen på, for eksempel mannskapsøvelser eller testferder som gir litt bedre sjanse per måned mens du venter på Mars-vinduet
+- [x] Bryter for å erstatte tapte satellitter automatisk, og hva tapene har kostet («56 tapt, 840 mill. kr»)
+  - Knappen «Erstatt tapte automatisk» (`SpaceBiz.setAuto`, `ventures.auto`). Linja under satellittene sier «Tapt til romskrot: 85 (1,3 mrd. kr)» (`SpaceBiz.lossCost` = tap × prisen på en ny).
+- [x] Kortet deles i faner (Rakett, Virksomhet, Lenger ut) eller får «Vis mer» rundt forklaringene (i dag 1 785 px høyt)
+  - Fanene Rakett (bildet, delene, raketten og versjonene), Virksomhet (satellitter, turisme, månebase) og Lenger ut (asteroider, solkraft, månebyen). Fanene vises når satellittene er låst opp, «Lenger ut» når asteroidene er det (`spaceTabs` i ui-group.js).
+- [x] Antall satellitter holdes oppe når erstatningen er på (lagringen fra år 50 hadde 22 av 24 og 68 tapt), og kortet sier fra når nettet er under fullt
+  - Nettet som holdes oppe er det største du har hatt (`ventures.peak`; gamle lagringer: satellitter + tap, høyst 24). Tapte erstattes med samme oppgave (`missing`) ved månedsslutt, så langt kassa rekker. I lagringen: 18 av 24 før, 24 av 24 hele neste år (89 tapt).
+- [x] Kortet viser hva sjansen består av (delene og risikoen ved ferden, `v.risk` i `Space.chance`), for eksempel «Delene 97 %, risiko ved ferden −14 %»; i en lagring sto sjansen på 83 % med deler på 96–100 %
+  - `Space.chanceParts(state)` (`parts`, `risk`, `drill`, `chance`, `capped`). Rakettraden: «Delene 97 %, risiko ved ferden −15 % (øvelsene har tatt bort 5 %).»
+- [x] Det finnes en måte å senke risikoen på, for eksempel mannskapsøvelser eller testferder som gir litt bedre sjanse per måned mens du venter på Mars-vinduet
+  - «Øvelser og testferder» ved raketten (`Space.setDrill`, `Config.space.drill`): 1 % av byggeprisen i måneden, tar bort 10 % av risikoen hver måned, høyst 50 %, stanser selv ved taket og starter på nytt etter en vellykket oppskyting. For mannskap til Mars: 10 mill. i måneden, risiko fra 15 til 7,5 % på fem måneder.
 
 ## Fase 125 – Konsern: tabellen på smal skjerm
 - [ ] Landgruppene i konserntabellen er lukket som standard under ca. 900 px, eller radkortene gjøres mer kompakte (46 selskaper ga 12 483 px på ca. 800 px bredde)

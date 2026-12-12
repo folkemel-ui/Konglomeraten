@@ -104,6 +104,8 @@
     if (action === 'build') Space.build(state);
     if (action === 'launch') Space.launch(state, Math.random);
     if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action, id);
+    if (action === 'satauto') SpaceBiz.setAuto(state, id === 'on');   // fase 124
+    if (action === 'drill') Space.setDrill(state, id === 'on');
     if (action === 'probe' || action === 'mine' || action === 'solar' || action === 'city') Frontier.act(state, action, id);   // fase 38
     Achievements.check(state);
   }
