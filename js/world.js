@@ -99,6 +99,7 @@ var World = (function () {
     return {
       subs: subs, count: subs.length,
       levels: subs.reduce(function (t, s) { return t + s.level; }, 0),
+      flagships: subs.filter(function (s) { return s.flagship > 0; }).length,   // fase 108
       profit: subs.reduce(function (t, s) { return t + s.lastMonthProfit; }, 0),
       history: history,
       fx: (state.fxHistory && state.fxHistory[id]) || []

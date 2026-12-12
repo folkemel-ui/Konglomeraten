@@ -828,6 +828,9 @@ var Config = {
     maxLevel: 20,
     upgradeCostFactor: 0.8,   // utvidelse koster setup x landets faktor x nivå^upgradeCostExp x denne
     upgradeCostExp: 1.4,
+    // Fase 108: flaggskip – trinn over nivå 20. Prisen er utvidelsen til nivå 20 ganger cost[trinn], og hvert trinn gir
+    // bare bonus mer omsetning. value = så stor del av det trinnene kostet, teller i selskapets verdi.
+    flagship: { steps: 5, cost: [4, 8, 16, 32, 64], bonus: 0.03, value: 0.25 },
     levelEmployeeExp: 2,      // ansatte = sektorens ansatte x nivå^denne
     manualHours: 2,           // timer per dag det koster å lede et datterselskap selv
     adminPerSubsidiary: 0.5,  // ekstra papirarbeid i hovedkontoret per datterselskap

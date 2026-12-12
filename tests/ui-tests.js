@@ -1093,6 +1093,23 @@
       w.UIGroup.showSub('konsern'); w.UI.render(g104, 0);
       var mark105 = w.document.getElementById('map-newcity');
       report('Fase 105: den ferdige byen står på kartet som en stjerne', !!mark105 && mark105.classList.contains('done') && !!mark105.querySelector('polygon') && /Bergstad: 40\s000 innbyggere/.test(mark105.textContent), mark105 && mark105.textContent);
+      // Fase 108: flaggskip
+      var f108 = w.Group.addSubsidiary(g104, { name: 'Energi Berlin', sector: 'energi', market: 'tyskland' });
+      f108.level = 20; g104.money = 50e9;
+      w.UI.render(g104, 0);
+      var btn108 = w.document.querySelector('#subsidiaries [data-action="upgrade"][data-id="' + f108.id + '"]');
+      report('Fase 108: på nivå 20 heter knappen «Flaggskip 1» og har prisen', !!btn108 && /^Flaggskip 1 \(.+\)$/.test(btn108.textContent) && !btn108.disabled && btn108.classList.contains('flagship-btn'), btn108 && btn108.textContent);
+      w.Group.upgrade(g104, f108.id); w.Group.upgrade(g104, f108.id);
+      w.UI.render(g104, 0);
+      var row108 = btn108.closest('tr');
+      report('Fase 108: flaggskipet har stjerne og trinn i nivåcellen, og neste trinn på knappen', !!row108.querySelector('.flag-badge') && /20\s*2/.test(row108.children[1].textContent) &&
+        /^Flaggskip 3 /.test(btn108.textContent), row108.children[1].textContent + ' | ' + btn108.textContent);
+      report('Fase 108: kartet har en stjerne ved landet med flaggskip', !!w.document.querySelector('#world-map [data-market="tyskland"] .flag-star'));
+      f108.flagship = w.Config.group.flagship.steps;
+      w.UI.render(g104, 0);
+      report('Fase 108: på øverste trinn er knappen grå', btn108.disabled && btn108.textContent === 'Høyeste nivå', btn108.textContent);
+      g104.subsidiaries = g104.subsidiaries.filter(function (x) { return x !== f108; });
+      w.UI.render(g104, 0);
       // Fase 106: Mars som marked
       report('Fase 106: uten kolonien vises ikke Mars på kartet', w.document.getElementById('mars-inset').hidden);
       w.Space.found(g104); g104.space.version = 8; g104.space.voyage = null;

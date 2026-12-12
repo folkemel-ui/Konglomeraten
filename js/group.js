@@ -71,6 +71,7 @@ var Group = (function () {
     f *= Airline.subFactor(state, sub);   // fase 75: rute fra flyselskapet til landet
     f *= NewCity.subFactor(state, sub);   // fase 105: den nye byen i landet
     f *= Mars.subFactor(state, sub);   // fase 107: kolonistene betaler mye (0 mens modulen er stengt)
+    f *= flagshipFactor(sub);   // fase 108: flaggskip
     return f;
   }
 
@@ -105,7 +106,8 @@ var Group = (function () {
 
   function assetValue(sub) {
     var m = World.market(sub.market);
-    return sector(sub.sector).setup * m.setupMult * sub.level * 0.6 * (1 + (sub.appreciation || 0));   // fase 24: eiendom stiger i verdi
+    return sector(sub.sector).setup * m.setupMult * sub.level * 0.6 * (1 + (sub.appreciation || 0))   // fase 24: eiendom stiger i verdi
+      + (sub.flagshipSpent || 0) * cfg().flagship.value;   // fase 108: en del av det flaggskipet kostet
   }
 
   // ---------- Fase 24: verdikjeden ----------
@@ -298,7 +300,34 @@ var Group = (function () {
     return Math.round(sector(sectorId).setup * World.market(marketId).setupMult / 1000) * 1000;
   }
 
+  // ---------- Fase 108: flaggskip ----------
+  function flagship(sub) { return sub.flagship || 0; }
+  function canFlagship(sub) { return sub.level >= cfg().maxLevel && flagship(sub) < cfg().flagship.steps; }
+  function topped(sub) { return sub.level >= cfg().maxLevel && flagship(sub) >= cfg().flagship.steps; }
+  function flagshipCost(sub) {
+    var base = sector(sub.sector).setup * World.market(sub.market).setupMult * Math.pow(cfg().maxLevel, cfg().upgradeCostExp) * cfg().upgradeCostFactor;
+    return Math.round(base * cfg().flagship.cost[Math.min(flagship(sub), cfg().flagship.steps - 1)] / 1e6) * 1e6;
+  }
+  function flagshipFactor(sub) { return 1 + cfg().flagship.bonus * flagship(sub); }
+  function flagshipUp(state, sub) {
+    var cost = flagshipCost(sub);
+    if (!canFlagship(sub) || state.money < cost) return false;
+    var first = !state.subsidiaries.some(function (x) { return flagship(x) > 0; });
+    state.money -= cost;
+    Engine.addInvest(state, cost);   // fase 70: stor engangsutgift
+    sub.flagship = flagship(sub) + 1;
+    sub.flagshipSpent = (sub.flagshipSpent || 0) + cost;
+    sub.upgradedDay = state.day;
+    var steps = cfg().flagship.steps;
+    Engine.log(state, 'good', '⭐ ' + sub.name + ' er flaggskip, trinn ' + sub.flagship + ' av ' + steps + ' (' + fmt(cost) + ').');
+    if (first) Timeline.add(state, '⭐', sub.name + ' ble konsernets første flaggskip.', { key: 'flagship-first' });
+    if (sub.flagship === steps && !state.subsidiaries.some(function (x) { return x !== sub && flagship(x) >= steps; }))
+      Timeline.add(state, '⭐', sub.name + ' er det første flaggskipet på øverste trinn.', { key: 'flagship-top' });
+    return true;
+  }
+
   function upgradeCost(sub) {
+    if (sub.level >= cfg().maxLevel) return flagshipCost(sub);   // fase 108: neste flaggskiptrinn
     return Math.round(sector(sub.sector).setup * World.market(sub.market).setupMult *
       Math.pow(sub.level, cfg().upgradeCostExp) * cfg().upgradeCostFactor / 1000) * 1000;
   }
@@ -333,8 +362,8 @@ var Group = (function () {
   // Fase 45: hva en utvidelse gir igjen – mer resultat i måneden (din andel) og hvor mange måneder den tar å betale tilbake.
   function upgradeGain(state, sub) {
     var cost = upgradeCost(sub);
-    if (sub.level >= cfg().maxLevel) return { cost: cost, gain: 0, months: null, max: true };
-    var next = Object.assign({}, sub, { level: sub.level + 1 });
+    if (topped(sub)) return { cost: cost, gain: 0, months: null, max: true };
+    var next = sub.level >= cfg().maxLevel ? Object.assign({}, sub, { flagship: flagship(sub) + 1 }) : Object.assign({}, sub, { level: sub.level + 1 });   // fase 108
     var gain = (expectedMonthlyProfit(state, next) - expectedMonthlyProfit(state, sub)) * (1 - listedShare(sub));
     return { cost: cost, gain: gain, months: gain > 0 ? cost / gain : null, max: false };
   }
@@ -405,7 +434,8 @@ var Group = (function () {
 
   function upgrade(state, id) {
     var sub = find(state, id);
-    if (!sub || sub.level >= cfg().maxLevel) return false;
+    if (!sub) return false;
+    if (sub.level >= cfg().maxLevel) return flagshipUp(state, sub);   // fase 108: over nivå 20 er det flaggskiptrinn
     var cost = upgradeCost(sub);
     if (state.money < cost) return false;
     if (sub.market === 'mars') return Mars.orderUpgrade(state, sub, cost);   // fase 107: nivået kommer med raketten
@@ -540,6 +570,7 @@ var Group = (function () {
     add('Patenter', Patents.subFactor(state, sub));
     add('Romfarten', Frontier.subFactor(state, sub));
     if (state.newCity) add(state.newCity.name, NewCity.subFactor(state, sub));   // fase 105
+    if (flagship(sub)) add('Flaggskip (trinn ' + flagship(sub) + ')', flagshipFactor(sub));   // fase 108
     if (sub.market === 'mars') add(sub.marsDown > 0 ? 'Stengt etter trykkfall' : 'Kolonistene betaler mye', Mars.subFactor(state, sub));   // fase 107
     return out.sort(function (a, b) { return Math.abs(b.f - 1) - Math.abs(a.f - 1); });
   }
@@ -943,6 +974,6 @@ var Group = (function () {
     buyBackPrice: buyBackPrice, buyBack: buyBack, mergePartners: mergePartners, mergePlan: mergePlan, merge: merge,   // fase 36
     varCostRate: varCostRate, chainFactor: chainFactor, chainStrength: chainStrength, chains: chains, homeCostFactor: homeCostFactor,
     loanRateFactor: loanRateFactor, mediaBoost: mediaBoost, ensureCities: ensureCities, nextCity: nextCity, COMPANY: COMPANY,
-    upgradeGain: upgradeGain, forSaleProfit: forSaleProfit, subName: subName, setGroupName: setGroupName, ensureNames: ensureNames
+    upgradeGain: upgradeGain, flagship: flagship, canFlagship: canFlagship, topped: topped, flagshipCost: flagshipCost, flagshipFactor: flagshipFactor, forSaleProfit: forSaleProfit, subName: subName, setGroupName: setGroupName, ensureNames: ensureNames
   };
 })();

@@ -22,6 +22,8 @@ test('Fase 45: «Utvid» regner ut mer resultat i måneden og tilbakebetalingsti
   w.Group.upgrade(s, sub.id);
   assert.ok(Math.abs(w.Group.expectedMonthlyProfit(s, sub) - before - g.gain) < 1, 'gevinsten stemmer med nivå 2');
   sub.level = w.Config.group.maxLevel;
+  assert.ok(!w.Group.upgradeGain(s, sub).max, 'fase 108: på nivå 20 kommer flaggskiptrinnene');
+  sub.flagship = w.Config.group.flagship.steps;
   assert.ok(w.Group.upgradeGain(s, sub).max);
   T.noNaN(g);
 });

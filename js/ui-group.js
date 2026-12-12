@@ -552,6 +552,7 @@ var UIGroup = (function () {
       ? st.count + (st.count === 1 ? ' selskap' : ' selskaper') + ' · ' + H.short(st.profit) + ' forrige mnd'
       : (m.id === 'norge' ? 'Hjemmemarkedet ditt' : 'Ingen selskaper her ennå') }));
     if (m.id === 'norge') el.tip.appendChild(h('div', { text: '🏛️ Hovedkontoret: ' + H.short(state.lastMonthProfit) + ' forrige mnd' }));
+    if (st.flagships) el.tip.appendChild(h('div', { class: 'good', text: '⭐ ' + st.flagships + ' flaggskip' }));   // fase 108
     if (mapMode === 'fit' || mapMode === 'risk' || mapMode === 'tax') {
       var v = World.mapValue(state, m.id, mapMode, establishSector);
       el.tip.appendChild(h('div', { class: v.level === 'good' ? 'good' : v.level === 'bad' ? 'bad' : 'muted', text: v.text }));
@@ -618,7 +619,7 @@ var UIGroup = (function () {
       state.lastMonthProfit >= 0, Config.markets.map(function (m) { return state.money >= Group.setupCost(establishSector, m.id) ? 1 : 0; }).join('')].join('|') + '|' +
       Config.markets.map(function (m) {
         var st = stats[m.id], mod = state.marketModifiers[m.id];
-        return st.count + ':' + st.levels + ':' + Math.round(st.profit / 1000) + ':' + (mod ? mod.label : '');
+        return st.count + ':' + st.levels + ':' + (st.flagships || 0) + ':' + Math.round(st.profit / 1000) + ':' + (mod ? mod.label : '');
       }).join(',') + '|' + state.subsidiaries.map(function (s) { return s.city; }).join(',') + '|' +
       Group.chains(state).map(function (c) { return c.strength ? 1 : 0; }).join('') + '|' +
       Config.markets.map(function (m) { var n = News.latestFor(state, m.id, 30); return n ? n.day : ''; }).join(',') +
@@ -685,6 +686,14 @@ var UIGroup = (function () {
           num.textContent = st.count ? (st.count > 99 ? '99+' : String(st.count)) : '+';
           g.appendChild(num);
         }
+      }
+      // Fase 108: en liten stjerne over prikken i land med flaggskip.
+      if (st.flagships && !past) {
+        var sx = p.x + r * 0.9 + 2 * k, sy = p.y - r * 0.9 - 2 * k, R = 7 * k, pts = [];
+        for (var si = 0; si < 10; si++) { var rr = si % 2 ? R * 0.45 : R, aa = -Math.PI / 2 + si * Math.PI / 5; pts.push((sx + rr * Math.cos(aa)).toFixed(1) + ',' + (sy + rr * Math.sin(aa)).toFixed(1)); }
+        var star = svg('polygon', { points: pts.join(' '), class: 'flag-star' });
+        star.appendChild(svg('title', {})).textContent = st.flagships + (st.flagships === 1 ? ' flaggskip' : ' flaggskip') + ' i ' + m.name;
+        g.appendChild(star);
       }
       groups[m.id] = g;
       el.markers.appendChild(g);
@@ -1254,20 +1263,20 @@ var UIGroup = (function () {
     var open = h('button', { class: 'small secondary sub-open', 'data-action': 'sub-open', 'data-id': sub.id, 'aria-label': 'Vis siden for ' + sub.name,
       title: 'Historikk, direktør, verdi og flere valg', text: 'Mer ›' });
     var profitAmt = h('span'), gapNote = h('div', { class: 'meta gap-note' }), tagsBox = h('div', { class: 'sub-tags' });
-    var profitTd = h('td', null, [profitAmt, gapNote]), expTd = h('td'), upNote = h('div', { class: 'meta up-note' });
+    var profitTd = h('td', null, [profitAmt, gapNote]), expTd = h('td'), upNote = h('div', { class: 'meta up-note' }), levelTd = h('td');
     var nameBtn = h('button', { type: 'button', class: 'link-button sub-name', 'data-action': 'sub-open', 'data-id': sub.id, title: 'Vis siden for ' + sub.name },
       [UIKit.titled(sub.name, Config.sectors[sub.sector].icon)]);
     var tr = h('tr', null, [
       h('td', null, [nameBtn, tagsBox, h('div', { class: 'meta', text: Config.sectors[sub.sector].label + ' · ' + m.name + ' · ' + Engine.num(Group.employees(sub)) + ' ansatte' +
         (sub.listed ? ' · 📈 ' + Math.round(sub.listed.share * 100) + ' % på børs' : '') + (sub.merged ? ' · fusjonert' : '') })]),
-      h('td', { text: String(sub.level) }),
+      levelTd,
       h('td', null, [manage]),
       profitTd,
       h('td', { class: 'spark-cell' }, [UIKit.sparkline(sub.profitHistory || [], 'Resultat ' + sub.name + ' siste ' + (sub.profitHistory || []).length + ' måneder')]),
       expTd,
       h('td', null, [h('div', { class: 'actions' }, [hire, up, open]), upNote])
     ]);
-    subRows[sub.id] = { tr: tr, profit: profitTd, amt: profitAmt, gap: gapNote, tags: tagsBox, exp: expTd, up: up, upNote: upNote, hire: hire, manage: manage };
+    subRows[sub.id] = { tr: tr, profit: profitTd, amt: profitAmt, gap: gapNote, tags: tagsBox, exp: expTd, up: up, upNote: upNote, hire: hire, manage: manage, level: levelTd };
     updateSubRow(state, sub);
     return tr;
   }
@@ -1356,7 +1365,7 @@ var UIGroup = (function () {
     return list.sort(function (a, b) {
       switch (sortKey) {
         case 'expected': return expCache[b.id] - expCache[a.id];
-        case 'level': return b.level - a.level;
+        case 'level': return (b.level - a.level) || (Group.flagship(b) - Group.flagship(a));   // fase 108: flaggskip øverst blant nivå 20
         case 'market': return World.market(a.market).name.localeCompare(World.market(b.market).name, 'nb');
         case 'name': return a.name.localeCompare(b.name, 'nb');
         default: return b.lastMonthProfit - a.lastMonthProfit;
@@ -1512,8 +1521,8 @@ var UIGroup = (function () {
       hb.disabled = !bd;
       btns.appendChild(hb);
     }
-    var upc = Group.upgradeCost(sub), ub = h('button', { class: 'small', 'data-action': 'upgrade', 'data-id': sub.id, text: sub.level >= Config.group.maxLevel ? 'Høyeste nivå' : 'Utvid (' + fmt(upc) + ')', title: upgradeText(state, sub) });
-    ub.disabled = state.money < upc || sub.level >= Config.group.maxLevel;
+    var upc = Group.upgradeCost(sub), ub = h('button', { class: 'small' + (Group.canFlagship(sub) ? ' flagship-btn' : ''), 'data-action': 'upgrade', 'data-id': sub.id, text: upLabel(sub, upc), title: upgradeText(state, sub) });
+    ub.disabled = state.money < upc || Group.topped(sub);
     btns.appendChild(ub);
     if (sub.listed) btns.appendChild(h('button', { class: 'small secondary', 'data-action': 'buybackSub', 'data-id': sub.id, text: 'Kjøp tilbake aksjene' }));
     else {
@@ -1528,14 +1537,26 @@ var UIGroup = (function () {
     btns.appendChild(h('button', { class: 'small secondary danger', 'data-action': 'sell', 'data-id': sub.id, 'data-name': sub.name, 'data-value': fmt(Group.saleValue(state, sub)),
       text: 'Selg (' + short(p.value) + ')' }));
     box.appendChild(btns);
-    if (sub.level < Config.group.maxLevel) box.appendChild(h('p', { class: 'muted small', text: 'Utvide: ' + upgradeText(state, sub) }));
+    if (!Group.topped(sub)) box.appendChild(h('p', { class: 'muted small', id: 'sub-page-up', text: (Group.canFlagship(sub) ? 'Flaggskip, trinn ' + (Group.flagship(sub) + 1) + ' av ' +
+      Config.group.flagship.steps + ': ' : 'Utvide: ') + upgradeText(state, sub) }));
+  }
+
+  // Fase 108: knappeteksten og nivåcellen (nivå 20 med stjerne og trinn for flaggskip).
+  function upLabel(sub, cost) {
+    if (Group.topped(sub)) return 'Høyeste nivå';
+    return Group.canFlagship(sub) ? 'Flaggskip ' + (Group.flagship(sub) + 1) + ' (' + H.fmt(cost) + ')' : 'Utvid (' + H.fmt(cost) + ')';
+  }
+  function levelCell(td, sub) {
+    td.appendChild(document.createTextNode(String(sub.level)));
+    var f = Group.flagship(sub);
+    if (f) td.appendChild(H.h('span', { class: 'flag-badge', title: 'Flaggskip, trinn ' + f + ' av ' + Config.group.flagship.steps }, [UIKit.icon('⭐'), H.h('span', { text: String(f) })]));
   }
 
   // Fase 45: «≈ +X/mnd · tilbake på Y mnd» for en utvidelse.
   function upgradeText(state, sub) {
     var g = Group.upgradeGain(state, sub);
     if (g.max) return 'Selskapet er på høyeste nivå.';
-    if (g.gain <= 0) return 'Nivå ' + (sub.level + 1) + ' gir ikke mer overskudd nå';
+    if (g.gain <= 0) return (Group.canFlagship(sub) ? 'Neste flaggskiptrinn' : 'Nivå ' + (sub.level + 1)) + ' gir ikke mer overskudd nå';
     var m = Math.ceil(g.months);
     return '+' + UIKit.short(g.gain) + '/mnd, betaler seg på ' + (m > 120 ? 'over 10 år' : m + (m === 1 ? ' måned' : ' måneder'));   // fase 89
   }
@@ -1565,11 +1586,14 @@ var UIGroup = (function () {
     if (mo) { mo.textContent = manualLabel(state, sub); mo.disabled = sub.management !== 'manual' && !shared66(state).mi.can; }
     r.exp.className = exp >= 0 ? '' : 'bad';
     r.exp.textContent = fmt(exp);
-    r.up.textContent = 'Utvid (' + fmt(upCost) + ')';
-    r.up.disabled = state.money < upCost || sub.level >= Config.group.maxLevel;
+    r.up.textContent = upLabel(sub, upCost);   // fase 108: flaggskip over nivå 20
+    r.up.disabled = state.money < upCost || Group.topped(sub);
+    r.up.classList.toggle('flagship-btn', Group.canFlagship(sub));
     var gainText = upgradeText(state, sub);   // fase 45: hva utvidelsen gir igjen
     r.up.title = gainText;
-    r.upNote.textContent = sub.level >= Config.group.maxLevel ? 'Høyeste nivå' : gainText;
+    r.upNote.textContent = Group.topped(sub) ? 'Høyeste nivå' : gainText;
+    var lvKey = sub.level + ':' + Group.flagship(sub);
+    if (r.level.dataset.key !== lvKey) { r.level.dataset.key = lvKey; r.level.innerHTML = ''; levelCell(r.level, sub); }
     if (r.hire) {
       var best = Group.bestDirector(state);
       // Fase 66: når massehandlingen finnes, er knappen på raden bare et ikon

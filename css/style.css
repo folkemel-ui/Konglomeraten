@@ -3038,3 +3038,8 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 @media (max-width: 720px) { .mars-fit { grid-template-columns: 1fr 3.5em; } .mars-fit .bar { grid-column: 1 / -1; } .mars-inset { width: 64px; } .mars-inset svg { width: 46px; height: 46px; } }
 .mars-orders { margin: 0 0 8px; padding-left: 1.2em; display: grid; gap: 3px; }
 #mars-establish { margin: 10px 0; }
+/* Fase 108: flaggskip */
+.flag-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--accent); font-weight: 600; font-size: 12px; }
+.flag-badge .emoji-icon svg { width: 13px; height: 13px; }
+.flagship-btn { border-color: var(--accent); }
+.map .flag-star { fill: var(--accent); stroke: var(--map-dot-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
