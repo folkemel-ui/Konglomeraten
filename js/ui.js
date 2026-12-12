@@ -1564,25 +1564,29 @@ var UI = (function () {
   }
 
   // Hvor pengene gikk: én stolpe, og den kostnaden som økte mest er markert.
+  // Fase 111: samme stolpe for inntektene (#report-incomes), den som økte mest markert i grønt.
   function renderCosts(r) {
-    var box = $('report-costs');
-    box.hidden = !r.costs;
+    splitBar($('report-incomes'), r.incomes, 'Hvor pengene kom fra', 'Inntekter', 'good');
+    splitBar($('report-costs'), r.costs, 'Hvor pengene gikk', 'Kostnader', 'warn');
+  }
+  function splitBar(box, data, title, aria, tone) {
+    box.hidden = !data;
     box.innerHTML = '';
-    if (!r.costs) return;
-    box.appendChild(h('h3', { text: 'Hvor pengene gikk' }));
-    var bar = h('div', { class: 'cost-bar', role: 'img', 'aria-label': 'Kostnader: ' + r.costs.list.map(function (c) {
+    if (!data) return;
+    box.appendChild(h('h3', { text: title }));
+    var bar = h('div', { class: 'cost-bar', role: 'img', 'aria-label': aria + ': ' + data.list.map(function (c) {
       return c.label + ' ' + Math.round(c.share * 100) + ' %'; }).join(', ') });
     var legend = h('ul', { class: 'cost-legend' });
-    r.costs.list.slice().sort(function (a, b) { return b.value - a.value; }).forEach(function (c) {
+    data.list.slice().sort(function (a, b) { return b.value - a.value; }).forEach(function (c) {
       legend.appendChild(h('li', { class: c.grew ? 'grew' : '' }, [
         h('span', { class: 'cost-dot cost-' + c.color, 'aria-hidden': 'true' }),
         h('span', { class: 'cost-label', text: c.label }),
         c.id === 'investering' ? h('span', { class: 'muted small', text: '(ikke i driftsresultatet)' }) : null,
         h('span', { class: 'cost-value', text: short(c.value) }),
-        c.grew ? h('span', { class: 'pill warn', text: '▲ +' + short(c.change) + ' mot forrige mnd' }) : null
+        c.grew ? h('span', { class: 'pill ' + tone, text: '▲ +' + short(c.change) + ' mot forrige mnd' }) : null
       ]));
     });
-    r.costs.list.forEach(function (c) {
+    data.list.forEach(function (c) {
       var seg = h('span', { class: 'cost-seg cost-' + c.color + (c.grew ? ' grew' : ''), title: c.label + ': ' + short(c.value) });
       seg.style.width = (c.share * 100) + '%';
       bar.appendChild(seg);

@@ -181,11 +181,7 @@ var Frontier = (function () {
     return true;
   }
 
-  function addIncome(state, amount) {
-    state.money += amount;
-    state.month.revenue += amount;
-    state.totals.revenue += amount;
-  }
+  function addIncome(state, amount) { Engine.addIncome(state, amount, 'romfart'); }   // fase 111
 
   // Hver dag fra SpaceBiz.tick.
   function tick(state) {

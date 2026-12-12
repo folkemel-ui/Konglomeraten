@@ -160,9 +160,7 @@ var Patents = (function () {
       p.earned += p.income;
     });
     if (total > 0) {
-      state.money += total;
-      state.month.revenue += total;
-      state.totals.revenue += total;
+      Engine.addIncome(state, total, 'patenter');
       state.month.licenses = (state.month.licenses || 0) + total;
     }
     var gone = state.patents.filter(function (p) { return state.day >= p.until; });

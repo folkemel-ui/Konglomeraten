@@ -470,6 +470,16 @@
       report('Rapporten har stemning i overskriften', text(w, 'report-mood').length > 0, text(w, 'report-mood'));
       report('Hvor pengene gikk vises', visible(w, 'report-costs') && w.document.querySelectorAll('#report-costs .cost-seg').length > 0,
         w.document.querySelectorAll('#report-costs .cost-seg').length + ' kategorier');
+      // Fase 111: hvor inntektene kom fra (bare med mer enn én kilde)
+      var s111 = w.Save.load(), mh111 = s111.monthHistory[s111.monthHistory.length - 1];
+      mh111.incomes = { salg: 900000, leie: 300000 };
+      w.UI.showMonthReport(s111);
+      report('Fase 111: «Hvor pengene kom fra» viser salg og leie', visible(w, 'report-incomes') && w.document.querySelectorAll('#report-incomes .cost-seg').length === 2 &&
+        /Salg/.test(text(w, 'report-incomes')) && /Leie/.test(text(w, 'report-incomes')), text(w, 'report-incomes'));
+      mh111.incomes = { salg: 900000 };
+      w.UI.showMonthReport(s111);
+      report('Fase 111: med bare salg står ikke inntektsstolpen', !visible(w, 'report-incomes'));
+      w.UI.showMonthReport(w.Save.load());
       // Spolingen kan stoppe på et valg før månedsslutt: da hadde ikke siste måned datterselskaper ennå.
       var lastM = w.Save.load().monthHistory.slice(-1)[0] || {};
       var hasSubs = !!(lastM.subRevenue || lastM.subCost);

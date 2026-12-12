@@ -28,7 +28,7 @@ var Engine = (function () {
       investorNextDay: Config.investor.firstOfferDay,
       nextId: 1,
       today: null,
-      month: { revenue: 0, cost: 0, startCash: Config.startMoney, costs: {} },
+      month: { revenue: 0, cost: 0, startCash: Config.startMoney, costs: {}, incomes: {} },
       lastMonthProfit: 0,
       totals: { revenue: 0, cost: 0, sold: 0 },
       history: [Config.startMoney],
@@ -516,6 +516,18 @@ var Engine = (function () {
 
   // Alle kostnader går hit (fase 19), så månedsrapporten kan vise hvor pengene gikk.
   // Kategorier: Config.costCategories.
+  // Fase 111: inntekter på ett sted, som addCost. Kassa, month.revenue, totals.revenue og fordelingen per kategori
+  // (Config.incomeCategories). opts.cash === false: bare regnskapet, når kassa føres et annet sted (kredittsalg,
+  // datterselskaper og flyselskapet som legger inn resultatet netto).
+  function addIncome(state, amount, cat, opts) {
+    if (!(amount > 0)) return;
+    if (!opts || opts.cash !== false) state.money += amount;
+    state.month.revenue += amount;
+    state.totals.revenue += amount;
+    if (!state.month.incomes) state.month.incomes = {};
+    var c = cat || 'annet';
+    state.month.incomes[c] = (state.month.incomes[c] || 0) + amount;
+  }
   function addCost(state, amount, cat) {
     state.month.cost += amount;
     state.totals.cost += amount;
@@ -653,29 +665,10 @@ var Engine = (function () {
         addCost(state, overhead, 'konsern');
       }
       var towerRent = Projects.rentIncome(state);   // fase 22: leietakerne i landemerket
-      if (towerRent > 0) {
-        state.money += towerRent;
-        state.month.revenue += towerRent;
-        state.totals.revenue += towerRent;
-      }
-      var cityRent = NewCity.rentMonthly(state);   // fase 105: leie fra den nye byen
-      if (cityRent > 0) {
-        state.money += cityRent;
-        state.month.revenue += cityRent;
-        state.totals.revenue += cityRent;
-      }
-      var supplierIncome = Supply.ownedIncome(state);   // fase 23: leverandørene du eier, selger også til andre
-      if (supplierIncome > 0) {
-        state.money += supplierIncome;
-        state.month.revenue += supplierIncome;
-        state.totals.revenue += supplierIncome;
-      }
-      var royalty = Franchise.monthly(state);   // fase 32: andelen av franchisenes omsetning
-      if (royalty > 0) {
-        state.money += royalty;
-        state.month.revenue += royalty;
-        state.totals.revenue += royalty;
-      }
+      addIncome(state, towerRent, 'leie');
+      addIncome(state, NewCity.rentMonthly(state), 'leie');   // fase 105: leie fra den nye byen
+      addIncome(state, Supply.ownedIncome(state), 'leverandorer');   // fase 23: leverandørene du eier, selger også til andre
+      addIncome(state, Franchise.monthly(state), 'royalty');   // fase 32: andelen av franchisenes omsetning
       var storage = Supply.monthlyStorageCost(state);
       if (storage > 0) {
         addBill(state, 'rent', 'Lagerleie', storage, state.day);
@@ -751,8 +744,7 @@ var Engine = (function () {
     Credit.daily(state);   // fase 31: ny karakter etter purringer, én gang per dag
 
     // 9. Regnskap
-    state.month.revenue += t.revenue;
-    state.totals.revenue += t.revenue;
+    addIncome(state, t.revenue, 'salg', { cash: false });   // fase 111: kassa får pengene ved salget og når kundene betaler
     state.totals.sold += t.sold;
 
 
@@ -804,10 +796,7 @@ var Engine = (function () {
   function closeMonth(state) {
     // Rente på penger i kassa
     if (state.money > 0) {
-      var interestIn = Math.round(state.money * Config.cashInterestRate / 12);
-      state.money += interestIn;
-      state.month.revenue += interestIn;
-      state.totals.revenue += interestIn;
+      addIncome(state, Math.round(state.money * Config.cashInterestRate / 12), 'renter');
     }
     // Skatt på overskuddet i hjemmebedriften (datterselskapene skattes i sine land).
     // Underskudd kan trekkes fra senere.
@@ -835,6 +824,8 @@ var Engine = (function () {
     state.lastMonthOperating = profit + invest;
     var costs = {};
     Object.keys(state.month.costs || {}).forEach(function (k) { costs[k] = Math.round(state.month.costs[k]); });
+    var incomes = {};   // fase 111
+    Object.keys(state.month.incomes || {}).forEach(function (k) { incomes[k] = Math.round(state.month.incomes[k]); });
     state.monthHistory.push({
       month: state.day / Config.monthLength, endDay: state.day,
       revenue: Math.round(state.month.revenue), cost: Math.round(state.month.cost), profit: Math.round(profit),
@@ -842,7 +833,7 @@ var Engine = (function () {
       // Fase 20: til statistikkgrafen måned for måned i det første året
       valuation: Math.round(valuation(state)), employees: Group.employeeCount(state), netWorth: Math.round(Personal.netWorth(state)),
       // Fase 19: kostnadene per kategori, datterselskapene for seg (kostnad inkl. skatt) og nye rekorder
-      costs: costs, subRevenue: Math.round(state.month.subRevenue || 0),
+      costs: costs, incomes: incomes, subRevenue: Math.round(state.month.subRevenue || 0),
       subCost: Math.round((state.month.subCost || 0) + (state.month.subTax || 0)),
       records: monthRecords(state, profit, state.month.revenue),
       invest: Math.round(invest), operating: Math.round(profit + invest)   // fase 70
@@ -852,7 +843,7 @@ var Engine = (function () {
     Credit.monthly(state);   // fase 30
     inArea('privat', function () { Charity.monthly(state); });
     if (state.day % (Config.monthLength * 12) === 0) recordYear(state);
-    state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {} };
+    state.month = { revenue: 0, cost: 0, startCash: state.money, subNet: 0, subTax: 0, subRevenue: 0, subCost: 0, costs: {}, incomes: {} };
   }
 
   // Rekorder (fase 19): første overskudd, beste resultat og høyeste omsetning noensinne.
@@ -1167,7 +1158,7 @@ var Engine = (function () {
     tick: tick,
     log: addLog,
     inArea: inArea,
-    addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
+    addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
     bondPlan: bondPlan, bondOptions: bondOptions, issueBond: issueBond,
     addBill: addBill,

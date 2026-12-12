@@ -83,9 +83,7 @@ var Franchise = (function () {
     fr.applicants = null;
     fr.list.push(f);
     fr.sold += 1;
-    state.money += amount;
-    state.month.revenue += amount;
-    state.totals.revenue += amount;
+    Engine.addIncome(state, amount, 'franchise');
     Engine.log(state, 'good', '🤝 Du solgte en franchise i ' + f.town + ' for ' + Engine.formatMoney(amount) + '. Du får ' +
       Math.round(cfg().royalty * 100) + ' % av omsetningen deres hver måned.');
     if (fr.sold === 1) Timeline.add(state, '🤝', state.business.name + ' solgte sin første franchise, i ' + f.town + '.', { key: 'franchise-1' });
@@ -264,9 +262,7 @@ var Franchise = (function () {
     var f = { id: state.nextId++, market: marketId, quality: Math.round((ac().qualityMin + rnd() * ac().qualitySpan) * 100) / 100, day: state.day, month: 0, total: 0 };
     var amount = abroadFee(state, marketId);
     fr.abroad.push(f);
-    state.money += amount;
-    state.month.revenue += amount;
-    state.totals.revenue += amount;
+    Engine.addIncome(state, amount, 'franchise');
     Engine.log(state, 'good', '🌍 Du solgte retten til å drive ' + state.business.name + ' i ' + m.name + ' for ' + Engine.formatMoney(amount) + '. Du får ' +
       Math.round(ac().royalty * 100) + ' % av omsetningen der hver måned.');
     Timeline.add(state, '🌍', state.business.name + ' åpnet i ' + m.name + ' gjennom en franchisetaker.', { key: 'franchise-abroad-' + marketId });

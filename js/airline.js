@@ -461,8 +461,7 @@ var Airline = (function () {
   function book(state, rev, cost) {
     var net = rev - cost;
     state.money += net;
-    state.month.revenue += rev;
-    state.totals.revenue += rev;
+    Engine.addIncome(state, rev, 'datterselskaper', { cash: false });   // fase 111: kassa får resultatet netto over
     Engine.addCost(state, cost, 'konsern');
     state.month.subRevenue = (state.month.subRevenue || 0) + rev;
     state.month.subCost = (state.month.subCost || 0) + cost;

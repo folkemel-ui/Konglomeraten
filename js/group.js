@@ -773,8 +773,7 @@ var Group = (function () {
         cost += minority;
       }
       state.money += profit;
-      state.month.revenue += revenue;
-      state.totals.revenue += revenue;
+      Engine.addIncome(state, revenue, 'datterselskaper', { cash: false });   // fase 111: kassa får resultatet netto over
       Engine.addCost(state, cost, 'konsern');
       state.month.subRevenue = (state.month.subRevenue || 0) + revenue;
       state.month.subCost = (state.month.subCost || 0) + cost;

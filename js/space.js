@@ -329,11 +329,7 @@ var Space = (function () {
     }
     SpaceBiz.tick(state);   // fase 22: satellitter, romturisme og månebase
     var income = monthlyIncome(state) / Config.monthLength;
-    if (income > 0) {
-      state.money += income;
-      state.month.revenue += income;
-      state.totals.revenue += income;
-    }
+    Engine.addIncome(state, income, 'romfart');
     if (state.day % Config.monthLength === 0) {
       // Første måned betales bare for dagene selskapet har funnes.
       var days = Math.min(Config.monthLength, state.day - s.founded + 1);

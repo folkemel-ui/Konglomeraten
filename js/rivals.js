@@ -386,9 +386,7 @@ var Rivals = (function () {
       state.ranking.values[id] = x.value;
       var d = Math.round(x.value * tk().yield / 12);
       x.dividends += d;
-      state.money += d;
-      state.month.revenue += d;
-      state.totals.revenue += d;
+      Engine.addIncome(state, d, 'datterselskaper');
       state.month.subRevenue = (state.month.subRevenue || 0) + d;
       state.month.subNet = (state.month.subNet || 0) + d;
     });

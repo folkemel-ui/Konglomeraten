@@ -119,11 +119,7 @@ var SpaceBiz = (function () {
       }
     }
     var income = monthlyIncome(state) / Config.monthLength;
-    if (income > 0) {
-      state.money += income;
-      state.month.revenue += income;
-      state.totals.revenue += income;
-    }
+    Engine.addIncome(state, income, 'romfart');
     if (state.day % Config.monthLength === 0) monthly(state);
     Frontier.tick(state);   // fase 38: asteroider, solkraft og månebyen
   }

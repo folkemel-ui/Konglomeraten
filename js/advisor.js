@@ -142,6 +142,7 @@ var Advisor = (function () {
       mood: mood(m, prev),
       records: (m.records || []).map(function (id) { return RECORDS[id]; }).filter(Boolean),
       costs: costBreakdown(m, prev),
+      incomes: incomeBreakdown(m, prev),   // fase 111
       split: m.subRevenue || m.subCost ? {
         home: { revenue: m.revenue - m.subRevenue, cost: m.cost - m.subCost, profit: (m.revenue - m.subRevenue) - (m.cost - m.subCost) },
         group: { revenue: m.subRevenue, cost: m.subCost, profit: m.subRevenue - m.subCost },
@@ -191,6 +192,25 @@ var Advisor = (function () {
     var grew = null;
     list.forEach(function (c) {
       if (c.id === 'investering' || c.change === null || c.change < 1000 || c.change < c.before * 0.1) return;   // fase 70: investeringer er valg, ikke en kostnad som løper
+      if (!grew || c.change > grew.change) grew = c;
+    });
+    list.forEach(function (c) { c.share = c.value / total; c.grew = c === grew; });
+    return { list: list, total: total, grew: grew ? grew.id : null };
+  }
+
+  // Fase 111: hvor inntektene kom fra, per kategori. Vises bare når det er mer enn én kilde. «grew» er den som økte mest.
+  function incomeBreakdown(m, prev) {
+    if (!m.incomes) return null;
+    var pi = prev && prev.incomes ? prev.incomes : null;
+    var list = Config.incomeCategories.map(function (c) {
+      var v = m.incomes[c.id] || 0, before = pi ? pi[c.id] || 0 : null;
+      return { id: c.id, label: c.label, color: c.color, value: v, change: before === null ? null : v - before, before: before };
+    }).filter(function (c) { return c.value > 0; });
+    var total = list.reduce(function (s, c) { return s + c.value; }, 0);
+    if (total <= 0 || list.length < 2) return null;
+    var grew = null;
+    list.forEach(function (c) {
+      if (c.change === null || c.change < 1000 || c.change < c.before * 0.1) return;
       if (!grew || c.change > grew.change) grew = c;
     });
     list.forEach(function (c) { c.share = c.value / total; c.grew = c === grew; });

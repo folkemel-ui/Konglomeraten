@@ -1621,6 +1621,19 @@ var Config = {
     { id: 'konsern', label: 'Konsern', color: 'sub' },
     { id: 'annet', label: 'Annet', color: 'other' }
   ],
+  // Fase 111: inntektene per kategori (Engine.addIncome), vist i månedsrapporten. Fargene er de samme klassene som kostnadene.
+  incomeCategories: [
+    { id: 'salg', label: 'Salg', color: 'good' },
+    { id: 'datterselskaper', label: 'Datterselskaper', color: 'sub' },
+    { id: 'leie', label: 'Leie', color: 'demand' },
+    { id: 'leverandorer', label: 'Leverandører', color: 'mix' },
+    { id: 'royalty', label: 'Royalty', color: 'warn' },
+    { id: 'franchise', label: 'Franchise', color: 'accent' },
+    { id: 'patenter', label: 'Patenter', color: 'insure' },
+    { id: 'romfart', label: 'Romfart', color: 'invest' },
+    { id: 'renter', label: 'Renter', color: 'muted' },
+    { id: 'annet', label: 'Annet', color: 'other' }
+  ],
   // Logg-områdene i månedsrapporten
   logAreas: [
     { id: 'drift', label: 'Drift', icon: '🏪' },
