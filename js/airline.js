@@ -375,6 +375,21 @@ var Airline = (function () {
     }
     return best;
   }
+  // Fase 126: rutene du ikke har ennå, med forslaget for hver. Først de du kan åpne nå (best resultat først),
+  // så de som trenger et annet fly, og til slutt de som er for langt for alle flytypene.
+  // kind: 'open' | 'plane' (når fram, men mangler fly eller ledige flytimer) | 'far'.
+  function rankDestinations(state) {
+    var list = destinations(state).filter(function (d) { return !d.open; });
+    list.forEach(function (d) {
+      if (!d.types.length) { d.kind = 'far'; d.monthly = null; return; }
+      var sg = suggest(state, d.id), p = routePlan(state, d.id, sg.type, sg.weekly, sg.price);
+      d.plan = p; d.monthly = p.monthly; d.kind = p.problem ? 'plane' : 'open';
+    });
+    var order = { open: 0, plane: 1, far: 2 };
+    return list.sort(function (a, b) {
+      return (order[a.kind] - order[b.kind]) || (a.kind === 'far' ? a.km - b.km : (b.monthly - a.monthly) || (a.km - b.km));
+    });
+  }
   // Forslag til en ny rute: avganger som passer etterspørselen (innenfor det flyene rekker) og prisen som gir mest.
   function suggest(state, to, typeId) {
     var t = type(typeId || bestType(state, to)), max = air(state) ? maxWeekly(state, to, t.id) : 0;
@@ -729,7 +744,7 @@ var Airline = (function () {
     ensure: ensure, air: air, type: type, countries: countries, name: name, startProblem: startProblem, start: start,
     fleetCount: fleetCount, buyProblem: buyProblem, buyPlane: buyPlane, sellProblem: sellProblem, sellPlane: sellPlane, fleetText: fleetText, planes: planes,
     distance: distance, km: km, fairPrice: fairPrice, baseDemand: baseDemand, demand: demand, routeHours: routeHours, hoursUsed: hoursUsed, hoursFree: hoursFree,
-    maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
+    maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, rankDestinations: rankDestinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
     pricePlan: pricePlan, priceAll: priceAll, setAutoPrice: setAutoPrice, routesNow: routesNow, trouble: trouble, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
     // Fase 75
     upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,

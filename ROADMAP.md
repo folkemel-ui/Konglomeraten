@@ -1594,8 +1594,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `konglomerat-subs-open` (`market:<land>`/`sector:<bransje>` → åpen eller lukket); det du har valgt selv, gjelder på alle bredder
 
 ## Fase 126 – Flyselskapet: ny rute og en ryddigere tabell
-- [ ] «Ny rute» velger den beste ruten du kan åpne først, og land utenfor rekkevidde står nederst eller grå (i dag står Sydney først, «for langt»)
-- [ ] Prisknappen og «⋯» står i egne kolonner, så hver rute er én linje i tabellen; flåten og drivstoffet kan legges bak faner i kortet (i dag 1 432 px høyt)
+- [x] «Ny rute» velger den beste ruten du kan åpne først, og land utenfor rekkevidde står nederst eller grå (i dag står Sydney først, «for langt»)
+  - `Airline.rankDestinations` (kan åpnes nå etter resultat → trenger et annet fly → for langt); listen er delt i tre grupper, med resultat per måned for rutene du kan åpne. Forslaget følger den beste ruten til du velger et annet sted selv
+- [x] Prisknappen og «⋯» står i egne kolonner, så hver rute er én linje i tabellen; flåten og drivstoffet kan legges bak faner i kortet (i dag 1 432 px høyt)
+  - Kolonnene «Beste pris» og «⋯». Fanene Ruter (tabellen først, så ny rute), Flåten og Drivstoff og koblinger. Med 8 ruter: 953, 590 og 535 px
 
 ## Fase 127 – Penger: privatøkonomien i én oversikt
 - [ ] Kort øverst i Privat → Penger: penger inn og ut siste måned, fordelt på kilde (lønn, utbytte fra børsen, aksjer i rivaler, leie, fondsutbytte, styrehonorar, fotballklubben, salg) og bruk (eiendeler, gaver, kjøp, investeringer)

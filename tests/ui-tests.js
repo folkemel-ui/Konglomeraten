@@ -1102,6 +1102,29 @@
       w.Airline.setAutoPrice(g74, false);
       g74.airline.routes.forEach(function (r, i) { r.price = prices103[i]; });   // tilbake, så testene etter ser samme ruter
       w.UI.render(g74, 0);
+      // Fase 126: fanene i flykortet, den beste nye ruten først og egne kolonner for pris og «⋯»
+      var oldPane126 = w.localStorage.getItem('konglomerat-pane-airline-card');
+      var tabs126 = w.document.querySelectorAll('#air-tabs [data-pane-btn]');
+      w.document.querySelector('#air-tabs [data-pane-btn="air-pane-fleet"]').click();
+      var fleetOn126 = !w.document.getElementById('air-pane-fleet').hidden && w.document.getElementById('air-pane-routes').hidden;
+      w.UI.render(g74, 0);
+      var kept126 = !w.document.getElementById('air-pane-fleet').hidden;
+      w.document.querySelector('#air-tabs [data-pane-btn="air-pane-routes"]').click();
+      report('Fase 126: flykortet har fanene Ruter, Flåten og Drivstoff, og valget står', tabs126.length === 3 && fleetOn126 && kept126 &&
+        !w.document.getElementById('air-pane-routes').hidden && !!w.document.querySelector('#air-pane-fleet #air-buy-long') && !!w.document.querySelector('#air-pane-fuel #air-links'),
+        tabs126.length + ' ' + fleetOn126 + ' ' + kept126);
+      report('Fase 126: rutetabellen står over skjemaet for ny rute', !!w.document.querySelector('#air-routes-box .air-table') && !!w.document.querySelector('#air-new-box #air-to'));
+      var to126 = w.document.getElementById('air-to'), rank126 = w.Airline.rankDestinations(g74);
+      var groups126 = Array.prototype.map.call(to126.querySelectorAll('optgroup'), function (g) { return g.label; });
+      var far126 = Array.prototype.filter.call(to126.options, function (o) { return o.disabled; });
+      report('Fase 126: «Ny rute» velger den beste ruten du kan åpne, og for langt står nederst og grått', to126.value === rank126[0].id && rank126[0].kind === 'open' &&
+        groups126[0] === 'Kan åpnes nå' && groups126[groups126.length - 1] === 'For langt for flyene' && far126.length > 0 &&
+        far126.every(function (o) { return o.parentNode.label === 'For langt for flyene'; }) && /\/mnd/.test(to126.options[0].textContent),
+        to126.value + ' · ' + groups126.join(' | ') + ' · ' + to126.options[0].textContent);
+      var row126 = w.document.getElementById('air-row-tyskland');
+      report('Fase 126: prisknappen og «⋯» har egne kolonner', !!row126.querySelector('td.air-best') && !!row126.querySelector('td.air-menu details') &&
+        w.document.querySelectorAll('.air-table thead th').length === 9, row126 ? row126.textContent.slice(0, 120) : 'mangler');
+      if (oldPane126 === null) w.localStorage.removeItem('konglomerat-pane-airline-card'); else w.localStorage.setItem('konglomerat-pane-airline-card', oldPane126);
       // Fase 104: en ny by
       var g104 = w.Engine.newGame('kaffebar', 'Bybaren', 'Kari Berg');
       w.Engine.ensureFields(g104);
