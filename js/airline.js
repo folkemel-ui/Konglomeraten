@@ -22,6 +22,7 @@ var Airline = (function () {
     }
     if (a.nextPlane === undefined) a.nextPlane = a.planes.length + 1;
     if (a.hedge === undefined) a.hedge = null;
+    if (a.autoPrice === undefined) a.autoPrice = false;   // fase 103
     a.routes.forEach(function (r) { if (r.lcc === undefined) r.lcc = null; });
     a.planes.forEach(function (p) { if (p.name === undefined) p.name = null; if (!p.reg) p.reg = registration(p.id); });   // fase 76
     recount(a);
@@ -53,7 +54,7 @@ var Airline = (function () {
     var k = cfg();
     state.money -= k.startCost;
     Engine.addInvest(state, k.startCost);
-    state.airline = { name: name(state), founded: state.day, fuel: k.fuel.start, fleet: {}, planes: [], nextPlane: 1, hedge: null, routes: [], nextRoute: 1,
+    state.airline = { name: name(state), founded: state.day, fuel: k.fuel.start, fleet: {}, planes: [], nextPlane: 1, hedge: null, autoPrice: false, routes: [], nextRoute: 1,
       month: emptyMonth(), last: null, history: [], totalPax: 0, bought: 0 };
     recount(state.airline);
     log(state, 'good', '✈️ ' + state.airline.name + ' er startet, med knutepunkt i ' + World.market(k.hub).city + '. Kjøp fly og åpne de første rutene.');
@@ -416,6 +417,37 @@ var Airline = (function () {
     milestones(state);   // fase 76: en rute som bytter til langdistansefly
     return true;
   }
+  // ---------- Fase 103: prisene følger sesongen ----------
+  // Hva «Juster alle priser» gjør nå: hver rute til bestPrice. gain = mer per måned før faste kostnader og skatt.
+  function pricePlan(state) {
+    var a = air(state), changes = [];
+    if (a) a.routes.forEach(function (r) {
+      var bp = bestPrice(state, r.to, r.type, r.weekly);
+      if (bp === r.price) return;
+      var now = week(state, r), then = week(state, { to: r.to, type: r.type, weekly: r.weekly, price: bp });
+      changes.push({ id: r.id, to: r.to, from: r.price, price: bp, gain: Math.round((then.profit - now.profit) * 30 / 7) });
+    });
+    return { changes: changes, gain: changes.reduce(function (s, x) { return s + x.gain; }, 0) };
+  }
+  // Setter alle rutene til den beste prisen. auto = fra den automatiske prisingen ved månedsskiftet (kortere logglinje).
+  function priceAll(state, auto) {
+    var plan = pricePlan(state);
+    if (!plan.changes.length) return plan;
+    plan.changes.forEach(function (x) { route(state, x.id).price = x.price; });
+    var up = plan.changes.filter(function (x) { return x.price > x.from; }).length, down = plan.changes.length - up;
+    var how = (up ? up + ' opp' : '') + (up && down ? ', ' : '') + (down ? down + ' ned' : '');
+    if (auto) log(state, 'info', '✈️ Prisene er justert for ' + Config.monthNames[Engine.calendar(state.day).month] + ': ' + how + '.');
+    else log(state, 'good', '✈️ Prisene på ' + plan.changes.length + (plan.changes.length === 1 ? ' rute' : ' ruter') + ' er justert (' + how + '), rundt ' + fmt(plan.gain) + ' mer i måneden.');
+    return plan;
+  }
+  // Bryteren: prisene justeres på første dag i hver måned (og med en gang når den slås på).
+  function setAutoPrice(state, on) {
+    var a = air(state);
+    if (!a) return false;
+    a.autoPrice = !!on;
+    if (on) priceAll(state, true);
+    return true;
+  }
   function closeRoute(state, id) {
     var a = air(state), r = route(state, id);
     if (!r) return false;
@@ -562,6 +594,7 @@ var Airline = (function () {
     var f = cfg().fuel, r = Investments.dayNoise(state.day, 7400);
     a.fuel = Math.max(f.min, Math.min(f.max, a.fuel + (1 - a.fuel) * f.pull + (r() - 0.5) * f.swing));
     groundTick(state);   // fase 75
+    if (a.autoPrice && Engine.calendar(state.day).dayOfMonth === 1) priceAll(state, true);   // fase 103: ny måned, ny sesong
     hedgeTick(state);
     var avail = {};
     cfg().types.forEach(function (t) { avail[t.id] = availability(state, t.id); });
@@ -651,7 +684,7 @@ var Airline = (function () {
     fleetCount: fleetCount, buyProblem: buyProblem, buyPlane: buyPlane, sellProblem: sellProblem, sellPlane: sellPlane, fleetText: fleetText, planes: planes,
     distance: distance, km: km, fairPrice: fairPrice, baseDemand: baseDemand, demand: demand, routeHours: routeHours, hoursUsed: hoursUsed, hoursFree: hoursFree,
     maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
-    routesNow: routesNow, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
+    pricePlan: pricePlan, priceAll: priceAll, setAutoPrice: setAutoPrice, routesNow: routesNow, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
     // Fase 75
     upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,
     returnCost: returnCost, returnProblem: returnProblem, returnLease: returnLease, season: season, lccShare: lccShare, fuelPrice: fuelPrice,

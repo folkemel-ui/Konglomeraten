@@ -3001,3 +3001,7 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 /* Fase 102: rutetabellen viser nå og forrige måned */
 .air-table .air-now .air-was { display: block; }
 .air-table .air-loss { display: block; max-width: 22em; }
+
+/* Fase 103: prisene i flyselskapet */
+.air-price-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 4px 0 8px; }
+.air-price-bar .air-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }

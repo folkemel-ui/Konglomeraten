@@ -263,6 +263,7 @@ var UIGroup = (function () {
       });
       panel.addEventListener('change', function (e) {
         if (e.target.dataset.manage) { holdOrder(Number(e.target.dataset.manage)); handlers.group('manage', Number(e.target.dataset.manage), e.target.value); }
+        if (e.target.id === 'air-auto-price') { handlers.group('airAuto', null, e.target.checked ? 'on' : 'off'); return; }   // fase 103
         if (e.target.dataset.regionAuto) { handlers.group('regionAuto', e.target.dataset.region, e.target.dataset.regionAuto + ':' + (e.target.checked ? 'on' : 'off')); return; }   // fase 68
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
@@ -2493,6 +2494,7 @@ var UIGroup = (function () {
       if (r) handlers.groupUndo('airSet', r.id, [r.type, r.weekly + (a === 'air-more' ? 1 : -1), r.price].join(':'));
       return;
     }
+    if (a === 'air-price-all') { handlers.groupUndo('airPriceAll'); return; }   // fase 103: kan angres
     if (a === 'air-price') {
       var r2 = A.route(st, Number(b.dataset.arg));
       if (r2) handlers.groupUndo('airSet', r2.id, [r2.type, r2.weekly, A.bestPrice(st, r2.to, r2.type, r2.weekly)].join(':'));
@@ -2568,7 +2570,7 @@ var UIGroup = (function () {
     var box = $('airline'), card = $('airline-card');
     if (!box) return;
     var a = state.airline, A = Airline, sum = $('airline-summary');
-    var key = a ? JSON.stringify([a.planes.map(function (p) { return [p.id, p.down > state.day]; }), a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit, r.lcc && r.lcc.price]; }),
+    var key = a ? JSON.stringify([a.planes.map(function (p) { return [p.id, p.down > state.day]; }), a.routes.map(function (r) { return [r.id, r.type, r.weekly, r.price, r.last && r.last.profit, r.lcc && r.lcc.price]; }), a.autoPrice,
       a.last && a.last.day, Math.round(a.fuel * 100), a.hedge, airTo, airType, Math.floor(state.money / 1e7), state.subsidiaries.length, Engine.calendar(state.day).month,
       a.planes.map(function (p) { return p.name; }), airNaming, Math.floor(state.day / 30)])
       : 'none|' + (A.startProblem(state) || '') + Math.floor(state.money / 1e7);
@@ -2688,6 +2690,14 @@ var UIGroup = (function () {
       // Fase 102: tallene nå (sesong og pris i dag), med forrige måned under.
       box.appendChild(h('h3', { class: 'section-title', text: 'Ruter · nå, per måned' + (last ? ' (forrige måned under)' : '') }));
       var nowAll = A.routesNow(state);
+      // Fase 103: alle prisene på én gang, eller automatisk ved hvert månedsskifte.
+      var pp = A.pricePlan(state), auto = h('input', { type: 'checkbox', id: 'air-auto-price' });
+      auto.checked = !!a.autoPrice;
+      var priceAllBtn = pp.changes.length ? h('button', { class: 'small', id: 'air-price-all', 'data-action': 'air-price-all',
+        text: 'Juster alle priser' + (pp.gain >= 1000 ? ' (+' + short(pp.gain) + '/mnd)' : '') }) : null;
+      box.appendChild(h('div', { class: 'air-price-bar' }, [priceAllBtn,
+        h('label', { class: 'air-auto' }, [auto, document.createTextNode(' Juster prisene automatisk hver måned')]),
+        !priceAllBtn ? h('span', { class: 'muted small', text: 'Alle prisene er de beste nå.' }) : null]));
       var table = h('table', { class: 'outlet-table air-table' }, [h('thead', null, [h('tr', null, ['Rute', 'Avstand', 'Fly', 'Avganger', 'Pris', 'Belegg', 'Resultat', ''].map(function (t) { return h('th', { text: t }); }))])]);
       var body = h('tbody');
       a.routes.slice().sort(function (x, y) { return A.km(x.to) - A.km(y.to); }).forEach(function (r) {

@@ -142,6 +142,8 @@
       case 'airBuy': Airline.buyPlane(state, a); break;
       case 'airSell': Airline.sellPlane(state, a); break;
       case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
+      case 'airPriceAll': Airline.priceAll(state); break;   // fase 103
+      case 'airAuto': Airline.setAutoPrice(state, b === 'on'); break;
       case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
       case 'airClose': Airline.closeRoute(state, Number(a)); break;
       case 'airLease': Airline.leasePlane(state, a); break;      // fase 75
@@ -339,6 +341,7 @@
       if (action === 'airName') return 'Flyet er døpt';
       if (action === 'airRoute') return 'Ruten er åpnet';
       if (action === 'airSet') return 'Ruten er endret';
+      if (action === 'airPriceAll') return 'Prisene er justert';   // fase 103
       return 'Gjort';
     }),
     decide: function (decisionId, choiceId) {

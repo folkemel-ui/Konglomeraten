@@ -1041,6 +1041,18 @@
         w.document.getElementById('air-row-tyskland').classList.contains('warn-row'), text(w, 'air-row-tyskland'));
       g74.airline.fuel = fuel102;
       w.UI.render(g74, 0);
+      // Fase 103: juster alle priser, og bryteren for automatisk pris
+      var pa103 = w.document.getElementById('air-price-all'), au103 = w.document.getElementById('air-auto-price');
+      report('Fase 103: «Juster alle priser» og bryteren står over rutetabellen', !!pa103 && /Juster alle priser/.test(pa103.textContent) && !!au103 && !au103.checked &&
+        !!w.document.querySelector('.air-price-bar + .table-wrap .air-table'), pa103 ? pa103.textContent : 'mangler');
+      var prices103 = g74.airline.routes.map(function (r) { return r.price; });
+      w.Airline.setAutoPrice(g74, true);
+      w.UI.render(g74, 0);
+      report('Fase 103: med bryteren på er prisene de beste, og knappen er borte', w.document.getElementById('air-auto-price').checked &&
+        !w.document.getElementById('air-price-all') && /Alle prisene er de beste nå/.test(text(w, 'airline')), '');
+      w.Airline.setAutoPrice(g74, false);
+      g74.airline.routes.forEach(function (r, i) { r.price = prices103[i]; });   // tilbake, så testene etter ser samme ruter
+      w.UI.render(g74, 0);
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);
