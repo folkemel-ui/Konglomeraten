@@ -1588,8 +1588,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - «Øvelser og testferder» ved raketten (`Space.setDrill`, `Config.space.drill`): 1 % av byggeprisen i måneden, tar bort 10 % av risikoen hver måned, høyst 50 %, stanser selv ved taket og starter på nytt etter en vellykket oppskyting. For mannskap til Mars: 10 mill. i måneden, risiko fra 15 til 7,5 % på fem måneder.
 
 ## Fase 125 – Konsern: tabellen på smal skjerm
-- [ ] Landgruppene i konserntabellen er lukket som standard under ca. 900 px, eller radkortene gjøres mer kompakte (46 selskaper ga 12 483 px på ca. 800 px bredde)
-- [ ] Valget husker hvilke land som er åpne (visningsvalg i localStorage)
+- [x] Landgruppene i konserntabellen er lukket som standard under ca. 900 px, eller radkortene gjøres mer kompakte (46 selskaper ga 12 483 px på ca. 800 px bredde)
+  - Landet (eller bransjen) er en knapp med ▸/▾ og summen på raden; under 900 px er gruppene lukket til du åpner dem, og «Åpne alle»/«Lukk alle» står ved sorteringen
+- [x] Valget husker hvilke land som er åpne (visningsvalg i localStorage)
+  - `konglomerat-subs-open` (`market:<land>`/`sector:<bransje>` → åpen eller lukket); det du har valgt selv, gjelder på alle bredder
 
 ## Fase 126 – Flyselskapet: ny rute og en ryddigere tabell
 - [ ] «Ny rute» velger den beste ruten du kan åpne først, og land utenfor rekkevidde står nederst eller grå (i dag står Sydney først, «for langt»)

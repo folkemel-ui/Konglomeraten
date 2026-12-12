@@ -69,6 +69,12 @@ var UIGroup = (function () {
 
     // Alle knapper i fase 4-panelene bruker data-action.
     document.querySelectorAll('.group-panel').forEach(function (panel) {
+      // Fase 125: ny standard for landgruppene når skjermen blir smal eller bred
+      if (window.matchMedia) {
+        var mq125 = window.matchMedia('(max-width: ' + GROUP_NARROW + 'px)');
+        var onMq = function () { subsKey = null; if (lastState) render(lastState); };
+        if (mq125.addEventListener) mq125.addEventListener('change', onMq); else if (mq125.addListener) mq125.addListener(onMq);
+      }
       panel.addEventListener('click', function (e) {
         var b = e.target.closest('[data-action]');
         if (!b || b.disabled) return;
@@ -113,6 +119,8 @@ var UIGroup = (function () {
         if (a === 'to-bills') { UI.goTo('drift', 'cashflow'); return; }
         if (a === 'group-name') { handlers.group('groupName', $('group-name').value); return; }   // fase 45
         if (a === 'subs-more') { subsLimit = Infinity; subsKey = null; if (lastState) render(lastState); return; }   // fase 31
+        if (a === 'group-toggle') { setGroupOpen(b.dataset.key, !groupOpen(b.dataset.key)); subsKey = null; if (lastState) render(lastState); return; }   // fase 125
+        if (a === 'group-all') { setAllGroups(b.dataset.keys.split(','), b.dataset.arg === 'open'); subsKey = null; if (lastState) render(lastState); return; }
         if (a === 'mega-pick') { megaPick = b.dataset.arg; projectsKey = null; if (lastState) render(lastState); return; }   // fase 34
         if (a === 'mega-sort') { try { localStorage.setItem('konglomerat-mega-sort', b.dataset.arg); } catch (e) {} projectsKey = null; if (lastState) render(lastState); return; }   // fase 65
         if (a === 'build-project') {
@@ -1152,7 +1160,7 @@ var UIGroup = (function () {
     // tabellen på nytt – det betyr mye med mange datterselskaper og høy hastighet).
     var order = subsOrder(state);
     var grouping = currentGrouping(state);
-    var key = sortKey + '|' + grouping + '|' + (filterMarket || '') + '|' + (filterSector || '') + '|' + subsLimit + '|' + Math.floor((state.day - 1) / Config.monthLength) + '|' + order.map(function (s) {
+    var key = sortKey + '|' + grouping + '|' + openSig(state, grouping) + '|' + (filterMarket || '') + '|' + (filterSector || '') + '|' + subsLimit + '|' + Math.floor((state.day - 1) / Config.monthLength) + '|' + order.map(function (s) {
       return s.id + ':' + s.level + ':' + s.management + ':' + (s.director ? s.director.id : '') + ':' + s.name + (s.listed ? ':L' : '');
     }).join(',');
     if (key === subsKey && el.subsidiaries.querySelector('table')) {
@@ -1200,6 +1208,12 @@ var UIGroup = (function () {
         groupSel.appendChild(opt);
       });
       tools.appendChild(groupSel);
+      if (grouping !== 'none') {
+        var gKeys = groupList(order, grouping).map(function (g) { return g.key; });
+        var allOpen = gKeys.every(groupOpen);
+        tools.appendChild(h('button', { type: 'button', class: 'small secondary', id: 'subs-group-all', 'data-action': 'group-all',
+          'data-arg': allOpen ? 'close' : 'open', 'data-keys': gKeys.join(','), text: allOpen ? 'Lukk alle' : 'Åpne alle' }));
+      }
     }
     if (filterMarket || filterSector) {
       tools.appendChild(h('span', { class: 'filter-chip' }, [
@@ -1224,17 +1238,23 @@ var UIGroup = (function () {
     var body = h('tbody');
     var groups = groupList(list, grouping);
     var rows = 0;   // fase 31: de første SUBS_FIRST radene, resten med «Vis alle»
+    var hidden = 0;   // fase 125: selskaper i lukkede grupper
     groups.forEach(function (g) {
       if (rows >= subsLimit) return;
+      var open = !g.label || groupOpen(g.key);
       if (g.label) {
         var meta = h('span', { class: 'meta' });
-        var row = h('tr', { class: 'group-row' }, [h('td', { colspan: '7' }, [h('strong', { text: g.label }), meta])]);
+        var toggle = h('button', { type: 'button', class: 'link-button group-toggle', 'data-action': 'group-toggle', 'data-key': g.key,
+          'aria-expanded': open ? 'true' : 'false', title: open ? 'Lukk ' + g.label : 'Vis selskapene i ' + g.label },
+          [h('span', { class: 'group-caret', 'aria-hidden': 'true', text: open ? '▾' : '▸' }), h('strong', { text: g.label })]);
+        var row = h('tr', { class: 'group-row' + (open ? '' : ' closed'), id: 'group-row-' + g.key.replace(':', '-') }, [h('td', { colspan: '7' }, [toggle, meta])]);
         groupRows.push({ subs: g.subs, meta: meta });
         body.appendChild(row);
       }
+      if (!open) { hidden += g.subs.length; return; }
       g.subs.forEach(function (sub) { if (rows++ < subsLimit) body.appendChild(subRow(state, sub)); });
     });
-    if (list.length > subsLimit) {
+    if (list.length - hidden > subsLimit) {
       body.appendChild(h('tr', { class: 'more-row' }, [h('td', { colspan: '7' }, [
         h('button', { class: 'small secondary', 'data-action': 'subs-more', text: 'Vis alle ' + list.length + ' selskaper' }),
         h('span', { class: 'muted small', text: ' Viser ' + subsLimit + ' av ' + list.length + '.' })
@@ -1300,7 +1320,7 @@ var UIGroup = (function () {
     list.forEach(function (s) {
       var id = grouping === 'market' ? s.market : s.sector;
       if (!map[id]) {
-        map[id] = { label: grouping === 'market' ? World.market(id).name : Config.sectors[id].label, subs: [] };
+        map[id] = { key: grouping + ':' + id, label: grouping === 'market' ? World.market(id).name : Config.sectors[id].label, subs: [] };
         out.push(map[id]);
       }
       map[id].subs.push(s);
@@ -1308,6 +1328,31 @@ var UIGroup = (function () {
     var rank = function (g) { return Math.min.apply(null, g.subs.map(Group.problemRank)); };
     var sum = function (g) { return g.subs.reduce(function (t, s) { return t + s.lastMonthProfit; }, 0); };
     return out.sort(function (a, b) { return (rank(a) - rank(b)) || (sum(b) - sum(a)); });
+  }
+
+  // Fase 125: gruppene kan lukkes. På smal skjerm (under GROUP_NARROW px) er de lukket til du åpner dem;
+  // det du har åpnet eller lukket selv, huskes i localStorage (visningsvalg, ikke i state).
+  var GROUP_NARROW = 900, GROUP_STORE = 'konglomerat-subs-open';
+  var openStore = null;
+  function narrowScreen() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: ' + GROUP_NARROW + 'px)').matches);
+  }
+  function openMap() {
+    if (!openStore) {
+      try { openStore = JSON.parse(localStorage.getItem(GROUP_STORE) || '{}') || {}; } catch (e) { openStore = {}; }
+    }
+    return openStore;
+  }
+  function saveOpen() { try { localStorage.setItem(GROUP_STORE, JSON.stringify(openMap())); } catch (e) {} }
+  function groupOpen(key) {
+    var m = openMap();
+    return m.hasOwnProperty(key) ? !!m[key] : !narrowScreen();
+  }
+  function setGroupOpen(key, open) { openMap()[key] = !!open; saveOpen(); }
+  function setAllGroups(keys, open) { var m = openMap(); keys.forEach(function (k) { m[k] = !!open; }); saveOpen(); }
+  function openSig(state, grouping) {
+    if (grouping === 'none') return '';
+    return (narrowScreen() ? 'n' : 'w') + JSON.stringify(openMap());
   }
 
   // Sumraden for hver gruppe: antall, resultat, forventet og hvor mange som mangler leder.

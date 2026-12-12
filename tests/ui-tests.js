@@ -1580,6 +1580,36 @@
       w.UI.undoToast('C er ansatt', function () { return true; }, { group: 'test44', many: function (n) { return n + ' ansatt'; } });
       var undo44 = Array.prototype.filter.call(w.document.querySelectorAll('#toasts .undo-toast'), function (t) { return /ansatt/.test(t.textContent); });
       report('Fase 44: like angre-varsler slås sammen', undo44.length === 1 && /3 ansatt/.test(undo44[0].textContent), undo44.map(function (t) { return t.textContent; }).join(' | '));
+      // Fase 125: landgruppene i konserntabellen kan lukkes, lukket som standard på smal skjerm, og valget huskes
+      var old125 = w.localStorage.getItem('konglomerat-subs-open');
+      var g125 = w.Engine.newGame('kaffebar', 'Gruppebaren', 'Ola 125');
+      g125.money = 5e9;
+      ['oversikt', 'drift', 'marked', 'ansatte', 'konsern', 'finans', 'privat', 'logg'].forEach(function (k) { g125.ui.unlocked[k] = 1; });
+      for (var i125 = 0; i125 < 14; i125++) w.Group.establish(g125, i125 % 2 ? 'kaffebar' : 'hotell', i125 % 2 ? 'sverige' : 'uk');
+      g125.subsidiaries.forEach(function (x) { x.management = 'manual'; });
+      w.UI.render(g125, 0); w.UI.showTab('konsern'); w.UIGroup.showSub('konsern'); w.UI.render(g125, 0);
+      var narrow125 = w.matchMedia('(max-width: 900px)').matches;
+      var tog125 = function () { return w.document.querySelectorAll('#subsidiaries .group-toggle'); };
+      var rows125 = function () { return w.document.querySelectorAll('#subsidiaries tbody [data-manage]').length; };
+      var first125 = tog125()[0], key125 = first125 && first125.dataset.key;
+      var stored125 = old125 ? JSON.parse(old125) : {};
+      var want125 = stored125.hasOwnProperty(key125) ? !!stored125[key125] : !narrow125;
+      report('Fase 125: landene er knapper som sier om de er åpne (lukket under 900 px)', tog125().length === 2 && first125.getAttribute('aria-expanded') === String(want125),
+        'smal ' + narrow125 + ', ' + (first125 && first125.getAttribute('aria-expanded')));
+      var before125 = rows125(), was125 = first125.getAttribute('aria-expanded') === 'true';
+      first125.click();
+      var after125 = tog125()[0];
+      report('Fase 125: et klikk på landet åpner eller lukker selskapene der', after125.getAttribute('aria-expanded') === String(!was125) && (was125 ? rows125() === before125 - 7 : rows125() === before125 + 7),
+        before125 + ' → ' + rows125());
+      report('Fase 125: valget huskes i localStorage', JSON.parse(w.localStorage.getItem('konglomerat-subs-open') || '{}')[key125] === !was125, w.localStorage.getItem('konglomerat-subs-open'));
+      var all125 = w.document.getElementById('subs-group-all');
+      if (all125 && all125.dataset.arg === 'open') { all125.click(); all125 = w.document.getElementById('subs-group-all'); }
+      report('Fase 125: «Åpne alle» viser alle selskapene', rows125() === 14, rows125());
+      all125.click();
+      report('Fase 125: «Lukk alle» gir bare landene med sum', rows125() === 0 && w.document.querySelectorAll('#subsidiaries tr.group-row.closed').length === 2 &&
+        /14|7 selskaper/.test(text(w, 'subsidiaries')) && w.document.getElementById('subs-group-all').dataset.arg === 'open', text(w, 'subsidiaries').slice(0, 160));
+      w.document.getElementById('subs-group-all').click();
+      if (old125 === null) w.localStorage.removeItem('konglomerat-subs-open'); else w.localStorage.setItem('konglomerat-subs-open', old125);
       // Fase 45: Konsern – rekkefølgen står etter et klikk, «Utvid» med gevinst, selskaper til salgs, konsernnavn, Børs og vekst
       var g45 = w.Engine.newGame('kaffebar', 'Kaffebaren', 'Ola 45');
       g45.money = 5e8;
