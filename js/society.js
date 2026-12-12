@@ -45,7 +45,7 @@ var Society = (function () {
     if (problem(state, id)) return false;
     var r = role(id), p = person(state);
     if (r.campaign) {
-      state.personalWealth -= r.campaign.cost;
+      Wallet.spend(state, r.campaign.cost, 'samfunn');
       p.campaign = { id: id, until: state.day + r.campaign.days };
       Engine.inArea('privat', function () { Engine.log(state, 'info', '🗳️ Du stiller til valg: ' + r.label.toLowerCase() + '. Valget er om ' + r.campaign.days + ' dager.'); });
       return true;
@@ -112,7 +112,7 @@ var Society = (function () {
     if (!roles.length) return;
     roles.forEach(function (r) {
       p.influence += r.influence_gain || 0;
-      if (r.fee) state.personalWealth += r.fee;
+      if (r.fee) Wallet.add(state, r.fee, 'honorar');
       if (r.repGain) Personal.changeRep(state, r.repGain);
     });
     // Habilitetssak: jo flere roller, jo større sjanse.

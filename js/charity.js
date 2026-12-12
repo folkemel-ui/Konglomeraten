@@ -70,7 +70,7 @@ var Charity = (function () {
     amount = Math.round(amount);
     if (amount < cfg().minGift || amount > state.personalWealth) return false;
     var g = gain(state, amount);
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'gaver');
     effect(state, c, g);
     record(state, c.id, amount, false);
     ensure(state).lastDay = state.day;
@@ -93,7 +93,7 @@ var Charity = (function () {
     var f = ch.foundation;
     var min = f ? cfg().minGift : cfg().foundation.minStart;
     if (amount < min || amount > state.personalWealth) return false;
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'gaver');
     if (!f) {
       var c0 = cause(causeId);
       f = ch.foundation = { name: foundationName(state), founded: state.day, founder: state.person.name,

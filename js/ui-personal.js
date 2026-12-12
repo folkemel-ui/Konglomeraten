@@ -507,6 +507,57 @@ var UIPersonal = (function () {
     renderCharity(state);
     renderSociety(state);
     renderStakes(state);   // fase 72
+    renderWallet(state);   // fase 127
+  }
+
+  function walletChart(canvas, hist) {
+    UIKit.lineChart(canvas, hist.map(function (x) { return x.worth; }), {
+      height: 180, fmtY: H.short, extra: [{ data: hist.map(function (x) { return x.cash; }), color: 'muted' }],
+      legend: [{ label: 'Hele formuen' }, { label: 'Kontanter', color: 'muted' }]
+    });
+  }
+  // Fase 127: pengene inn og ut av privat formue forrige måned, og formuen måned for måned.
+  var walletKey = null;
+  function renderWallet(state) {
+    var box = $('wallet-flows');
+    if (!box) return;
+    var w = Wallet.ensure(state), hist = w.history;
+    var key = [w.last ? w.last.day : 'now', hist.length, w.last ? '' : Math.round(state.personalWealth / 1e3)].join('|');
+    var canvas = $('wallet-chart'), note = $('wallet-chart-note');
+    if (key === walletKey && box.childNodes.length) {
+      // Kortet var skjult da det sist ble tegnet (lerretet hadde ingen bredde): tegn grafen nå.
+      if (hist.length >= 2 && !canvas.__drawn && canvas.clientWidth) walletChart(canvas, hist);
+      return;
+    }
+    walletKey = key;
+    var h = H.h, short = H.short, fmt = H.fmt, sm = Wallet.summary(state);
+    var when = sm.period === 'last' ? 'Forrige måned' : 'Denne måneden så langt';
+    $('wallet-summary').textContent = when + ': inn ' + fmt(sm.totalIn) + ', ut ' + fmt(sm.totalOut) + ', ' +
+      (sm.net >= 0 ? 'til gode ' + fmt(sm.net) : 'brukte ' + fmt(-sm.net) + ' mer enn du fikk') + ' · privat formue ' + fmt(state.personalWealth);
+    box.innerHTML = '';
+    var top = Math.max(1, sm.ins.concat(sm.outs).reduce(function (m, r) { return Math.max(m, r.amount); }, 0));
+    function col(title, list, total, cls, none) {
+      return h('div', { class: 'wallet-col', id: 'wallet-' + cls }, [
+        h('h3', null, [h('span', { text: title }), h('span', { class: cls === 'in' ? 'good' : 'bad', text: fmt(total) })]),
+        list.length ? h('ul', { class: 'wallet-list' }, list.map(function (r) {
+          var b = UIKit.bar(r.amount / top * 100, cls === 'in' ? 'good' : 'bad');
+          return h('li', { 'data-cat': r.id }, [h('span', { class: 'wallet-label', text: r.label }), h('span', { class: 'wallet-amount', text: fmt(r.amount) }), b]);
+        })) : h('p', { class: 'muted small', text: none })
+      ]);
+    }
+    box.appendChild(col('Inn', sm.ins, sm.totalIn, 'in', 'Ingen inntekter. Sett lønn under Liv, eller ta utbytte fra konsernet.'));
+    box.appendChild(col('Ut', sm.outs, sm.totalOut, 'out', 'Ingenting brukt.'));
+    // Grafen: kontanter og hele formuen ved hver månedsslutt
+    if (hist.length < 2) {
+      canvas.parentNode.hidden = true;
+      note.textContent = 'Grafen kommer etter to månedsslutter.';
+      return;
+    }
+    canvas.parentNode.hidden = false;
+    canvas.__drawn = false;
+    if (canvas.clientWidth) walletChart(canvas, hist);
+    var first = hist[0], last = hist[hist.length - 1], diff = last.worth - first.worth;
+    note.textContent = 'Siste ' + hist.length + ' måneder: formuen ' + (diff >= 0 ? 'økte' : 'falt') + ' med ' + fmt(Math.abs(diff)) + ' til ' + fmt(last.worth) + '.';
   }
 
   // Fase 36: samfunnsrolle – verv og politikk.

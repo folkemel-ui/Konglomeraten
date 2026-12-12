@@ -2707,6 +2707,13 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 
 /* Fase 74: flyselskapet */
 .air-kpis { margin-bottom: 8px; }
+.wallet-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin: 6px 0 10px; }
+@media (max-width: 720px) { .wallet-split { grid-template-columns: 1fr; } }
+.wallet-col h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+.wallet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wallet-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 13px; }
+.wallet-amount { font-variant-numeric: tabular-nums; }
+#wallet-chart { height: 180px; }
 #air-tabs { margin: 4px 0 10px; }
 .air-table td.air-best, .air-table td.air-menu { white-space: nowrap; width: 1%; }
 .air-table td.air-menu { padding-left: 0; }

@@ -78,7 +78,7 @@ var Investments = (function () {
     var f = inv(state).funds[id];
     amount = Math.min(Math.round(amount), Math.floor(state.personalWealth));
     if (!f || amount <= 0) return false;
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'investeringer');
     f.value += amount;
     f.paid += amount;
     inv(state).paidIn += amount;
@@ -95,7 +95,7 @@ var Investments = (function () {
     if (amount < 1) return false;
     f.paid = f.value > 0 ? f.paid * (1 - amount / f.value) : 0;
     f.value -= amount;
-    state.personalWealth += amount;
+    Wallet.add(state, amount, 'uttak');
     inv(state).paidIn -= amount;
     Engine.log(state, 'info', fundDef(id).icon + ' Du tok ut ' + fmt(amount) + ' fra ' + fundDef(id).label.toLowerCase() + '.');
     return true;
@@ -122,7 +122,7 @@ var Investments = (function () {
     marketId = marketId || 'norge';
     var price = propertyPrice(state, typeId, marketId);
     if (state.personalWealth < price || inv(state).properties.length >= cfg().property.max) return false;
-    state.personalWealth -= price;
+    Wallet.spend(state, price, 'investeringer');
     inv(state).paidIn += price;
     inv(state).properties.push({ id: state.nextId++, type: typeId, market: marketId, value: price, paid: price, fx: World.fx(state, marketId),
       boughtDay: state.day, level: 0, renovating: 0, loan: 0 });
@@ -141,7 +141,7 @@ var Investments = (function () {
     var p = findProperty(state, id) || i.properties[0];
     if (!p) return false;
     var got = Math.round(p.value * cfg().property.sellShare) - p.loan;   // lånet betales først
-    state.personalWealth += got;
+    Wallet.add(state, got, 'salg');
     i.paidIn -= got;
     i.properties = i.properties.filter(function (x) { return x !== p; });
     Engine.log(state, 'info', typeDef(p.type).icon + ' Du solgte ' + typeDef(p.type).label.toLowerCase() + ' i ' + World.market(p.market).name +
@@ -164,7 +164,7 @@ var Investments = (function () {
     var p = findProperty(state, id);
     if (renovationProblem(state, p)) return false;
     var cost = renovationCost(p);
-    state.personalWealth -= cost;
+    Wallet.spend(state, cost, 'investeringer');
     inv(state).paidIn += cost;
     p.renovating = cfg().renovation.months;
     p.paid += cost;
@@ -182,7 +182,7 @@ var Investments = (function () {
     amount = Math.min(Math.round(amount || maxLoan(p)), maxLoan(p));
     if (amount <= 0) return false;
     p.loan += amount;
-    state.personalWealth += amount;
+    Wallet.add(state, amount, 'lan');
     inv(state).paidIn -= amount;
     Engine.log(state, 'info', '🏦 Du tok opp ' + fmt(amount) + ' i boliglån med ' + typeDef(p.type).label.toLowerCase() + ' i ' +
       World.market(p.market).name + ' som sikkerhet.');
@@ -195,7 +195,7 @@ var Investments = (function () {
     var amount = Math.min(p.loan, Math.floor(state.personalWealth));
     if (amount <= 0) return false;
     p.loan -= amount;
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'bolig');
     inv(state).paidIn += amount;
     Engine.log(state, 'info', '🏦 Du betalte ned ' + fmt(amount) + ' på boliglånet.' + (p.loan > 0 ? ' Igjen: ' + fmt(p.loan) + '.' : ''));
     return true;
@@ -245,7 +245,7 @@ var Investments = (function () {
     rand = rand || Math.random;
     var c = cfg().startup;
     if (state.personalWealth < c.ticket || inv(state).startups.length >= c.max) return false;
-    state.personalWealth -= c.ticket;
+    Wallet.spend(state, c.ticket, 'investeringer');
     inv(state).paidIn += c.ticket;
     var years = c.minYears + rand() * (c.maxYears - c.minYears);
     var name = STARTUPS[Math.floor(rand() * STARTUPS.length)];
@@ -261,7 +261,7 @@ var Investments = (function () {
       if (r < acc) { mult = cfg().startup.outcomes[k].mult; break; }
     }
     var got = Math.round(s.amount * mult);
-    state.personalWealth += got;
+    Wallet.add(state, got, 'salg');
     inv(state).paidIn -= got;
     var logList = inv(state).startupLog;
     logList.push({ name: s.name, amount: s.amount, mult: mult, day: state.day });
@@ -336,7 +336,7 @@ var Investments = (function () {
       if (reinvests(state, f.id)) { back += d; return; }
       x.paid = x.paid * (1 - d / x.value);
       x.value -= d;
-      state.personalWealth += d;
+      Wallet.add(state, d, 'fond');
       i.paidIn -= d;
       i.dividends.total += d;
       out += d;
@@ -450,14 +450,14 @@ var Investments = (function () {
       if (p.loan > 0) {
         var due = p.loan * mortgageRate(state) / 12;
         // Har du ikke penger til renta, legges den til lånet.
-        if (state.personalWealth >= due) { state.personalWealth -= due; interest += due; i.paidIn += due; }
+        if (state.personalWealth >= due) { Wallet.spend(state, due, 'bolig'); interest += due; i.paidIn += due; }
         else p.loan += due;
       }
     });
-    state.personalWealth += rent;
+    Wallet.add(state, rent, 'leie');
     i.paidIn -= rent;
     if (damage) {
-      state.personalWealth -= damage;
+      Wallet.spend(state, damage, 'bolig');
       i.paidIn += damage;
     }
     if (empty || damage) {

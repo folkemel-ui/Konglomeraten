@@ -199,7 +199,7 @@ var Stock = (function () {
     if (!st.listed || amount <= 0 || state.money < amount) return false;
     state.money -= amount;
     var yours = Math.round(amount * state.ownership / 100);
-    state.personalWealth += yours;
+    Wallet.add(state, yours, 'utbytte');
     st.price *= 1 + amount / marketCap(state) * 0.5;
     st.dividendsPaid = (st.dividendsPaid || 0) + amount;
     mark(state, 'dividend', 'Utbytte ' + fmt(amount));

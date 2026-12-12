@@ -120,6 +120,7 @@ var Engine = (function () {
     Competitors.ensureLeaders(state);   // konkurrenter fra gamle lagringer får en leder
     Focus.ensure(state);   // fase 90: systemene spilleren har skrudd av (state.ui.systems)
     Steward.ensure(state);   // fase 94: forvalteren (state.steward)
+    Wallet.ensure(state);    // fase 127: privatøkonomien (state.wallet)
     Pins.ensure(state);   // fase 96: festede tall i Oversikt (state.ui.pins)
     if (state.ui.intros === undefined) {
       // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
@@ -834,6 +835,7 @@ var Engine = (function () {
     { id: 'rivals', label: 'Rangeringen', area: 'konsern', alive: true, daily: function (c) { Rivals.tick(c.state); } },
     { id: 'news', label: 'Avisen', area: 'konsern', alive: true, daily: function (c) { News.tick(c.state); } },
     { id: 'achievements', label: 'Prestasjoner', alive: true, daily: function (c) { Achievements.check(c.state); } },
+    { id: 'wallet', label: 'Privatøkonomien', area: 'privat', alive: true, monthEnd: function (c) { Wallet.monthEnd(c.state); } },   // fase 127: etter børs og rivaler (utbytte)
     { id: 'day-end', label: 'Dagens tall og ny dag', daily: stepDayEnd }
   ];
 

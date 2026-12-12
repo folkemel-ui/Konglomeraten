@@ -122,7 +122,7 @@ var Rivals = (function () {
     var before = s.share;
     s.share += p.share;
     s.paid += amount;
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'investeringer');
     Engine.inArea('privat', function () {
       Engine.log(state, 'info', r.icon + ' Du kjøpte aksjer i ' + r.name + ' for ' + fmt(amount) + ' og eier nå ' + pctText(s.share) + '.');
     });
@@ -140,7 +140,7 @@ var Rivals = (function () {
     var share = s.share * part, got = Math.round(share * value(state, id) * (1 - sk().spread));
     var cost = s.paid * part, gain = got - cost;
     s.share -= share; s.paid -= cost;
-    state.personalWealth += got;
+    Wallet.add(state, got, 'rivaler');
     if (s.share < 1e-9) delete stakes(state)[id];
     Engine.inArea('privat', function () {
       Engine.log(state, gain >= 0 ? 'good' : 'warn', r.icon + ' Du solgte aksjer i ' + r.name + ' for ' + fmt(got) + ' (' + (gain >= 0 ? 'gevinst ' : 'tap ') + fmt(Math.abs(gain)) + ').');
@@ -158,7 +158,7 @@ var Rivals = (function () {
       s.dividends = (s.dividends || 0) + d;
       total += d;
     });
-    state.personalWealth += total;
+    Wallet.add(state, total, 'rivaler');
     return total;
   }
 

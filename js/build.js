@@ -49,7 +49,7 @@ var Build = (function () {
   }
 
   function pay(state, amount) {
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'investeringer');
     state.investments.paidIn += amount;
   }
 
@@ -81,7 +81,7 @@ var Build = (function () {
   function sellPlot(state, id) {
     if (problem(state, 'sellPlot', id)) return false;
     var p = find(state, id), got = Math.round(plotPrice(state, p.kind, p.market) * cfg().plotSellShare);
-    state.personalWealth += got;
+    Wallet.add(state, got, 'salg');
     state.investments.paidIn -= got;
     remove(state, p);
     Engine.log(state, 'info', '🏗️ Du solgte tomta i ' + World.market(p.market).name + ' for ' + fmt(got) + '.');
@@ -91,7 +91,7 @@ var Build = (function () {
   function sell(state, id) {
     if (problem(state, 'sell', id)) return false;
     var p = find(state, id), got = Math.round(finishedValue(state, p.kind, p.market) * cfg().property.sellShare);
-    state.personalWealth += got;
+    Wallet.add(state, got, 'salg');
     state.investments.paidIn -= got;
     remove(state, p);
     var profit = got - p.paid;

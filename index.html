@@ -619,6 +619,17 @@
       <div class="channels possessions" id="possessions"></div>
     </section>
 
+    <section data-tab="privat" data-sub="penger" class="card wide personal-panel" id="wallet-card" data-icon="flow">
+      <h2>Pengene dine</h2>
+      <p class="card-summary" id="wallet-summary"></p>
+      <div class="wallet-split" id="wallet-flows"></div>
+      <div class="chart-wrap wallet-chart">
+        <canvas id="wallet-chart" role="img" aria-label="Privat formue måned for måned"></canvas>
+      </div>
+      <p class="chart-summary" id="wallet-chart-note"></p>
+      <p class="hint">Alt som går inn og ut av den private formuen, fordelt på hvor pengene kom fra og hva de gikk til. Penger du setter i fond, regnes som brukt, og kommer tilbake som uttak. Grafen viser kontantene og hele formuen (med din del av selskapet, investeringer, eiendeler, klubben og aksjer) ved hver månedsslutt.</p>
+    </section>
+
     <section data-tab="privat" data-sub="penger" class="card wide personal-panel" id="portfolio-card" data-icon="pie" data-pin="portfolio" data-system="investments">
       <h2>Portefølje</h2>
       <p class="portfolio-empty" id="portfolio-empty" hidden>Ingen investeringer ennå. <button class="small secondary" data-iaction="to-investments">Til investeringene →</button></p>
@@ -1117,6 +1128,7 @@
   <script src="js/club.js"></script>
   <script src="js/football.js"></script>
   <script src="js/personal.js"></script>
+  <script src="js/wallet.js"></script>
   <script src="js/credit.js"></script>
   <script src="js/insurance.js"></script>
   <script src="js/charity.js"></script>

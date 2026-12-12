@@ -70,7 +70,7 @@ var Football = (function () {
     ensure(state);
     if (buyProblem(state, id)) return false;
     var o = offers(state).find(function (x) { return x.id === id; });
-    state.personalWealth -= o.price;
+    Wallet.spend(state, o.price, 'fotball');
     state.football = {
       id: o.id, name: o.name, div: 0, str: o.strength, fans: o.fans, stadium: o.stadium, account: o.account,
       budget: cfg().budget.start, coach: null, coaches: [], coachesDay: 0, academy: 0, stars: [], market: [],
@@ -765,7 +765,7 @@ var Football = (function () {
     if (c.account < 0) {
       var need = -c.account, take = Math.max(0, Math.min(need, state.personalWealth));
       if (take > 0) {
-        state.personalWealth -= take;
+        Wallet.spend(state, take, 'fotball');
         c.account += take;
         c.covered = (c.covered || 0) + take;
         log(state, 'warn', '⚽ Klubbkontoen gikk tom. Du dekket ' + fmt(take) + ' fra egen formue.');
@@ -783,7 +783,7 @@ var Football = (function () {
     var c = club(state);
     amount = Math.round(amount === 'all' ? state.personalWealth : Number(amount));
     if (!c || !(amount > 0) || state.personalWealth < amount) return false;
-    state.personalWealth -= amount;
+    Wallet.spend(state, amount, 'fotball');
     c.account += amount;
     c.deposited = (c.deposited || 0) + amount;
     log(state, 'info', '⚽ Du satte inn ' + fmt(amount) + ' på klubbkontoen.');
@@ -794,7 +794,7 @@ var Football = (function () {
     amount = Math.round(amount === 'all' ? c && c.account : Number(amount));
     if (!c || !(amount > 0) || c.account < amount) return false;
     c.account -= amount;
-    state.personalWealth += amount;
+    Wallet.add(state, amount, 'fotball');
     c.withdrawn = (c.withdrawn || 0) + amount;
     log(state, 'info', '⚽ Du tok ut ' + fmt(amount) + ' fra klubbkontoen.');
     return true;
@@ -1066,7 +1066,7 @@ var Football = (function () {
     var c = club(state);
     if (!c) return false;
     var v = value(state), payout = v + Math.max(0, c.account);
-    state.personalWealth += payout;
+    Wallet.add(state, payout, 'fotball');
     stats(state).sold += 1;
     log(state, 'good', '⚽ Du solgte ' + c.name + ' for ' + fmt(v) + (c.account > 0 ? ' og tok med deg ' + fmt(c.account) + ' fra klubbkontoen' : '') + '.');
     Timeline.add(state, '⚽', state.person.name + ' solgte ' + c.name + ' for ' + fmt(v) + '.');

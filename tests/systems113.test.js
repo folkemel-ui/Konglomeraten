@@ -28,7 +28,7 @@ test('Systemer 113: månedsslutten og årsslutten kjøres bare på riktig dag, i
   s = game(w, 120);
   w.Engine.tick(s);
   var me = ran.filter(function (x) { return /:monthEnd$/.test(x); });
-  assert.equal(me.join(','), 'month-bills:monthEnd,close-month:monthEnd,new-month:monthEnd');
+  assert.equal(me.join(','), 'month-bills:monthEnd,close-month:monthEnd,new-month:monthEnd,wallet:monthEnd');   // fase 127: privatøkonomien sist
   assert.ok(ran.indexOf('month-bills:monthEnd') > ran.indexOf('mars:daily') && ran.indexOf('month-bills:monthEnd') < ran.indexOf('loans:daily'));
   assert.ok(ran.indexOf('close-month:monthEnd') > ran.indexOf('charity:daily') && ran.indexOf('new-month:monthEnd') < ran.indexOf('investor:daily'));
   assert.ok(ran.indexOf('close-month:yearEnd') < 0);

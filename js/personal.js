@@ -115,7 +115,7 @@ var Personal = (function () {
     if (salary > 0 && state.money >= salary) {
       state.money -= salary;
       Engine.addCost(state, salary, 'lonn');
-      state.personalWealth += salary * (1 - c.incomeTax);
+      Wallet.add(state, salary * (1 - c.incomeTax), 'lonn');
     }
     pr.children.forEach(function (ch) {
       if (!ch.trainee) return;
@@ -127,7 +127,7 @@ var Personal = (function () {
     // Eiendeler: vedlikehold, verdiøkning
     possessionList(state).forEach(function (x) {
       var own = pr.possessions[x.id];
-      state.personalWealth -= x.price * x.upkeep / Config.monthLength;
+      Wallet.spend(state, x.price * x.upkeep / Config.monthLength, 'eiendeler');
       if (x.appreciation) own.value *= 1 + x.appreciation / c.daysPerYear;
     });
     if (state.personalWealth < 0 && possessionList(state).length) {
@@ -253,12 +253,12 @@ var Personal = (function () {
     { id: 'hytte-skade', when: function (s) { return own(s, 'hytte'); },
       run: function (s) {
         var cost = Math.round(p(s).possessions.hytte.value * 0.03);
-        s.personalWealth -= cost;
+        Wallet.spend(s, cost, 'eiendeler');
         Engine.log(s, 'bad', '🏔️ Snøtyngde knuste taket på hytta. Reparasjonen kostet ' + fmt(cost) + '.');
       } },
     { id: 'fartsbot', when: function (s) { return own(s, 'sportsbil'); },
       run: function (s) {
-        s.personalWealth -= 25000;
+        Wallet.spend(s, 25000, 'familie');
         changeRep(s, -3);
         Engine.log(s, 'bad', '🏎️ Du ble tatt for å kjøre for fort i sportsbilen. Bot på ' + fmt(25000) + ', og det havnet i avisen.');
       } },
@@ -364,7 +364,7 @@ var Personal = (function () {
   function divorce(state) {
     var pr = p(state);
     var loss = Math.round(Math.max(0, state.personalWealth) * 0.3);
-    state.personalWealth -= loss;
+    Wallet.spend(state, loss, 'familie');
     pr.stress = Math.min(100, pr.stress + 25);
     changeRep(state, -5);
     Engine.log(state, 'bad', pr.partner.name + ' har gått fra deg. Du var aldri hjemme. Skilsmissen kostet deg ' + fmt(loss) + '.');
@@ -389,7 +389,7 @@ var Personal = (function () {
     var x = Config.possessions.find(function (q) { return q.id === id; });
     var pr = p(state);
     if (!x || pr.possessions[id] || state.personalWealth < x.price) return false;
-    state.personalWealth -= x.price;
+    Wallet.spend(state, x.price, 'eiendeler');
     pr.possessions[id] = { value: x.price, boughtDay: state.day };
     changeRep(state, x.prestige);
     state.stats.bought = (state.stats.bought || 0) + 1;
@@ -403,7 +403,7 @@ var Personal = (function () {
     var own = p(state).possessions[id];
     if (!x || !own) return false;
     var value = Math.round(own.value * 0.8);
-    state.personalWealth += value;
+    Wallet.add(state, value, 'salg');
     delete p(state).possessions[id];
     Engine.log(state, 'info', 'Du solgte ' + x.label.toLowerCase() + ' for ' + fmt(value) + '.');
     return true;
@@ -412,7 +412,7 @@ var Personal = (function () {
   function vacation(state) {
     var pr = p(state);
     if (pr.vacationDays > 0 || state.personalWealth < cfg().vacationCost) return false;
-    state.personalWealth -= cfg().vacationCost;
+    Wallet.spend(state, cfg().vacationCost, 'familie');
     pr.vacationDays = cfg().vacationDays;
     Engine.log(state, 'info', '🏖️ Ferie i ' + cfg().vacationDays + ' dager. Selskapene du leder selv står uten leder så lenge.');
     return true;
@@ -507,7 +507,7 @@ var Personal = (function () {
     if (choice === 'sell') {
       if (data.voluntary) recordGeneration(state, 'solgte');
       var payout = Math.round(Engine.valuation(state) * state.ownership / 100 * 0.9);
-      state.personalWealth += payout;
+      Wallet.add(state, payout, 'salg');
       Engine.endGame(state, 'sold', state.business.name + ' ble solgt for ' + fmt(payout) + ' (din andel).');
       return;
     }

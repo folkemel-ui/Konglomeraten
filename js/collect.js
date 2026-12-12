@@ -62,7 +62,7 @@ var Collect = (function () {
   function buy(state, lotId) {
     if (problem(state, lotId)) return false;
     var lot = lots(state).find(function (l) { return l.id === lotId; });
-    state.personalWealth -= lot.price;
+    Wallet.spend(state, lot.price, 'investeringer');
     inv(state).paidIn += lot.price;
     lot.sold = true;
     var value = Math.round(lot.price * lot.q);
@@ -117,7 +117,7 @@ var Collect = (function () {
     done.forEach(function (x) {
       var t = typeDef(x.type), n = Investments.dayNoise(state.day, 700 + x.id % 97);
       var got = Math.round(x.value * (1 - t.fee) * (0.85 + n() * 0.3));   // budene kan bli høyere eller lavere enn verdien
-      state.personalWealth += got;
+      Wallet.add(state, got, 'salg');
       i.paidIn -= got;
       i.collection = i.collection.filter(function (y) { return y !== x; });
       var profit = got - x.paid;

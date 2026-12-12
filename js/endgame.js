@@ -49,7 +49,7 @@ var Endgame = (function () {
     var p = ownerPlan(state, share);
     if (p.problem) return false;
     state.money -= p.amount;
-    state.personalWealth += p.yours;
+    Wallet.add(state, p.yours, 'utbytte');
     state.ownerPaid = (state.ownerPaid || 0) + p.amount;
     Engine.inArea('privat', function () {
       Engine.log(state, 'good', 'Utbytte til deg: ' + fmt(p.amount) + ' fra kassa, ' + fmt(p.yours) + ' etter skatt i privat formue.');

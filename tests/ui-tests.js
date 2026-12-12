@@ -1285,6 +1285,19 @@
       w.UI.showTab('privat'); w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
       report('Fase 72: aksjene i rivalene vises med styreplass og salg', /styreplass/.test(text(w, 'stake-tinde')) && !!w.document.querySelector('#stake-tinde [data-paction="stakeSell"]') &&
         w.document.querySelectorAll('#stake-buy [data-paction="stakeBuy"]').length === 4, text(w, 'stakes'));
+      // Fase 127: pengene inn og ut, og formuen måned for måned
+      var card127 = w.document.getElementById('wallet-card'), port127 = w.document.getElementById('portfolio-card');
+      report('Fase 127: «Pengene dine» står først i Penger og viser denne måneden', !!card127 && card127.dataset.sub === 'penger' && w.getComputedStyle(card127).display !== 'none' &&
+        (card127.compareDocumentPosition(port127) & 4) && /Denne måneden så langt: inn .*ut/.test(text(w, 'wallet-summary')) &&
+        !!w.document.querySelector('#wallet-out [data-cat="investeringer"]') && !!w.document.querySelector('#wallet-out [data-cat="gaver"]') &&
+        /Grafen kommer etter to månedsslutter/.test(text(w, 'wallet-chart-note')), text(w, 'wallet-summary'));
+      g72.person.salary = 40000;
+      w.Wallet.monthEnd(g72); w.Wallet.add(g72, 24000, 'lonn'); w.Wallet.add(g72, 5000, 'honorar'); w.Wallet.spend(g72, 2000, 'familie'); w.Wallet.monthEnd(g72);
+      w.UI.render(g72, 0);
+      var ins127 = Array.prototype.map.call(w.document.querySelectorAll('#wallet-in li'), function (li) { return li.dataset.cat; });
+      report('Fase 127: forrige måned med kildene sortert, og grafen over formuen', /Forrige måned: inn 29 000 kr, ut 2 000 kr, til gode 27 000 kr/.test(text(w, 'wallet-summary').replace(/\s/g, ' ')) &&
+        ins127.join(',') === 'lonn,honorar' && /Styrehonorar/.test(text(w, 'wallet-in')) && !w.document.getElementById('wallet-chart').parentNode.hidden &&
+        /Siste 2 måneder: formuen/.test(text(w, 'wallet-chart-note')), text(w, 'wallet-summary') + ' · ' + ins127.join(','));
       w.UIPersonal.showSub('engasjement'); w.UI.render(g72, 0);
       report('Fase 72: stiftelsen har prisen og byggene', /Berg-prisen/.test(text(w, 'foundation-acts')) && /Berg-biblioteket/.test(text(w, 'fbuild-bibliotek')) &&
         /Bygges/.test(text(w, 'fbuild-bibliotek')), text(w, 'foundation-acts'));

@@ -1600,8 +1600,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Kolonnene «Beste pris» og «⋯». Fanene Ruter (tabellen først, så ny rute), Flåten og Drivstoff og koblinger. Med 8 ruter: 953, 590 og 535 px
 
 ## Fase 127 – Penger: privatøkonomien i én oversikt
-- [ ] Kort øverst i Privat → Penger: penger inn og ut siste måned, fordelt på kilde (lønn, utbytte fra børsen, aksjer i rivaler, leie, fondsutbytte, styrehonorar, fotballklubben, salg) og bruk (eiendeler, gaver, kjøp, investeringer)
-- [ ] Graf over privat formue måned for måned; inntektene registreres der de skjer (i dag `personalWealth +=` på over ti steder)
+- [x] Kort øverst i Privat → Penger: penger inn og ut siste måned, fordelt på kilde (lønn, utbytte fra børsen, aksjer i rivaler, leie, fondsutbytte, styrehonorar, fotballklubben, salg) og bruk (eiendeler, gaver, kjøp, investeringer)
+  - «Pengene dine» (`#wallet-card`): inn og ut forrige måned (denne måneden før første månedsslutt) med stolper, sortert etter beløp
+- [x] Graf over privat formue måned for måned; inntektene registreres der de skjer (i dag `personalWealth +=` på over ti steder)
+  - `js/wallet.js` (Wallet.add/spend) på alle 45 stedene; `Wallet.monthEnd` er et eget steg sist i `Engine.SYSTEMS`. Grafen viser hele formuen og kontantene (120 måneder). På lagringen: endringen over et år og summen som er ført, er like (8 726 253 og 8 726 254 kr)
 
 ## Fase 128 – Penger: hvor pengene kommer fra, beløp som passer og grå knapper forklart
 - [ ] Linjer øverst i Penger: «Lønn 0 kr/mnd · endre i Liv →» og «Utbytte fra konsernet: se Børs →», så det er tydelig hvordan penger flyttes fra selskapet til privat
