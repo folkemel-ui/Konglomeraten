@@ -214,6 +214,7 @@
       case 'autoSave': Investments.setAutoSave(state, a, b); break;
       case 'stewardStart': Steward.start(state, a); break;   // fase 94
       case 'stewardStop': Steward.stop(state); break;
+      case 'stewardCash': Steward.setCash(state, Number(a)); break;   // fase 120
       case 'stewardGive': Steward.setGive(state, true, Number(a), b); break;   // fase 95
       case 'stewardGiveStop': Steward.setGive(state, false); break;
       case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18

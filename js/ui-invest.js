@@ -74,6 +74,7 @@ var UIInvest = (function () {
   function onChange(e) {
     var t = e.target;
     if (t.dataset.reinvest) { handlers.personal('reinvest', t.dataset.reinvest, t.checked ? '1' : '0'); redraw(); return; }
+    if (t.id === 'steward-cash') { handlers.personal('stewardCash', t.value); t.blur(); redraw(); return; }   // fase 120
     if (t.id !== 'save-share' && t.id !== 'save-target') return;
     handlers.personal('autoSave', $('save-share').value, $('save-target').value);
     t.blur();
@@ -241,7 +242,7 @@ var UIInvest = (function () {
   // Fast sparing og forvalteren (fase 94).
   function stewardKey(state) {
     var x = state.steward && state.steward.invest;
-    return x ? [x.on, x.profile, x.reports.length, x.reports[0] ? x.reports[0].day : 0].join(':') : '';
+    return x ? [x.on, x.profile, x.cash, x.reports.length, x.reports[0] ? x.reports[0].day : 0].join(':') : '';
   }
   function renderSave(state) {
     var inv = state.investments, c = Config.investments;
@@ -283,6 +284,15 @@ var UIInvest = (function () {
         { id: 'steward-' + p.id, 'aria-pressed': String(chosen), title: p.text });
     });
     if (on) picks.push(btn('stewardStop', '', 'Ta over selv', false, 'secondary', { id: 'steward-stop' }));
+    // Fase 120: ledige penger på privatkontoen, over en buffer
+    if (on) {
+      var cash = h('select', { id: 'steward-cash', 'aria-label': 'Ledige penger hver måned' }, Config.investments.steward.cashShares.map(function (v) {
+        var o = h('option', { value: String(v), text: v ? Math.round(v * 100) + ' % av ledige penger i måneden' : 'Ikke ledige penger' });
+        if (v === (x.cash || 0)) o.selected = true;
+        return o;
+      }));
+      picks.push(cash);
+    }
     var last = Steward.lastReport(state);
     var note = on ? (last && last.day >= (x.since || 0) ? Steward.reportText(last) : 'Første rapport kommer ved månedsslutt.') : null;
     return vcard({
@@ -291,7 +301,8 @@ var UIInvest = (function () {
       actions: picks,
       note: note,
       meta: (on ? cur.text + ' ' : '') + 'Forvalteren sparer ' + Math.round((cur ? cur.save : 0.2) * 100) + ' % av lønna, holder fondene etter profilen og tar ' +
-        String(Math.round(fee * 1000) / 10).replace('.', ',') + ' % av fondene i året i honorar. Setter du inn selv, fordeles det ved månedsslutt.'
+        String(Math.round(fee * 1000) / 10).replace('.', ',') + ' % av fondene i året i honorar. Setter du inn selv, fordeles det ved månedsslutt.' +
+        (on && x.cash ? ' Ledige penger over ' + short(Steward.cashReserve(state)) + ' settes også inn, ' + short(Steward.cashAmount(state)) + ' denne måneden.' : '')
     });
   }
 

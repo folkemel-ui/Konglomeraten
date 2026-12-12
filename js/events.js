@@ -135,7 +135,7 @@ var Events = (function () {
     {
       id: 'repair', weight: 1.2,
       run: function (state) {
-        var amount = Config.insurance.repairCost;
+        var amount = Insurance.repairCost(state);   // fase 120: større bedrift, dyrere reparasjon
         Insurance.damage(state, 'property', texts(state).repairBill, amount, 7);   // fase 30: forsikring
         Engine.log(state, 'bad', texts(state).repairLog +
           ' Reparasjonen koster ' + fmt(amount) + ' (betales om 7 dager).');
@@ -175,7 +175,7 @@ var Events = (function () {
     {
       id: 'storm', weight: 0.3, minDay: 60,
       run: function (state) {
-        var storm = Config.insurance.stormCost;
+        var storm = Insurance.stormCost(state);
         Insurance.damage(state, 'property', 'Stormskader', storm, 14);
         addModifier(state, 'Etter stormen', { days: 5, demandMult: 0.7 });
         Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(storm) + ', og færre kunder i 5 dager.');

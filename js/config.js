@@ -527,7 +527,8 @@ var Config = {
     ],
     fire: { chance: 0.0012, minDay: 90, min: 15000, share: 0.4, days: 7, demandMult: 0.5 },
     theft: { chance: 0.0016, minDay: 45, min: 3000, share: 0.1 },
-    repairCost: 4000, stormCost: 8000   // fase 62: fra hendelsene (repair, storm), så forsikringskortet kan vise dem
+    repairCost: 4000, stormCost: 8000,   // fase 62: fra hendelsene (repair, storm), så forsikringskortet kan vise dem
+    repairShare: 0.02, stormShare: 0.04   // fase 120: minst repairCost/stormCost, ellers en andel av salget i måneden (Insurance.repairCost)
   },
 
   // Fase 30: veldedighet og stiftelser. leader/company = hvor mye av omdømmet som går til deg og selskapet.
@@ -1039,7 +1040,10 @@ var Config = {
       band: 0.05,
       reports: 12,
       // Fase 95: insure = forsikringen tegnes når den i snitt dekker minst denne andelen av premien (0 = alle, 1,6 = bare de som lønner seg godt).
-      giveBudgets: [10000, 25000, 50000, 100000, 250000, 1000000],
+      giveBudgets: [10000, 25000, 50000, 100000, 250000, 1000000, 5000000, 25000000, 100000000],   // fase 120: opp til 100 mill.
+      // Fase 120: forvalteren kan også sette inn en andel av ledige penger på privatkontoen hver måned (0 = av), over en
+      // buffer på cashReserve måneder med lønn etter skatt (minst cashReserveMin).
+      cashShares: [0, 0.01, 0.03, 0.05], cashReserve: 12, cashReserveMin: 1000000,
       profiles: [
         { id: 'forsiktig', icon: '🛡️', label: 'Forsiktig', text: 'Mest rentefond og obligasjoner. Lite svingning, lav avkastning.', save: 0.1, insure: 0,
           weights: { rente: 0.45, obligasjon: 0.3, indeks: 0.2, gull: 0.05 } },

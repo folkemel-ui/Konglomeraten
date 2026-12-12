@@ -14,6 +14,7 @@ var Steward = (function () {
     var s = state.steward;
     if (!s.invest) s.invest = { on: false, profile: 'balansert', since: null, fees: 0, reports: [] };
     if (!s.invest.reports) s.invest.reports = [];
+    if (typeof s.invest.cash !== 'number') s.invest.cash = 0;   // fase 120: andel av ledige penger hver måned
     if (!s.insure) s.insure = { on: false, last: null };
     if (!s.give) s.give = { on: false, cause: 'lokal', budget: cfg().giveBudgets[1], total: 0, last: null };
     return s;
@@ -57,6 +58,26 @@ var Steward = (function () {
   function saveAmount(state, id) {
     var p = profile(id || inv(state).profile);
     return p ? Math.round((state.person.salary || 0) * (1 - Config.person.incomeTax) * p.save) : 0;
+  }
+  // Fase 120: bufferen på privatkontoen som forvalteren ikke rører, og det den setter inn av resten denne måneden.
+  function cashReserve(state) {
+    return Math.max(cfg().cashReserveMin, Math.round((state.person.salary || 0) * (1 - Config.person.incomeTax) * cfg().cashReserve));
+  }
+  function cashAmount(state) {
+    var share = inv(state).cash || 0;
+    return share > 0 ? Math.floor(Math.max(0, state.personalWealth - cashReserve(state)) * share) : 0;
+  }
+  function setCash(state, share) {
+    share = Number(share);
+    if (cfg().cashShares.indexOf(share) < 0) return false;
+    var x = inv(state);
+    if (x.cash === share) return false;
+    x.cash = share;
+    Engine.inArea('privat', function () {
+      Engine.log(state, 'info', '📊 ' + (share ? 'Forvalteren setter inn ' + Math.round(share * 100) + ' % av de ledige pengene hver måned, over en buffer på ' + fmt(cashReserve(state)) + '.'
+        : 'Forvalteren setter ikke inn ledige penger lenger.'));
+    });
+    return true;
   }
   function feeMonth(state) { return Math.round(fundsValue(state) * cfg().feeYear / 12); }
 
@@ -106,7 +127,7 @@ var Steward = (function () {
     var fee = before > 0 ? Math.min(feeMonth(state), before) : 0;
     if (fee > 0) Object.keys(funds).forEach(function (id) { funds[id].value -= fee * funds[id].value / before; });
     // Sparingen fordeles etter profilen.
-    var saved = Math.min(saveAmount(state, p.id), Math.floor(state.personalWealth));
+    var saved = Math.min(saveAmount(state, p.id) + cashAmount(state), Math.floor(state.personalWealth));   // fase 120: også ledige penger
     if (saved > 0) {
       var left = saved;
       Object.keys(p.weights).forEach(function (id, i, all) {
@@ -228,5 +249,5 @@ var Steward = (function () {
   return { insureWanted: insureWanted, insurePlan: insurePlan, insureCheck: insureCheck, setInsure: setInsure, insureMonthly: insureMonthly,
     giveProblem: giveProblem, setGive: setGive, giveMonthly: giveMonthly, lastGift: lastGift,
     ensure: ensure, profiles: profiles, profile: profile, active: active, start: start, startProblem: startProblem, stop: stop,
-    monthly: monthly, rebalance: rebalance, saveAmount: saveAmount, feeMonth: feeMonth, reportText: reportText, lastReport: lastReport, mix: mix };
+    monthly: monthly, rebalance: rebalance, saveAmount: saveAmount, cashReserve: cashReserve, cashAmount: cashAmount, setCash: setCash, feeMonth: feeMonth, reportText: reportText, lastReport: lastReport, mix: mix };
 })();

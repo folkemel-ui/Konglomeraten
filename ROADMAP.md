@@ -1550,8 +1550,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `Manager.record`: tjente testprisen mer, men under terskelen, blir linja «Prøvde 4 501 kr: 8 færre kunder om dagen, men +2 596 kr/dag. For lite til å være sikker. Går tilbake til 4 287 kr.» Et tap er som før.
 
 ## Fase 120 – Beløp som vokser med formuen
-- [ ] Forvalterens sparing (180 000 kr i måneden i lagringen) og den faste gaven (høyst 1 mill. i måneden) har valg som passer en formue på mange mrd., eller følger en andel av formuen
-- [ ] Skader med fast beløp (`Config.insurance.repairCost`, «Ny server etter krasj» 4 000 kr) skaleres med bedriften, så de ikke blir støy ved siden av forlik på 250 mill.
+- [x] Forvalterens sparing (180 000 kr i måneden i lagringen) og den faste gaven (høyst 1 mill. i måneden) har valg som passer en formue på mange mrd., eller følger en andel av formuen
+  - Valget «Ledige penger» i forvalterkortet (`steward.invest.cash`: av, 1, 3 eller 5 % i måneden, `Steward.setCash`/`cashAmount`/`cashReserve`): setter inn en andel av privatkontoen over en buffer på 12 måneders lønn etter skatt (minst 1 mill.). Av som standard, så gamle lagringer er som før. Med 5 % i lagringen: rundt 1,1 mrd. i måneden. Faste gaver opp til 100 mill. i måneden (`giveBudgets`).
+- [x] Skader med fast beløp (`Config.insurance.repairCost`, «Ny server etter krasj» 4 000 kr) skaleres med bedriften, så de ikke blir støy ved siden av forlik på 250 mill.
+  - `Insurance.repairCost`/`stormCost`: minst det gamle beløpet, ellers 2 og 4 % av salget i måneden. Underveis: `Insurance.homeRevenue` målte all omsetning utenom datterselskapene (flyselskap, patenter, franchise og romfart med), 759 mill. i lagringen mot rundt 26 mill. i salg, så en brann i appselskapet kostet 303 mill. Nå brukes inntektskategorien salg (fase 111); måneder uten `incomes` bruker den gamle regelen. Premiene og brann/innbrudd følger samme tall. `Events.scaled` (rettssaker, forlik på 250 mill.) måler fortsatt all omsetning og er ikke endret.
 
 ## Fase 121 – Konsern: patentkortet holder seg kort
 - [ ] Patentkortet viser de 5–6 viktigste patentene (snart utløpt eller mest inntekt) og resten bak «Vis alle 48»; med 48 patenter var kortet 8 779 px og ga et hull på 7 700 px i «Børs og vekst»

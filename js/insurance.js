@@ -21,11 +21,17 @@ var Insurance = (function () {
   }
 
   // Omsetningen i hjemmebedriften per måned (premien og skadene følger den).
+  // Salget i hjemmebedriften i måneden (forrige eller denne, det største). Fase 120: inntektskategorien salg (fase 111),
+  // ikke all omsetning utenom datterselskapene: flyselskap, patenter, franchise og romfart er ikke lokalet som brenner.
+  // Måneder fra før fase 111 (uten incomes) bruker den gamle regelen.
+  function monthHome(m) {
+    if (!m) return 0;
+    if (m.incomes && typeof m.incomes.salg === 'number') return m.incomes.salg;
+    return m.revenue - (m.subRevenue || 0);
+  }
   function homeRevenue(state) {
     var last = state.monthHistory[state.monthHistory.length - 1];
-    var lastHome = last ? last.revenue - (last.subRevenue || 0) : 0;
-    var nowHome = state.month.revenue - (state.month.subRevenue || 0);
-    return Math.max(0, lastHome, nowHome);
+    return Math.max(0, monthHome(last), monthHome(state.month));
   }
 
   function premium(state, id) {
@@ -72,6 +78,9 @@ var Insurance = (function () {
   function scaled(state, min, share) {
     return Math.max(min, Math.round(homeRevenue(state) * share / 1000) * 1000);
   }
+  // Fase 120: reparasjon og storm koster mer i en større bedrift (fra hendelsene og i risikoen).
+  function repairCost(state) { return scaled(state, cfg().repairCost, cfg().repairShare); }
+  function stormCost(state) { return scaled(state, cfg().stormCost, cfg().stormShare); }
 
   function incident(state, id, text, amount) {
     var s = ensure(state);
@@ -109,8 +118,8 @@ var Insurance = (function () {
     if (id === 'property') {
       out.push({ one: 'brann', many: 'branner', perYear: 360 * k.fire.chance, amount: scaled(state, k.fire.min, k.fire.share),
         extra: k.fire.days + ' dager ' + (k.fire.demandMult === 0.5 ? 'halv drift' : 'med færre kunder') });
-      out.push({ one: 'reparasjon', many: 'reparasjoner', perYear: Events.perYear(state, 'repair'), amount: k.repairCost });
-      out.push({ one: 'storm', many: 'stormer', perYear: Events.perYear(state, 'storm'), amount: k.stormCost });
+      out.push({ one: 'reparasjon', many: 'reparasjoner', perYear: Events.perYear(state, 'repair'), amount: repairCost(state) });
+      out.push({ one: 'storm', many: 'stormer', perYear: Events.perYear(state, 'storm'), amount: stormCost(state) });
     } else if (id === 'theft') {
       out.push({ one: 'innbrudd', many: 'innbrudd', perYear: 360 * k.theft.chance * (1 - k.fire.chance), amount: scaled(state, k.theft.min, k.theft.share) });
     } else if (id === 'liability') {
@@ -157,6 +166,7 @@ var Insurance = (function () {
     return total;
   }
 
-  return { ensure: ensure, type: type, has: has, activeCount: activeCount, premium: premium, totalPremium: totalPremium,
+  return { repairCost: repairCost, stormCost: stormCost, homeRevenue: homeRevenue,
+    ensure: ensure, type: type, has: has, activeCount: activeCount, premium: premium, totalPremium: totalPremium,
     setActive: setActive, cover: cover, damage: damage, tick: tick, monthly: monthly, risk: risk, coveredPart: coveredPart };
 })();
