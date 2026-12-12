@@ -1851,13 +1851,39 @@
         !g64.stock.listed, w.__lastQuestion);
       w.Stock.ipo(g64, 0.3); w.UI.render(g64, 0);
       report('Fase 64: kursgrafen sier at den fylles ut fra i morgen', !!w.document.querySelector('#stock-panel .stock-chart-empty') && !w.document.querySelector('#stock-panel .stock-chart'));
-      // Fase 87: børsen er en terminal – kurslinje med ticker, fast bredde og mørk bakgrunn i begge temaer
+      // Fase 87: børsen er en terminal – kurslinje med ticker og fast bredde (fase 134: mørk eller lys etter temaet)
       var tape87 = w.document.getElementById('stock-tape'), card87 = w.document.getElementById('stock-card');
       var bg87 = w.getComputedStyle(card87).backgroundColor.match(/\d+/g).map(Number);
       report('Fase 87: børsen har kurslinje med ticker, kurs og endring', !!tape87 && /^[A-ZÆØÅ]{4}$/.test(tape87.querySelector('.tk-sym').textContent) &&
         /^\d+,\d\d$/.test(tape87.querySelector('.tk-price').textContent) && /[▲▼■] [+−]\d+,\d\d \([+−]\d+,\d\d %\)/.test(tape87.querySelector('.tk-chg').textContent), tape87 ? tape87.textContent : 'mangler');
-      report('Fase 87: børsen er mørk med tall i fast bredde', bg87[0] + bg87[1] + bg87[2] < 90 &&
+      report('Fase 87: børsen har tall i fast bredde (mørk i mørkt tema)', (w.getComputedStyle(card87).colorScheme === 'light' || bg87[0] + bg87[1] + bg87[2] < 90) &&
         /mono|Consolas|Cascadia|Menlo/i.test(w.getComputedStyle(w.document.getElementById('stock-panel')).fontFamily), bg87.join(','));
+      // Fase 134: lys terminal i lyst tema, mørk i mørkt, og nok kontrast i begge
+      var root134 = w.document.documentElement, theme134 = root134.getAttribute('data-theme');
+      var lum134 = function (rgb) { return rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (s, v, i) { return s + v * [0.2126, 0.7152, 0.0722][i]; }, 0); };
+      var hex134 = function (h) { h = h.trim().replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); };
+      var ratio134 = function (a, c) { var x = lum134(a), y = lum134(c); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      var check134 = function () {
+        var cs = w.getComputedStyle(card87), bg = cs.backgroundColor.match(/\d+/g).slice(0, 3).map(Number), worst = 99, which = '';
+        ['--term-ink', '--term-dim', '--term-up', '--term-down', '--term-amber'].forEach(function (v) {
+          var r = ratio134(hex134(w.getComputedStyle(root134).getPropertyValue(v)), bg);
+          if (r < worst) { worst = r; which = v; }
+        });
+        return { sum: bg[0] + bg[1] + bg[2], scheme: cs.colorScheme, worst: worst, which: which };
+      };
+      root134.setAttribute('data-theme', 'dark');
+      var dark134 = check134();
+      root134.setAttribute('data-theme', 'light');
+      var light134 = check134();
+      report('Fase 134: terminalen er mørk i mørkt tema og lys i lyst tema', dark134.sum < 90 && dark134.scheme === 'dark' && light134.sum > 600 && light134.scheme === 'light',
+        JSON.stringify([dark134, light134]));
+      report('Fase 134: tekst, opp, ned og ravgult har minst 4,5:1 mot bakgrunnen i begge temaer', dark134.worst >= 4.5 && light134.worst >= 4.5,
+        dark134.which + ' ' + dark134.worst.toFixed(2) + ' / ' + light134.which + ' ' + light134.worst.toFixed(2));
+      root134.setAttribute('data-cvd', 'on');
+      var cvd134 = check134();
+      root134.removeAttribute('data-cvd');
+      report('Fase 134: også med farger for fargeblinde i lyst tema', cvd134.worst >= 4.5, cvd134.which + ' ' + cvd134.worst.toFixed(2));
+      if (theme134) root134.setAttribute('data-theme', theme134); else root134.removeAttribute('data-theme');
       report('Fase 64: presset sier hva det fører til, med eierandelen', /3 bom på rad → styret krever tiltak\. Du eier 70 %, over 50 %/.test(text(w, 'stock-pressure')), text(w, 'stock-pressure'));
       report('Fase 64: utbytteknappen viser hva du får privat', /^Betal utbytte [\d,]+ (k|mill\.) → du får ca\. [\d,]+ (k|mill\.) privat$/.test(w.document.querySelector('#stock-panel [data-action="dividend"]').textContent),
         w.document.querySelector('#stock-panel [data-action="dividend"]').textContent);

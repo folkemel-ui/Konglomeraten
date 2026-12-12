@@ -2915,10 +2915,11 @@ table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-floa
   .year-table th, .year-table td { padding: 5px 3px; }
 }
 /* Fase 87: børsen som terminal og fotballklubben som kampplakat. Resten av kortene forblir enkle.
-   Terminalen er mørk i begge temaer; inne i kortet settes temaets variabler om, så knapper og kursgrafen følger med. */
+   Inne i kortet settes temaets variabler om, så knapper og kursgrafen følger med.
+   Fase 134: terminalen er lys i lyst tema (papirterminal: mørk tekst, ravgul aksent); alle farger har minst 4,5:1 mot bakgrunnen. */
 :root {
   --term-bg: #0a0d0b; --term-panel: #111712; --term-ink: #d3e6d7; --term-dim: #8aa192; --term-rule: #253129;
-  --term-up: #2fd479; --term-down: #ff6159; --term-amber: #f5b031;
+  --term-up: #2fd479; --term-down: #ff6159; --term-amber: #f5b031; --term-scheme: dark;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, "Roboto Mono", monospace;
   /* Draktene: hovedfarge, andrefarge og tekst oppå hovedfargen (som ekte klubbfarger, like i begge temaer) */
   --kit0-a: #c8102e; --kit0-b: #ffffff; --kit0-ink: #ffffff;
@@ -2929,6 +2930,16 @@ table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-floa
   --kit5-a: #6cabdd; --kit5-b: #0b2545; --kit5-ink: #0b2545;
   --kit6-a: #7a1f3d; --kit6-b: #8fc6ea; --kit6-ink: #ffffff;
   --kit7-a: #f07d00; --kit7-b: #141414; --kit7-ink: #141414;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --term-bg: #f7f4ec; --term-panel: #ebe6d8; --term-ink: #18201a; --term-dim: #4a564d; --term-rule: #c8bfa9;
+    --term-up: #0b6b34; --term-down: #ae2a20; --term-amber: #7f5200; --term-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --term-bg: #f7f4ec; --term-panel: #ebe6d8; --term-ink: #18201a; --term-dim: #4a564d; --term-rule: #c8bfa9;
+  --term-up: #0b6b34; --term-down: #ae2a20; --term-amber: #7f5200; --term-scheme: light;
 }
 [data-kit="0"] { --kit-a: var(--kit0-a); --kit-b: var(--kit0-b); --kit-ink: var(--kit0-ink); }
 [data-kit="1"] { --kit-a: var(--kit1-a); --kit-b: var(--kit1-b); --kit-ink: var(--kit1-ink); }
@@ -2943,7 +2954,7 @@ table, .topbar, .kpi-card, .card-summary, .clock, .badge, .ov-value, .money-floa
 .stock-card {
   --text: var(--term-ink); --muted: var(--term-dim); --border: var(--term-rule); --panel: var(--term-bg); --panel-2: var(--term-panel);
   --good: var(--term-up); --bad: var(--term-down); --warn: var(--term-amber); --accent: var(--term-amber); --on-accent: var(--term-bg); --area: var(--term-amber);
-  color-scheme: dark; background: var(--term-bg); color: var(--term-ink); border-color: var(--term-rule); border-radius: 4px;
+  color-scheme: var(--term-scheme); background: var(--term-bg); color: var(--term-ink); border-color: var(--term-rule); border-radius: 4px;
 }
 .stock-card h2 { font-family: var(--font-mono); color: var(--term-amber); letter-spacing: .12em; }
 #stock-panel { font-family: var(--font-mono); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
@@ -3122,9 +3133,9 @@ details.pin-menu .menu-item.on { color: var(--accent); }
   --term-up: #59b4ff; --term-down: #ff9f45;
 }
 @media (prefers-color-scheme: light) {
-  :root[data-cvd="on"]:not([data-theme="dark"]) { --good: #1f5fa8; --bad: #a84f0c; --tint-bad: rgba(168, 79, 12, .08); }
+  :root[data-cvd="on"]:not([data-theme="dark"]) { --good: #1f5fa8; --bad: #a84f0c; --tint-bad: rgba(168, 79, 12, .08); --term-up: #1f5fa8; --term-down: #a14a08; }
 }
-:root[data-cvd="on"][data-theme="light"] { --good: #1f5fa8; --bad: #a84f0c; --tint-bad: rgba(168, 79, 12, .08); }
+:root[data-cvd="on"][data-theme="light"] { --good: #1f5fa8; --bad: #a84f0c; --tint-bad: rgba(168, 79, 12, .08); --term-up: #1f5fa8; --term-down: #a14a08; }
 :root[data-cvd="on"][data-contrast="high"] { --good: #7cc4ff; --bad: #ffa54f; }
 @media (prefers-color-scheme: light) {
   :root[data-cvd="on"][data-contrast="high"]:not([data-theme="dark"]) { --good: #0b4a92; --bad: #8a3d00; }

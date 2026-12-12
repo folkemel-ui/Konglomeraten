@@ -1660,8 +1660,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - «Seriemester ×18, Cupmester ×4, Europa-gruppa ×17, alle fire divisjonene» i lagringen fra år 56, og «Vis alle 43 trofeer» med år
 
 ## Fase 134 – Børsterminalen i lyst tema
-- [ ] Børskortet (`#stock-card`, fase 87) får lyse `--term-*`-farger under `[data-theme="light"]` og `prefers-color-scheme: light`, og `color-scheme: light` i kortet, i stedet for å være mørkt i begge temaer; det skal fortsatt se ut som en terminal (monospace, kurslinja, ravgult som aksent)
-- [ ] Opp og ned (`--term-up`/`--term-down`), kursgrafen og knappene har god nok kontrast på lys bakgrunn, og kortet er sjekket i begge temaer
+- [x] Børskortet (`#stock-card`, fase 87) får lyse `--term-*`-farger under `[data-theme="light"]` og `prefers-color-scheme: light`, og `color-scheme: light` i kortet, i stedet for å være mørkt i begge temaer; det skal fortsatt se ut som en terminal (monospace, kurslinja, ravgult som aksent)
+  - `--term-*` har lyse verdier i lyst tema (papir #f7f4ec, mørk tekst, ravgult #7f5200), og `--term-scheme` gir `color-scheme` i kortet. Monospace, kurslinja og ravgul aksent som før
+- [x] Opp og ned (`--term-up`/`--term-down`), kursgrafen og knappene har god nok kontrast på lys bakgrunn, og kortet er sjekket i begge temaer
+  - Alle terminalfargene har minst 6:1 mot bakgrunnen i begge temaer (5,5:1 med farger for fargeblinde i lyst tema). UI-test sjekker det, og kortet er sett i begge temaer
 
 ## Fase 135 – Ikoner: kran, penger, stadion, komet, stein, hakke og riktig ikon til emojien
 - [ ] Kranen (`i-crane`, 🏗) ser ikke lenger ut som en galge: skrå bjelke mellom stolpe og bom, krok i stedet for kloss, og motvekt bakerst (eller et hus med stillas til Eiendomsutvikling); 🧱 får eget ikon
