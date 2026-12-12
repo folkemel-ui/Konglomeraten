@@ -531,8 +531,10 @@ var Engine = (function () {
     try { return fn(); } finally { logArea = old; }
   }
 
-  function addLog(state, type, text) {
+  // Fase 140: sound sier hvilken lyd linja skal ha (achievement, crisis, record …), uavhengig av teksten.
+  function addLog(state, type, text, sound) {
     var entry = { day: state.day, type: type, text: text };
+    if (sound) entry.sound = sound;
     if (logArea && logArea !== 'drift') entry.area = logArea;
     state.log.unshift(entry);
     if (state.log.length > Config.logLength) state.log.length = Config.logLength;

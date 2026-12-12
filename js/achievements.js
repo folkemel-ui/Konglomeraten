@@ -61,7 +61,7 @@ var Achievements = (function () {
     LIST.forEach(function (a) {
       if (!state.achievements[a.id] && a.check(state)) {
         state.achievements[a.id] = state.day;
-        Engine.log(state, 'good', '🏆 Prestasjon låst opp: ' + a.title + '!');
+        Engine.log(state, 'good', '🏆 Prestasjon låst opp: ' + a.title + '!', 'achievement');
       }
     });
     Timeline.check(state);   // fase 23: milepælene havner også på dynastiets tidslinje

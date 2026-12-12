@@ -92,7 +92,7 @@ var Insurance = (function () {
       var amount = scaled(state, k.fire.min, k.fire.share);
       Events.addModifier(state, 'Etter brannen', { days: k.fire.days, demandMult: k.fire.demandMult });
       Engine.log(state, 'bad', '🔥 Det brant i lokalet til ' + state.business.name + '! Skadene er på ' + fmt(amount) +
-        ', og du har færre kunder i ' + k.fire.days + ' dager.' + (has(state, 'property') ? '' : ' Du hadde ikke brannforsikring.'));
+        ', og du har færre kunder i ' + k.fire.days + ' dager.' + (has(state, 'property') ? '' : ' Du hadde ikke brannforsikring.'), 'crisis');
       damage(state, 'property', 'Brannskader', amount, 14);
       incident(state, 'property', 'Brann', amount);
       if (typeof News !== 'undefined') News.report(state, 'fire', null, { icon: '🔥', tag: 'Lokalt', tone: 'bad' });

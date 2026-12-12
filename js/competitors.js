@@ -189,7 +189,7 @@ var Competitors = (function () {
         comp.price = Math.round(stepToward(comp.price, target, Math.max(1, comp.price * 0.05)));
         if (comp.strategy === 'lavpris' && comp.price < ref * 0.72 && !comp.priceWarLogged) {
           comp.priceWarLogged = true;
-          Engine.log(state, 'bad', 'Priskrig! ' + comp.name + ' selger nå til ' + fmt(comp.price) + ' for å knuse deg.');
+          Engine.log(state, 'bad', 'Priskrig! ' + comp.name + ' selger nå til ' + fmt(comp.price) + ' for å knuse deg.', 'crisis');
         }
       }
 

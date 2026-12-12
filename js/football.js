@@ -13,7 +13,7 @@ var Football = (function () {
   function isSunday(day) { return (day - 1) % 7 === 6; }
   function isWednesday(day) { return (day - 1) % 7 === 2; }
   function rng(state, n) { return Investments.dayNoise(state.day, 5000 + n); }
-  function log(state, type, text) { Engine.inArea('privat', function () { Engine.log(state, type, text); }); }
+  function log(state, type, text, sound) { Engine.inArea('privat', function () { Engine.log(state, type, text, sound); }); }
 
   function ensure(state) {
     if (state.football === undefined) state.football = null;
@@ -581,7 +581,7 @@ var Football = (function () {
     if (old && old.n >= val) return false;
     rec[key] = Object.assign({ n: val, year: yearOf(state.day), day: state.day }, extra || {});
     if (old) {
-      if (!quiet) log(state, 'good', '📈 Klubbrekord: ' + text + '.');
+      if (!quiet) log(state, 'good', '📈 Klubbrekord: ' + text + '.', 'record');   // fase 140
       if (c.season) {
         var nr = c.season.newRecords = c.season.newRecords || [];
         var i = nr.findIndex(function (x) { return x.key === key; });

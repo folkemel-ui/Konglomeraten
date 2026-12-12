@@ -381,7 +381,14 @@ var UISettings = (function () {
     UISound.play(kind);
   }
 
-  var CRISIS = /krise|konkurs|uro|pandemi|storm|streik|priskrig|skandale/i;
+  // Fase 140: lyden står på logglinja (Engine.log(…, lyd)): achievement, crisis, record … Ellers good/bad etter typen.
+  // Teksten (ikoner, kriseord) betyr ingenting for lyden.
+  function soundFor(entry, monthEnd) {
+    if (!entry) return null;
+    if (entry.sound) return entry.sound;
+    if ((entry.type === 'good' || entry.type === 'bad') && !monthEnd) return entry.type;
+    return null;
+  }
 
   // Kalles etter hver tegning: spiller lyd og gir skjermlesere beskjed om viktige nye hendelser.
   function onRender(state) {
@@ -402,13 +409,12 @@ var UISettings = (function () {
     for (var i = 0; i < state.log.length && state.log[i] !== lastLogTop; i++) fresh.push(state.log[i]);
     if (fresh.length === state.log.length) fresh = []; // nytt eller byttet spill
     lastLogTop = state.log[0];
-    var important = fresh.filter(function (l) { return l.type === 'good' || l.type === 'bad'; });
+    var important = fresh.filter(function (l) { return l.sound || l.type === 'good' || l.type === 'bad'; });
     if (important.length) {
-      var top = important[0];
+      var top = important.find(function (l) { return l.sound; }) || important[0];   // en linje med egen lyd går foran
       $('sr-live').textContent = top.text;
-      if (/🏆/.test(top.text)) beep('achievement');
-      else if (top.type === 'bad' && CRISIS.test(top.text)) beep('crisis');
-      else if (!monthEnd) beep(top.type);
+      var kind = soundFor(top, monthEnd);
+      if (kind) beep(kind);
     }
     var d = state.decisions[0];
     if (d && d.id !== lastDecisionId) beep('ping');
@@ -484,5 +490,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, defaultSpeed: defaultSpeed, dangerPause: dangerPause, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, soundFor: soundFor, defaultSpeed: defaultSpeed, dangerPause: dangerPause, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

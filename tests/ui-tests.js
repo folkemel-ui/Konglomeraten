@@ -1588,6 +1588,12 @@
       report('Fase 139: strålene blinker hver for seg, gardinen bølger og blusser opp, og alt står stille uten animasjoner', rayA === 'sp-ray' && curA === 'sp-aurora' && flA === 'sp-flare' &&
         delays139 > 3 && off139 === 'nonenone', [rayA, curA, flA, delays139, off139].join(' / '));
       report('Fase 139: stjernene bak et sterkt nordlys dempes', !!dim139 && dimOp139 <= 0.3 && !au139[0].querySelector('.star.behind-au') && a3.classList.contains('au-strong'), String(dimOp139));
+      // Fase 140: lyden følger logglinja, ikke teksten
+      var sf140 = w.UISettings.soundFor;
+      report('Fase 140: lyden kommer fra linja, ikke fra 🏆 eller kriseord i teksten', sf140({ type: 'good', text: 'Noe helt annet', sound: 'achievement' }) === 'achievement' &&
+        sf140({ type: 'good', text: '🏆 Ser ut som en prestasjon' }) === 'good' && sf140({ type: 'bad', text: 'Finanskrise og storm' }) === 'bad' &&
+        sf140({ type: 'bad', text: 'Ny tekst uten kriseord', sound: 'crisis' }) === 'crisis' && sf140({ type: 'good', text: 'x', sound: 'record' }, true) === 'record' &&
+        sf140({ type: 'good', text: 'x' }, true) === null && sf140({ type: 'info', text: 'x' }) === null);
       report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
       g37.space.parts = {};
       w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });

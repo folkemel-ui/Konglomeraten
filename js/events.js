@@ -179,7 +179,7 @@ var Events = (function () {
         var storm = Insurance.stormCost(state);
         Insurance.damage(state, 'property', 'Stormskader', storm, 14);
         addModifier(state, 'Etter stormen', { days: 5, demandMult: 0.7 });
-        Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(storm) + ', og færre kunder i 5 dager.');
+        Engine.log(state, 'bad', 'En kraftig storm skadet lokalet. Reparasjon ' + fmt(storm) + ', og færre kunder i 5 dager.', 'crisis');
       }
     },
     {
@@ -187,7 +187,7 @@ var Events = (function () {
       when: function (state) { return !state.modifiers.some(function (m) { return m.label === 'Finanskrise'; }); },
       run: function (state) {
         addModifier(state, 'Finanskrise', { days: 60, demandMult: 0.75 });
-        Engine.log(state, 'bad', 'Finanskrise! Folk holder på pengene. (−25 % kunder i 60 dager)');
+        Engine.log(state, 'bad', 'Finanskrise! Folk holder på pengene. (−25 % kunder i 60 dager)', 'crisis');
       }
     },
     {
@@ -195,7 +195,7 @@ var Events = (function () {
       when: function (state) { return !state.modifiers.some(function (m) { return m.label === 'Pandemi'; }); },
       run: function (state) {
         addModifier(state, 'Pandemi', { days: 30, demandMult: 0.6 });
-        Engine.log(state, 'bad', 'Et virus sprer seg, og folk holder seg hjemme. (−40 % kunder i 30 dager)');
+        Engine.log(state, 'bad', 'Et virus sprer seg, og folk holder seg hjemme. (−40 % kunder i 30 dager)', 'crisis');
       }
     },
 
@@ -204,7 +204,7 @@ var Events = (function () {
       when: function (state) { return state.supply.orders.length > 0; },
       run: function (state) {
         Supply.delayAll(state, 5);
-        Engine.log(state, 'bad', 'Streik blant sjåførene! Alle leveranser på vei til deg blir 5 dager forsinket.');
+        Engine.log(state, 'bad', 'Streik blant sjåførene! Alle leveranser på vei til deg blir 5 dager forsinket.', 'crisis');
       }
     },
     {
@@ -413,7 +413,7 @@ var Events = (function () {
           Staff.fire(state, data.employeeId);
         } else if (rand() < 0.5) {
           Marketing.changeReputation(state, -15);
-          Engine.log(state, 'bad', 'Saken eksploderte i lokalavisen. Omdømmet fikk en kraftig smell.');
+          Engine.log(state, 'bad', 'Saken eksploderte i lokalavisen. Omdømmet fikk en kraftig smell.', 'crisis');
         } else {
           Engine.log(state, 'good', 'Saken døde ut av seg selv. Flaks!');
         }

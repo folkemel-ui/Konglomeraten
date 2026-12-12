@@ -1718,8 +1718,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Stjernene i nordlysbeltet får `behind-au` (dempet, tindrer ikke) når nordlyset er sterkt (`au-strong`)
 
 ## Fase 140 – Lyden: hendelsene sier hvilken lyd de har
-- [ ] Logglinjer og hendelser kan ha `sound` (achievement, crisis, record …), og `UISettings.onRender` spiller den i stedet for å lete etter 🏆 og kriseord i teksten (`CRISIS`-uttrykket), så nye tekster og ikoner ikke gjør lyden stum eller feil
-- [ ] Test: prestasjon, krise og rekord gir riktig lyd uavhengig av teksten
+- [x] Logglinjer og hendelser kan ha `sound` (achievement, crisis, record …), og `UISettings.onRender` spiller den i stedet for å lete etter 🏆 og kriseord i teksten (`CRISIS`-uttrykket), så nye tekster og ikoner ikke gjør lyden stum eller feil
+  - `Engine.log(state, type, tekst, lyd)` lagrer `sound` på linja. Prestasjonene har `achievement`; storm, finanskrise, virus, streik, skandalen, priskrig, valutakrise, politisk uro og brann har `crisis`; klubbrekorder har `record`. `UISettings.soundFor(linje, månedsslutt)` velger lyden, og en linje med egen lyd går foran. `CRISIS`-uttrykket er borte
+- [x] Test: prestasjon, krise og rekord gir riktig lyd uavhengig av teksten
+  - `tests/sound140.test.js` (prestasjon, krisene, klubbrekord) og en UI-test av `soundFor` med tekster som før ville gitt feil lyd
 
 ## Fase 141 – Lyden: musikk som ikke gjentar seg
 - [ ] Flere progresjoner per stemning (calm, good, tense), som byttes etter noen runder, med pauser og litt tilfeldige toner over akkordene
