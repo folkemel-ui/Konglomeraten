@@ -553,22 +553,14 @@ var Engine = (function () {
   }
 
   // ---------- Én dag ----------
+  // Fase 112: dagen er en fast liste med navngitte steg (SYSTEMS). Hvert steg får ctx = { state, rand, t, b, biz, ... }.
+  // area: logglinjene får det området (inArea). gate: ser på nytt om spillet er slutt, og alive: hoppes over når spillet
+  // var slutt ved forrige gate. Slik kjøres alt i samme rekkefølge og med de samme sjekkene som da tick var én funksjon.
+  // Rekkefølgen betyr noe (testene med faste tilfeldige tall): nye steg legges inn der de hører hjemme, ikke bare til slutt.
 
-  function tick(state, rand) {
-    if (state.gameOver) return state;
-    rand = rand || Math.random;
-    var b = industry(state);
-    var biz = state.business;
-    var startMoney = state.money;
-    var orderedBefore = state.supply.orderedTotal;
-    var t = {
-      day: state.day, produced: 0, capacity: capacity(state), demand: 0, sold: 0, lostCustomers: 0,
-      wasted: 0, revenue: 0, creditSales: 0, ordered: 0, cashIn: 0, billsPaid: 0, fees: 0, cashChange: 0
-    };
-
-    // 1. Leveranser kommer fram, og produksjonen bruker råvarer fra lageret.
-    Supply.deliver(state);
-    Manager.tick(state);   // daglig leder: timer, pris og automatikk
+  // 1. Leveranser kommer fram, og produksjonen bruker råvarer fra lageret.
+  function stepProduction(c) {
+    var state = c.state, biz = c.biz, t = c.t;
     // «Lag det kundene trenger»: produksjonen følger forventede kunder (+5 %), minus det som ligger på lager.
     if (biz.autoProduction) biz.production = autoProductionTarget(state);
     var wanted = Math.min(biz.production, t.capacity);
@@ -576,23 +568,27 @@ var Engine = (function () {
     biz.stock += t.produced;
     var limited = t.produced < wanted;
     if (limited && !state.productionLimited) {
-      addLog(state, 'warn', 'Tomt for ' + b.rawLabel + '! Du fikk bare laget ' + t.produced + ' ' + b.unit + '.');
+      addLog(state, 'warn', 'Tomt for ' + c.b.rawLabel + '! Du fikk bare laget ' + t.produced + ' ' + c.b.unit + '.');
     }
     state.productionLimited = limited;
     t.limited = limited;
-
-    // 2. Salg – noe betales med en gang, resten faktureres butikker.
-    var noise = 1 + (rand() * 2 - 1) * Config.demandNoise;
+  }
+  // 2. Salg – noe betales med en gang, resten faktureres butikker.
+  function stepSales(c) {
+    var state = c.state, biz = c.biz, t = c.t;
+    var noise = 1 + (c.rand() * 2 - 1) * Config.demandNoise;
     t.demand = Math.max(0, Math.round(walkInDemand(state) * noise + Club.demand(state)));   // stamkundene kommer jevnt
     t.sold = Math.min(biz.stock, t.demand);
     t.lostCustomers = t.demand - t.sold;
     biz.stock -= t.sold;
     t.revenue = t.sold * biz.price;
-    t.creditSales = Math.round(t.revenue * b.creditShare);
+    t.creditSales = Math.round(t.revenue * c.b.creditShare);
     state.money += t.revenue - t.creditSales;
     state.salesOpen += t.creditSales;
-
-    // 3. Svinn
+  }
+  // 3. Svinn
+  function stepWaste(c) {
+    var state = c.state, biz = c.biz, t = c.t, b = c.b;
     t.wasted = Math.ceil(biz.stock * b.spoilRate);
     biz.stock -= t.wasted;
     // Fase 22: bakeriet selger noe av det som ellers kastes, billig på slutten av dagen.
@@ -603,8 +599,10 @@ var Engine = (function () {
       t.revenue += t.leftoverRevenue;
       state.money += t.leftoverRevenue;
     }
-
-    // 4. Papirarbeid
+  }
+  // 4. Papirarbeid
+  function stepAdmin(c) {
+    var state = c.state;
     var wasOk = adminOk(state);
     state.adminBacklog += adminNeeded(state) - totalHours(state, 'admin');
     state.adminBacklog = Math.min(Math.max(state.adminBacklog, 0), Config.adminBacklogMax);
@@ -613,24 +611,21 @@ var Engine = (function () {
     } else if (!wasOk && adminOk(state)) {
       addLog(state, 'good', 'Papirarbeidet er under kontroll igjen.');
     }
-
-    // 5. Bestill nye råvarer ved behov, og ukentlig fakturering til butikker
-    Products.tick(state);
-    Franchise.tick(state);   // fase 32
-    Supply.contractTick(state, rand);
-    Supply.autoOrder(state, rand);
-    if (state.day % Config.invoiceEveryDays === 0) {
-      if (state.salesOpen > 0) {
-        if (adminOk(state)) {
-          state.receivables.push({ id: state.nextId++, text: 'Faktura til kunder', amount: state.salesOpen, dueDay: state.day + b.creditDays });
-          state.salesOpen = 0;
-        } else {
-          addLog(state, 'warn', 'Du rakk ikke å sende faktura til kundene denne uka (' + formatMoney(state.salesOpen) + ' venter).');
-        }
-      }
+  }
+  // 5. Ukentlig fakturering til butikker
+  function stepInvoice(c) {
+    var state = c.state;
+    if (state.day % Config.invoiceEveryDays !== 0 || state.salesOpen <= 0) return;
+    if (adminOk(state)) {
+      state.receivables.push({ id: state.nextId++, text: 'Faktura til kunder', amount: state.salesOpen, dueDay: state.day + c.b.creditDays });
+      state.salesOpen = 0;
+    } else {
+      addLog(state, 'warn', 'Du rakk ikke å sende faktura til kundene denne uka (' + formatMoney(state.salesOpen) + ' venter).');
     }
-
-    // 6. Innbetalinger fra kunder
+  }
+  // 6. Innbetalinger fra kunder
+  function stepReceivables(c) {
+    var state = c.state, t = c.t;
     state.receivables = state.receivables.filter(function (r) {
       if (r.dueDay <= state.day) {
         state.money += r.amount;
@@ -640,48 +635,39 @@ var Engine = (function () {
       return true;
     });
     if (t.cashIn > 0) addLog(state, 'good', 'Kundene betalte ' + formatMoney(t.cashIn) + '.');
-
-    // 6b. Datterselskaper og valuta
-    inArea('konsern', function () {
-      World.tick(state, rand);
-      Group.tick(state, rand);
-      GroupRD.tick(state);
-      Patents.tick(state);   // fase 36: lisensinntekter
-      Space.tick(state, rand);
-      Airline.tick(state);    // fase 74: flyselskapet
-      Projects.tick(state);   // fase 29: megaprosjekter blir ferdige
-      NewCity.tick(state);   // fase 104: den nye byen
-      Mars.tick(state);   // fase 106: Mars som marked
-    });
-
-    // 7. Nye regninger: husleie, lønn og lån
-    if (state.day % Config.monthLength === 0) {
-      var rent = monthlyRent(state);
-      addBill(state, 'rent', 'Husleie', rent, state.day);
-      addCost(state, rent, 'husleie');
-      var overhead = groupOverhead(state);
-      if (overhead > 0) {
-        addBill(state, 'other', 'Konsernadministrasjon', overhead, state.day);
-        addCost(state, overhead, 'konsern');
-      }
-      var towerRent = Projects.rentIncome(state);   // fase 22: leietakerne i landemerket
-      addIncome(state, towerRent, 'leie');
-      addIncome(state, NewCity.rentMonthly(state), 'leie');   // fase 105: leie fra den nye byen
-      addIncome(state, Supply.ownedIncome(state), 'leverandorer');   // fase 23: leverandørene du eier, selger også til andre
-      addIncome(state, Franchise.monthly(state), 'royalty');   // fase 32: andelen av franchisenes omsetning
-      var storage = Supply.monthlyStorageCost(state);
-      if (storage > 0) {
-        addBill(state, 'rent', 'Lagerleie', storage, state.day);
-        addCost(state, storage, 'husleie');
-      }
-      Steward.insureMonthly(state);   // fase 95: forvalteren holder forsikringene etter profilen
-      Insurance.monthly(state);   // fase 30: forsikringspremien
-      var salaries = Staff.monthEndSalary(state);
-      if (salaries > 0) {
-        addBill(state, 'salary', 'Lønn til ansatte', salaries, state.day);
-        addCost(state, salaries, 'lonn');
-      }
+  }
+  // 7. Nye regninger ved månedsslutt: husleie, administrasjon, leieinntekter, lager, forsikring og lønn
+  function stepMonthBills(c) {
+    var state = c.state;
+    if (state.day % Config.monthLength !== 0) return;
+    var rent = monthlyRent(state);
+    addBill(state, 'rent', 'Husleie', rent, state.day);
+    addCost(state, rent, 'husleie');
+    var overhead = groupOverhead(state);
+    if (overhead > 0) {
+      addBill(state, 'other', 'Konsernadministrasjon', overhead, state.day);
+      addCost(state, overhead, 'konsern');
     }
+    addIncome(state, Projects.rentIncome(state), 'leie');   // fase 22: leietakerne i landemerket
+    addIncome(state, NewCity.rentMonthly(state), 'leie');   // fase 105: leie fra den nye byen
+    addIncome(state, Supply.ownedIncome(state), 'leverandorer');   // fase 23: leverandørene du eier, selger også til andre
+    addIncome(state, Franchise.monthly(state), 'royalty');   // fase 32: andelen av franchisenes omsetning
+    var storage = Supply.monthlyStorageCost(state);
+    if (storage > 0) {
+      addBill(state, 'rent', 'Lagerleie', storage, state.day);
+      addCost(state, storage, 'husleie');
+    }
+    Steward.insureMonthly(state);   // fase 95: forvalteren holder forsikringene etter profilen
+    Insurance.monthly(state);   // fase 30: forsikringspremien
+    var salaries = Staff.monthEndSalary(state);
+    if (salaries > 0) {
+      addBill(state, 'salary', 'Lønn til ansatte', salaries, state.day);
+      addCost(state, salaries, 'lonn');
+    }
+  }
+  // Avdrag og renter på lånene
+  function stepLoans(c) {
+    var state = c.state;
     state.loans.forEach(function (loan) {
       if (loan.nextDueDay === state.day) {
         var r = (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12;
@@ -697,10 +683,12 @@ var Engine = (function () {
       }
     });
     state.loans = state.loans.filter(function (l) { return l.remaining > 0; });
-
-    // 8. Betal regninger som har forfalt
+  }
+  // 8. Betal regninger som har forfalt
+  function stepPayBills(c) {
+    var state = c.state, t = c.t;
     var auto = adminOk(state);
-    state.bills.sort(function (a, c) { return a.dueDay - c.dueDay; });
+    state.bills.sort(function (a, x) { return a.dueDay - x.dueDay; });
     var tooOld = null;   // fase 110: regningen som har vært ubetalt lengst av dem som er over fristen
     state.bills = state.bills.filter(function (bill) {
       if (bill.dueDay > state.day) return true;
@@ -740,41 +728,27 @@ var Engine = (function () {
       var unpaid = state.day - tooOld.dueDay;
       bankrupt(state, tooOld.text + ' har vært ubetalt i ' + unpaid + ' dager, og kreditor begjærte deg konkurs.');
     }
-
-    Credit.daily(state);   // fase 31: ny karakter etter purringer, én gang per dag
-
-    // 9. Regnskap
-    addIncome(state, t.revenue, 'salg', { cash: false });   // fase 111: kassa får pengene ved salget og når kundene betaler
-    state.totals.sold += t.sold;
-
-
-    // 10. Ansatte, markedsføring, hendelser og privatlivet
-    if (!state.gameOver) {
-      inArea('ansatte', function () { Staff.tick(state, rand); });
-      Marketing.tick(state, t);
-      Manager.record(state, t);   // fase 80: daglig leder lærer av dagens salg
-      Satisfaction.tick(state, t);   // fase 36
-      Events.tick(state, rand);
-      Insurance.tick(state);   // fase 30: brann og innbrudd (egen tilfeldighet)
-      Competitors.tick(state, rand);
-      inArea('privat', function () { Personal.tick(state, rand); Football.tick(state); Society.tick(state); Charity.tick(state); });
-    }
-
-    // 11. Månedsslutt (fase 71: etter alt som kan koste eller gi penger i dag)
-    if (state.day % Config.monthLength === 0 && !state.gameOver) closeMonth(state);
-
+  }
+  // 9. Regnskap
+  function stepBooks(c) {
+    addIncome(c.state, c.t.revenue, 'salg', { cash: false });   // fase 111: kassa får pengene ved salget og når kundene betaler
+    c.state.totals.sold += c.t.sold;
+  }
+  // 11. Månedsslutt (fase 71: etter alt som kan koste eller gi penger i dag)
+  function stepCloseMonth(c) {
+    if (c.state.day % Config.monthLength === 0) closeMonth(c.state);
+  }
+  function stepInvestor(c) {
+    var state = c.state;
     if (state.day === state.investorNextDay && investorOffer(state)) {
       addLog(state, 'info', 'En investor vil gjerne snakke med deg. Se «Finansiering».');
     }
-
-    // 12. Det som leser den avsluttede måneden: børsen (kvartalet), rangeringen og avisen. Så prestasjonene.
-    if (!state.gameOver) {
-      inArea('konsern', function () { Stock.tick(state, rand); Rivals.tick(state); News.tick(state); });
-      Achievements.check(state);
-    }
-
-    t.ordered = state.supply.orderedTotal - orderedBefore;
-    t.cashChange = state.money - startMoney;
+  }
+  // 13. Dagens tall: kassaprognosen, rekorder, i dag/i går, markedsandel og kassahistorikk. Så neste dag.
+  function stepDayEnd(c) {
+    var state = c.state, t = c.t;
+    t.ordered = state.supply.orderedTotal - c.orderedBefore;
+    t.cashChange = state.money - c.startMoney;
     state.salesDays.push({ cash: Math.round(t.revenue - t.creditSales), credit: t.creditSales, ordered: Math.round(t.ordered) });
     if (state.salesDays.length > SALES_DAYS) state.salesDays.shift();
     if (!state.gameOver) Records.daily(state, t);   // fase 36
@@ -786,8 +760,78 @@ var Engine = (function () {
     }
     state.history.push(state.money);
     if (state.history.length > Config.historyLength) state.history.shift();
-
     if (!state.gameOver) state.day += 1;
+  }
+
+  var SYSTEMS = [
+    { id: 'supply-deliver', label: 'Leveranser kommer fram', run: function (c) { Supply.deliver(c.state); } },
+    { id: 'manager', label: 'Daglig leder: timer, pris og automatikk', run: function (c) { Manager.tick(c.state); } },
+    { id: 'production', label: 'Produksjon', run: stepProduction },
+    { id: 'sales', label: 'Salg', run: stepSales },
+    { id: 'waste', label: 'Svinn', run: stepWaste },
+    { id: 'admin', label: 'Papirarbeid', run: stepAdmin },
+    { id: 'products', label: 'Produktutvikling', run: function (c) { Products.tick(c.state); } },
+    { id: 'franchise', label: 'Franchise', run: function (c) { Franchise.tick(c.state); } },   // fase 32
+    { id: 'supply-contract', label: 'Leverandøravtaler', run: function (c) { Supply.contractTick(c.state, c.rand); } },
+    { id: 'supply-order', label: 'Automatisk bestilling', run: function (c) { Supply.autoOrder(c.state, c.rand); } },
+    { id: 'invoice', label: 'Fakturering', run: stepInvoice },
+    { id: 'receivables', label: 'Innbetalinger fra kunder', run: stepReceivables },
+    // 6b. Datterselskaper og valuta
+    { id: 'world', label: 'Valuta og markeder', area: 'konsern', run: function (c) { World.tick(c.state, c.rand); } },
+    { id: 'group', label: 'Datterselskaper', area: 'konsern', run: function (c) { Group.tick(c.state, c.rand); } },
+    { id: 'grouprd', label: 'Felles forskning', area: 'konsern', run: function (c) { GroupRD.tick(c.state); } },
+    { id: 'patents', label: 'Patenter', area: 'konsern', run: function (c) { Patents.tick(c.state); } },   // fase 36: lisensinntekter
+    { id: 'space', label: 'Romselskapet', area: 'konsern', run: function (c) { Space.tick(c.state, c.rand); } },
+    { id: 'airline', label: 'Flyselskapet', area: 'konsern', run: function (c) { Airline.tick(c.state); } },   // fase 74
+    { id: 'projects', label: 'Megaprosjekter', area: 'konsern', run: function (c) { Projects.tick(c.state); } },   // fase 29
+    { id: 'newcity', label: 'Den nye byen', area: 'konsern', run: function (c) { NewCity.tick(c.state); } },   // fase 104
+    { id: 'mars', label: 'Mars som marked', area: 'konsern', run: function (c) { Mars.tick(c.state); } },   // fase 106
+    { id: 'month-bills', label: 'Regninger ved månedsslutt', run: stepMonthBills },
+    { id: 'loans', label: 'Avdrag og renter', run: stepLoans },
+    { id: 'pay-bills', label: 'Betal regninger', run: stepPayBills },
+    { id: 'credit', label: 'Kredittvurdering', run: function (c) { Credit.daily(c.state); } },   // fase 31: én gang per dag
+    { id: 'books', label: 'Regnskap', run: stepBooks },
+    // 10. Ansatte, markedsføring, hendelser og privatlivet
+    { id: 'staff', label: 'Ansatte', area: 'ansatte', gate: true, alive: true, run: function (c) { Staff.tick(c.state, c.rand); } },
+    { id: 'marketing', label: 'Markedsføring', alive: true, run: function (c) { Marketing.tick(c.state, c.t); } },
+    { id: 'manager-record', label: 'Daglig leder lærer av salget', alive: true, run: function (c) { Manager.record(c.state, c.t); } },   // fase 80
+    { id: 'satisfaction', label: 'Kundetilfredshet', alive: true, run: function (c) { Satisfaction.tick(c.state, c.t); } },   // fase 36
+    { id: 'events', label: 'Hendelser', alive: true, run: function (c) { Events.tick(c.state, c.rand); } },
+    { id: 'insurance', label: 'Brann og innbrudd', alive: true, run: function (c) { Insurance.tick(c.state); } },   // fase 30
+    { id: 'competitors', label: 'Konkurrenter', alive: true, run: function (c) { Competitors.tick(c.state, c.rand); } },
+    { id: 'personal', label: 'Privatlivet', area: 'privat', alive: true, run: function (c) { Personal.tick(c.state, c.rand); } },
+    { id: 'football', label: 'Fotballklubben', area: 'privat', alive: true, run: function (c) { Football.tick(c.state); } },
+    { id: 'society', label: 'Samfunnsroller', area: 'privat', alive: true, run: function (c) { Society.tick(c.state); } },
+    { id: 'charity', label: 'Veldedighet', area: 'privat', alive: true, run: function (c) { Charity.tick(c.state); } },
+    // 11. Månedsslutt, så det som leser den avsluttede måneden (fase 71)
+    { id: 'close-month', label: 'Månedsslutt', gate: true, alive: true, run: stepCloseMonth },
+    { id: 'investor', label: 'Investortilbud', run: stepInvestor },
+    // 12. Børsen (kvartalet), rangeringen og avisen. Så prestasjonene.
+    { id: 'stock', label: 'Børsen', area: 'konsern', gate: true, alive: true, run: function (c) { Stock.tick(c.state, c.rand); } },
+    { id: 'rivals', label: 'Rangeringen', area: 'konsern', alive: true, run: function (c) { Rivals.tick(c.state); } },
+    { id: 'news', label: 'Avisen', area: 'konsern', alive: true, run: function (c) { News.tick(c.state); } },
+    { id: 'achievements', label: 'Prestasjoner', alive: true, run: function (c) { Achievements.check(c.state); } },
+    { id: 'day-end', label: 'Dagens tall og ny dag', run: stepDayEnd }
+  ];
+
+  function tick(state, rand) {
+    if (state.gameOver) return state;
+    rand = rand || Math.random;
+    var c = {
+      state: state, rand: rand, b: industry(state), biz: state.business,
+      startMoney: state.money, orderedBefore: state.supply.orderedTotal, alive: true,
+      t: {
+        day: state.day, produced: 0, capacity: capacity(state), demand: 0, sold: 0, lostCustomers: 0,
+        wasted: 0, revenue: 0, creditSales: 0, ordered: 0, cashIn: 0, billsPaid: 0, fees: 0, cashChange: 0
+      }
+    };
+    for (var i = 0; i < SYSTEMS.length; i++) {
+      var sys = SYSTEMS[i];
+      if (sys.gate) c.alive = !state.gameOver;
+      if (sys.alive && !c.alive) continue;
+      if (sys.area) inArea(sys.area, function () { sys.run(c); });
+      else sys.run(c);
+    }
     return state;
   }
 
@@ -1158,7 +1202,7 @@ var Engine = (function () {
     tick: tick,
     log: addLog,
     inArea: inArea,
-    addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
+    SYSTEMS: SYSTEMS, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
     bondPlan: bondPlan, bondOptions: bondOptions, issueBond: issueBond,
     addBill: addBill,
