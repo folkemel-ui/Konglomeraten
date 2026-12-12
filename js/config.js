@@ -651,7 +651,14 @@ var Config = {
     transfers: { months: [0, 6], offers: 3, maxStars: 5, boost: [2, 8], pricePerBoost: 120000, wagePerBoost: 6000, sellShare: 0.8 },
     cup: { start: 120, every: 28, rounds: 6, prize: [20000, 50000, 120000, 300000, 800000, 2000000],
       names: ['1. runde', '2. runde', '3. runde', 'Kvartfinale', 'Semifinale', 'Finale'] },
-    europe: { qualify: 3, start: 250, every: 14, matches: 6, opp: [64, 88], perMatch: 2000000, perWin: 1000000, groupWin: 10000000 },
+    // Fase 132: gruppespillet starter tidligere (start 220, før 250), så sluttspillet rekker å bli ferdig før sesongslutt.
+    // Minst advance poeng i gruppa gir sluttspill: én kamp per runde (finalen på nøytral bane), straffer ved uavgjort.
+    europe: { qualify: 3, start: 220, every: 14, matches: 6, opp: [64, 88], perMatch: 2000000, perWin: 1000000, groupWin: 10000000,
+      knockout: { advance: 10, every: 7, names: ['Kvartfinale', 'Semifinale', 'Finale'], opp: [[70, 88], [74, 92], [78, 96]],
+        prize: [5000000, 10000000, 25000000], winner: 40000000 } },
+    // Fase 132: etter flere seriegull på rad i Eliteserien ruster de andre lagene seg (perTitle styrke per gull etter det første, høyst max).
+    // Et år uten gull tar streaken ned med ett. Gjelder også Europa.
+    dominance: { perTitle: 3, max: 15 },
     chairTraits: ['sosial', 'ambisios'], chairBonus: 2,
     prestigeMax: 5,
     // Fase 35: alder, skader, anlegg, derby, sesongkort, supporterklubb, navnerett og verdikjeden.

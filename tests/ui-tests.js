@@ -897,6 +897,24 @@
         tile131.textContent);
       c57.arena = null; c57.arenaBuild = null; c57.stadium = st131; c57.account = acc131;
       w.UIPersonal.render(g57);
+      // Fase 132: sluttspill i Europa, motstand etter dominans og klubbrekorder
+      var eu132 = c57.season.europe, boost132 = c57.season.boost;
+      c57.season.europe = { played: 6, pts: 14, results: [], ko: { round: 1, out: false, won: false, results: [] } };
+      c57.season.boost = 4;
+      w.Football.recordsAfterMatch(g57, 'V', 2, 0, 'Alfa', 'Serien'); w.Football.recordsAfterMatch(g57, 'V', 2, 0, 'Beta', 'Serien');
+      w.Football.recordsAfterMatch(g57, 'V', 5, 0, 'Gamma IL', 'Serien');
+      w.UIPersonal.render(g57);
+      var main132 = text(w, 'football-main');
+      report('Fase 132: Europa-linja viser sluttspillet', /videre til semifinale \(gruppa: 14 poeng\)/.test(main132), main132.slice(0, 300));
+      report('Fase 132: motstanderne som har rustet seg, står i oversikten', /\+4 lagstyrke etter flere gull på rad/.test(main132));
+      var rec132 = w.document.getElementById('fb-records');
+      report('Fase 132: klubbrekordene står bak «Klubbrekorder»', !!rec132 && rec132.tagName === 'DETAILS' && /Lengste seiersrekke/.test(rec132.textContent) && /5–0 mot Gamma IL/.test(rec132.textContent),
+        rec132 ? rec132.textContent : 'mangler');
+      c57.season.europe.ko.won = true; c57.season.europe.ko.round = 3;
+      w.UIPersonal.render(g57);
+      report('Fase 132: vunnet Europa', /Vant Europa!/.test(text(w, 'football-main')));
+      var fx132 = w.Football.fixtures; c57.season.europe = eu132; c57.season.boost = boost132; delete c57.records; c57.winRun = 0; w.Football.ensure(g57);
+      w.UIPersonal.render(g57);
       g57.day = 120; c57.market = [];   // april: vinduet er stengt (tick tømmer markedet), mandag før cupens første runde
       w.UIPersonal.render(g57);
       var brd57 = w.document.querySelector('#football-board .fb-board');

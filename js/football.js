@@ -29,6 +29,10 @@ var Football = (function () {
     if (!c.supporters) c.supporters = { on: false, members: 0 };
     if (c.naming === undefined) c.naming = null;
     if (c.arena === undefined) c.arena = null;          // fase 131
+    if (c.titleRun === undefined) c.titleRun = 0;       // fase 132
+    if (c.winRun === undefined) c.winRun = 0;
+    records(c);
+    if (c.season && c.season.europe && c.season.europe.ko === undefined) c.season.europe.ko = null;
     if (c.arenaBuild === undefined) c.arenaBuild = null;
     if (c.seasonTickets === undefined) c.seasonTickets = 0;
     if (c.lastMatch === undefined) c.lastMatch = null;
@@ -237,12 +241,13 @@ var Football = (function () {
     var table = [{ name: c.name, me: true, s: 0, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }];
     // Fase 35: rivalen følger deg gjennom divisjonene (derby, punkt 4).
     used[c.rival] = true;
-    table.push({ name: c.rival, rival: true, s: Math.round((d.opp[0] + d.opp[1]) / 2 + 3 + r() * 5), p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+    var up = c.div === k.divisions.length - 1 ? dominance(c) : 0;   // fase 132: motstanderne ruster seg etter flere gull på rad
+    table.push({ name: c.rival, rival: true, s: Math.round((d.opp[0] + d.opp[1]) / 2 + 3 + r() * 5) + up, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
     for (var i = 2; i < k.teams; i++) {
-      table.push({ name: teamName(state, used, r), s: Math.round(d.opp[0] + r() * (d.opp[1] - d.opp[0])), p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+      table.push({ name: teamName(state, used, r), s: Math.round(d.opp[0] + r() * (d.opp[1] - d.opp[0])) + up, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
     }
     c.season = { year: yearOf(state.day), div: c.div, table: table, round: 0, rounds: (k.teams - 1) * 2, cupRound: 0, cupOut: false,
-      europe: c.europeNext ? { played: 0, pts: 0, results: [] } : null, done: false, results: [] };
+      europe: c.europeNext ? { played: 0, pts: 0, results: [], ko: null } : null, done: false, results: [], boost: up };
     c.europeNext = false;
     c.stars.forEach(function (x) { x.goals = 0; });
     c.season.fans0 = Math.round(c.fans);   // fase 73: til sesongrapporten
@@ -339,6 +344,7 @@ var Football = (function () {
     var c = club(state), k = cfg();
     if (!c || !c.season || c.season.done) return [];
     var s = c.season, list = [], round = s.round, cupR = s.cupRound, eu = s.europe ? s.europe.played : null;
+    var kk = k.europe.knockout, ko = s.europe && s.europe.ko && !s.europe.ko.out && !s.europe.ko.won ? s.europe.ko.round : null;
     for (var d = state.day + 1; list.length < (n || 5) && d < state.day + 240; d++) {
       if (yearOf(d) !== s.year || doy(d) >= k.seasonEnd) break;
       if (isSunday(d) && doy(d) >= k.seasonStart && round < s.rounds) {
@@ -351,6 +357,9 @@ var Football = (function () {
       } else if (isWednesday(d) && eu !== null && eu < k.europe.matches && doy(d) >= k.europe.start + eu * k.europe.every) {
         list.push({ day: d, kind: 'europa', label: 'Gruppekamp ' + (eu + 1) });
         eu++;
+      } else if (isWednesday(d) && ko !== null && ko < kk.names.length && doy(d) >= koStart() + ko * kk.every) {   // fase 132: sluttspillet
+        list.push({ day: d, kind: 'europa', label: kk.names[ko] });
+        ko++;
       }
     }
     return list;
@@ -402,6 +411,7 @@ var Football = (function () {
       Personal.changeRep(state, res === 'V' ? dk.rep : -dk.rep);
     }
     matchReport(state, res, home, gf, ga, opp, kind, info);
+    recordsAfterMatch(state, res, gf, ga, opp, kind);   // fase 132
     // Fase 73: største seier i sesongen
     var s73 = c.season;
     if (s73 && res === 'V' && gf > ga && (!s73.bigWin || gf - ga > s73.bigWin.gf - s73.bigWin.ga || (gf - ga === s73.bigWin.gf - s73.bigWin.ga && gf > s73.bigWin.gf))) {
@@ -506,6 +516,109 @@ var Football = (function () {
       log(state, 'good', '🌍 ' + c.name + ' vant Europa-gruppa! Bonus ' + fmt(k.groupWin) + '.');
       Timeline.add(state, '🌍', c.name + ' vant gruppa si i Europa.', { big: true });
     }
+    if (e.played === k.matches) {   // fase 132: videre til sluttspillet?
+      if (e.pts >= k.knockout.advance) {
+        e.ko = { round: 0, out: false, won: false, results: [] };
+        log(state, 'good', '🌍 ' + c.name + ' er klar for sluttspillet i Europa med ' + e.pts + ' poeng. Neste: ' + k.knockout.names[0].toLowerCase() + '.');
+      } else log(state, 'info', '🌍 Europa er over for i år: ' + e.pts + ' poeng i gruppa (' + k.knockout.advance + ' trengs for sluttspillet).');
+    }
+  }
+
+  // ---------- Fase 132: sluttspillet i Europa ----------
+
+  function koStart() { var k = cfg().europe; return k.start + k.matches * k.every; }
+  function koDue(state) {
+    var c = club(state), s = c.season, e = s.europe, kk = cfg().europe.knockout;
+    return !!e && !!e.ko && !e.ko.out && !e.ko.won && !s.done && e.ko.round < kk.names.length && isWednesday(state.day) &&
+      doy(state.day) >= koStart() + e.ko.round * kk.every;
+  }
+  var KO_CLUBS = ['Inter', 'Benfica', 'Ajax', 'Celtic', 'Dortmund', 'Feyenoord', 'Galatasaray', 'Napoli', 'Sevilla', 'Brugge', 'Salzburg', 'Olympiakos'];
+  function koMatch(state) {
+    var c = club(state), e = c.season.europe, ko = e.ko, kk = cfg().europe.knockout, r = rng(state, 6), i = ko.round;
+    var final = i === kk.names.length - 1, home = !final && i % 2 === 0;
+    var o = kk.opp[i], opp = Math.round(o[0] + r() * (o[1] - o[0])) + (c.season.boost || 0);
+    var name = KO_CLUBS[Math.floor(r() * KO_CLUBS.length)];
+    var ad = attDef(state);
+    var g = home || final ? play(ad.att, ad.def, opp, opp, r, final) : play(opp, opp, ad.att, ad.def, r);
+    var mine = home || final ? g[0] : g[1], theirs = home || final ? g[1] : g[0];
+    var won = mine > theirs || (mine === theirs && r() < 0.5);
+    var res = mine === theirs ? (won ? 'V' : 'T') : mine > theirs ? 'V' : 'T';
+    ko.results.push({ round: i, label: kk.names[i], opp: name, home: home, gf: mine, ga: theirs, res: res, pens: mine === theirs });
+    afterMatch(state, res, home, mine, theirs, name + (mine === theirs ? ' (straffer)' : ''), 'Europa, ' + kk.names[i].toLowerCase(), 4, { pens: mine === theirs });
+    if (!won) {
+      ko.out = true;
+      log(state, 'info', '🌍 ' + c.name + ' er ute av Europa i ' + kk.names[i].toLowerCase() + '.');
+      return;
+    }
+    income(state, 'premier', kk.prize[i]);
+    ko.round++;
+    if (final) {
+      ko.won = true;
+      income(state, 'premier', kk.winner);
+      trophy(state, 'Vant Europa', 8);
+      stats(state).europeWins = (stats(state).europeWins || 0) + 1;
+      log(state, 'good', '🏆 ' + c.name + ' vant Europa! Premie ' + fmt(kk.prize[i] + kk.winner) + '.');
+      Timeline.add(state, '🏆', c.name + ' vant Europa-finalen mot ' + name + '.', { big: true });
+    } else {
+      log(state, 'good', '🌍 ' + c.name + ' er videre til ' + kk.names[i + 1].toLowerCase() + ' i Europa. Premie ' + fmt(kk.prize[i]) + '.');
+    }
+  }
+
+  // ---------- Fase 132: motstand etter dominans og klubbrekorder ----------
+
+  function dominance(c) {
+    var k = cfg().dominance, n = c.titleRun || 0;
+    return Math.min(k.max, Math.max(0, n - 1) * k.perTitle);
+  }
+  function records(c) {
+    if (!c.records) c.records = { unbeaten: [], goals: null, points: null, winRun: null, bigWin: null };
+    return c.records;
+  }
+  // Ny rekord: lagres, og logges når den slår en gammel (første gang er det bare et utgangspunkt).
+  // quiet: ikke logg (seiersrekken logges bare første gang den slår den gamle). Sesongen husker siste tekst per rekord.
+  function setRecord(state, key, val, extra, text, quiet) {
+    var c = club(state), rec = records(c), old = rec[key];
+    if (old && old.n >= val) return false;
+    rec[key] = Object.assign({ n: val, year: yearOf(state.day), day: state.day }, extra || {});
+    if (old) {
+      if (!quiet) log(state, 'good', '📈 Klubbrekord: ' + text + '.');
+      if (c.season) {
+        var nr = c.season.newRecords = c.season.newRecords || [];
+        var i = nr.findIndex(function (x) { return x.key === key; });
+        if (i >= 0) nr[i] = { key: key, text: text }; else nr.push({ key: key, text: text });
+      }
+    }
+    return true;
+  }
+  function recordsAfterMatch(state, res, gf, ga, opp, kind) {
+    var c = club(state);
+    c.winRun = res === 'V' ? (c.winRun || 0) + 1 : 0;
+    if (!c.winRun) c.winRunLogged = false;
+    if (c.winRun >= 3 && setRecord(state, 'winRun', c.winRun, {}, c.winRun + ' seire på rad', c.winRunLogged)) c.winRunLogged = true;   // én logglinje per rekke
+    if (res === 'V' && gf - ga >= 3) setRecord(state, 'bigWin', gf - ga, { gf: gf, ga: ga, opp: opp, kind: kind }, 'største seier, ' + gf + '–' + ga + ' mot ' + opp);
+  }
+  function recordsAtSeasonEnd(state, me, pos) {
+    var c = club(state), rec = records(c), y = c.season.year;
+    if (me.l === 0 && me.p > 0) {
+      rec.unbeaten.push({ year: y, div: c.season.div });
+      log(state, 'good', '📈 ' + c.name + ' gikk ubeseiret gjennom hele sesongen!');
+      Timeline.add(state, '🛡️', c.name + ' gikk ubeseiret gjennom ' + cfg().divisions[c.season.div].label + '.', { big: true });
+      (c.season.newRecords = c.season.newRecords || []).push({ key: 'unbeaten', text: 'ubeseiret sesong' });
+    }
+    setRecord(state, 'goals', me.gf, { div: c.season.div }, me.gf + ' seriemål på en sesong');
+    setRecord(state, 'points', me.pts, { div: c.season.div }, me.pts + ' poeng på en sesong');
+  }
+  // Til visningen: rekordene som tekstlinjer.
+  function recordList(state) {
+    var c = club(state);
+    if (!c) return [];
+    var rec = records(c), out = [], k = cfg();
+    if (rec.unbeaten.length) out.push({ key: 'unbeaten', icon: '🛡️', label: 'Ubeseiret sesong', text: rec.unbeaten.map(function (u) { return 'år ' + u.year; }).join(', ') });
+    if (rec.points) out.push({ key: 'points', icon: '📊', label: 'Flest poeng', text: rec.points.n + ' (år ' + rec.points.year + ', ' + k.divisions[rec.points.div].label + ')' });
+    if (rec.goals) out.push({ key: 'goals', icon: '⚽', label: 'Flest seriemål', text: rec.goals.n + ' (år ' + rec.goals.year + ', ' + k.divisions[rec.goals.div].label + ')' });
+    if (rec.winRun) out.push({ key: 'winRun', icon: '🔥', label: 'Lengste seiersrekke', text: rec.winRun.n + ' kamper (år ' + rec.winRun.year + ')' + (c.winRun >= 3 && c.winRun === rec.winRun.n ? ', pågår' : '') });
+    if (rec.bigWin) out.push({ key: 'bigWin', icon: '💥', label: 'Største seier', text: rec.bigWin.gf + '–' + rec.bigWin.ga + ' mot ' + rec.bigWin.opp + ' (år ' + rec.bigWin.year + ')' });
+    return out;
   }
 
   // ---------- Sesongoppgjør (punkt 9) ----------
@@ -521,6 +634,12 @@ var Football = (function () {
       if (c.div === 4) { trophy(state, 'Seriemester', 6); stats(state).titles += 1; }
       else trophy(state, 'Vant ' + d.label, 2);
     }
+    // Fase 132: gull på rad i Eliteserien gjør motstanderne sterkere neste år; et år uten tar det ned med ett.
+    var runBefore = dominance(c);
+    if (c.div === k.divisions.length - 1) c.titleRun = pos === 1 ? (c.titleRun || 0) + 1 : Math.max(0, (c.titleRun || 0) - 1);
+    else c.titleRun = 0;
+    if (dominance(c) > runBefore) log(state, 'info', '⚽ De andre lagene ruster seg etter ' + c.titleRun + ' gull på rad: +' + dominance(c) + ' lagstyrke hos motstanderne neste sesong.');
+    recordsAtSeasonEnd(state, row(c, c.name), pos);
     if (c.div === 4 && pos <= k.europe.qualify) c.europeNext = true;
     if (pos <= k.up && c.div < k.divisions.length - 1) {
       c.div++;
@@ -572,6 +691,7 @@ var Football = (function () {
       pos: o.pos, pts: me.pts, w: me.w, d: me.d, l: me.l, gf: me.gf, ga: me.ga, teams: k.teams,
       top: top ? { name: top, goals: sc[top] } : null, bigWin: s.bigWin || null,
       cup: s.cupOut === 'late' ? null : s.cupRound, cupWon: s.cupRound >= k.cup.rounds, europe: s.europe ? s.europe.pts : null, europeNext: !!c.europeNext,
+      europeKo: s.europe && s.europe.ko ? { round: s.europe.ko.round, won: !!s.europe.ko.won } : null, records: (s.newRecords || []).map(function (x) { return typeof x === 'string' ? x : x.text; }), boost: dominance(c),
       trophies: trophies, prize: o.prize,
       money: { inc: inc, cost: out, net: inc - out, top: topKind(c.seasonMoney.inc), account: Math.round(c.account) },
       fans: { start: s.fans0 || null, end: Math.round(c.fans), members: c.supporters && c.supporters.on ? Math.round(c.supporters.members) : 0 },
@@ -1174,6 +1294,7 @@ var Football = (function () {
       if (s.round < s.rounds && isSunday(state.day) && doy(state.day) >= cfg().seasonStart) leagueRound(state, false);
       else if (cupDue(state)) cupRound(state);
       else if (europeDue(state)) europeMatch(state);
+      else if (koDue(state)) koMatch(state);   // fase 132
       if (doy(state.day) >= cfg().seasonEnd && club(state)) finalize(state);
     }
     if (!club(state)) return;
@@ -1190,6 +1311,7 @@ var Football = (function () {
     prestige: prestige, monthlyPlan: monthlyPlan, deposit: deposit, withdraw: withdraw, styleOf: styleOf,
     refreshCoaches: refreshCoaches, hireCoach: hireCoach, fireCoach: fireCoach, severance: severance, resolveCoach: resolveCoach,
     academyCost: academyCost, upgradeAcademy: upgradeAcademy, stadiumCost: stadiumCost, stadiumDays: stadiumDays, buildStadium: buildStadium,
+    dominance: dominance, records: records, recordList: recordList, recordsAfterMatch: recordsAfterMatch, koMatch: koMatch, koDue: koDue,
     arenaProblem: arenaProblem, arenaPlan: arenaPlan, buildArena: buildArena, arenaProgress: arenaProgress, arenaDefaultName: arenaDefaultName, ticketPrice: ticketPrice,
     windowOpen: windowOpen, starValue: starValue, nextWindow: nextWindow, buyStarProblem: buyStarProblem, sellStarProblem: sellStarProblem,
     marketNote: marketNote, stadiumGain: stadiumGain, refreshMarket: refreshMarket, buyStar: buyStar, sellStar: sellStar,

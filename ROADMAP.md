@@ -1645,8 +1645,11 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - I lagringen fra år 56 betaler det nye stadionet seg på 4–5 år
 
 ## Fase 132 – Fotballklubben: noe å strekke seg etter på toppen
-- [ ] En Europa-turnering med sluttspill og finale etter gruppespillet
-- [ ] Klubbrekorder (ubeseiret sesong, flest mål, lengste seiersrekke) og motstandere som blir sterkere når du har dominert flere sesonger
+- [x] En Europa-turnering med sluttspill og finale etter gruppespillet
+  - Minst 10 poeng i gruppa gir kvartfinale, semifinale og finale (én kamp, straffer ved uavgjort, finalen på nøytral bane). Premier 5/10/25 mill. og 40 mill. for seieren, trofeet «Vant Europa» og et stort øyeblikk. Gruppespillet starter i august (dag 220) så finalen rekker sesongslutt
+- [x] Klubbrekorder (ubeseiret sesong, flest mål, lengste seiersrekke) og motstandere som blir sterkere når du har dominert flere sesonger
+  - Rekordene (ubeseiret sesong, flest poeng, flest seriemål, lengste seiersrekke, største seier) står bak «Klubbrekorder» i klubbkortet og i sesongrapporten. Etter flere seriegull på rad i Eliteserien får motstanderne +3 lagstyrke per gull etter det første (høyst +15), også i Europa; et år uten gull tar det ned
+  - I lagringen fra år 56: Europa vunnet 2 av 6 sesonger, og etter 6 gull på rad tok motstanderne flere poeng
 
 ## Fase 133 – Fotballklubben: overganger, draktreklame og trofeene samlet
 - [ ] Med full tropp står «Full tropp: høyst 5 stjerner. Selg en først.» én gang øverst, og hvert tilbud viser hvem det ville erstatte («Bytt ut Aksel Eide (+5) med Ole Lien (+6)»)

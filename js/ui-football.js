@@ -235,7 +235,7 @@ var UIFootball = (function () {
   function renderMain(state, c) {
     var s = c.season, pos = Football.position(state), plan = Football.monthlyPlan(state);
     var fx = Football.fixtures(state, 5);
-    var key = ['own', c.name, c.div, Math.round(Football.strength(state)), s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played : '', fx.map(function (f) { return f.day; }).join(),
+    var key = ['own', c.name, c.div, Math.round(Football.strength(state)), s.year, s.round, s.cupRound, s.cupOut, s.done, s.europe ? s.europe.played + '/' + (s.europe.ko ? s.europe.ko.round + (s.europe.ko.out ? 'x' : '') + (s.europe.ko.won ? 'w' : '') : '') : '', Football.recordList(state).map(function (x) { return x.text; }).join(), fx.map(function (f) { return f.day; }).join(),
       Math.round(c.account / 1000), plan.net, c.trophies.length, c.form.join(''), Math.round(c.fans / 100), c.covered || 0, (c.reports || []).length].join('|');
     if (!changed('main', key)) return;
     $('football-summary').textContent = c.name + ' · ' + Config.football.divisions[s.div].label + ' · ' +
@@ -267,11 +267,19 @@ var UIFootball = (function () {
         (s.cupOut ? 'ute i ' + Config.football.cup.names[s.cupRound].toLowerCase() : 'videre til ' + Config.football.cup.names[s.cupRound].toLowerCase())],
       ['Rival', c.rival]
     ];
-    if (s.europe) rows.push(['Europa', s.europe.played + ' av ' + Config.football.europe.matches + ' kamper · ' + s.europe.pts + ' poeng']);
+    if (s.europe) rows.push(['Europa', europeText(s.europe)]);
+    if (s.boost) rows.push(['Motstanderne', '+' + s.boost + ' lagstyrke etter flere gull på rad']);   // fase 132
     if (c.trophies.length) rows.push(['Trofeer', c.trophies.map(function (t) { return t.name + ' (år ' + t.year + ')'; }).join(', ')]);
     K.setList(facts, rows);
     if (c.form.length) facts.querySelectorAll('dd')[0].appendChild(formDots(c.form.slice(-5)));
     left.appendChild(facts);
+    // Fase 132: klubbrekordene
+    var recs = Football.recordList(state);
+    if (recs.length) {
+      var rl = h('dl', { class: 'facts fb-records' });
+      K.setList(rl, recs.map(function (x) { return [x.icon + ' ' + x.label, x.text]; }));
+      left.appendChild(h('details', { class: 'more', id: 'fb-records' }, [h('summary', { text: 'Klubbrekorder (' + recs.length + ')' }), rl]));
+    }
     // Fase 73: sesongrapportene
     if (c.reports && c.reports.length) {
       left.appendChild(h('button', { class: 'small secondary', id: 'fb-reports', 'data-fb-report': String(c.reports[0].year),
@@ -290,6 +298,16 @@ var UIFootball = (function () {
       hint.className = 'hint';
       K.setHint(hint, 'Klubben går i pluss med de faste tallene. Billetter og premier kommer i tillegg, og prestisjen løfter omdømmet ditt.');
     }
+  }
+
+  // Fase 132: gruppespill og sluttspill i Europa på én linje.
+  function europeText(e) {
+    var k = Config.football.europe, kk = k.knockout, ko = e.ko;
+    if (ko && ko.won) return '🏆 Vant Europa!';
+    if (ko && ko.out) return 'ute i ' + kk.names[ko.round].toLowerCase() + ' (gruppa: ' + e.pts + ' poeng)';
+    if (ko) return 'videre til ' + kk.names[ko.round].toLowerCase() + ' (gruppa: ' + e.pts + ' poeng)';
+    if (e.played >= k.matches) return e.pts + ' poeng i gruppa, ' + kk.advance + ' trengs for sluttspillet';
+    return e.played + ' av ' + k.matches + ' gruppekamper · ' + e.pts + ' poeng (' + kk.advance + ' gir sluttspill)';
   }
 
   var FORM_WORDS = { V: 'seier', U: 'uavgjort', T: 'tap' };
@@ -835,7 +853,10 @@ var UIFootball = (function () {
     function note(icon, text, big) { notes.appendChild(h('li', { class: big ? 'big' : '' }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: icon }), h('span', { text: text })])); }
     r.trophies.forEach(function (t) { note('🏆', t, true); });
     if (r.cup !== null && !r.cupWon) note('🏆', r.cupWon ? 'Vant cupen' : 'Cupen: ute i ' + k.cup.names[Math.min(r.cup, k.cup.rounds - 1)].toLowerCase());
-    if (r.europe !== null) note('🌍', 'Europa: ' + r.europe + ' poeng');
+    if (r.europe !== null) if (!(r.europeKo && r.europeKo.won)) note('🌍', r.europeKo ? ('Europa: ' + r.europe + ' poeng i gruppa, ute i ' + k.europe.knockout.names[r.europeKo.round].toLowerCase()) :
+      'Europa: ' + r.europe + ' poeng i gruppa');
+    (r.records || []).forEach(function (t) { note('📈', 'Klubbrekord: ' + t, true); });   // fase 132
+    if (r.boost) note('💪', 'Motstanderne ruster seg: +' + r.boost + ' lagstyrke neste sesong');
     if (r.europeNext) note('🌍', 'Klar for Europa neste sesong', true);
     if (r.prize) note('💰', 'Premie for plasseringen: ' + fmt(r.prize));
     if (r.money.top) note('📈', 'Største inntekt: ' + kindText(r.money.top.kind).toLowerCase() + ' (' + fmt(r.money.top.amount) + ')');
