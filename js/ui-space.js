@@ -30,7 +30,19 @@ var UISpace = (function () {
     var time = hour >= 7 && hour < 18 ? 'day' : (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7) ? 'dusk' : 'night';
     var season = month === 11 || month <= 1 ? 'winter' : month <= 4 ? 'spring' : month <= 7 ? 'summer' : 'autumn';
     if (month === 10) season = 'winter';
-    return { time: time, season: season, aurora: time === 'night' && season === 'winter' };
+    var level = time === 'night' ? auroraLevel(state.day, month) : 0;
+    if (opts && opts.aurora !== undefined) level = time === 'night' ? opts.aurora : 0;
+    return { time: time, season: season, aurora: level > 0, auroraLevel: level, red: level >= 3 };
+  }
+  // Fase 136: nordlyset varierer fra natt til natt (egen tilfeldighet, endrer ikke spillet).
+  // 0 = ingen, 1 = svakt, 2 = sterkt, 3 = kraftig med rødt (sjeldent). Vinter (nov.–feb.) oftest,
+  // sent på høsten (oktober) og tidlig på våren (mars) sjeldnere og svakere. Sommerhalvåret: lyse netter, ikke nordlys.
+  function auroraLevel(day, month) {
+    var deep = month === 11 || month <= 1 || month === 10, edge = month === 9 || month === 2;
+    if (!deep && !edge) return 0;
+    var r = Investments.dayNoise(day, 13600)();
+    if (deep) return r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.94 ? 2 : 3;
+    return r < 0.55 ? 0 : r < 0.88 ? 1 : 2;
   }
 
   // ---------- Rakettene: én form per versjon ----------
@@ -407,7 +419,8 @@ var UISpace = (function () {
   function scene(state, opts) {
     opts = opts || {};
     var s = state.space, v = Space.current(state), ver = s.version, sk = sky(state, opts);
-    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg program sky-' + sk.time + ' season-' + sk.season, role: 'img' });
+    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg program sky-' + sk.time + ' season-' + sk.season +
+      (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' : ''), role: 'img' });   // fase 136: bakken mørk om kvelden og natta
     var defs = add(root, 'defs', {});
     // Punkt 13: bakgrunnen følger høyden. Jo lenger programmet har kommet, jo lenger ned går det svarte rommet.
     var gid = 'spg' + (++uid);
@@ -435,6 +448,7 @@ var UISpace = (function () {
     drawAsteroids(root, state);  // fase 38
     drawOrbit(root, state, defs);
     drawSolar(root, state);      // fase 38
+    drawAurora(root, sk);        // fase 136: bak skylaget, så skyene står som silhuett
     drawHaze(root, state, sk);   // fase 61: skillet mellom bakken og rommet
     drawGround(root, state, sk);
 
@@ -651,21 +665,30 @@ var UISpace = (function () {
     }
   }
 
+  // Fase 136: nordlyset over horisonten, med styrke (lvl-1..3) og rødt i toppen de sjeldne nettene.
+  function drawAurora(root, sk) {
+    if (!sk.aurora) return;
+    var au = add(root, 'g', { class: 'aurora lvl-' + sk.auroraLevel + (sk.red ? ' red' : '') });
+    add(au, 'path', { d: 'M0 360 C60 320 120 380 180 340 S300 310 360 350 V380 C300 350 240 390 180 372 S60 360 0 392z', class: 'a1' });
+    add(au, 'path', { d: 'M0 330 C80 300 140 350 220 318 S320 300 360 320 V340 C320 330 260 350 210 342 S80 330 0 352z', class: 'a2' });
+    if (sk.auroraLevel >= 2) add(au, 'path', { d: 'M0 300 C70 270 150 320 230 288 S330 270 360 290 V306 C320 296 260 318 210 310 S70 300 0 320z', class: 'a3' });
+    add(au, 'title', {}, sk.red ? 'Kraftig nordlys i natt, med rødt i toppen' : sk.auroraLevel >= 2 ? 'Sterkt nordlys i natt' : 'Svakt nordlys i natt');
+  }
+
   // Bakken: himmel etter døgn og årstid, nordlys, romsenter (punkt 12 og 14)
   function drawGround(root, state, sk) {
     var ver = state.space.version;
-    if (sk.aurora) {
-      var au = add(root, 'g', { class: 'aurora' });
-      add(au, 'path', { d: 'M0 360 C60 320 120 380 180 340 S300 310 360 350 V380 C300 350 240 390 180 372 S60 360 0 392z', class: 'a1' });
-      add(au, 'path', { d: 'M0 330 C80 300 140 350 220 318 S320 300 360 320 V340 C320 330 260 350 210 342 S80 330 0 352z', class: 'a2' });
-    }
     rect(root, 0, GROUND, W, H - GROUND, 'ground', { rx: 0 });
     if (sk.season === 'winter') rect(root, 0, GROUND, W, 4, 'snow');
+    if (sk.aurora) {   // fase 136: svakt skjær av nordlyset på bakken og snøen
+      rect(root, 0, GROUND, W, sk.season === 'winter' ? 8 : 4, 'aurora-glow lvl-' + sk.auroraLevel + (sk.red ? ' red' : ''));
+    }
     // Fase 61: en stripe med hav i øst (der rakettene skytes ut over)
     var sea = add(root, 'g', { class: 'sea-g' });
     rect(sea, 324, GROUND - 1, W - 324, 9, 'sea');
     add(sea, 'path', { d: 'M324 ' + (GROUND - 1) + 'H' + W, class: 'sea-line' });
     add(sea, 'path', { d: 'M332 ' + (GROUND + 3) + 'h6M346 ' + (GROUND + 5) + 'h8', class: 'wave' });
+    if (sk.aurora) add(sea, 'path', { d: 'M326 ' + (GROUND + 1.5) + 'h30M330 ' + (GROUND + 4) + 'h22M336 ' + (GROUND + 6.5) + 'h14', class: 'aurora-sea lvl-' + sk.auroraLevel + (sk.red ? ' red' : '') });   // fase 136: refleks
     // Romsenteret (fase 61): stor monteringshall med høye dører og flagg, lavt kontrollbygg med lysende skjermer,
     // radar og flere bygg etter hvert. Hallen vokser for hver versjon.
     var c = add(root, 'g', { class: 'center' }), lit = sk.time === 'day' ? ' dim' : '';
@@ -678,12 +701,14 @@ var UISpace = (function () {
     rect(c, 11, vt + 8, 13, 8, 'vab-flag');
     rect(c, 11, vt + 10.7, 13, 2.6, 'vab-flag-stripe');
     rect(c, 46, vt + 8, 11, 3, 'window-lit' + lit);
+    if (sk.time !== 'day') for (var wy = vt + 18; wy < GROUND - 8; wy += 10) rect(c, 48, wy, 6, 2.5, 'window-lit night-win');   // fase 136: lys i vinduene
     add(c, 'title', {}, 'Monteringshallen: her settes rakettene sammen');
     // Kontrollbygget: lavt, med skjermer som lyser
     var kx = 66;
     rect(c, kx, GROUND - 15, 46, 15, 'control');
     rect(c, kx - 1, GROUND - 16, 48, 2, 'vab-roof');
     for (var k = 0; k < 6; k++) rect(c, kx + 4 + k * 7, GROUND - 11, 5, 3.4, 'screen' + (k % 3 === 1 ? ' blink' : ''), { style: 'animation-delay:' + (k * 0.4).toFixed(1) + 's' });
+    if (sk.time !== 'day') add(c, 'path', { d: 'M' + (kx + 2) + ' ' + GROUND + 'h42l6 6h-54z', class: 'window-spill' });   // fase 136: lyset fra vinduene på bakken
     add(c, 'line', { x1: kx + 38, y1: GROUND - 16, x2: kx + 38, y2: GROUND - 28, class: 'dish-pole' });
     add(c, 'title', {}, 'Kontrollsenteret');
     if (ver >= 1) {   // radar
@@ -956,5 +981,5 @@ var UISpace = (function () {
   }
 
   return { scene: scene, render: render, legend: legend, rocketPicture: rocketPicture, versionFor: versionFor, overviewNote: overviewNote,
-    sky: sky, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
+    sky: sky, auroraLevel: auroraLevel, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
 })();

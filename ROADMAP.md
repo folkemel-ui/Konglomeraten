@@ -1684,10 +1684,14 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Ørnen er et ørnehode i profil med krokete nebb, duen er hele fuglen i flukt
 
 ## Fase 136 – Romillustrasjonen: natta er mørk, med nordlys på bakken
-- [ ] Bakke, snø, bygg, vanntårn og paraboler blir mørke om natta (egen klasse etter `sky-night`/`sky-dusk`, ikke bare `season-*`); bare det flomlyset treffer er lyst, og kontrollbyggets vinduer lyser
-- [ ] Skylaget er mørkt om natta (silhuett mot nordlyset), ikke lyst mot den mørke himmelen
-- [ ] Svakt grønt skjær på snøen og refleks i havstripa i øst
-- [ ] Styrken varierer fra natt til natt via `Investments.dayNoise` (noen netter uten, sjeldne netter med kraftig rødt nordlys), og nordlys kan også vises sent på høsten og tidlig på våren
+- [x] Bakke, snø, bygg, vanntårn og paraboler blir mørke om natta (egen klasse etter `sky-night`/`sky-dusk`, ikke bare `season-*`); bare det flomlyset treffer er lyst, og kontrollbyggets vinduer lyser
+  - Klassene `land-night`/`land-dusk` på bildet gjør bakken, snøen, havet, byggene og tankene mørke (filter per del). Monteringshallen får lysende vinduer, og lyset fra kontrollbygget faller på bakken. Raketten, tårnet og rampa er som før
+- [x] Skylaget er mørkt om natta (silhuett mot nordlyset), ikke lyst mot den mørke himmelen
+  - Nordlyset tegnes bak skylaget, og skyene er mørke silhuetter om natta
+- [x] Svakt grønt skjær på snøen og refleks i havstripa i øst
+  - `aurora-glow` på snøen og `aurora-sea` (striper) i havet, sterkere jo kraftigere nordlyset er
+- [x] Styrken varierer fra natt til natt via `Investments.dayNoise` (noen netter uten, sjeldne netter med kraftig rødt nordlys), og nordlys kan også vises sent på høsten og tidlig på våren
+  - `UISpace.auroraLevel(dag, måned)` med `Investments.dayNoise(dag, 13600)`: 0 ingen, 1 svakt, 2 sterkt (et ekstra bånd), 3 kraftig med rødt (rundt 10 netter i året). Nov.–feb. oftest, oktober og mars sjeldnere og svakere, ikke om sommeren
 
 ## Fase 137 – Romillustrasjonen: sola og månen beveger seg
 - [ ] Sola går over himmelen om dagen og står lav og rød ved horisonten i skumringen; rakettens kant er lysere på solsiden

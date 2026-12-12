@@ -32,7 +32,7 @@
   --sp-night-hi: #0b1630; --sp-night-lo: #1c2c4d; --sp-ground: #3c4f3a; --sp-ground-winter: #c9d3dc; --sp-ground-autumn: #5a4a35;
   --sp-ground-spring: #4c6a3e; --sp-snow: #eef3f7; --sp-hull: #e8ecf1; --sp-hull-line: #8a96a8; --sp-stripe: #c94b4b;
   --sp-heat: #2a2d33; --sp-foil: #d9a93e; --sp-panel: #2f5aa8; --sp-glass: #7fc8ff; --sp-lit: #ffd36b; --sp-moon: #c9cbd2;
-  --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff;
+  --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff; --sp-aurora-red: #ff5a7a;
   --sp-steel: #9aa4b2; --sp-rust: #9a5a2c; --sp-patch: #b8a27a; --sp-sign: #1f2a3a;
   --sp-mars: #c1553a; --sp-mars-dark: #8a3622; --sp-rock: #8b7f73; --sp-green: #5fbf6a;   /* fase 38 */
   --sp-sea: #2d6a9a; --sp-screen: #6fe3c4; --sp-trench: #1b1e24; --sp-cloud: #f4f7fb;   /* fase 61 */
@@ -2576,7 +2576,27 @@ body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-o
 .space-svg.sky-night .haze { fill: var(--sp-night-lo); } .space-svg.sky-dusk .haze { fill: var(--sp-dusk-lo); }
 .space-svg .cloud { fill: var(--sp-cloud); opacity: .45; }
 .space-svg.sky-dusk .cloud { fill: var(--sp-dusk-lo); opacity: .35; }
-.space-svg.sky-night .cloud { fill: var(--sp-night-lo); opacity: .6; }
+.space-svg.sky-night .cloud { fill: var(--sp-space); opacity: .8; }   /* fase 136: silhuett mot nordlyset */
+/* Fase 136: bakken, byggene og tankene er mørke om natta (halvmørke i skumringen). Bare det flomlyset treffer
+   (raketten, tårnet og rampa) og vinduene er lyse. Filteret gjelder hver del, så vinduer og skjermer holdes utenfor. */
+.space-svg.land-night .ground, .space-svg.land-night .snow, .space-svg.land-night .sea-g > :not(.aurora-sea),
+.space-svg.land-night .center > :not(.window-lit):not(.screen):not(.window-spill):not(title) { filter: brightness(.34) saturate(.7); }
+.space-svg.land-night .water-tower, .space-svg.land-night .fuel-tanks { filter: brightness(.55) saturate(.8); }
+.space-svg.land-dusk .ground, .space-svg.land-dusk .snow, .space-svg.land-dusk .sea-g > :not(.aurora-sea),
+.space-svg.land-dusk .center > :not(.window-lit):not(.screen):not(.window-spill):not(title),
+.space-svg.land-dusk .water-tower, .space-svg.land-dusk .fuel-tanks { filter: brightness(.68); }
+.space-svg .night-win { filter: drop-shadow(0 0 1.5px var(--sp-lit)); }
+.space-svg .window-spill { fill: var(--sp-lit); opacity: .14; }
+.space-svg.land-dusk .window-spill { opacity: .06; }
+/* Nordlyset: styrken per natt (lvl-1 svakt, lvl-2 sterkt, lvl-3 kraftig med rødt), skjær på snøen og refleks i havet */
+.space-svg .aurora.lvl-1 { opacity: .45; } .space-svg .aurora.lvl-2 { opacity: .85; } .space-svg .aurora.lvl-3 { opacity: 1; }
+.space-svg .aurora .a3 { fill: var(--sp-aurora); opacity: .2; }
+.space-svg .aurora.red .a2, .space-svg .aurora.red .a3 { fill: var(--sp-aurora-red); }
+.space-svg .aurora-glow { fill: var(--sp-aurora); opacity: .1; }
+.space-svg .aurora-glow.lvl-2 { opacity: .16; } .space-svg .aurora-glow.lvl-3 { opacity: .22; }
+.space-svg .aurora-sea { fill: none; stroke: var(--sp-aurora); stroke-width: 1; stroke-linecap: round; opacity: .35; }
+.space-svg .aurora-sea.lvl-2 { opacity: .6; } .space-svg .aurora-sea.lvl-3 { opacity: .75; }
+.space-svg .aurora-sea.red { stroke: color-mix(in srgb, var(--sp-aurora) 60%, var(--sp-aurora-red)); }
 .space-svg .station .solar { stroke-width: .3; }
 .space-svg .station .radiator { fill: var(--sp-snow); opacity: .85; }
 .space-svg .station .module.node { fill: var(--sp-steel); }

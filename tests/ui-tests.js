@@ -1517,9 +1517,23 @@
       report('Fase 56: og vises igjen', !w.document.getElementById('space-scene').classList.contains('pic-off'));
       if (sceneWas56 === null) w.localStorage.removeItem('konglomerat-space-scene'); else w.localStorage.setItem('konglomerat-space-scene', sceneWas56);
       report('Fase 56: forklaringen nevner kolonien på Mars', /kolonien på Mars/.test(w.document.querySelector('#space-card > .hint').textContent));
-      var day37 = w.UISpace.scene(g37, { hour: 12 }), night37 = w.UISpace.scene(g37, { hour: 23 });
+      var day37 = w.UISpace.scene(g37, { hour: 12 }), night37 = w.UISpace.scene(g37, { hour: 23, aurora: 2 });   // fase 136: nordlyset varierer, så natta tvinges
       report('Fase 37: himmelen følger døgnet og årstiden (nordlys en vinternatt)', day37.classList.contains('sky-day') &&
         night37.classList.contains('sky-night') && night37.classList.contains('season-winter') && !!night37.querySelector('.aurora') && !day37.querySelector('.aurora'));
+      // Fase 136: mørk natt, skylaget som silhuett, skjær på snøen og i havet, og styrken per natt
+      var n136 = night37.cloneNode(true); w.document.body.appendChild(n136);
+      var gf136 = w.getComputedStyle(n136.querySelector('.ground')).filter, vf136 = w.getComputedStyle(n136.querySelector('.center .vab')).filter;
+      var wf136 = w.getComputedStyle(n136.querySelector('.center .night-win')).filter;
+      var cloud136 = w.getComputedStyle(n136.querySelector('.cloud')).fill, au136 = n136.querySelector('.aurora'), haze136 = n136.querySelector('.haze-g');
+      n136.remove();
+      report('Fase 136: bakken og byggene er mørke om natta, vinduene lyser', night37.classList.contains('land-night') && !day37.classList.contains('land-night') &&
+        /brightness\(0?\.34\)/.test(gf136) && /brightness/.test(vf136) && !/brightness/.test(wf136) && night37.querySelectorAll('.night-win').length > 2, [gf136, vf136, wf136].join(' / '));
+      report('Fase 136: nordlyset står bak skylaget, som er mørkt', au136 && haze136 && (au136.compareDocumentPosition(haze136) & 4) && /rgb\(5, 7, 13\)/.test(cloud136), cloud136);
+      report('Fase 136: skjær på snøen og refleks i havet', !!night37.querySelector('.aurora-glow') && !!night37.querySelector('.aurora-sea') && !day37.querySelector('.aurora-glow'));
+      var lv136 = {}; for (var d136 = 1; d136 <= 360; d136++) { var mo136 = w.Engine.calendar(d136).month, l136 = w.UISpace.auroraLevel(d136, mo136); lv136[mo136 + ':' + l136] = (lv136[mo136 + ':' + l136] || 0) + 1; }
+      var red136 = w.UISpace.scene(g37, { hour: 2, aurora: 3 });
+      report('Fase 136: noen netter uten, sjelden rødt, og nordlys i oktober og mars men ikke om sommeren', lv136['0:0'] > 0 && lv136['0:3'] > 0 && lv136['0:3'] < 6 &&
+        (lv136['9:1'] || lv136['9:2']) && (lv136['2:1'] || lv136['2:2']) && !lv136['6:1'] && !lv136['6:2'] && !!red136.querySelector('.aurora.red .a3'), JSON.stringify(lv136));
       report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
       g37.space.parts = {};
       w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });
