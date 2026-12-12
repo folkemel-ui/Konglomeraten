@@ -2593,11 +2593,12 @@ var UIGroup = (function () {
       (last ? ' · forrige måned ' + signed(last.profit) : '') + ' · ' + (se >= 1.15 ? 'høysesong' : se <= 0.85 ? 'lavsesong' : 'vanlig sesong') +
       ' (' + Math.round(se * 100) + ' % av vanlig etterspørsel)';
     // Nøkkeltall
-    var ld74 = last ? last.load : f.load;
+    // Fase 102: tallene nå (med sesongen), forrige måned i teksten under.
+    var ld74 = f.load, wasTxt = function (t) { return last ? ' · forrige måned ' + t : ''; };
     box.appendChild(h('div', { class: 'kpi-cards air-kpis', id: 'air-kpis' }, [
-      kpi('Passasjerer/mnd', Engine.num(last ? last.pax : f.paxMonth), last ? 'forrige måned' : 'anslag'),
-      kpi('Belegg', pctTxt(ld74), ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt, halvtomme fly taper penger', ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
-      kpi('Resultat/mnd', signed(last ? last.profit : f.profitMonth), last ? 'etter skatt' : 'anslag med faste kostnader', (last ? last.profit : f.profitMonth) >= 0 ? 'good' : 'bad'),
+      kpi('Passasjerer/mnd', Engine.num(f.paxMonth), 'nå' + wasTxt(last ? Engine.num(last.pax) : '')),
+      kpi('Belegg', pctTxt(ld74), (ld74 >= 0.8 ? 'godt fylte fly' : ld74 >= 0.7 ? 'i grenseland' : 'for lavt, halvtomme fly taper penger') + wasTxt(last ? pctTxt(last.load) : ''), ld74 >= 0.8 ? 'good' : ld74 < 0.7 ? 'bad' : 'warn'),
+      kpi('Resultat/mnd', signed(f.profitMonth), 'nå, før skatt' + wasTxt(last ? signed(last.profit) + ' etter skatt' : ''), f.profitMonth >= 0 ? 'good' : 'bad'),
       kpi('Flåte', String(f.planes), 'drivstoff ' + pctTxt(A.fuelPrice(state)) + ' av normalt' + (a.hedge ? ' (sikret)' : ''), A.fuelPrice(state) > 1.15 ? 'bad' : A.fuelPrice(state) < 0.9 ? 'good' : '')
     ]));
     // Flåten
@@ -2684,26 +2685,30 @@ var UIGroup = (function () {
     }
     // Rutetabellen
     if (a.routes.length) {
-      box.appendChild(h('h3', { class: 'section-title', text: 'Ruter' + (last ? ' · resultat forrige måned' : ' · anslag per måned') }));
+      // Fase 102: tallene nå (sesong og pris i dag), med forrige måned under.
+      box.appendChild(h('h3', { class: 'section-title', text: 'Ruter · nå, per måned' + (last ? ' (forrige måned under)' : '') }));
+      var nowAll = A.routesNow(state);
       var table = h('table', { class: 'outlet-table air-table' }, [h('thead', null, [h('tr', null, ['Rute', 'Avstand', 'Fly', 'Avganger', 'Pris', 'Belegg', 'Resultat', ''].map(function (t) { return h('th', { text: t }); }))])]);
       var body = h('tbody');
       a.routes.slice().sort(function (x, y) { return A.km(x.to) - A.km(y.to); }).forEach(function (r) {
-        var wk = A.week(state, r), ld = r.last ? r.last.load : wk.load, pr = r.last ? r.last.profit : Math.round(wk.profit * 30 / 7), t = A.type(r.type), m = World.market(r.to);
+        var now = nowAll[r.id], ld = now.load, pr = now.profit, t = A.type(r.type), m = World.market(r.to);
+        var was = function (txt) { return r.last ? h('span', { class: 'air-was muted small', text: 'forrige mnd ' + txt }) : null; };
         var more = A.changePlan(state, r.id, { weekly: r.weekly + 1 }), less = A.changePlan(state, r.id, { weekly: r.weekly - 1 });
         var plus = h('button', { class: 'small secondary', 'data-action': 'air-more', 'data-arg': String(r.id), 'aria-label': 'Flere avganger til ' + m.city, text: '+' });
         var minus = h('button', { class: 'small secondary', 'data-action': 'air-less', 'data-arg': String(r.id), 'aria-label': 'Færre avganger til ' + m.city, text: '−' });
         if (more.problem) { plus.disabled = true; plus.title = more.problem; }
         if (less.problem) { minus.disabled = true; minus.title = less.problem; }
-        var best = A.bestPrice(state, r.to, r.type, r.weekly);
-        body.appendChild(h('tr', { id: 'air-row-' + r.to, class: ld < 0.6 ? 'warn-row' : '' }, [
-          h('td', null, [h('span', { text: m.city }), r.lcc ? h('span', { class: 'pill bad air-lcc', title: Config.airline.lcc.name + ' flyr samme rute for ' + Engine.num(r.lcc.price) +
+        var best = now.best;
+        body.appendChild(h('tr', { id: 'air-row-' + r.to, class: now.losing || ld < 0.6 ? 'warn-row' : '' }, [
+          h('td', null, [h('span', { text: m.city }), now.losing ? h('span', { class: 'air-loss small bad', id: 'air-loss-' + r.to,
+            text: 'Taper penger ved alle priser: færre avganger, et annet fly eller legg ned' }) : null, r.lcc ? h('span', { class: 'pill bad air-lcc', title: Config.airline.lcc.name + ' flyr samme rute for ' + Engine.num(r.lcc.price) +
             ' kr og tar ' + pctTxt(A.lccShare(r.lcc, r.price)) + ' av passasjerene dine med prisen du har nå', text: '⚔️ ' + Config.airline.lcc.name + ' ' + Engine.num(r.lcc.price) + ' kr' }) : null]),
           h('td', { class: 'muted', text: Engine.num(A.km(r.to)) + ' km' }),
           h('td', { text: t.icon + ' ' + t.label.replace(/fly$/, '') }),
           h('td', null, [h('div', { class: 'air-step' }, [minus, h('span', { text: r.weekly + '/uke' }), plus])]),
           h('td', { text: Engine.num(r.price) + ' kr' }),
-          h('td', { class: ld >= 0.8 ? 'good' : ld < 0.6 ? 'bad' : 'warn', text: pctTxt(ld) }),
-          h('td', { class: pr >= 0 ? 'good' : 'bad', text: signed(pr) }),
+          h('td', { class: 'air-now' }, [h('span', { class: ld >= 0.8 ? 'good' : ld < 0.6 ? 'bad' : 'warn', text: pctTxt(ld) }), was(r.last ? pctTxt(r.last.load) : '')]),
+          h('td', { class: 'air-now' }, [h('span', { class: pr >= 0 ? 'good' : 'bad', text: signed(pr) }), was(r.last ? signed(r.last.profit) : '')]),
           h('td', null, [h('div', { class: 'actions' }, [
             Math.abs(best - r.price) >= 10 ? h('button', { class: 'small secondary', 'data-action': 'air-price', 'data-arg': String(r.id), title: 'Prisen som gir best resultat nå', text: 'Pris ' + Engine.num(best) }) : null,
             UIKit.moreMenu('air-route-' + r.id, [h('button', { class: 'small secondary danger', 'data-action': 'air-close', 'data-arg': String(r.id), 'data-name': m.city, text: 'Legg ned ruten' })])

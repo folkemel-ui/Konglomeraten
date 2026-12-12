@@ -572,9 +572,11 @@ var Airline = (function () {
       rev += wk.rev * d; cost += wk.cost * d;
       a.month.pax += wk.pax * d; a.month.seats += wk.seats * d;
     });
-    if (state.day % Config.monthLength === 0) cost += monthEnd(state);
+    // Fase 102: dagens tall hører til måneden som slutter i dag, og de faste kostnadene føres bare én gang
+    // (før ble de også lagt i neste måneds kostnader, så «forrige måned» viste dem to ganger).
     a.month.rev += rev; a.month.cost += cost;
-    if (rev || cost) book(state, rev, cost);
+    var fixed = state.day % Config.monthLength === 0 ? monthEnd(state) : 0;
+    if (rev || cost || fixed) book(state, rev, cost + fixed);
   }
   // Faste kostnader, skatt og tall for måneden. Returnerer de faste kostnadene (skatten føres for seg).
   function monthEnd(state) {
@@ -617,6 +619,23 @@ var Airline = (function () {
     return { paxMonth: Math.round(pax * 30 / 7), load: seats ? pax / seats : 0, profitMonth: Math.round(profit), planes: planes(state), routes: a.routes.length,
       fixed: fixedMonthly(state), fuel: a.fuel, last: a.last };
   }
+  // Fase 102: hver rute nå (sesong, drivstoff og pris i dag), regnet som forrige måned i monthEnd:
+  // per måned, med en andel av de faste kostnadene etter setene. own = før faste kostnader.
+  // best/bestOwn = med den beste prisen (bestPrice). losing = taper penger på egne kostnader (drivstoff, mannskap,
+  // landing) også ved den beste prisen. Da hjelper ikke prisen: færre avganger, et annet fly eller legg ned.
+  function routesNow(state) {
+    var a = air(state);
+    if (!a) return {};
+    var wks = a.routes.map(function (r) { return week(state, r); }), fixed = fixedMonthly(state);
+    var seats = wks.reduce(function (s, x) { return s + x.seats; }, 0), k = 30 / 7, out = {};
+    a.routes.forEach(function (r, i) {
+      var wk = wks[i], fx = seats ? fixed * wk.seats / seats : 0, bp = bestPrice(state, r.to, r.type, r.weekly);
+      var bw = bp === r.price ? wk : week(state, { to: r.to, type: r.type, weekly: r.weekly, price: bp });
+      out[r.id] = { load: wk.load, pax: Math.round(wk.pax * k), own: Math.round(wk.profit * k), fixed: Math.round(fx), profit: Math.round(wk.profit * k - fx),
+        best: bp, bestOwn: Math.round(bw.profit * k), losing: bw.profit < 0 };
+    });
+    return out;
+  }
   function assetValue(state) {
     var a = air(state);
     if (!a) return 0;
@@ -632,7 +651,7 @@ var Airline = (function () {
     fleetCount: fleetCount, buyProblem: buyProblem, buyPlane: buyPlane, sellProblem: sellProblem, sellPlane: sellPlane, fleetText: fleetText, planes: planes,
     distance: distance, km: km, fairPrice: fairPrice, baseDemand: baseDemand, demand: demand, routeHours: routeHours, hoursUsed: hoursUsed, hoursFree: hoursFree,
     maxWeekly: maxWeekly, legCost: legCost, week: week, destinations: destinations, bestType: bestType, routePlan: routePlan, bestPrice: bestPrice, suggest: suggest, openRoute: openRoute, route: route,
-    changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
+    routesNow: routesNow, changePlan: changePlan, setRoute: setRoute, closeRoute: closeRoute, tick: tick, fixedMonthly: fixedMonthly, figures: figures, assetValue: assetValue, prestige: prestige,
     // Fase 75
     upgrade: upgrade, age: age, leaseRent: leaseRent, leaseProblem: leaseProblem, leasePlane: leasePlane, planeValue: planeValue, maintenance: maintenance,
     returnCost: returnCost, returnProblem: returnProblem, returnLease: returnLease, season: season, lccShare: lccShare, fuelPrice: fuelPrice,

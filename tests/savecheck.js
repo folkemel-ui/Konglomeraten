@@ -22,7 +22,12 @@ function line(label) {
   console.log('  ' + s.subsidiaries.length + ' datterselskaper · ' + s.business.outlets + ' utsalg · ' + s.employees.length + ' ansatte · omdømme ' +
     Math.round(s.reputation) + ' · pris ' + s.business.price + ' · kunder ' + Math.round(E.expectedDemand(s)) + ' / kapasitet ' + Math.round(E.capacity(s)));
   var a = s.airline;
-  if (a) console.log('  Fly: ' + a.planes.length + ' fly, ' + a.routes.length + ' ruter' + (a.last ? ', forrige måned ' + f(a.last.profit) + ' (belegg ' + Math.round(a.last.load * 100) + ' %)' : ''));
+  if (a) {
+    // Fase 102: tallene nå (med sesongen) ved siden av forrige måned
+    var fig = w.Airline.figures(s), rn = w.Airline.routesNow(s), losing = Object.keys(rn).filter(function (k) { return rn[k].losing; }).length;
+    console.log('  Fly: ' + a.planes.length + ' fly, ' + a.routes.length + ' ruter · nå ' + f(fig.profitMonth) + '/mnd før skatt (belegg ' + Math.round(fig.load * 100) + ' %)' +
+      (a.last ? ' · forrige måned ' + f(a.last.profit) + ' (belegg ' + Math.round(a.last.load * 100) + ' %)' : '') + (losing ? ' · ' + losing + ' taper ved alle priser' : ''));
+  }
   if (s.franchise && s.franchise.list.length) console.log('  Franchise: ' + s.franchise.list.length + ' av ' + w.Franchise.limit(s) + ', royalty ' + f(s.franchise.lastRoyalty));
   if (s.club && s.club.members) console.log('  Klubb: ' + Math.round(s.club.members) + ' medlemmer, ' + w.Club.monthlyVisits(s) + ' besøk i måneden');
   if (s.patents && s.patents.length) {

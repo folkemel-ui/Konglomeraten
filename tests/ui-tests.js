@@ -1026,6 +1026,21 @@
         /passasjerer i uka/.test(text(w, 'air-plan')), text(w, 'air-plan'));
       report('Fase 74: rutetabellen viser belegg, og den dyre ruten er merket', /Berlin/.test(text(w, 'air-row-tyskland')) && w.document.getElementById('air-row-sverige').classList.contains('warn-row'),
         text(w, 'air-row-sverige'));
+      // Fase 102: tallene nå, forrige måned under, og ruter som taper ved alle priser
+      g74.airline.routes.forEach(function (r) { r.last = { rev: 1, cost: 1, pax: 1, seats: 1, load: 1, profit: -123000 }; });
+      g74.airline.last = { rev: 1, cost: 1, fixed: 1, tax: 0, pax: 999, seats: 999, load: 1, profit: -456000, day: g74.day, fuel: 1, planes: 1, routes: 2 };
+      w.UI.render(g74, 0);
+      var now102 = w.Airline.routesNow(g74), rt102 = g74.airline.routes.find(function (r) { return r.to === 'tyskland'; });
+      report('Fase 102: rutetabellen viser belegg nå, og forrige måned under', /forrige mnd 100 %/.test(text(w, 'air-row-tyskland')) &&
+        text(w, 'air-row-tyskland').indexOf(Math.round(now102[rt102.id].load * 100) + ' %') >= 0 && /forrige mnd −123/.test(text(w, 'air-row-tyskland')), text(w, 'air-row-tyskland'));
+      report('Fase 102: nøkkeltallene er nå, med forrige måned i teksten', /forrige måned 100 %/.test(text(w, 'air-kpis')) && /nå, før skatt/.test(text(w, 'air-kpis')), text(w, 'air-kpis'));
+      var fuel102 = g74.airline.fuel;
+      g74.airline.fuel = 40;
+      w.UI.render(g74, 0);
+      report('Fase 102: en rute som taper ved alle priser er merket', /Taper penger ved alle priser: færre avganger, et annet fly eller legg ned/.test(text(w, 'air-loss-tyskland')) &&
+        w.document.getElementById('air-row-tyskland').classList.contains('warn-row'), text(w, 'air-row-tyskland'));
+      g74.airline.fuel = fuel102;
+      w.UI.render(g74, 0);
       w.UIGroup.showSub('konsern');
       var mm74 = w.document.getElementById('map-mode'), old74 = mm74.value;
       mm74.value = 'routes'; mm74.dispatchEvent(new w.Event('change')); w.UI.render(g74, 0);

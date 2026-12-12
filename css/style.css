@@ -2997,3 +2997,7 @@ details.pin-menu .menu-item.on { color: var(--accent); }
 
 /* Fase 99: velg det beste for alle patentene */
 .patent-best { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
+
+/* Fase 102: rutetabellen viser nå og forrige måned */
+.air-table .air-now .air-was { display: block; }
+.air-table .air-loss { display: block; max-width: 22em; }
