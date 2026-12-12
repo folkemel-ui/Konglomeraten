@@ -1694,8 +1694,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `UISpace.auroraLevel(dag, måned)` med `Investments.dayNoise(dag, 13600)`: 0 ingen, 1 svakt, 2 sterkt (et ekstra bånd), 3 kraftig med rødt (rundt 10 netter i året). Nov.–feb. oftest, oktober og mars sjeldnere og svakere, ikke om sommeren
 
 ## Fase 137 – Romillustrasjonen: sola og månen beveger seg
-- [ ] Sola går over himmelen om dagen og står lav og rød ved horisonten i skumringen; rakettens kant er lysere på solsiden
-- [ ] Månen har fase etter spilldagen og en bane over himmelen gjennom døgnet, i stedet for fast full måne på samme sted (`drawMoon`, `mx = 290, my = 70`)
+- [x] Sola går over himmelen om dagen og står lav og rød ved horisonten i skumringen; rakettens kant er lysere på solsiden
+  - `UISpace.sunAt(time)`: lav og rød langs horisonten kl. 5–7 (øst) og 18–21 (vest), bue over himmelen kl. 7–18. Raketten får en lys kant mot sola (`sun-left`/`sun-right`, varmere i skumringen)
+- [x] Månen har fase etter spilldagen og en bane over himmelen gjennom døgnet, i stedet for fast full måne på samme sted (`drawMoon`, `mx = 290, my = 70`)
+  - `moonPhase(dag)` (29,5 dager), den lyse delen tegnes som halvsirkel + terminator, kratrene klippes til den. `moonAt(time, fase)` gir banen fra øst til vest (fullmånen høyest ved midnatt), alltid oppe så månebasen synes. Tittelen sier fasen
 
 ## Fase 138 – Romillustrasjonen: bildet fyller rammen, og navnet på små raketter
 - [ ] Utsnittet følger rakettens høyde: mer bakke og himmel for de små rakettene tidlig, mer rom senere (i dag står alt i nedre 40 %, og versjon 1 er liten i et stort bilde)

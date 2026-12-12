@@ -1534,6 +1534,24 @@
       var red136 = w.UISpace.scene(g37, { hour: 2, aurora: 3 });
       report('Fase 136: noen netter uten, sjelden rødt, og nordlys i oktober og mars men ikke om sommeren', lv136['0:0'] > 0 && lv136['0:3'] > 0 && lv136['0:3'] < 6 &&
         (lv136['9:1'] || lv136['9:2']) && (lv136['2:1'] || lv136['2:2']) && !lv136['6:1'] && !lv136['6:2'] && !!red136.querySelector('.aurora.red .a3'), JSON.stringify(lv136));
+      // Fase 137: sola går over himmelen og er rød i skumringen, solsiden på raketten, og månen har fase og bane
+      var s137m = w.UISpace.scene(g37, { hour: 8 }), s137e = w.UISpace.scene(g37, { hour: 20 }), s137n = w.UISpace.scene(g37, { hour: 2, aurora: 0 });
+      var sunM = s137m.querySelector('.sun'), sunE = s137e.querySelector('.sun');
+      report('Fase 137: sola står i øst om morgenen, i vest om kvelden, lav og rød i skumringen, og er borte om natta', !!sunM && !!sunE && !s137n.querySelector('.sun') &&
+        +sunM.getAttribute('cx') > 214 && +sunE.getAttribute('cx') < 214 && s137e.querySelector('.sun-g').classList.contains('low') && !s137m.querySelector('.sun-g').classList.contains('low') &&
+        s137m.classList.contains('sun-right') && s137e.classList.contains('sun-left') && s137e.classList.contains('sun-low'), [sunM && sunM.getAttribute('cx'), sunE && sunE.getAttribute('cx')].join(' / '));
+      var rim137 = s137m.cloneNode(true); w.document.body.appendChild(rim137);
+      var rimF137 = rim137.querySelector('.rk') ? w.getComputedStyle(rim137.querySelector('.rk')).filter : 'ingen rakett';
+      rim137.remove();
+      report('Fase 137: raketten har lys kant på solsiden', /drop-shadow/.test(rimF137) && /1\.2px 0px 0px/.test(rimF137), rimF137);
+      var ph137 = [0, 7, 15, 22].map(function (d) { return w.UISpace.moonPhase(g37.day + d); });
+      var m1 = w.UISpace.moonAt(20, 0.5), m2 = w.UISpace.moonAt(0, 0.5), m3 = w.UISpace.moonAt(4, 0.5);
+      var dayKeep137 = g37.day, paths137 = {};
+      [0, 7, 15].forEach(function (d) { g37.day = dayKeep137 + d; paths137[d] = w.UISpace.scene(g37, { hour: 23, aurora: 0 }).querySelector('.moon').getAttribute('d'); });
+      g37.day = dayKeep137;
+      report('Fase 137: månen skifter fase med spilldagen og flytter seg over himmelen', new Set(ph137.map(function (p) { return Math.round(p * 20); })).size === 4 &&
+        paths137[0] !== paths137[7] && paths137[7] !== paths137[15] && m1.x > m2.x && m2.x > m3.x && m2.y < m1.y && m2.y < m3.y &&
+        /^Månen: /.test(s137n.querySelector('.moon-g title').textContent), JSON.stringify([m1, m2, m3]) + ' ' + s137n.querySelector('.moon-g title').textContent);
       report('Fase 37: alle fem rakettene har eget bilde', ['v1', 'v2', 'v3', 'v4', 'v5'].every(function (v) { return !!w.UISpace.rocketPicture(v).querySelector('.rk-' + v); }));
       g37.space.parts = {};
       w.Config.space.versions[4].parts.forEach(function (p) { g37.space.parts[p.id] = { q: 0.9 }; });
@@ -1632,7 +1650,7 @@
       w.Engine.ensureFields(g61);
       g61.space.founded = g61.day; g61.space.version = 6;
       var x61 = w.SpaceBiz.state(g61); x61.sats = 5; x61.tourism = 3;
-      var sky61 = w.UISpace.scene(g61, { hour: 12 }), mars61 = sky61.querySelector('.mars'), moon61 = sky61.querySelector('.moon');
+      var sky61 = w.UISpace.scene(g61, { hour: 12 }), mars61 = sky61.querySelector('.mars'), moon61 = sky61.querySelector('.moon-dark');
       report('Fase 61: Mars er en liten prikk med navn, og månen er mindre', !!mars61 && +mars61.getAttribute('r') <= 5 && /Mars/.test(sky61.querySelector('.planet-name').textContent) &&
         +moon61.getAttribute('r') <= 35);
       report('Fase 61: satellittene er lysprikker uten linjer', sky61.querySelectorAll('.sats .sat').length === 5 && !sky61.querySelector('.sat-net') && !sky61.querySelector('.sat-wing'));

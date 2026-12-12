@@ -25,14 +25,38 @@ var UISpace = (function () {
   // ---------- Tid på døgnet og årstid ----------
   // Døgnet følger klokka hos spilleren, årstiden måneden i spillet. opts.hour kan overstyre (testene).
   function sky(state, opts) {
-    var hour = opts && opts.hour !== undefined ? opts.hour : new Date().getHours();
+    var now = new Date(), hour = opts && opts.hour !== undefined ? opts.hour : now.getHours() + now.getMinutes() / 60;
     var month = Engine.calendar(state.day).month;
     var time = hour >= 7 && hour < 18 ? 'day' : (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7) ? 'dusk' : 'night';
     var season = month === 11 || month <= 1 ? 'winter' : month <= 4 ? 'spring' : month <= 7 ? 'summer' : 'autumn';
     if (month === 10) season = 'winter';
     var level = time === 'night' ? auroraLevel(state.day, month) : 0;
     if (opts && opts.aurora !== undefined) level = time === 'night' ? opts.aurora : 0;
-    return { time: time, season: season, aurora: level > 0, auroraLevel: level, red: level >= 3 };
+    var sun = sunAt(hour);
+    return { time: time, season: season, aurora: level > 0, auroraLevel: level, red: level >= 3, hour: hour, sun: sun,
+      sunSide: sun ? (sun.x < PAD_X ? 'left' : 'right') : null };
+  }
+  // Fase 137: sola står opp i øst (til høyre, over havet) og går ned i vest. I skumringen (5–7 og 18–21) ligger den lav og rød
+  // langs horisonten; om dagen (7–18) går den i en bue over himmelen.
+  function sunAt(hour) {
+    if (hour < 5 || hour > 21) return null;
+    var x, y, low = hour < 7 || hour > 18;
+    if (hour < 7) { var a = (hour - 5) / 2; x = 335 - 35 * a; y = 318 - 28 * a; }
+    else if (hour > 18) { var b = (hour - 18) / 3; x = 60 - 35 * b; y = 290 + 28 * b; }
+    else { var t = (hour - 7) / 11; x = 300 - 240 * t; y = 290 - Math.sin(Math.PI * t) * 190; }
+    return { x: r1(x), y: r1(y), low: low, t: (hour - 5) / 16 };
+  }
+  // Fase 137: månefasen etter spilldagen (0 = ny, 0,5 = full), med en omløpstid på 29,5 dager.
+  function moonPhase(day) { return (((day + 14) % 29.53) + 29.53) % 29.53 / 29.53; }
+  function phaseName(p) {
+    return p < 0.03 || p > 0.97 ? 'nymåne' : p < 0.22 ? 'voksende månesigd' : p < 0.28 ? 'halvmåne (voksende)' : p < 0.47 ? 'voksende måne' :
+      p < 0.53 ? 'fullmåne' : p < 0.72 ? 'minkende måne' : p < 0.78 ? 'halvmåne (minkende)' : 'minkende månesigd';
+  }
+  // Banen gjennom døgnet: månen står opp i øst og går mot vest, forskjøvet med fasen (fullmånen står høyest ved midnatt).
+  // Den holder seg i den øverste delen av himmelen, så månebasen alltid synes.
+  function moonAt(hour, phase) {
+    var t = (((hour - 12 - (phase - 0.5) * 24) % 24) + 24) % 24 / 24;   // 0 = lavt i øst, 0,5 = høyest (fullmånen ved midnatt), 1 = lavt i vest
+    return { x: r1(305 - 110 * t), y: r1(118 - Math.sin(Math.PI * t) * 45), t: t };
   }
   // Fase 136: nordlyset varierer fra natt til natt (egen tilfeldighet, endrer ikke spillet).
   // 0 = ingen, 1 = svakt, 2 = sterkt, 3 = kraftig med rødt (sjeldent). Vinter (nov.–feb.) oftest,
@@ -420,7 +444,8 @@ var UISpace = (function () {
     opts = opts || {};
     var s = state.space, v = Space.current(state), ver = s.version, sk = sky(state, opts);
     var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'space-svg program sky-' + sk.time + ' season-' + sk.season +
-      (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' : ''), role: 'img' });   // fase 136: bakken mørk om kvelden og natta
+      (sk.time === 'day' ? '' : ' land-' + sk.time) + (sk.aurora ? ' has-aurora' : '') +
+      (sk.sun ? ' sun-' + sk.sunSide + (sk.sun.low ? ' sun-low' : '') : ''), role: 'img' });   // fase 136: bakken mørk om kvelden og natta; fase 137: solsiden
     var defs = add(root, 'defs', {});
     // Punkt 13: bakgrunnen følger høyden. Jo lenger programmet har kommet, jo lenger ned går det svarte rommet.
     var gid = 'spg' + (++uid);
@@ -443,7 +468,8 @@ var UISpace = (function () {
         style: i % 3 === 0 && !fade ? 'animation-delay:' + ((i * 0.37) % 3).toFixed(2) + 's' : null });
     }
 
-    drawMoon(root, state);
+    drawSun(root, sk, defs);     // fase 137
+    drawMoon(root, state, sk, defs);
     drawMars(root, state);       // fase 38
     drawAsteroids(root, state);  // fase 38
     drawOrbit(root, state, defs);
@@ -484,13 +510,41 @@ var UISpace = (function () {
   }
 
   // Månen øverst, med basen trinn for trinn (punkt 10)
-  function drawMoon(root, state) {
+  // Den lyse delen av månen: halvsirkel på den lyse siden og terminatoren som en halv ellipse.
+  function moonLit(mx, my, r, p) {
+    var rx = r1(Math.abs(Math.cos(2 * Math.PI * p)) * r), top = mx + ' ' + r1(my - r), bot = mx + ' ' + r1(my + r);
+    if (p < 0.02 || p > 0.98) return 'M' + top + 'A0.5 ' + r + ' 0 0 1 ' + bot + 'A0.5 ' + r + ' 0 0 1 ' + top + 'z';   // nymåne: bare en strek
+    if (p < 0.5) return 'M' + top + 'A' + r + ' ' + r + ' 0 0 1 ' + bot + 'A' + rx + ' ' + r + ' 0 0 ' + (p < 0.25 ? 0 : 1) + ' ' + top + 'z';
+    return 'M' + top + 'A' + r + ' ' + r + ' 0 0 0 ' + bot + 'A' + rx + ' ' + r + ' 0 0 ' + (p < 0.75 ? 0 : 1) + ' ' + top + 'z';
+  }
+
+  // Fase 137: sola med glød; lav og rød ved horisonten (skumring), bak skylaget.
+  function drawSun(root, sk, defs) {
+    if (!sk.sun) return;
+    var s = sk.sun, g = add(root, 'g', { class: 'sun-g' + (s.low ? ' low' : '') });
+    var gid = 'sps' + (++uid), gr = add(defs, 'radialGradient', { id: gid });
+    add(gr, 'stop', { offset: '0', class: 'sun-glow-in' });
+    add(gr, 'stop', { offset: '1', class: 'sun-glow-out' });
+    add(g, 'circle', { cx: s.x, cy: s.y, r: s.low ? 30 : 24, class: 'sun-glow', fill: 'url(#' + gid + ')' });
+    add(g, 'circle', { cx: s.x, cy: s.y, r: s.low ? 10 : 8, class: 'sun' });
+    add(g, 'title', {}, s.low ? (s.t < 0.5 ? 'Sola står opp' : 'Sola går ned') : 'Sola');
+  }
+
+  function drawMoon(root, state, sk, defs) {
     var x = SpaceBiz.state(state), stage = x.base.stage, building = x.base.daysLeft > 0;
     var landed = Space.reached(state, 'v5');
-    var mx = 290, my = 70, r = 32;   // fase 61: mindre måne
+    sk = sk || sky(state);
+    var ph = moonPhase(state.day), pos = moonAt(sk.hour, ph);
+    var mx = pos.x, my = pos.y, r = 32;   // fase 61: mindre måne; fase 137: fase og bane
     var g = add(root, 'g', { class: 'moon-g' + (landed ? ' reached' : '') });
-    add(g, 'circle', { cx: mx, cy: my, r: r, class: 'moon' });
-    [[-11, -7, 5], [8, 6, 6], [-4, 14, 3.5], [14, -12, 3]].forEach(function (c) { add(g, 'circle', { cx: mx + c[0], cy: my + c[1], r: c[2], class: 'crater' }); });
+    // Mørk skive (den delen sola ikke lyser på), så den lyse delen etter fasen
+    add(g, 'circle', { cx: mx, cy: my, r: r, class: 'moon-dark' });
+    var lit = moonLit(mx, my, r, ph), cid = 'spm' + (++uid);
+    if (defs) add(add(defs, 'clipPath', { id: cid }), 'path', { d: lit });
+    add(g, 'path', { d: lit, class: 'moon', 'data-phase': Math.round(ph * 100) / 100 });
+    var cr = add(g, 'g', { 'clip-path': defs ? 'url(#' + cid + ')' : null });
+    [[-11, -7, 5], [8, 6, 6], [-4, 14, 3.5], [14, -12, 3]].forEach(function (c) { add(cr, 'circle', { cx: mx + c[0], cy: my + c[1], r: c[2], class: 'crater' }); });
+    add(g, 'title', {}, 'Månen: ' + phaseName(ph));
     if (!landed) return;
     // Flagget fra måneferden
     add(g, 'path', { d: 'M' + (mx - 20) + ' ' + (my - 24) + 'v-12h8v5h-8', class: 'flag' });
@@ -981,5 +1035,5 @@ var UISpace = (function () {
   }
 
   return { scene: scene, render: render, legend: legend, rocketPicture: rocketPicture, versionFor: versionFor, overviewNote: overviewNote,
-    sky: sky, auroraLevel: auroraLevel, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
+    sky: sky, auroraLevel: auroraLevel, sunAt: sunAt, moonPhase: moonPhase, moonAt: moonAt, phaseName: phaseName, rocketHeight: rocketHeight, layoutParts: layoutParts, LAYOUTS: LAYOUTS, launchOverlay: launchOverlay };
 })();

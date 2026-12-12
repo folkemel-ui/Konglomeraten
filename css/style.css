@@ -32,7 +32,7 @@
   --sp-night-hi: #0b1630; --sp-night-lo: #1c2c4d; --sp-ground: #3c4f3a; --sp-ground-winter: #c9d3dc; --sp-ground-autumn: #5a4a35;
   --sp-ground-spring: #4c6a3e; --sp-snow: #eef3f7; --sp-hull: #e8ecf1; --sp-hull-line: #8a96a8; --sp-stripe: #c94b4b;
   --sp-heat: #2a2d33; --sp-foil: #d9a93e; --sp-panel: #2f5aa8; --sp-glass: #7fc8ff; --sp-lit: #ffd36b; --sp-moon: #c9cbd2;
-  --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff; --sp-aurora-red: #ff5a7a;
+  --sp-crater: #a4a7b0; --sp-flame: #ff9b3d; --sp-flame-core: #ffe08a; --sp-smoke: #c7ccd4; --sp-aurora: #5cf0a8; --sp-aurora-2: #8f7bff; --sp-aurora-red: #ff5a7a; --sp-sun: #fff4c9; --sp-sun-low: #ff7a3d; --sp-sunlit: #fff6dc; --sp-sunlit-low: #ffb27a;
   --sp-steel: #9aa4b2; --sp-rust: #9a5a2c; --sp-patch: #b8a27a; --sp-sign: #1f2a3a;
   --sp-mars: #c1553a; --sp-mars-dark: #8a3622; --sp-rock: #8b7f73; --sp-green: #5fbf6a;   /* fase 38 */
   --sp-sea: #2d6a9a; --sp-screen: #6fe3c4; --sp-trench: #1b1e24; --sp-cloud: #f4f7fb;   /* fase 61 */
@@ -2577,6 +2577,17 @@ body:not(.no-anim) .space-svg .flame.idle { animation: aura-pulse 1.2s ease-in-o
 .space-svg .cloud { fill: var(--sp-cloud); opacity: .45; }
 .space-svg.sky-dusk .cloud { fill: var(--sp-dusk-lo); opacity: .35; }
 .space-svg.sky-night .cloud { fill: var(--sp-space); opacity: .8; }   /* fase 136: silhuett mot nordlyset */
+/* Fase 137: sola (lav og rød ved horisonten), månefasen og lys kant på raketten på solsiden */
+.space-svg .sun { fill: var(--sp-sun); }
+.space-svg .sun-g.low .sun { fill: var(--sp-sun-low); }
+.space-svg .sun-glow-in { stop-color: var(--sp-sun); stop-opacity: .55; } .space-svg .sun-glow-out { stop-color: var(--sp-sun); stop-opacity: 0; }
+.space-svg .sun-g.low .sun-glow-in, .space-svg .sun-g.low .sun-glow-out { stop-color: var(--sp-sun-low); }
+.space-svg .moon-dark { fill: var(--sp-crater); opacity: .12; }
+.space-svg.sky-day .moon-g:not(.reached) .moon { opacity: .4; }
+.space-svg.sun-left .rk { filter: drop-shadow(-1.2px 0 0 var(--sp-sunlit)); }
+.space-svg.sun-right .rk { filter: drop-shadow(1.2px 0 0 var(--sp-sunlit)); }
+.space-svg.sun-left.sun-low .rk { filter: drop-shadow(-1.2px 0 0 var(--sp-sunlit-low)); }
+.space-svg.sun-right.sun-low .rk { filter: drop-shadow(1.2px 0 0 var(--sp-sunlit-low)); }
 /* Fase 136: bakken, byggene og tankene er mørke om natta (halvmørke i skumringen). Bare det flomlyset treffer
    (raketten, tårnet og rampa) og vinduene er lyse. Filteret gjelder hver del, så vinduer og skjermer holdes utenfor. */
 .space-svg.land-night .ground, .space-svg.land-night .snow, .space-svg.land-night .sea-g > :not(.aurora-sea),
