@@ -115,6 +115,12 @@ var Rivals = (function () {
       : null;
     return { amount: amount, share: share, after: have + share, value: v, problem: problem };
   }
+  // Fase 128: beløpet som tar deg opp til taket (maxShare), før det du har i privat formue.
+  function maxBuy(state, id) {
+    var k = sk(), v = value(state, id), now = stake(state, id), room = Math.max(0, k.maxShare - (now ? now.share : 0));
+    if (!(v > 0) || owns(state, id)) return 0;
+    return Math.floor(room * v / (1 - k.spread) / 1000) * 1000;
+  }
   function buyStake(state, id, amount) {
     var p = buyPlan(state, id, amount), r = rival(id);
     if (p.problem) return false;
@@ -405,5 +411,5 @@ var Rivals = (function () {
     yourGrowth: yourGrowth, profile: profile, GROWTH_CAP: GROWTH_CAP, trend: trend, beta: beta, growthNow: growthNow,
     owns: owns, active: active, takeoverPlan: takeoverPlan, bid: bid, withdraw: withdraw, resolveCounter: resolveCounter, resolveKnight: resolveKnight,
     ownedValue: ownedValue, ownedList: ownedList, acceptChance: acceptChance, flagshipPlan: flagshipPlan, complete: complete,
-    stake: stake, stakeValue: stakeValue, stakesValue: stakesValue, buyPlan: buyPlan, buyStake: buyStake, sellStake: sellStake, stakeGain: stakeGain, rival: rival };
+    stake: stake, stakeValue: stakeValue, stakesValue: stakesValue, buyPlan: buyPlan, maxBuy: maxBuy, buyStake: buyStake, sellStake: sellStake, stakeGain: stakeGain, rival: rival };
 })();

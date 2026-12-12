@@ -322,6 +322,17 @@ var UIInvest = (function () {
     }));
   }
 
+  // Fase 128: innskudd som passer formuen: 1 % og 10 %, rundet ned til pene tall (1, 2, 5 …), minst 1 000 kr og ingen like.
+  var DEPOSIT_SHARES = [0.01, 0.1];
+  function depositAmounts(w) {
+    var seen = {}, out = [];
+    DEPOSIT_SHARES.forEach(function (s) {
+      var a = Charity.nice(w * s);
+      if (a >= 1000 && a < w && !seen[a]) { seen[a] = true; out.push({ amount: a, pct: Math.round(s * 100) + ' %' }); }
+    });
+    return out;
+  }
+
   function renderFunds(state, box) {
     var c = Config.investments, inv = state.investments, w = state.personalWealth;
     if (Investments.inCrisis(state)) {
@@ -343,16 +354,17 @@ var UIInvest = (function () {
           btn('amount-cancel', f.id, 'Avbryt', false, 'secondary')
         ];
       } else {
-        // Fase 34: de to vanlige innskuddene fremme, resten bak «⋯».
-        actions = [
-          btn('deposit', 100000, '+100 k', w < 100000, '', { 'data-arg2': f.id }),
-          btn('deposit', 1000000, '+1 mill.', w < 1000000, '', { 'data-arg2': f.id }),
+        // Fase 128: beløpene følger formuen (1 % og 10 %, rundet til pene tall) pluss «Alt» og «Eget beløp»; uttak bak «⋯».
+        actions = depositAmounts(w).map(function (d) {
+          return btn('deposit', d.amount, '+' + short(d.amount), false, '', { 'data-arg2': f.id, title: d.pct + ' av den private formuen' });
+        }).concat([
+          btn('deposit', 'all', 'Alt (' + short(w) + ')', w < 1000, 'secondary', { 'data-arg2': f.id, title: 'Sett inn hele den private formuen' }),
+          btn('amount-open', f.id, 'Eget beløp …', w < 1000, 'secondary', { title: 'Skriv inn et eget beløp' }),
           K.moreMenu('fund-' + f.id, [
-            btn('amount-open', f.id, 'Eget beløp …', w < 1000, 'secondary', { title: 'Skriv inn et eget beløp' }),
             owned ? btn('withdraw', Math.floor(x.value / 2), 'Ta ut halvparten (' + short(Math.floor(x.value / 2)) + ')', false, 'secondary', { 'data-arg2': f.id }) : null,
             owned ? btn('withdraw', 'all', 'Ta ut alt (' + short(x.value) + ')', false, 'secondary danger', { 'data-arg2': f.id }) : null
-          ], 'Flere valg for ' + f.label.toLowerCase())
-        ];
+          ], 'Uttak fra ' + f.label.toLowerCase())
+        ]);
       }
       var div = null;
       if (f.dividend) {
@@ -374,7 +386,7 @@ var UIInvest = (function () {
         ]),
         actions: actions,
         extra: div,
-        note: w < 100000 && amountFor !== f.id ? 'Til rådighet: ' + short(w) + (w >= 1000 ? '. Sett inn et eget beløp under «⋯».' : '.') : null, noteCls: 'muted',
+        note: w < 100000 && amountFor !== f.id ? 'Til rådighet: ' + short(w) + '.' : null, noteCls: 'muted',
         meta: f.text
       }));
     });

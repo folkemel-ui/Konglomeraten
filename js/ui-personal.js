@@ -24,6 +24,15 @@ var UIPersonal = (function () {
           { title: r.label, ok: 'Still til valg' }, function () { handlers.role('take', r.id); });
       } else handlers.role('take', r.id);
     });
+    // Fase 128: lenkene fra «Pengene dine» til lønnen og utbyttet
+    $('wallet-links').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-wallet-go]');
+      if (!b) return;
+      var go = b.dataset.walletGo;
+      if (go === 'salary') UI.goTo('privat', 'salary-control');
+      else if (go === 'stock') UI.goTo('konsern', 'stock-card');
+      else if (go === 'owner') UI.goTo('finans', 'owner-div');
+    });
     // Fase 34: underfaner (huskes i nettleseren, som i Konsern).
     var sub = 'liv';
     try { sub = localStorage.getItem('konglomerat-privat-sub') || 'liv'; } catch (e) { /* ignorer */ }
@@ -439,16 +448,36 @@ var UIPersonal = (function () {
       return o;
     }));
     sel.addEventListener('change', function () { stakePick = sel.value; stakesKey = null; renderStakes(lastState); });
+    // Fase 128: grunnen til grå knapper står under knappene (title virker ikke på mobil), og «Kjøp opp til 49 %».
+    var why = {}, whyOrder = [];
+    function noteWhy(label, problem) {
+      if (!problem) return;
+      if (/^Mangler /.test(problem)) problem = 'For lite i privat formue (du har ' + H.fmt(Math.max(0, Math.floor(state.personalWealth))) + ')';
+      if (!why[problem]) { why[problem] = []; whyOrder.push(problem); }
+      why[problem].push(label);
+    }
     var buys = k.amounts.map(function (amt) {
-      var p = Rivals.buyPlan(state, stakePick, amt), b = h('button', { class: 'small', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(amt),
-        text: '+' + short(amt) + (p.problem ? '' : ' (' + pctOf(p.share) + ')') });
-      if (p.problem) { b.disabled = true; b.title = p.problem; }
+      var p = Rivals.buyPlan(state, stakePick, amt), label = '+' + short(amt), b = h('button', { class: 'small', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(amt),
+        text: label + (p.problem ? '' : ' (' + pctOf(p.share) + ')') });
+      if (p.problem) { b.disabled = true; b.title = p.problem; noteWhy(label, p.problem); }
       return b;
     });
+    var top = Rivals.maxBuy(state, stakePick), maxPct = Math.round(k.maxShare * 100) + ' %';
+    if (top >= k.min && k.amounts.indexOf(top) < 0) {
+      var pm = Rivals.buyPlan(state, stakePick, top), mLabel = 'Kjøp opp til ' + maxPct;
+      var mb = h('button', { class: 'small secondary', id: 'stake-max', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(top), text: mLabel + ' (' + short(top) + ')' });
+      if (pm.problem) { mb.disabled = true; mb.title = pm.problem; noteWhy(mLabel, pm.problem); }
+      buys.push(mb);
+    }
+    var whyText = whyOrder.map(function (pb) {
+      var all = why[pb].length === buys.length;
+      return (all ? '' : why[pb].join(', ') + ': ') + (all ? pb : pb.charAt(0).toLowerCase() + pb.slice(1)) + '.';
+    }).join(' ');
     var pr = Rivals.rival(stakePick);
     box.appendChild(h('div', { class: 'channel', id: 'stake-buy' }, [
       UIKit.titled('Kjøp aksjer', '📈'), h('div', { class: 'actions' }, [sel]),
       h('div', { class: 'buttons' }, buys),
+      whyText ? h('span', { class: 'meta stake-why warn', id: 'stake-why', text: whyText }) : null,
       h('span', { class: 'meta', text: pr.name + ' eies av ' + pr.owner + ' og vokser ca. ' + Math.round(pr.growth * 100) + ' % i året, men svinger. Utbytte ' +
         Math.round(k.yield * 100) + ' % i året.' })
     ]));
@@ -510,6 +539,30 @@ var UIPersonal = (function () {
     renderWallet(state);   // fase 127
   }
 
+  // Fase 128: hvordan penger flyttes fra selskapet til deg: lønnen (i Liv) og utbytte (Børs, eller Finans uten børs).
+  var linksKey = null;
+  function walletLinks(state) {
+    var box = $('wallet-links');
+    if (!box) return;
+    var h = H.h, fmt = H.fmt, pr = state.person, tax = Config.person.incomeTax, listed = !!(state.stock && state.stock.listed);
+    var minCash = Config.endgame.minCash, ownerShown = !listed && state.money >= minCash,   // som #owner-div i ui-finance.js
+        last = Wallet.ensure(state).last, got = last && last.in.utbytte ? last.in.utbytte : 0;
+    var konsern = UI.isUnlocked(state, 'konsern'), finans = UI.isUnlocked(state, 'finans');
+    var key = [pr.salary, listed, ownerShown, got, konsern, finans, state.money >= minCash].join('|');
+    if (key === linksKey && box.childNodes.length) return;
+    linksKey = key;
+    box.innerHTML = '';
+    var line = function (id, text, go, btnText) {
+      return h('p', { class: 'wallet-link small', id: id }, [h('span', { text: text }),
+        go ? h('button', { type: 'button', class: 'link-button', 'data-wallet-go': go, text: btnText }) : null]);
+    };
+    box.appendChild(line('wallet-salary', 'Lønn ' + fmt(pr.salary) + '/mnd' + (pr.salary > 0 ? ' (' + fmt(Math.round(pr.salary * (1 - tax))) + ' etter skatt)' : '') + ' · ',
+      'salary', 'endre i Liv →'));
+    var gotText = got ? ' Forrige måned: ' + fmt(got) + '.' : '';
+    if (listed && konsern) box.appendChild(line('wallet-dividend', 'Utbytte fra konsernet: betales fra Børs.' + gotText + ' ', 'stock', 'Til Børs →'));
+    else if (!listed && finans && ownerShown) box.appendChild(line('wallet-dividend', 'Utbytte til deg som eier: velg i Finans.' + gotText + ' ', 'owner', 'Til Finans →'));
+    else if (!listed && finans) box.appendChild(line('wallet-dividend', 'Utbytte til deg som eier blir mulig i Finans når kassa i selskapet er minst ' + fmt(minCash) + ', eller fra Børs når selskapet er notert.' + gotText));
+  }
   function walletChart(canvas, hist) {
     UIKit.lineChart(canvas, hist.map(function (x) { return x.worth; }), {
       height: 180, fmtY: H.short, extra: [{ data: hist.map(function (x) { return x.cash; }), color: 'muted' }],
@@ -523,6 +576,7 @@ var UIPersonal = (function () {
     if (!box) return;
     var w = Wallet.ensure(state), hist = w.history;
     var key = [w.last ? w.last.day : 'now', hist.length, w.last ? '' : Math.round(state.personalWealth / 1e3)].join('|');
+    walletLinks(state);
     var canvas = $('wallet-chart'), note = $('wallet-chart-note');
     if (key === walletKey && box.childNodes.length) {
       // Kortet var skjult da det sist ble tegnet (lerretet hadde ingen bredde): tegn grafen nå.

@@ -1284,7 +1284,7 @@
       w.Charity.fund(g72, 4e7, 'utdanning'); w.Charity.setPrize(g72, true); w.Charity.build(g72, 'bibliotek');
       w.UI.showTab('privat'); w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
       report('Fase 72: aksjene i rivalene vises med styreplass og salg', /styreplass/.test(text(w, 'stake-tinde')) && !!w.document.querySelector('#stake-tinde [data-paction="stakeSell"]') &&
-        w.document.querySelectorAll('#stake-buy [data-paction="stakeBuy"]').length === 4, text(w, 'stakes'));
+        w.document.querySelectorAll('#stake-buy [data-paction="stakeBuy"]:not(#stake-max)').length === 4, text(w, 'stakes'));
       // Fase 127: pengene inn og ut, og formuen måned for måned
       var card127 = w.document.getElementById('wallet-card'), port127 = w.document.getElementById('portfolio-card');
       report('Fase 127: «Pengene dine» står først i Penger og viser denne måneden', !!card127 && card127.dataset.sub === 'penger' && w.getComputedStyle(card127).display !== 'none' &&
@@ -1298,6 +1298,30 @@
       report('Fase 127: forrige måned med kildene sortert, og grafen over formuen', /Forrige måned: inn 29 000 kr, ut 2 000 kr, til gode 27 000 kr/.test(text(w, 'wallet-summary').replace(/\s/g, ' ')) &&
         ins127.join(',') === 'lonn,honorar' && /Styrehonorar/.test(text(w, 'wallet-in')) && !w.document.getElementById('wallet-chart').parentNode.hidden &&
         /Siste 2 måneder: formuen/.test(text(w, 'wallet-chart-note')), text(w, 'wallet-summary') + ' · ' + ins127.join(','));
+      // Fase 128: veien fra selskapet til privat, beløp som følger formuen, og grå knapper forklart
+      report('Fase 128: lønnen og utbyttet står øverst i Penger, med lenker', /Lønn 40 000 kr\/mnd \(24 000 kr etter skatt\)/.test(text(w, 'wallet-salary').replace(/\s/g, ' ')) &&
+        !!w.document.querySelector('#wallet-salary [data-wallet-go="salary"]') && /Utbytte til deg som eier blir mulig i Finans/.test(text(w, 'wallet-dividend')),
+        text(w, 'wallet-links'));
+      w.document.querySelector('#wallet-salary [data-wallet-go="salary"]').click();
+      report('Fase 128: «endre i Liv» går til lønnen', w.document.body.dataset.privatSub === 'liv', w.document.body.dataset.privatSub);
+      if (w.document.activeElement && w.document.activeElement.blur) w.document.activeElement.blur();
+      w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
+      var pw128 = g72.personalWealth, nice128 = w.Charity.nice;
+      var fundBtns128 = Array.prototype.filter.call(w.document.querySelectorAll('#investments [data-iaction="deposit"]'), function (b) { return !b.closest('.more-menu'); });
+      var args128 = fundBtns128.map(function (b) { return b.dataset.arg; });
+      report('Fase 128: innskuddene følger formuen (1 % og 10 %), med «Alt» og «Eget beløp» synlig', args128.indexOf(String(nice128(pw128 * 0.01))) >= 0 &&
+        args128.indexOf(String(nice128(pw128 * 0.1))) >= 0 && args128.indexOf('all') >= 0 &&
+        Array.prototype.some.call(w.document.querySelectorAll('#investments [data-iaction="amount-open"]'), function (b) { return !b.closest('.more-menu'); }),
+        args128.slice(0, 6).join(','));
+      var max128 = w.document.getElementById('stake-max'), dis128 = w.document.querySelectorAll('#stake-buy button[disabled]').length;
+      report('Fase 128: «Kjøp opp til 49 %» og grunnen til grå knapper under knappene', !!max128 && /Kjøp opp til 49 %/.test(max128.textContent) &&
+        (dis128 === 0 || (w.document.getElementById('stake-why') && text(w, 'stake-why').length > 5)),
+        (max128 ? max128.textContent : 'mangler') + ' · ' + dis128 + ' grå · ' + (w.document.getElementById('stake-why') ? text(w, 'stake-why') : ''));
+      var keepW128 = g72.personalWealth;
+      g72.personalWealth = 20000; w.UI.render(g72, 0);
+      report('Fase 128: med lite privat formue står grunnen én gang under knappene', /^For lite i privat formue \(du har 20 000 kr\)\.$/.test(w.document.getElementById('stake-why') ? text(w, 'stake-why').replace(/\s/g, ' ') : ''),
+        w.document.getElementById('stake-why') ? text(w, 'stake-why') : 'ingen linje');
+      g72.personalWealth = keepW128; w.UI.render(g72, 0);
       w.UIPersonal.showSub('engasjement'); w.UI.render(g72, 0);
       report('Fase 72: stiftelsen har prisen og byggene', /Berg-prisen/.test(text(w, 'foundation-acts')) && /Berg-biblioteket/.test(text(w, 'fbuild-bibliotek')) &&
         /Bygges/.test(text(w, 'fbuild-bibliotek')), text(w, 'foundation-acts'));

@@ -1606,10 +1606,14 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `js/wallet.js` (Wallet.add/spend) på alle 45 stedene; `Wallet.monthEnd` er et eget steg sist i `Engine.SYSTEMS`. Grafen viser hele formuen og kontantene (120 måneder). På lagringen: endringen over et år og summen som er ført, er like (8 726 253 og 8 726 254 kr)
 
 ## Fase 128 – Penger: hvor pengene kommer fra, beløp som passer og grå knapper forklart
-- [ ] Linjer øverst i Penger: «Lønn 0 kr/mnd · endre i Liv →» og «Utbytte fra konsernet: se Børs →», så det er tydelig hvordan penger flyttes fra selskapet til privat
-- [ ] Beløpsknappene i fondene følger formuen (for eksempel 1 %, 10 % og «alt»), og «Eget beløp» vises direkte i stedet for bak «⋯» (med 888 mill. privat er «+1 mill.» ca. 0,1 %)
-- [ ] Aksjer i rivalene: grunnen til grå knapper («Høyst 2,6 mill. til», «Mangler 70 mill. i privat formue») står under knappene, ikke bare i `title` (virker ikke på mobil)
-- [ ] Aksjer i rivalene: knapp for «Kjøp opp til 49 %»
+- [x] Linjer øverst i Penger: «Lønn 0 kr/mnd · endre i Liv →» og «Utbytte fra konsernet: se Børs →», så det er tydelig hvordan penger flyttes fra selskapet til privat
+  - I «Pengene dine» (`#wallet-links`): lønnen med beløpet etter skatt, og utbyttet til Børs (notert), Finans (kassa over 1 mrd.) eller når det blir mulig
+- [x] Beløpsknappene i fondene følger formuen (for eksempel 1 %, 10 % og «alt»), og «Eget beløp» vises direkte i stedet for bak «⋯» (med 888 mill. privat er «+1 mill.» ca. 0,1 %)
+  - 1 % og 10 % rundet ned til pene tall (`Charity.nice`), «Alt (…)» og «Eget beløp …»; uttak bak «⋯»
+- [x] Aksjer i rivalene: grunnen til grå knapper («Høyst 2,6 mill. til», «Mangler 70 mill. i privat formue») står under knappene, ikke bare i `title` (virker ikke på mobil)
+  - `#stake-why`; flere «Mangler …» blir én setning: «For lite i privat formue (du har …)»
+- [x] Aksjer i rivalene: knapp for «Kjøp opp til 49 %»
+  - `Rivals.maxBuy` (rundet ned til hele tusen), knappen `#stake-max`
 
 ## Fase 129 – Innstillingene: faste faner, ryddigere innhold og utviklerpanelet
 - [ ] Dialogen får fast høyde (eller fast topp), så fanerekken ikke flytter seg når du bytter fane (målt: 174, 74 og 224 px fra toppen i Spill, Lagring og Avansert)

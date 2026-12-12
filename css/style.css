@@ -2714,6 +2714,9 @@ body:not(.no-anim) .space-svg .screen.blink { animation: sp-blink 2.2s steps(2) 
 .wallet-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 13px; }
 .wallet-amount { font-variant-numeric: tabular-nums; }
 #wallet-chart { height: 180px; }
+.wallet-links { display: grid; gap: 2px; margin: 0 0 8px; }
+.wallet-link { margin: 0; color: var(--muted); }
+.wallet-link .link-button { margin-left: 4px; }
 #air-tabs { margin: 4px 0 10px; }
 .air-table td.air-best, .air-table td.air-menu { white-space: nowrap; width: 1%; }
 .air-table td.air-menu { padding-left: 0; }
