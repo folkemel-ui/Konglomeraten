@@ -172,7 +172,11 @@ var Engine = (function () {
     var base = systemSum('value', state, Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple));
     return systemProduct('valueFactor', state, base);
   }
-  function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
+  // Retting: gjeld utover kassa trekkes fra (før talte verken den eller kassa så lenge gjelden var størst). Aldri under minsteverdien.
+  function netDebt(state) { return Math.max(0, debt(state) - state.money); }
+  function valuation(state) {
+    return Math.max(Config.investor.minValuation, operatingValue(state) + netCash(state) * Config.investor.cashShare - netDebt(state));
+  }
   // Fase 70: verdien slik banken ser den – med investeringene i resultatet. Brukes til lånegrensen og kredittvurderingen.
   function creditValue(state) { return operatingValue(state, true) + netCash(state) * Config.investor.cashShare; }
 
@@ -1352,7 +1356,7 @@ var Engine = (function () {
   return {
     newGame: newGame,
     ensureFields: ensureFields,
-    valuation: valuation, creditValue: creditValue, operatingValue: operatingValue, avgProfit: avgProfit, netCash: netCash,
+    valuation: valuation, creditValue: creditValue, operatingValue: operatingValue, avgProfit: avgProfit, netCash: netCash, netDebt: netDebt,
     freeHours: freeHours,
     maxDebt: maxDebt,
     endGame: endGame,

@@ -51,7 +51,10 @@ test('Fase 69: netto kassa teller med, gjeld trekker fra', function () {
   s.loans = [{ id: 1, remaining: 9e6 }];
   assert.near(w.Engine.valuation(s) - base, 30e6, 1);
   s.loans = [{ id: 1, remaining: 50e6 }];
-  assert.near(w.Engine.valuation(s), base, 1, 'mer gjeld enn kassa gir ikke lavere verdi enn driften');
+  // Retting: gjeld utover kassa trekkes fra (før talte den ikke), men verdien går aldri under minsteverdien.
+  assert.near(w.Engine.valuation(s), base - 11e6, 1, 'gjeld utover kassa trekkes fra');
+  s.loans = [{ id: 1, remaining: 500e6 }];
+  assert.equal(w.Engine.valuation(s), w.Config.investor.minValuation, 'aldri under minsteverdien');
 });
 
 test('Fase 69: rangering og formue (poeng) svinger ikke med én dårlig måned', function () {

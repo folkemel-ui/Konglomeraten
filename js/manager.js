@@ -64,10 +64,11 @@ var Manager = (function () {
   // ---------- Hva lederen regner på ----------
 
   // Forventet bruttofortjeneste per dag: solgt (begrenset av kunder, kapasitet og lager) x margin.
-  function dayValue(state) {
+  // scale (valgfri) ganger kundene, så regnestykket kan bruke ukas snitt i stedet for akkurat i dag.
+  function dayValue(state, scale) {
     var sup = Supply.supplier(state, state.supply.supplierId);
     var supplyLimit = Supply.capacity(state) / (sup.leadDays + Config.supply.safetyDays + 1);
-    var sold = Math.min(Engine.expectedDemand(state), Engine.capacity(state), supplyLimit);
+    var sold = Math.min(Engine.expectedDemand(state) * (scale || 1), Engine.capacity(state), supplyLimit);
     return sold * (state.business.price - Engine.unitCost(state));
   }
 
@@ -128,12 +129,16 @@ var Manager = (function () {
   }
   // Langt unna: regnestykket ser en pris i farSteps × dagens som gir minst farGain mer per dag. Gir den prisen, ellers null.
   // (Ikke målt mot «vanlig pris» – sent i spillet kan kundene ville betale mange ganger det, se lagringen fra år 45.)
-  function farOff(state) {
-    var biz = state.business, price = biz.price, now = dayValue(state), best = null, bestV = Math.max(0, now) * (1 + tc().farGain) + 1;
+  // Retting: regnestykket bruker ukas snitt (week.cond = kundene regnestykket ventet ved prisen, snitt over uka),
+  // ikke bare i dag. Ellers ser en helgedag (0,6 av kundene) ut som at prisen bør ned, og en travel ukedag som at den bør opp.
+  function farOff(state, week) {
+    var biz = state.business, price = biz.price, today = Engine.expectedDemand(state);
+    var scale = week && week.cond > 0 && today > 0 ? week.cond / today : 1;
+    var now = dayValue(state, scale), best = null, bestV = Math.max(0, now) * (1 + tc().farGain) + 1;
     tc().farSteps.forEach(function (f) {
       var p = Math.max(1, Math.min(tc().maxPrice, Math.round(price * f)));
       biz.price = p;
-      var v = dayValue(state);
+      var v = dayValue(state, scale);
       if (v > bestV) { bestV = v; best = p; }
     });
     biz.price = price;
@@ -151,8 +156,26 @@ var Manager = (function () {
     }
     return null;
   }
-  function newAcc() { return { days: 0, customers: 0, sold: 0, profit: 0 }; }
-  function avg(a) { return { customers: a.customers / a.days, sold: a.sold / a.days, profit: a.profit / a.days, days: a.days }; }
+  function newAcc() { return { days: 0, customers: 0, sold: 0, profit: 0, cond: 0, condDays: 0 }; }
+  // cond er snittet over dagene som har det (en måling fra en eldre lagring mangler det de første dagene; 0 = ukjent).
+  function avg(a) {
+    return { customers: a.customers / a.days, sold: a.sold / a.days, profit: a.profit / a.days, days: a.days, cond: a.condDays ? a.cond / a.condDays : 0 };
+  }
+  // Retting: kundene regnestykket venter ved en fast pris i dag. Forholdet mellom to uker er det som endret seg
+  // uten prisen (hendelser, sesong, konkurrenter), så testuka kan sammenlignes med målingen på like vilkår.
+  function demandAt(state, price) {
+    var biz = state.business, old = biz.price;
+    biz.price = price;
+    var d = Engine.expectedDemand(state);
+    biz.price = old;
+    return d;
+  }
+  // Testuka regnet om til vilkårene i målingen (bare kundene og fortjenesten; det som ble solgt, er begrenset av kapasiteten).
+  function sameTerms(r, base) {
+    var f = base.cond > 0 && r.cond > 0 ? base.cond / r.cond : 1;
+    if (Math.abs(f - 1) < 0.02) return r;
+    return { customers: r.customers * f, sold: r.sold, profit: r.profit * f, days: r.days, cond: base.cond, adjusted: f };
+  }
   function remember(pr, price, r) {
     var e = pr.memory.find(function (x) { return x.price === price; });
     if (!e) { e = { price: price, customers: 0, profit: 0, days: 0 }; pr.memory.push(e); }
@@ -186,6 +209,8 @@ var Manager = (function () {
     pr.acc.customers += t.demand || 0;
     pr.acc.sold += t.sold || 0;
     pr.acc.profit += (t.sold || 0) * (biz.price - Engine.unitCost(state));
+    pr.acc.cond = (pr.acc.cond || 0) + demandAt(state, pr.price);
+    pr.acc.condDays = (pr.acc.condDays || 0) + 1;
     if (pr.acc.days < cfg().priceEvery) return;
     var r = avg(pr.acc);
     pr.acc = null;
@@ -193,7 +218,7 @@ var Manager = (function () {
       pr.base = r;
       remember(pr, pr.price, r);
       // Langt unna: rett den med regnestykket først.
-      var far = farOff(state);
+      var far = farOff(state, r);
       if (far !== null) {
         var old = pr.price;
         Engine.setPrice(state, far);
@@ -211,11 +236,14 @@ var Manager = (function () {
     }
     // Testuka er over: sammenlign med målingen.
     remember(pr, pr.test, r);
-    var base = pr.base, gain = r.profit - base.profit, keep = r.profit > base.profit * (1 + k.keepGain) && gain > 0;
+    var base = pr.base;
+    r = sameTerms(r, base);
+    var gain = r.profit - base.profit, keep = r.profit > base.profit * (1 + k.keepGain) && gain > 0;
     // Fase 119: tjente testprisen litt mer, men under keepGain, sier lederen hvorfor den likevel går tilbake.
     var small = !keep && gain > 0;
     var text = 'Prøvde ' + kr(pr.test) + ': ' + customersText(r.customers - base.customers) + ' om dagen, ' +
-      (keep || small ? (r.customers < base.customers ? 'men ' : 'og ') : '') + signedKr(gain) + '/dag. ' +
+      (keep || small ? (r.customers < base.customers ? 'men ' : 'og ') : '') + signedKr(gain) + '/dag' +
+      (r.adjusted && Math.abs(r.adjusted - 1) >= 0.1 ? ', regnet om fordi uka hadde ' + (r.adjusted > 1 ? 'færre' : 'flere') + ' kunder av andre grunner' : '') + '. ' +
       (keep ? 'Beholder ' + kr(pr.test) + '.' : (small ? 'For lite til å være sikker. ' : '') + 'Går tilbake til ' + kr(pr.price) + '.');
     if (keep) { pr.price = pr.test; pr.misses = 0; }
     else {

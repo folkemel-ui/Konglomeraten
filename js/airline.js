@@ -723,7 +723,7 @@ var Airline = (function () {
         var p = yearOwn(state, r, wk);
         if (p > 0 && (!fix || p > fix.profit)) fix = { weekly: wk, profit: Math.round(p) };
       }
-      losing.push({ id: r.id, to: r.to, own: x.own, year: Math.round(year), fix: fix });
+      losing.push({ id: r.id, to: r.to, weekly: r.weekly, own: x.own, year: Math.round(year), fix: fix });
     });
     var plan = pricePlan(state);
     var val = { losing: losing, loss: a.last && a.last.profit < 0 ? a.last.profit : 0, priceGain: plan.gain, priceChanges: plan.changes.length, autoPrice: !!a.autoPrice };

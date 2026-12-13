@@ -48,7 +48,7 @@ test('Rival 98: planen gir pris, sjanse og grunnen når det ikke går', function
 test('Rival 98: ja fra styret – du får selskapene, verdien og en plass høyere', function () {
   var w = T.world();
   var s = game(w, 3.5e9);
-  s.loans.push({ id: 999, type: 'bank', label: 'Banklån', rate: 0.05, principal: 2.5e9, remaining: 2.5e9, payment: 1, paymentsLeft: 12, nextDueDay: 99999 });
+  s.loans.push({ id: 999, type: 'bank', label: 'Banklån', rate: 0.05, principal: 1.5e9, remaining: 1.5e9, payment: 1, paymentsLeft: 12, nextDueDay: 99999 });   // gjelden trekkes fra verdien (retting)
   forced(w, 'yes');
   var rank0 = w.Rivals.place(s), r = w.Rivals.rival('aurora');
   assert.ok(s.ranking.values.aurora > w.Rivals.yourValue(s), 'Aurora er større enn deg før kjøpet');

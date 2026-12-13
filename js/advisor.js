@@ -662,11 +662,15 @@ var Advisor = (function () {
     var airT = typeof Airline !== 'undefined' ? Airline.trouble(s) : null;
     if (airT && (airT.losing.length || airT.loss < 0)) {
       var r0 = airT.losing[0], city = r0 ? World.market(r0.to).city : '';
-      var fixText = r0 && r0.fix ? ' Med ' + r0.fix.weekly + (r0.fix.weekly === 1 ? ' avgang' : ' avganger') + ' i uka gir den rundt ' + money(r0.fix.profit) + ' i måneden i snitt.'
+      // Retting: si hvor mange avganger den taper med, og at forslaget er et annet antall (før faste kostnader), så tekstene ikke sier imot hverandre.
+      var deps = function (n) { return n + (n === 1 ? ' avgang' : ' avganger') + ' i uka'; };
+      var fixText = r0 && r0.fix ? ' Med bare ' + deps(r0.fix.weekly) + ' ville den gitt rundt ' + money(r0.fix.profit) + ' i måneden før faste kostnader.'
         : r0 ? ' Prøv et annet fly, eller legg den ned.' : '';
+      var withDeps = r0 && r0.weekly ? ' med ' + deps(r0.weekly) : '';
       list.push({ id: 'airline', topic: 'airline', cls: 'warn', icon: '✈️', tab: 'konsern', focus: r0 ? 'air-row-' + r0.to : 'airline-card',
         go: r0 ? 'Til ruta' : 'Til flyselskapet', level: airT.losing.length * 10 + (airT.loss < 0 ? 1 : 0),
-        text: r0 ? (airT.losing.length === 1 ? 'Flyruta til ' + city + ' taper penger uansett pris, også over året.' : airT.losing.length + ' flyruter taper penger uansett pris, også over året, blant dem ' + city + '.') + fixText
+        text: r0 ? (airT.losing.length === 1 ? 'Flyruta til ' + city + ' taper penger' + withDeps + ', uansett pris, også over året.'
+          : airT.losing.length + ' flyruter taper penger med dagens avganger, uansett pris, også over året, blant dem ' + city + '.') + fixText
           : 'Flyselskapet gikk med ' + money(-airT.loss) + ' i underskudd forrige måned.' });
     }
     if (Engine.investorOffer(s)) {

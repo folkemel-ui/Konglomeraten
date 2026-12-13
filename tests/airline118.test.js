@@ -39,8 +39,8 @@ test('Fly 118: en rute som taper ved alle priser gir varsel med færre avganger 
   var a = alert(w, s);
   assert.ok(a, 'varselet står');
   assert.equal(a.focus, 'air-row-uk');
-  assert.ok(a.text.indexOf('London') >= 0 && a.text.indexOf('taper penger uansett pris') >= 0, a.text);
-  assert.ok(/Med \d+ avgang(er)? i uka gir den rundt/.test(a.text), a.text);
+  assert.ok(a.text.indexOf('London') >= 0 && /taper penger med \d+ avganger i uka, uansett pris/.test(a.text), a.text);
+  assert.ok(/Med bare \d+ avgang(er)? i uka ville den gitt rundt .+ i måneden før faste kostnader\./.test(a.text), a.text);
 });
 
 test('Fly 118: underskudd forrige måned gir varsel', function () {
