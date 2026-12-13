@@ -15,7 +15,8 @@ var Focus = (function () {
     space: 'space', 'ov-space-card': 'space',
     'space-card': 'space', 'franchise-card': 'franchise',
     society: 'society', 'society-card': 'society',
-    investments: 'investments', portfolio: 'investments', 'investments-card': 'investments', 'portfolio-card': 'investments'
+    investments: 'investments', portfolio: 'investments', 'investments-card': 'investments', 'portfolio-card': 'investments',
+    'steward-cash': 'investments'
   };
 
   function list() { return SYSTEMS; }

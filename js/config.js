@@ -873,7 +873,7 @@ var Config = {
     // salary = ganger direktørens lønn, bonus = mer omsetning per stjerne for selskapene i regionen.
     regionOffice: { minSubs: 3, salary: 1.5, bonus: 0.01, expandShare: 0.1, paybackMonths: 24, maxExpand: 3 },
     regions: [
-      { id: 'norden', label: 'Norden', icon: '❄️', markets: ['norge', 'sverige', 'danmark'] },
+      { id: 'norden', label: 'Norden', icon: '❄️', markets: ['norge', 'sverige', 'danmark', 'mars'] },   // retting: Mars styres fra hjemregionen (ellers tok ingen regiondirektør selskapene der)
       { id: 'europa', label: 'Europa', icon: '🏰', markets: ['tyskland', 'uk'] },
       { id: 'amerika', label: 'Amerika', icon: '🌎', markets: ['usa', 'brasil', 'argentina'] },
       { id: 'asia', label: 'Asia og Oseania', icon: '🌏', markets: ['japan', 'australia'] },
@@ -1062,6 +1062,7 @@ var Config = {
       // Fase 120: forvalteren kan også sette inn en andel av ledige penger på privatkontoen hver måned (0 = av), over en
       // buffer på cashReserve måneder med lønn etter skatt (minst cashReserveMin).
       cashShares: [0, 0.01, 0.03, 0.05], cashReserve: 12, cashReserveMin: 1000000,
+      idleAdvice: 10000000,   // retting: råd i Privat når mer enn dette står ledig over bufferen, og mer enn det som står i fond
       profiles: [
         { id: 'forsiktig', icon: '🛡️', label: 'Forsiktig', text: 'Mest rentefond og obligasjoner. Lite svingning, lav avkastning.', save: 0.1, insure: 0,
           weights: { rente: 0.45, obligasjon: 0.3, indeks: 0.2, gull: 0.05 } },

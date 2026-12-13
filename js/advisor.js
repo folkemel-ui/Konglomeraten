@@ -541,6 +541,18 @@ var Advisor = (function () {
       function (s) {
         if (!s.person.salary && s.personalWealth <= 0 && s.lastMonthProfit > 30000) return { tone: 'good', text: 'Du tar ikke ut lønn. Privat formue trengs til ferie, eiendeler og familie.',
           action: { label: 'Til lønnen', tab: 'privat', focus: 'person' } };
+      },
+      function (s) {
+        // Retting: store summer som står ledig privat (mer enn bufferen og mer enn i fond) gir ingen avkastning.
+        if (!Focus.on(s, 'investments') || !s.investments) return null;
+        var idle = s.personalWealth - Steward.cashReserve(s), funds = s.investments.funds || {};
+        var inFunds = Object.keys(funds).reduce(function (t, k) { return t + (funds[k].value || 0); }, 0);
+        if (idle < Config.investments.steward.idleAdvice || idle <= inFunds) return null;
+        var st = Steward.active(s), amount = Endgame.fmt(idle);
+        if (st && s.steward.invest.cash > 0) return null;   // forvalteren setter allerede inn av dem hver måned
+        return { topic: 'idle-private', tone: 'warn', text: amount + ' står ledig privat uten avkastning, mer enn du har i fond. ' +
+            (st ? 'Forvalteren kan sette inn en del av dem hver måned.' : 'Sett noe i fond, eller la en forvalter gjøre det.'),
+          action: { label: st ? 'Til forvalteren' : 'Til investeringene', tab: 'privat', focus: st ? 'steward-cash' : 'investments-card' } };
       }
     ]
   };

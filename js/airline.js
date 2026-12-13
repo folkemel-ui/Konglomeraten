@@ -271,11 +271,16 @@ var Airline = (function () {
 
   // ---------- Avstand og etterspørsel ----------
 
+  // Retting (fart): avstanden mellom to land endrer seg ikke, så den huskes (nøkkelen tar med koordinatene).
+  var distMemo = {};
   function distance(fromId, toId) {
-    var a = World.market(fromId), b = World.market(toId), R = 6371, rad = Math.PI / 180;
+    var a = World.market(fromId), b = World.market(toId);
+    var key = fromId + '|' + toId + '|' + a.lat + ',' + a.lon + '|' + b.lat + ',' + b.lon;
+    if (distMemo[key] !== undefined) return distMemo[key];
+    var R = 6371, rad = Math.PI / 180;
     var dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
     var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return Math.round(2 * R * Math.asin(Math.sqrt(x)));
+    return (distMemo[key] = Math.round(2 * R * Math.asin(Math.sqrt(x))));
   }
   function km(to) { return distance(cfg().hub, to); }
   function fairPrice(to) { var f = cfg().fare; return Math.round((f.base + f.perKm * km(to)) / 10) * 10; }
@@ -293,13 +298,18 @@ var Airline = (function () {
     var k = cfg().lcc;
     return Math.max(k.min, Math.min(k.max, k.base + k.slope * (price / lcc.price - 1)));
   }
-  function demand(state, to, price) {
-    var f = cfg().fare, ratio = Math.max(f.min, Math.min(f.max, price / fairPrice(to))), m = World.market(to);
+  // Retting (fart): delen av etterspørselen som ikke avhenger av prisen, regnes én gang når mange priser prøves (bestPrice).
+  function demandBase(state, to) {
+    return baseDemand(state, to) * season(state) * (1 - World.market(to).competition) * mediaFactor(state);
+  }
+  function demandWith(state, to, price, base) {
+    var f = cfg().fare, ratio = Math.max(f.min, Math.min(f.max, price / fairPrice(to)));
     var a = air(state), rt = a && a.routes.find(function (r) { return r.to === to; });
-    var d = baseDemand(state, to) * Math.pow(1 / ratio, f.elasticity) * season(state) * (1 - m.competition) * mediaFactor(state);
+    var d = base * Math.pow(1 / ratio, f.elasticity);
     if (rt && rt.lcc) d *= 1 - lccShare(rt.lcc, price);
     return d;
   }
+  function demand(state, to, price) { return demandWith(state, to, price, demandBase(state, to)); }
   function fuelPrice(state) {
     var a = air(state);
     if (!a) return 1;
@@ -325,13 +335,15 @@ var Airline = (function () {
   }
 
   // Tall per uke for en rute (eller en plan for en ny rute): passasjerer, seter, belegg, inntekt, kostnad, resultat.
-  function week(state, r) {
+  // base (valgfri) = demandBase for ruta, når den er regnet ut før.
+  function week(state, r, base) {
     var t = type(r.type), seats = r.weekly * 2 * t.seats;
-    var pax = Math.min(seats, demand(state, r.to, r.price));
+    var want = base !== undefined ? demandWith(state, r.to, r.price, base) : demand(state, r.to, r.price);
+    var pax = Math.min(seats, want);
     var lc = legCost(state, t, r.to), legs = r.weekly * 2;
     var cost = legs * (lc.fuel + lc.crew + lc.landing);
     var rev = pax * r.price;
-    return { pax: pax, seats: seats, load: seats ? pax / seats : 0, rev: rev, cost: cost, profit: rev - cost, fuel: legs * lc.fuel, want: demand(state, r.to, r.price) };
+    return { pax: pax, seats: seats, load: seats ? pax / seats : 0, rev: rev, cost: cost, profit: rev - cost, fuel: legs * lc.fuel, want: want };
   }
 
   // ---------- Ruter ----------
@@ -368,9 +380,9 @@ var Airline = (function () {
   }
   // Prisen som gir best resultat per uke for en rute (søk i steg på 5 % fra halv til dobbel vanlig pris).
   function bestPrice(state, to, typeId, weekly) {
-    var fair = fairPrice(to), best = fair, top = -Infinity;
+    var fair = fairPrice(to), best = fair, top = -Infinity, base = demandBase(state, to);
     for (var m = cfg().fare.min; m <= cfg().fare.max + 1e-9; m += 0.05) {
-      var p = Math.round(fair * m / 10) * 10, wk = week(state, { to: to, type: typeId, weekly: weekly, price: p });
+      var p = Math.round(fair * m / 10) * 10, wk = week(state, { to: to, type: typeId, weekly: weekly, price: p }, base);
       if (wk.profit > top + 1e-6) { top = wk.profit; best = p; }
     }
     return best;
@@ -568,13 +580,15 @@ var Airline = (function () {
     }
   }
   // ---------- Fase 75: koblinger til konsernet ----------
-  var routeCache = { state: null, key: null, map: {} };
+  // Retting (fart): sammenligner rutene med forrige gang uten å lage en ny tekst for hver kall (to ganger per selskap per dag).
+  var routeCache = { state: null, tos: [], map: {} };
   function routeMap(state) {
-    var a = air(state), key = a ? a.routes.map(function (r) { return r.to; }).join() : '';
-    if (routeCache.state !== state || routeCache.key !== key) {
+    var a = air(state), routes = a ? a.routes : [], tos = routeCache.tos, same = routeCache.state === state && tos.length === routes.length;
+    for (var i = 0; same && i < routes.length; i++) if (tos[i] !== routes[i].to) same = false;
+    if (!same) {
       var map = {};
-      if (a) a.routes.forEach(function (r) { map[r.to] = true; });
-      routeCache = { state: state, key: key, map: map };
+      routes.forEach(function (r) { map[r.to] = true; });
+      routeCache = { state: state, tos: routes.map(function (r) { return r.to; }), map: map };
     }
     return routeCache.map;
   }
