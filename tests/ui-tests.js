@@ -1588,6 +1588,28 @@
       report('Fase 139: strålene blinker hver for seg, gardinen bølger og blusser opp, og alt står stille uten animasjoner', rayA === 'sp-ray' && curA === 'sp-aurora' && flA === 'sp-flare' &&
         delays139 > 3 && off139 === 'nonenone', [rayA, curA, flA, delays139, off139].join(' / '));
       report('Fase 139: stjernene bak et sterkt nordlys dempes', !!dim139 && dimOp139 <= 0.3 && !au139[0].querySelector('.star.behind-au') && a3.classList.contains('au-strong'), String(dimOp139));
+      // Fase 141: musikken gjentar seg ikke, og stemningen skifter mykt
+      var cp141 = w.UISound.composer(11), progs141 = {}, run141 = 0, maxRun141 = 0, lastProg141 = null, rest141 = 0, quiet141 = 0, sig141 = {}, ok141 = true;
+      for (var i141 = 0; i141 < 480; i141++) {
+        var bar141 = cp141.next()[0];
+        progs141[bar141.prog] = 1;
+        if (bar141.step === 0 && !bar141.rest) { run141 = bar141.prog === lastProg141 ? run141 + 1 : 1; maxRun141 = Math.max(maxRun141, run141); lastProg141 = bar141.prog; }
+        if (bar141.rest) rest141++; else if (!bar141.notes.length) quiet141++;
+        sig141[bar141.notes.map(function (n) { return Math.round(n.f) + '@' + n.at.toFixed(1); }).join()] = 1;
+        if (!bar141.chord.concat([bar141.bass]).concat(bar141.notes.map(function (n) { return n.f; })).every(isFinite)) ok141 = false;
+      }
+      report('Fase 141: flere progresjoner som byttes, med pauser og varierte toner', ok141 && Object.keys(progs141).length === w.UISound.PROGRESSIONS.calm.length &&
+        maxRun141 <= 4 && rest141 > 0 && quiet141 > 0 && Object.keys(sig141).length > 150,
+        Object.keys(progs141).length + ' progresjoner, ' + maxRun141 + ' runder på rad, ' + rest141 + ' pustetakter, ' + quiet141 + ' uten melodi, ' + Object.keys(sig141).length + ' ulike');
+      var cpm141 = w.UISound.composer(3);
+      cpm141.next();
+      var changed141 = cpm141.setMood('tense'), moods141 = [];
+      for (var j141 = 0; j141 < w.UISound.FADE_BARS + 2; j141++) moods141.push(cpm141.next().map(function (x) { return x.mood; }).join('+'));
+      var inst141 = w.UISound.composer(3);
+      inst141.setMood('good', true);
+      report('Fase 141: når stemningen skifter, spilles den gamle videre et par takter mens den nye kommer inn', changed141 &&
+        moods141.slice(0, w.UISound.FADE_BARS).every(function (x) { return x === 'calm+tense'; }) && moods141[w.UISound.FADE_BARS] === 'tense' &&
+        !cpm141.setMood('tense') && inst141.next().length === 1, moods141.join(' '));
       // Fase 140: lyden følger logglinja, ikke teksten
       var sf140 = w.UISettings.soundFor;
       report('Fase 140: lyden kommer fra linja, ikke fra 🏆 eller kriseord i teksten', sf140({ type: 'good', text: 'Noe helt annet', sound: 'achievement' }) === 'achievement' &&

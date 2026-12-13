@@ -3,7 +3,7 @@
 // Innstillingene (lyd, musikk, volum) eies av UISettings, som kaller hit.
 var UISound = (function () {
   var ctx = null, master = null, volume = 0.7;
-  var music = { on: false, timer: null, next: 0, step: 0, mood: 'calm', bus: null };
+  var music = { on: false, timer: null, next: 0, mood: 'calm', bus: null, buses: null };
 
   function audio() {
     if (!ctx) {
@@ -76,29 +76,143 @@ var UISound = (function () {
   }
 
   // ---------- Musikk ----------
-  // Fire takter per runde; akkordene velges etter stemningen. Hver takt: en myk flate, bass og noen få toner over.
+  // Fase 141: komponisten (ren logikk, ingen lyd) planlegger takt for takt. Hver stemning har flere progresjoner
+  // som byttes etter 2–4 runder, med en pustetakt av og til, og en melodi som vandrer i skalaen over akkordene.
+  // Når stemningen skifter, spilles den gamle videre i FADE_BARS takter mens den tones ned (egen buss per stemning).
+  function midiF(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  var Am = [57, 60, 64], C = [48, 52, 55], Dm = [50, 53, 57], Em = [52, 55, 59], E = [52, 56, 59], F = [53, 57, 60],
+    G = [55, 59, 62], Bb = [58, 62, 65], Gd = [56, 59, 62], B7 = [47, 51, 54];
   var PROGRESSIONS = {
-    calm: [[220, 262, 330], [175, 220, 262], [196, 247, 294], [165, 208, 247]],      // Am F G E
-    good: [[262, 330, 392], [196, 247, 294], [220, 262, 330], [175, 220, 262]],      // C G Am F
-    tense: [[220, 262, 330], [233, 294, 349], [220, 262, 330], [208, 247, 311]]      // Am Bb Am G#dim
+    calm: [[Am, F, G, E], [F, C, G, Am], [Am, Dm, Em, Am], [C, Em, F, G]],
+    good: [[C, G, Am, F], [F, G, C, Am], [C, F, Dm, G], [Am, F, C, G]],
+    tense: [[Am, Bb, Am, Gd], [Dm, Bb, E, Am], [Am, F, E, E], [Em, C, B7, Em]]
   };
-  var BAR = 2.4;   // sekunder per takt
+  // Skalaene melodien går i (midi), og hvor mye den spiller.
+  var SCALES = {
+    calm: [64, 67, 69, 72, 74, 76, 79, 81],            // a-moll pentaton
+    good: [67, 69, 72, 74, 76, 79, 81, 84],            // C-dur pentaton
+    tense: [64, 65, 68, 69, 71, 72, 74, 76]            // a-moll harmonisk
+  };
+  var MELODY = {
+    calm: { min: 1, max: 3, rest: 0.3 },
+    good: { min: 2, max: 5, rest: 0.15 },
+    tense: { min: 0, max: 2, rest: 0.4 }
+  };
+  var BAR = 2.4, SLOTS = 8, FADE_BARS = 2;   // sekunder per takt, åttendeler, takter i overgangen
+
+  function composer(seed) {
+    var sd = (seed >>> 0) || 1;
+    function rand() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
+    function rounds() { return 2 + Math.floor(rand() * 3); }   // 2–4 runder før neste progresjon
+    function otherProg(mood, not) {
+      var n = PROGRESSIONS[mood].length, i = Math.floor(rand() * (n - 1));
+      return not === null || not === undefined ? Math.floor(rand() * n) : (i >= not ? i + 1 : i);
+    }
+    var c = { mood: 'calm', prog: 0, step: 0, rounds: 2, breath: false, fade: null, mel: 3, rand: rand };
+    c.prog = otherProg('calm', null);
+
+    // Én takt: akkord, bass og melodi. rest = pustetakt (bare en svak flate).
+    function plan(mood, prog, step, breath) {
+      var chord = PROGRESSIONS[mood][prog][step % 4], out = { mood: mood, prog: prog, step: step,
+        chord: chord.map(function (m) { return midiF(m); }), bass: midiF(chord[0] - 12), notes: [], rest: !!breath };
+      if (breath) return out;
+      var md = MELODY[mood], scale = SCALES[mood];
+      if (rand() < md.rest) return out;   // takt uten melodi
+      var count = md.min + Math.floor(rand() * (md.max - md.min + 1)), slots = [];
+      while (slots.length < count) {
+        var sl = Math.floor(rand() * SLOTS);
+        if (slots.indexOf(sl) < 0) slots.push(sl);
+      }
+      slots.sort(function (x, y) { return x - y; });
+      slots.forEach(function (sl, i) {
+        if (sl === 0) {   // på slaget: nærmeste akkordtone i skalaen
+          var tones = chord.map(function (m) { var x = m; while (x < scale[0]) x += 12; return x; });
+          var want = tones[Math.floor(rand() * tones.length)], best = 0;
+          scale.forEach(function (m, k) { if (Math.abs(m - want) < Math.abs(scale[best] - want)) best = k; });
+          c.mel = best;
+        } else {          // ellers et lite steg opp eller ned
+          var stepTo = [-2, -1, -1, 1, 1, 2][Math.floor(rand() * 6)];
+          c.mel = Math.max(0, Math.min(scale.length - 1, c.mel + stepTo));
+        }
+        var next = slots[i + 1] === undefined ? SLOTS : slots[i + 1];
+        out.notes.push({ at: sl * BAR / SLOTS, f: midiF(scale[c.mel]), len: Math.min(0.9, (next - sl) * BAR / SLOTS * 1.1),
+          peak: 0.018 + rand() * 0.012 });
+      });
+      return out;
+    }
+
+    function advance() {
+      c.step++;
+      if (c.step % 4) return;
+      if (--c.rounds > 0) return;
+      c.prog = otherProg(c.mood, c.prog);
+      c.rounds = rounds();
+      c.step = 0;
+      c.breath = rand() < 0.5;   // pust før den nye progresjonen, av og til
+    }
+
+    // Neste takt: en liste med planer (to under en overgang: den gamle stemningen som tones ned, og den nye).
+    c.next = function () {
+      var bars = [];
+      if (c.fade) {
+        bars.push(plan(c.fade.mood, c.fade.prog, c.fade.step, false));
+        c.fade.step++;
+        if (--c.fade.bars <= 0) c.fade = null;
+      }
+      var breath = c.breath;
+      c.breath = false;
+      bars.push(plan(c.mood, c.prog, c.step, breath));
+      if (!breath) advance();
+      return bars;
+    };
+    // Ny stemning. instant: bytt uten overgang (musikken er av). Gir true når stemningen skiftet.
+    c.setMood = function (m, instant) {
+      if (m === c.mood || !PROGRESSIONS[m]) return false;
+      c.fade = instant ? null : { mood: c.mood, prog: c.prog, step: c.step, bars: FADE_BARS };
+      c.mood = m;
+      c.prog = otherProg(m, null);
+      c.step = 0;
+      c.rounds = rounds();
+      c.breath = false;
+      return true;
+    };
+    return c;
+  }
+
+  var comp = composer(Date.now() % 100000);
+
+  function busFor(mood) {
+    if (!music.buses) music.buses = {};
+    if (!music.buses[mood]) {
+      var g = ctx.createGain();
+      g.gain.value = mood === comp.mood ? 1 : 0.0001;
+      g.connect(music.bus);
+      music.buses[mood] = g;
+    }
+    return music.buses[mood];
+  }
 
   function scheduleBar(t) {
-    var chord = PROGRESSIONS[music.mood][music.step % 4];
-    var bus = music.bus;
-    chord.forEach(function (f) {
-      tone(f, t, BAR * 1.05, 0.035, 'triangle', bus, 900);
-      tone(f * 1.005, t, BAR * 1.05, 0.02, 'sine', bus, 1200);   // litt svevende
+    comp.next().forEach(function (p) {
+      var bus = busFor(p.mood), pad = p.rest ? 0.45 : 1;
+      p.chord.forEach(function (f) {
+        tone(f, t, BAR * 1.05, 0.035 * pad, 'triangle', bus, 900);
+        tone(f * 1.005, t, BAR * 1.05, 0.02 * pad, 'sine', bus, 1200);   // litt svevende
+      });
+      if (!p.rest) tone(p.bass, t, BAR * 0.9, 0.06, 'sine', bus, 300);
+      p.notes.forEach(function (n) { tone(n.f, t + n.at, n.len, n.peak, 'sine', bus, 2400); });
     });
-    tone(chord[0] / 2, t, BAR * 0.9, 0.06, 'sine', bus, 300);   // bass
-    // Noen toner over akkorden – flere i gode tider, færre i kriser.
-    var notes = music.mood === 'good' ? [0, 0.6, 1.2, 1.8] : music.mood === 'tense' ? [0.9] : [0.6, 1.8];
-    notes.forEach(function (at, i) {
-      var f = chord[(music.step + i) % 3] * 2;
-      tone(f, t + at, 0.5, 0.025, 'sine', bus, 2400);
-    });
-    music.step++;
+  }
+
+  // Overgang: den gamle stemningen tones ned over et par takter, den nye opp.
+  function crossfade(from, to) {
+    if (!ctx || !music.bus) return;
+    var now = ctx.currentTime, old = busFor(from), nw = busFor(to);
+    old.gain.cancelScheduledValues(now);
+    old.gain.setTargetAtTime(0.0001, now + 0.2, BAR * FADE_BARS / 4);
+    nw.gain.cancelScheduledValues(now);
+    nw.gain.setValueAtTime(Math.max(0.0001, nw.gain.value), now);
+    nw.gain.exponentialRampToValueAtTime(1, now + BAR * 1.5);
   }
 
   function loop() {
@@ -140,9 +254,16 @@ var UISound = (function () {
     return 'calm';
   }
 
-  function mood(state) { music.mood = moodFor(state); }
+  function mood(state) {
+    var m = moodFor(state), from = comp.mood;
+    music.mood = m;
+    if (comp.setMood(m, !music.on || !music.bus)) {
+      try { if (music.on) crossfade(from, m); } catch (e) { /* lyd ikke tilgjengelig */ }
+    }
+  }
 
   function musicOn() { return music.on; }
 
-  return { play: play, setVolume: setVolume, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn };
+  return { play: play, setVolume: setVolume, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn,
+    composer: composer, PROGRESSIONS: PROGRESSIONS, FADE_BARS: FADE_BARS };
 })();

@@ -1724,8 +1724,10 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `tests/sound140.test.js` (prestasjon, krisene, klubbrekord) og en UI-test av `soundFor` med tekster som før ville gitt feil lyd
 
 ## Fase 141 – Lyden: musikk som ikke gjentar seg
-- [ ] Flere progresjoner per stemning (calm, good, tense), som byttes etter noen runder, med pauser og litt tilfeldige toner over akkordene
-- [ ] Myk overgang når stemningen skifter, i stedet for brått bytte ved neste takt
+- [x] Flere progresjoner per stemning (calm, good, tense), som byttes etter noen runder, med pauser og litt tilfeldige toner over akkordene
+  - `UISound.composer(frø)` planlegger takt for takt uten lyd: fire progresjoner per stemning, byttes etter 2–4 runder (aldri samme to ganger), pustetakt før en ny progresjon halvparten av gangene, takter uten melodi, og en melodi som går stegvis i skalaen og lander på en akkordtone på slaget
+- [x] Myk overgang når stemningen skifter, i stedet for brått bytte ved neste takt
+  - Hver stemning har egen buss. Ved skifte spilles den gamle videre i `FADE_BARS` (2) takter mens den tones ned, og den nye tones opp over halvannen takt. UI-tester for begge
 
 ## Fase 142 – Lyden: volum hver for seg, egne lyder for store øyeblikk, færre lyder og ingen skurring
 - [ ] Eget volum for musikk og effekter i innstillingene, og musikken dempes litt mens en stor lyd (fanfare, oppskyting) spilles
