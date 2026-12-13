@@ -17,23 +17,7 @@ var Score = (function () {
         points: (generations - 1) * c.perGeneration },
       { id: 'years', label: 'År i drift', detail: years + ' år', points: years * c.perYear }
     ];
-    var legacy = typeof Charity !== 'undefined' ? Charity.legacy(state) : 0;   // fase 30: gitt bort og stiftelsen
-    if (legacy > 0) {
-      var f = state.charity.foundation;
-      parts.push({ id: 'charity', label: 'Veldedighet', detail: Engine.formatMoney(state.charity.given) + ' gitt bort' + (f ? ' · ' + f.name : ''),
-        points: Math.round(legacy / c.krPerPoint) });
-    }
-    var spaceDone = Space.founded(state) ? Space.doneVersions(state).length : 0;   // fase 38: en Mars-ferd teller når den er fram
-    var moon = spaceDone && SpaceBiz.baseDone(state);   // fase 22: månebasen teller som en versjon til
-    var town = spaceDone && Frontier.cityDone(state);   // fase 38: månebyen teller som en til
-    if (spaceDone) parts.push({ id: 'space', label: 'Romfart', detail: spaceDone + ' av ' + Space.versions().length + ' versjoner' +
-      (town ? ' · månebyen ' + state.space.frontier.city.name : moon ? ' · månebase' : ''),
-      points: (spaceDone + (moon ? 1 : 0) + (town ? 1 : 0)) * (c.perSpaceVersion || 0) });
-    var mars = Mars.subs(state);   // fase 107: selskapene på Mars
-    if (mars.length) {
-      var lv = mars.reduce(function (s, x) { return s + x.level; }, 0);
-      parts.push({ id: 'mars', label: 'Mars', detail: mars.length + (mars.length === 1 ? ' selskap' : ' selskaper') + ', nivå ' + lv + ' i alt', points: lv * (c.perMarsLevel || 0) });
-    }
+    parts = parts.concat(Engine.systemScore(state, c));   // fase 145: romfart, Mars og veldedighet fra systemene
     var base = parts.reduce(function (s, p) { return s + p.points; }, 0);
     var mult = state.gameOver ? (c.endMultiplier[state.gameOverKind] || 1) : 1;
     if (mult !== 1) {

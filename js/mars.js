@@ -145,7 +145,15 @@ var Mars = (function () {
     News.add(state, 'Støvstorm over kolonien på Mars', { icon: '🌪️', tag: 'Rommet', tone: 'bad', market: 'mars' });
   }
 
-  return { market: market, open: open, fits: fits, transport: transport, stormNow: stormNow, stormsPerYear: stormsPerYear, tick: tick,
+  // Fase 145: raden i poengsummen – nivåene i selskapene på Mars (fase 107).
+  function scorePart(state, c) {
+    var list = subs(state);
+    if (!list.length) return null;
+    var lv = list.reduce(function (s, x) { return s + x.level; }, 0);
+    return { id: 'mars', label: 'Mars', detail: list.length + (list.length === 1 ? ' selskap' : ' selskaper') + ', nivå ' + lv + ' i alt', points: lv * (c.perMarsLevel || 0) };
+  }
+
+  return { scorePart: scorePart, market: market, open: open, fits: fits, transport: transport, stormNow: stormNow, stormsPerYear: stormsPerYear, tick: tick,
     arrival: arrival, orders: orders, orderPlan: orderPlan, order: order, orderUpgrade: orderUpgrade, upgradeProblem: upgradeProblem,
     subFactor: subFactor, freightRate: freightRate, freightFactor: freightFactor, fixedFactor: fixedFactor, subs: subs };
 })();

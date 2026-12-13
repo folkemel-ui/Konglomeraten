@@ -240,7 +240,16 @@ var Charity = (function () {
     return (ch.given || 0) * cfg().legacyWeight + (f ? f.capital : 0);
   }
 
-  return { ensure: ensure, cause: cause, gain: gain, options: options, nice: nice, giftEffect: giftEffect, cooldownLeft: cooldownLeft, give: give, fund: fund, foundation: foundation,
+  // Fase 145: raden i poengsummen (Score.calc via Engine.SYSTEMS): gitt bort og stiftelsen.
+  function scorePart(state, c) {
+    var l = legacy(state);
+    if (!(l > 0)) return null;
+    var f = state.charity.foundation;
+    return { id: 'charity', label: 'Veldedighet', detail: Engine.formatMoney(state.charity.given) + ' gitt bort' + (f ? ' · ' + f.name : ''),
+      points: Math.round(l / c.krPerPoint) };
+  }
+
+  return { scorePart: scorePart, ensure: ensure, cause: cause, gain: gain, options: options, nice: nice, giftEffect: giftEffect, cooldownLeft: cooldownLeft, give: give, fund: fund, foundation: foundation,
     foundationName: foundationName, setCause: setCause, monthly: monthly, legacy: legacy,
     prizeName: prizeName, prizeAmount: prizeAmount, prizeProblem: prizeProblem, setPrize: setPrize, awardPrize: awardPrize,
     building: building, buildingName: buildingName, buildProblem: buildProblem, build: build, buildingProgress: buildingProgress, tick: tick,

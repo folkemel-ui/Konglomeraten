@@ -1760,9 +1760,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `order` følger den gamle rekkefølgen, så tallene er like helt ned til siste desimal: seks bransjer med 25 selskaper i 900 dager ga byte-like resultater, og balansetesten ga samme utskrift. Faktorer med `same` mellomlagres i `memo` fra `Group.tick`. Ytelsen er som før (1,28–1,33 ms per dag med 100 selskaper, mot 1,30–1,34). `tests/factors144.test.js`
 
 ## Fase 145 – Motoren: alle systemer har samme form
-- [ ] Hvert system i `Engine.SYSTEMS` (fase 112–113) kan ha `ensure`, `daily`, `monthEnd`, `yearEnd`, `value`, `netWorth`, `prestige` og `score`
-- [ ] `Engine.operatingValue`, `Personal.netWorth`, `Personal.prestige` og `Score.calc` summerer listen i stedet for å kalle hvert system for hånd, og `Engine.ensureFields` kaller `ensure`
-- [ ] Test: verdi, formue, prestisje og poeng er like før og etter på en sen lagring, og et nytt system trenger bare en rad i listen
+- [x] Hvert system i `Engine.SYSTEMS` (fase 112–113) kan ha `ensure`, `daily`, `monthEnd`, `yearEnd`, `value`, `netWorth`, `prestige` og `score`
+  - Feltene `ensure`, `value` (kroner i verdien), `valueFactor` (ganger verdien), `netWorth`, `prestige` og `score` (en rad `{ id, label, detail, points }` eller null) står på radene i `Engine.SYSTEMS`. Poengradene ligger i modulene: `Charity.scorePart`, `Space.scorePart`, `Mars.scorePart`
+- [x] `Engine.operatingValue`, `Personal.netWorth`, `Personal.prestige` og `Score.calc` summerer listen i stedet for å kalle hvert system for hånd, og `Engine.ensureFields` kaller `ensure`
+  - `Engine.systemSum`/`systemProduct`/`systemScore`/`systemParts`. `ensureFields` kaller `ensure` for alle systemene på ett sted (Investments.migrate, Focus, Steward, Pins og Timeline står fortsatt for seg, fordi de ikke er systemer eller må komme sist). Rekkefølgen i poengsummen er nå romfart, Mars, veldedighet (lista), summen er den samme
+- [x] Test: verdi, formue, prestisje og poeng er like før og etter på en sen lagring, og et nytt system trenger bare en rad i listen
+  - `tests/systems145.test.js`: verdi, formue, prestisje og poeng mot summen for hånd i et sent spill (klubb, fly, romselskap, egen leverandør, gave), og et testsystem med alle feltene som bare legges inn som en rad. Seks sene spill (700 dager) og sammenligningen fra fase 144 gir byte-like tall før og etter
 
 ## Fase 146 – Motoren: tilfeldighetene i et register
 - [ ] Frøene til `Investments.dayNoise` (1950, 2500, 3200, 5000, 7000, 7400, 7450, 7500, 9800 …) står med navn i én tabell, og koden bruker navnet i stedet for tallet

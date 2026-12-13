@@ -62,7 +62,7 @@ var Personal = (function () {
   }
 
   function prestige(state) {
-    return possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0) + Collect.prestige(state) + Football.prestige(state) + Society.prestige(state) + Airline.prestige(state) + NewCity.prestige(state);   // fase 74: flyselskapet, fase 105: den nye byen
+    return Engine.systemSum('prestige', state, possessionList(state).reduce(function (s, x) { return s + x.prestige; }, 0));   // fase 145: resten fra systemene
   }
 
   // Stress per dag (positivt = mer stress). Brukes også av visningen.
@@ -84,7 +84,7 @@ var Personal = (function () {
 
   function netWorth(state) {
     var company = state.gameOverKind === 'sold' || state.gameOverKind === 'bankrupt' ? 0 : Engine.valuation(state) * state.ownership / 100;
-    return state.personalWealth + possessionValue(state) + Investments.value(state) + company + Football.netWorth(state) + Rivals.stakesValue(state);   // fase 72: aksjer i rivalene
+    return Engine.systemSum('netWorth', state, state.personalWealth + possessionValue(state) + company);   // fase 145: investeringer, klubb og aksjer fra systemene
   }
 
   // Omdømmet ditt som leder påvirker selskapets omdømme og verdi.

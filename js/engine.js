@@ -94,7 +94,6 @@ var Engine = (function () {
     if (state.business.premises === undefined) state.business.premises = 0;
     if (state.megaprojects === undefined) state.megaprojects = {};
     if (state.megaBuilding === undefined) state.megaBuilding = {};   // fase 29: prosjekter under bygging
-    if (state.stock && state.stock.listed) Stock.ensure(state);
     if (state.space === undefined) state.space = Space.newState();
     if (state.taxLossCarry === undefined) state.taxLossCarry = 0;
     if (state.month.subNet === undefined) state.month.subNet = 0;
@@ -109,7 +108,6 @@ var Engine = (function () {
         bestRevenue: mh.reduce(function (s, m) { return Math.max(s, m.revenue); }, 0)
       };
     }
-    Records.ensure(state);   // fase 36: rekordtavla (state.recordBoard)
     if (state.supply.quality === undefined) state.supply.quality = 1;
     if (state.supply.contract === undefined) state.supply.contract = null;
     if (state.supply.owned === undefined) state.supply.owned = {};   // fase 23: leverandører du eier
@@ -117,10 +115,8 @@ var Engine = (function () {
     if (state.yearHistory === undefined) state.yearHistory = [];
     if (state.research === undefined) state.research = { current: null, done: {}, qualityLevel: 0 };
     Investments.migrate(state);   // fase 16: flere fond, boligtyper, sparing og porteføljehistorikk
-    Competitors.ensureLeaders(state);   // konkurrenter fra gamle lagringer får en leder
     Focus.ensure(state);   // fase 90: systemene spilleren har skrudd av (state.ui.systems)
     Steward.ensure(state);   // fase 94: forvalteren (state.steward)
-    Wallet.ensure(state);    // fase 127: privatøkonomien (state.wallet)
     Pins.ensure(state);   // fase 96: festede tall i Oversikt (state.ui.pins)
     if (state.ui.intros === undefined) {
       // Gamle lagringer: fanene du allerede har brukt, trenger ingen innføring.
@@ -133,17 +129,7 @@ var Engine = (function () {
     if (state.groupRD === undefined) state.groupRD = { levels: {}, current: null };
     if (state.patents === undefined) state.patents = [];   // fase 36
     if (state.hedges === undefined) state.hedges = {};
-    Satisfaction.ensure(state);
-    Society.ensure(state);
-    Rivals.ensure(state);
-    // Fase 30: forsikring, veldedighet og kredittvurdering
-    Insurance.ensure(state);
-    Charity.ensure(state);
-    Credit.ensure(state);
-    Franchise.ensure(state);   // fase 32
-    Club.ensure(state);
-    Football.ensure(state);   // fase 33
-    Airline.ensure(state);    // fase 74
+    systemEnsure(state);   // fase 145: hvert system fyller ut sine egne felter (ensure i SYSTEMS)
     var traits = Object.keys(Config.childTraits);
     state.person.children.forEach(function (ch) { if (!ch.trait) ch.trait = traits[ch.id % traits.length]; });
     if (!state.candidates.length) Staff.refreshCandidates(state);
@@ -158,9 +144,6 @@ var Engine = (function () {
         state.competitorNext[k] = Math.max(state.competitorNext[k], state.day + 1 + i * 20);
       });
     }
-    Group.ensureCities(state);   // fase 24: datterselskapene får en by
-    Group.ensureNames(state);    // fase 45: konsernnavnet
-    News.ensure(state);   // fase 24: avisen
     Timeline.ensure(state);   // fase 23: dynastiets tidslinje (gamle lagringer fylles ut med det vi vet)
     return state;
   }
@@ -185,10 +168,9 @@ var Engine = (function () {
   // Verdien av driften (uten kassa): resultatet, datterselskapene og leverandørene, med faktorene fra privatliv, prosjekter og romfart.
   function operatingValue(state, full) {
     var c = Config.investor;
-    var base = Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple) + Group.totalAssetValue(state) + Supply.ownedValue(state) + Airline.assetValue(state)   // fase 74: flåten
-      + Rivals.ownedValue(state)   // fase 98: konsern du har kjøpt
-      + NewCity.assetValue(state);   // fase 104: den nye byen
-    return base * Personal.valuationFactor(state) * Projects.valuationFactor(state) * Space.valuationFactor(state);
+    // Fase 145: eiendelene (value) og faktorene (valueFactor) kommer fra systemene i SYSTEMS.
+    var base = systemSum('value', state, Math.max(c.minValuation, avgProfit(state, full) * c.profitMultiple));
+    return systemProduct('valueFactor', state, base);
   }
   function valuation(state) { return operatingValue(state) + netCash(state) * Config.investor.cashShare; }
   // Fase 70: verdien slik banken ser den – med investeringene i resultatet. Brukes til lånegrensen og kredittvurderingen.
@@ -822,52 +804,89 @@ var Engine = (function () {
     { id: 'waste', label: 'Svinn', daily: stepWaste },
     { id: 'admin', label: 'Papirarbeid', daily: stepAdmin },
     { id: 'products', label: 'Produktutvikling', daily: function (c) { Products.tick(c.state); } },
-    { id: 'franchise', focus: 'franchise', label: 'Franchise', daily: function (c) { Franchise.tick(c.state); } },   // fase 32
-    { id: 'supply-contract', label: 'Leverandøravtaler', daily: function (c) { Supply.contractTick(c.state, c.rand); } },
+    { id: 'franchise', focus: 'franchise', label: 'Franchise', daily: function (c) { Franchise.tick(c.state); }, ensure: function (s) { Franchise.ensure(s); } },   // fase 32
+    { id: 'supply-contract', label: 'Leverandøravtaler', daily: function (c) { Supply.contractTick(c.state, c.rand); },
+      value: function (s) { return Supply.ownedValue(s); } },   // fase 23: leverandører du eier
     { id: 'supply-order', label: 'Automatisk bestilling', daily: function (c) { Supply.autoOrder(c.state, c.rand); } },
     { id: 'invoice', label: 'Fakturering', daily: stepInvoice },
     { id: 'receivables', label: 'Innbetalinger fra kunder', daily: stepReceivables },
     // 6b. Datterselskaper og valuta
     { id: 'world', label: 'Valuta og markeder', area: 'konsern', daily: function (c) { World.tick(c.state, c.rand); } },
-    { id: 'group', label: 'Datterselskaper', area: 'konsern', daily: function (c) { Group.tick(c.state, c.rand); } },
+    { id: 'group', label: 'Datterselskaper', area: 'konsern', daily: function (c) { Group.tick(c.state, c.rand); },
+      ensure: function (s) { Group.ensureCities(s); Group.ensureNames(s); }, value: function (s) { return Group.totalAssetValue(s); } },
     { id: 'grouprd', label: 'Felles forskning', area: 'konsern', daily: function (c) { GroupRD.tick(c.state); } },
     { id: 'patents', label: 'Patenter', area: 'konsern', daily: function (c) { Patents.tick(c.state); } },   // fase 36: lisensinntekter
-    { id: 'space', focus: 'space', label: 'Romselskapet', area: 'konsern', daily: function (c) { Space.tick(c.state, c.rand); } },
-    { id: 'airline', label: 'Flyselskapet', area: 'konsern', daily: function (c) { Airline.tick(c.state); } },   // fase 74
-    { id: 'projects', label: 'Megaprosjekter', area: 'konsern', daily: function (c) { Projects.tick(c.state); } },   // fase 29
-    { id: 'newcity', label: 'Den nye byen', area: 'konsern', daily: function (c) { NewCity.tick(c.state); } },   // fase 104
-    { id: 'mars', label: 'Mars som marked', area: 'konsern', daily: function (c) { Mars.tick(c.state); } },   // fase 106
+    { id: 'space', focus: 'space', label: 'Romselskapet', area: 'konsern', daily: function (c) { Space.tick(c.state, c.rand); },
+      valueFactor: function (s) { return Space.valuationFactor(s); }, score: function (s, c) { return Space.scorePart(s, c); } },
+    { id: 'airline', label: 'Flyselskapet', area: 'konsern', daily: function (c) { Airline.tick(c.state); },   // fase 74
+      ensure: function (s) { Airline.ensure(s); }, value: function (s) { return Airline.assetValue(s); }, prestige: function (s) { return Airline.prestige(s); } },
+    { id: 'projects', label: 'Megaprosjekter', area: 'konsern', daily: function (c) { Projects.tick(c.state); },   // fase 29
+      valueFactor: function (s) { return Projects.valuationFactor(s); } },
+    { id: 'newcity', label: 'Den nye byen', area: 'konsern', daily: function (c) { NewCity.tick(c.state); },   // fase 104
+      value: function (s) { return NewCity.assetValue(s); }, prestige: function (s) { return NewCity.prestige(s); } },
+    { id: 'mars', label: 'Mars som marked', area: 'konsern', daily: function (c) { Mars.tick(c.state); },   // fase 106
+      score: function (s, c) { return Mars.scorePart(s, c); } },
     { id: 'month-bills', label: 'Regninger ved månedsslutt', monthEnd: stepMonthBills },
     { id: 'loans', label: 'Avdrag og renter', daily: stepLoans },
     { id: 'pay-bills', label: 'Betal regninger', daily: stepPayBills },
-    { id: 'credit', label: 'Kredittvurdering', daily: function (c) { Credit.daily(c.state); } },   // fase 31: én gang per dag
+    { id: 'credit', label: 'Kredittvurdering', daily: function (c) { Credit.daily(c.state); }, ensure: function (s) { Credit.ensure(s); } },   // fase 31: én gang per dag
     { id: 'books', label: 'Regnskap', daily: stepBooks },
     // 10. Ansatte, markedsføring, hendelser og privatlivet
     { id: 'staff', label: 'Ansatte', area: 'ansatte', gate: true, alive: true, daily: function (c) { Staff.tick(c.state, c.rand); } },
-    { id: 'marketing', label: 'Markedsføring', alive: true, daily: function (c) { Marketing.tick(c.state, c.t); } },
+    { id: 'marketing', label: 'Markedsføring', alive: true, daily: function (c) { Marketing.tick(c.state, c.t); }, ensure: function (s) { Club.ensure(s); } },   // kundeklubben
     { id: 'manager-record', label: 'Daglig leder lærer av salget', alive: true, daily: function (c) { Manager.record(c.state, c.t); } },   // fase 80
-    { id: 'satisfaction', label: 'Kundetilfredshet', alive: true, daily: function (c) { Satisfaction.tick(c.state, c.t); } },   // fase 36
+    { id: 'satisfaction', label: 'Kundetilfredshet', alive: true, daily: function (c) { Satisfaction.tick(c.state, c.t); }, ensure: function (s) { Satisfaction.ensure(s); } },   // fase 36
     { id: 'events', label: 'Hendelser', alive: true, daily: function (c) { Events.tick(c.state, c.rand); } },
-    { id: 'insurance', label: 'Brann og innbrudd', alive: true, daily: function (c) { Insurance.tick(c.state); } },   // fase 30
-    { id: 'competitors', label: 'Konkurrenter', alive: true, daily: function (c) { Competitors.tick(c.state, c.rand); } },
-    { id: 'personal', label: 'Privatlivet', area: 'privat', alive: true, daily: function (c) { Personal.tick(c.state, c.rand); } },
-    { id: 'football', focus: 'football', label: 'Fotballklubben', area: 'privat', alive: true, daily: function (c) { Football.tick(c.state); } },
-    { id: 'society', focus: 'society', label: 'Samfunnsroller', area: 'privat', alive: true, daily: function (c) { Society.tick(c.state); } },
-    { id: 'charity', label: 'Veldedighet', area: 'privat', alive: true, daily: function (c) { Charity.tick(c.state); } },
+    { id: 'insurance', label: 'Brann og innbrudd', alive: true, daily: function (c) { Insurance.tick(c.state); }, ensure: function (s) { Insurance.ensure(s); } },   // fase 30
+    { id: 'competitors', label: 'Konkurrenter', alive: true, daily: function (c) { Competitors.tick(c.state, c.rand); }, ensure: function (s) { Competitors.ensureLeaders(s); } },
+    { id: 'personal', label: 'Privatlivet', area: 'privat', alive: true, daily: function (c) { Personal.tick(c.state, c.rand); },
+      valueFactor: function (s) { return Personal.valuationFactor(s); },   // lederomdømmet
+      netWorth: function (s) { return Investments.value(s); }, prestige: function (s) { return Collect.prestige(s); } },   // investeringene og samlingen kjøres herfra
+    { id: 'football', focus: 'football', label: 'Fotballklubben', area: 'privat', alive: true, daily: function (c) { Football.tick(c.state); },
+      ensure: function (s) { Football.ensure(s); }, netWorth: function (s) { return Football.netWorth(s); }, prestige: function (s) { return Football.prestige(s); } },
+    { id: 'society', focus: 'society', label: 'Samfunnsroller', area: 'privat', alive: true, daily: function (c) { Society.tick(c.state); },
+      ensure: function (s) { Society.ensure(s); }, prestige: function (s) { return Society.prestige(s); } },
+    { id: 'charity', label: 'Veldedighet', area: 'privat', alive: true, daily: function (c) { Charity.tick(c.state); },
+      ensure: function (s) { Charity.ensure(s); }, score: function (s, c) { return Charity.scorePart(s, c); } },
     // 11. Månedsslutt (fase 71: etter alt som kan koste eller gi penger i dag), årsslutt og ny måned. Så det som leser
     // den avsluttede måneden.
-    { id: 'close-month', label: 'Månedsslutt og årsslutt', gate: true, alive: true,
+    { id: 'close-month', label: 'Månedsslutt og årsslutt', gate: true, alive: true, ensure: function (s) { Records.ensure(s); },   // fase 36: rekordtavla
       monthEnd: function (c) { closeMonth(c.state); }, yearEnd: function (c) { recordYear(c.state); } },
     { id: 'new-month', label: 'Ny måned', alive: true, monthEnd: function (c) { newMonth(c.state); } },
     { id: 'investor', label: 'Investortilbud', daily: stepInvestor },
     // 12. Børsen (kvartalet), rangeringen og avisen. Så prestasjonene.
-    { id: 'stock', label: 'Børsen', area: 'konsern', gate: true, alive: true, daily: function (c) { Stock.tick(c.state, c.rand); } },
-    { id: 'rivals', label: 'Rangeringen', area: 'konsern', alive: true, daily: function (c) { Rivals.tick(c.state); } },
-    { id: 'news', label: 'Avisen', area: 'konsern', alive: true, daily: function (c) { News.tick(c.state); } },
+    { id: 'stock', label: 'Børsen', area: 'konsern', gate: true, alive: true, daily: function (c) { Stock.tick(c.state, c.rand); },
+      ensure: function (s) { if (s.stock && s.stock.listed) Stock.ensure(s); } },
+    { id: 'rivals', label: 'Rangeringen', area: 'konsern', alive: true, daily: function (c) { Rivals.tick(c.state); },
+      ensure: function (s) { Rivals.ensure(s); }, value: function (s) { return Rivals.ownedValue(s); },   // fase 98: konsern du har kjøpt
+      netWorth: function (s) { return Rivals.stakesValue(s); } },   // fase 72: aksjer i rivalene
+    { id: 'news', label: 'Avisen', area: 'konsern', alive: true, daily: function (c) { News.tick(c.state); }, ensure: function (s) { News.ensure(s); } },
     { id: 'achievements', label: 'Prestasjoner', alive: true, daily: function (c) { Achievements.check(c.state); } },
-    { id: 'wallet', label: 'Privatøkonomien', area: 'privat', alive: true, monthEnd: function (c) { Wallet.monthEnd(c.state); } },   // fase 127: etter børs og rivaler (utbytte)
+    { id: 'wallet', label: 'Privatøkonomien', area: 'privat', alive: true, monthEnd: function (c) { Wallet.monthEnd(c.state); }, ensure: function (s) { Wallet.ensure(s); } },   // fase 127: etter børs og rivaler (utbytte)
     { id: 'day-end', label: 'Dagens tall og ny dag', daily: stepDayEnd }
   ];
+
+  // Fase 145: systemene melder inn det de bidrar med. ensure (gamle lagringer, fra ensureFields), value (kroner i
+  // operatingValue), valueFactor (ganger verdien), netWorth (Personal.netWorth), prestige (Personal.prestige) og
+  // score (en rad i Score.calc: { id, label, detail, points } eller null). Summeres i rekkefølgen i lista.
+  function systemSum(kind, state, x) {
+    for (var i = 0; i < SYSTEMS.length; i++) { var f = SYSTEMS[i][kind]; if (f) x += f(state); }
+    return x;
+  }
+  function systemProduct(kind, state, x) {
+    for (var i = 0; i < SYSTEMS.length; i++) { var f = SYSTEMS[i][kind]; if (f) x *= f(state); }
+    return x;
+  }
+  function systemEnsure(state) { SYSTEMS.forEach(function (s) { if (s.ensure) s.ensure(state); }); }
+  function systemScore(state, c) {
+    var out = [];
+    SYSTEMS.forEach(function (s) { var p = s.score && s.score(state, c); if (p) out.push(p); });
+    return out;
+  }
+  // Hva hvert system bidrar med (til forklaringer og tester).
+  function systemParts(kind, state) {
+    return SYSTEMS.filter(function (s) { return s[kind]; }).map(function (s) { return { id: s.id, label: s.label, value: s[kind](state) }; });
+  }
 
   // Fase 113: steg kan skrus av (tester og målinger; lagres ikke), og tiden per steg kan måles (tests/perf.js).
   var systemOff = {}, timings = null, clock = null;
@@ -1324,6 +1343,7 @@ var Engine = (function () {
     tick: tick,
     log: addLog,
     addFactor: addFactor, applyFactors: applyFactors, factorList: factorList, factorIds: factorIds,   // fase 144
+    systemSum: systemSum, systemProduct: systemProduct, systemParts: systemParts, systemScore: systemScore,   // fase 145
     inArea: inArea,
     SYSTEMS: SYSTEMS, hoursBudget: hoursBudget, system: system, setSystem: setSystem, systemIsOn: systemIsOn, startTiming: startTiming, stopTiming: stopTiming, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,

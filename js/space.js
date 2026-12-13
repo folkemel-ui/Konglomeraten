@@ -395,7 +395,18 @@ var Space = (function () {
   function versionById(id) { return versions().find(function (v) { return v.id === id; }); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
+  // Fase 145: raden i poengsummen. En Mars-ferd teller når den er fram (fase 38), månebasen og månebyen som én versjon til.
+  function scorePart(state, c) {
+    var done = founded(state) ? doneVersions(state).length : 0;
+    if (!done) return null;
+    var moon = SpaceBiz.baseDone(state), town = Frontier.cityDone(state);
+    return { id: 'space', label: 'Romfart', detail: done + ' av ' + versions().length + ' versjoner' +
+      (town ? ' · månebyen ' + state.space.frontier.city.name : moon ? ' · månebase' : ''),
+      points: (done + (moon ? 1 : 0) + (town ? 1 : 0)) * (c.perSpaceVersion || 0) };
+  }
+
   return {
+    scorePart: scorePart,
     lowerName: lowerName,
     newState: newState, name: name, founded: founded, finished: finished, current: current, versions: versions,
     doneVersions: doneVersions, reached: reached, versionById: versionById, the: the,
