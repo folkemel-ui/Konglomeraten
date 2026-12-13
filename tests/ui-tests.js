@@ -1588,6 +1588,19 @@
       report('Fase 139: strålene blinker hver for seg, gardinen bølger og blusser opp, og alt står stille uten animasjoner', rayA === 'sp-ray' && curA === 'sp-aurora' && flA === 'sp-flare' &&
         delays139 > 3 && off139 === 'nonenone', [rayA, curA, flA, delays139, off139].join(' / '));
       report('Fase 139: stjernene bak et sterkt nordlys dempes', !!dim139 && dimOp139 <= 0.3 && !au139[0].querySelector('.star.behind-au') && a3.classList.contains('au-strong'), String(dimOp139));
+      // Fase 143: krisemusikk bare ved ekte fare, prøvelyd og demping
+      var mf143 = w.UISound.moodFor, base143 = function (o) { return Object.assign({ gameOver: false, money: 5000, day: 100, bills: [], modifiers: [], lastMonthProfit: 0, monthHistory: [] }, o); };
+      var small143 = mf143(base143({ bills: [{ id: 1, amount: 50, dueDay: 98, overdue: true }] }));
+      var near143 = mf143(base143({ bills: [{ id: 1, amount: 50, dueDay: 100 - (w.Config.graceDays - w.UISound.DANGER_DAYS), overdue: true }] }));
+      var neg143 = mf143(base143({ money: -10 })), crisis143 = mf143(base143({ modifiers: [{ label: 'Finanskrise', demandMult: 0.75, days: 30 }] }));
+      report('Fase 143: én fersk forfalt regning gir ikke krisemusikk, men konkursfare, minus på konto og en ekte krise gjør det',
+        small143 === 'calm' && near143 === 'tense' && neg143 === 'tense' && crisis143 === 'tense', [small143, near143, neg143, crisis143].join(' '));
+      report('Fase 143: prøvelyden ved volumet er en egen, lengre lyd', typeof w.UISound.SOUNDS.preview === 'function');
+      var hl143 = w.UISettings.hushLevel;
+      report('Fase 143: musikken er stille når fanen er skjult, og bare dempet på pause når det er valgt', hl143(false, true) === 0 && hl143(false, false) === 1 &&
+        (w.document.getElementById('music-pause').checked ? hl143(true, false) < 1 : hl143(true, false) === 1));
+      var ss143 = w.document.getElementById('start-sound');
+      report('Fase 143: startskjermen har valget «Lyd og musikk»', !!ss143 && ss143.type === 'checkbox' && /Lyd og musikk/.test(ss143.closest('label').textContent));
       // Fase 142: felles grense for lydeffekter, egne lyder for store øyeblikk
       var lim142 = w.UISound.limiter(1000), got142 = [];
       lim142.offer('sale'); lim142.offer('crisis'); lim142.offer('good');

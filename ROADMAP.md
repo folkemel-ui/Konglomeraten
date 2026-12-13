@@ -1742,10 +1742,14 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Kompressor etter `master`, effekter og musikk har egne busser inn i den
 
 ## Fase 143 – Lyden: spilleren får vite om den, og musikken følger spillet
-- [ ] Lyd og musikk er av som standard: et lite valg på startskjermen eller et engangstips («Vil du ha lyd og musikk?»)
-- [ ] Prøvelyden ved volum er lengre enn salgs-«klinget» (0,1 s), for eksempel en kort akkord eller en takt med musikk
-- [ ] Krisemusikken (`tense` i `UISound.moodFor`) bruker fare for konkurs (`Advisor.dangerBill`), negativ kassa eller en ekte krise, ikke én forfalt regning uansett størrelse
-- [ ] Valg i innstillingene om å dempe musikken når spillet er på pause og når fanen er skjult (`visibilitychange`)
+- [x] Lyd og musikk er av som standard: et lite valg på startskjermen eller et engangstips («Vil du ha lyd og musikk?»)
+  - Av som før, men startskjermen har avkrysningen «Lyd og musikk» (`#start-sound`). «Start bedriften» slår begge på eller av (`UISettings.setSoundAll`); klikket lar musikken starte med en gang. Boksen viser innstillingen du har
+- [x] Prøvelyden ved volum er lengre enn salgs-«klinget» (0,1 s), for eksempel en kort akkord eller en takt med musikk
+  - Ny lyd `preview` (en rolig akkord på 0,7–0,8 s) når du slipper volumet for effekter
+- [x] Krisemusikken (`tense` i `UISound.moodFor`) bruker fare for konkurs (`Advisor.dangerBill`), negativ kassa eller en ekte krise, ikke én forfalt regning uansett størrelse
+  - `moodFor`: negativ kassa, en forfalt regning høyst `UISound.DANGER_DAYS` (5) dager fra konkurs (samme grense som pausen), eller en krise som tar mange kunder. Ikke `dangerBill` direkte, fordi den hopper over regninger spillet allerede har pauset for
+- [x] Valg i innstillingene om å dempe musikken når spillet er på pause og når fanen er skjult (`visibilitychange`)
+  - «Dempet på pause» (av som standard, 30 %) og «Stille når fanen er skjult» (på) under musikken. `UISettings.hushLevel(pause, skjult)`, `UISound.setHush` (egen buss), `visibilitychange`
 
 ## Fase 144 – Motoren: faktorene i et register
 - [ ] Modulene melder inn faktorene sine med navn (`Engine.addFactor(type, id, fn)`, typene `demand`, `subRevenue`, `subVarCost`, `homeCost`), og `Engine.walkInDemand`, `Group.revenueFactor` og `Group.varCostRate` ganger sammen listen i stedet for å kalle rundt 12 og 10 moduler direkte

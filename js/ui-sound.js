@@ -4,7 +4,7 @@
 var UISound = (function () {
   // Fase 142: effekter og musikk har hver sin buss og sitt volum, gjennom en kompressor (så lyder samtidig ikke skurrer).
   // Musikken går via duck, som dempes mens en stor lyd spilles.
-  var ctx = null, master = null, fxBus = null, musicGain = null, duck = null, fxVolume = 0.7, musicVolume = 0.7;
+  var ctx = null, master = null, fxBus = null, musicGain = null, duck = null, hushGain = null, hushLevel = 1, fxVolume = 0.7, musicVolume = 0.7;
   var music = { on: false, timer: null, next: 0, mood: 'calm', bus: null, buses: null };
 
   function audio() {
@@ -28,9 +28,12 @@ var UISound = (function () {
       musicGain = ctx.createGain();
       musicGain.gain.value = musicVolume;
       musicGain.connect(master);
+      hushGain = ctx.createGain();   // fase 143: pause og skjult fane
+      hushGain.gain.value = hushLevel;
+      hushGain.connect(musicGain);
       duck = ctx.createGain();
       duck.gain.value = 1;
-      duck.connect(musicGain);
+      duck.connect(hushGain);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -44,7 +47,11 @@ var UISound = (function () {
     fxBus.gain.setTargetAtTime(fxVolume, ctx.currentTime, 0.05);
     musicGain.gain.setTargetAtTime(musicVolume, ctx.currentTime, 0.05);
   }
-  function volumes() { return { fx: fxVolume, music: musicVolume }; }
+  function volumes() { return { fx: fxVolume, music: musicVolume, hush: hushLevel }; }
+  function setHush(v) {
+    hushLevel = clamp01(v);
+    if (ctx && hushGain) hushGain.gain.setTargetAtTime(Math.max(0.0001, hushLevel), ctx.currentTime, 0.3);
+  }
 
   // Én tone: frekvens, start, lengde, styrke, bølgeform og valgfritt filter.
   function tone(f, t, len, peak, type, dest, cutoff) {
@@ -107,6 +114,11 @@ var UISound = (function () {
     record: function (t) {
       [[523, 0], [523, 0.12], [659, 0.24], [784, 0.4]].forEach(function (n) { tone(n[0], t + n[1], 0.22, 0.1, 'square', null, 1800); });
       tone(1047, t + 0.58, 0.6, 0.09, 'square', null, 2200);
+    },
+    // Fase 143: prøvelyden ved volumet – en kort, rolig akkord
+    preview: function (t) {
+      [523, 659, 784].forEach(function (f, i) { tone(f, t + i * 0.06, 0.7, 0.08, 'triangle', null, 2400); });
+      tone(262, t, 0.8, 0.06, 'sine', null, 600);
     },
     // Fase 142: oppskyting – brøl som stiger og en tone som går opp mot himmelen
     launch: function (t) {
@@ -343,10 +355,15 @@ var UISound = (function () {
     } catch (e) { /* lyd ikke tilgjengelig */ }
   }
 
-  // Stemningen følger spillet: krise når kassa er tom eller noe går galt, gode tider etter en god måned.
+  // Stemningen følger spillet: gode tider etter en god måned. Fase 143: krise bare ved ekte fare – negativ kassa,
+  // en forfalt regning nær konkurs (DANGER_DAYS før fristen, som pausen i Advisor.dangerBill) eller en krise som
+  // tar mange kunder. Én liten forfalt regning gjør ikke musikken mørk.
+  var DANGER_DAYS = 5;
   function moodFor(state) {
     if (state.gameOver) return 'calm';
-    var crisis = state.money < 0 || state.bills.some(function (b) { return b.dueDay < state.day; }) ||
+    var grace = (window.Config && Config.graceDays) || 14;
+    var crisis = state.money < 0 ||
+      state.bills.some(function (b) { return b.dueDay < state.day && grace - (state.day - b.dueDay) <= DANGER_DAYS; }) ||
       state.modifiers.some(function (m) { return m.demandMult < 0.85; });
     if (crisis) return 'tense';
     if (state.lastMonthProfit > 0 && state.monthHistory.length > 1) return 'good';
@@ -363,6 +380,6 @@ var UISound = (function () {
 
   function musicOn() { return music.on; }
 
-  return { play: play, setVolume: setVolume, volumes: volumes, limiter: limiter, PRIORITY: PRIORITY, BIG: BIG, SOUNDS: SOUNDS, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn,
+  return { play: play, setVolume: setVolume, volumes: volumes, setHush: setHush, DANGER_DAYS: DANGER_DAYS, limiter: limiter, PRIORITY: PRIORITY, BIG: BIG, SOUNDS: SOUNDS, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn,
     composer: composer, PROGRESSIONS: PROGRESSIONS, FADE_BARS: FADE_BARS };
 })();

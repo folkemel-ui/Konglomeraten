@@ -935,6 +935,8 @@ body.no-anim .subs tr.row-flash td { animation: none; background: color-mix(in s
 .dialog.start { max-width: 640px; text-align: left; margin: auto; }
 .dialog.start label { display: block; margin: 16px 0 6px; }
 .dialog.start input { width: 100%; margin-bottom: 16px; }
+.dialog.start label.start-sound { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; cursor: pointer; }   /* fase 143 */
+.dialog.start .start-sound input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 
 .industries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .industry {

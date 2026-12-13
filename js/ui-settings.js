@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, music: false, fxVolume: 0.7, musicVolume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5,
+  var settings = { sound: false, music: false, fxVolume: 0.7, musicVolume: 0.7, musicPause: false, musicHidden: true, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5,
     textSize: 'normal', contrast: false, cvd: false };   // fase 130: tilgjengelighet
   var handlers, H;
   var lastLogTop = null;
@@ -134,13 +134,17 @@ var UISettings = (function () {
     });
     $('fx-volume').addEventListener('change', function () {
       store();
-      if (settings.sound) beep('sale');
+      if (settings.sound) UISound.play('preview');   // fase 143: en kort akkord, lang nok til å høre volumet
     });
     $('music-volume').addEventListener('input', function () {
       settings.musicVolume = Number($('music-volume').value) / 100;
       UISound.setVolume(settings.fxVolume, settings.musicVolume);
     });
     $('music-volume').addEventListener('change', store);
+    // Fase 143: demp musikken på pause og når fanen er skjult
+    $('music-pause').addEventListener('change', function () { settings.musicPause = $('music-pause').checked; store(); hush(); });
+    $('music-hidden').addEventListener('change', function () { settings.musicHidden = $('music-hidden').checked; store(); hush(); });
+    document.addEventListener('visibilitychange', hush);
     // Nettleseren lar ikke musikk starte av seg selv: den starter ved første klikk eller tastetrykk.
     var startMusic = function () {
       if (settings.music && !musicStarted) { UISound.setMusic(true); musicStarted = true; }
@@ -191,6 +195,8 @@ var UISettings = (function () {
     $('music-toggle').checked = settings.music;
     $('fx-volume').value = String(Math.round(settings.fxVolume * 100));
     $('music-volume').value = String(Math.round(settings.musicVolume * 100));
+    $('music-pause').checked = !!settings.musicPause;
+    $('music-hidden').checked = settings.musicHidden !== false;
     updateVolume();
     $('report-setting').value = settings.reportMode;
     $('danger-setting').value = String(dangerPause());
@@ -279,7 +285,8 @@ var UISettings = (function () {
   // Fase 54/142: hvert volum er grått når lyden det styrer, er av.
   function updateVolume() {
     $('music-hint').hidden = !settings.music;   // fase 129: forklaringen bare når musikken er på
-    [['fx-volume', settings.sound, 'Slå på lydeffekter først'], ['music-volume', settings.music, 'Slå på musikk først']].forEach(function (v) {
+    [['fx-volume', settings.sound, 'Slå på lydeffekter først'], ['music-volume', settings.music, 'Slå på musikk først'],
+      ['music-pause', settings.music, 'Slå på musikk først'], ['music-hidden', settings.music, 'Slå på musikk først']].forEach(function (v) {
       var el = $(v[0]), off = !v[1];
       el.disabled = off;
       var row = el.closest('.setting-row');
@@ -387,6 +394,25 @@ var UISettings = (function () {
 
   // ---------- Lyd ----------
 
+  // Fase 143: lyd og musikk av eller på samlet (valget på startskjermen). Kalles fra et klikk, så musikken kan starte.
+  function soundOn() { return !!(settings.sound || settings.music); }
+  function setSoundAll(on) {
+    on = !!on;
+    if (settings.sound === on && settings.music === on) return;
+    settings.sound = settings.music = on;
+    store();
+    UISound.setMusic(on);
+    musicStarted = on;
+  }
+  // Fase 143: hvor høyt musikken spilles nå: stille når fanen er skjult, svakere på pause (begge kan slås av).
+  var pausedNow = false;
+  function hushLevel(paused, hidden) {
+    if (hidden && settings.musicHidden !== false) return 0;
+    if (paused && settings.musicPause) return 0.3;
+    return 1;
+  }
+  function hush() { UISound.setHush(hushLevel(pausedNow, document.hidden)); }
+
   // Fase 142: alle lydeffekter går gjennom grensen: høyst én per sekund, og den viktigste vinner.
   var gate = UISound.limiter(1000), gateTimer = null;
   function beep(kind) {
@@ -414,6 +440,7 @@ var UISettings = (function () {
   // Kalles etter hver tegning: spiller lyd og gir skjermlesere beskjed om viktige nye hendelser.
   function onRender(state, speed) {
     UISound.mood(state);
+    if (speed !== undefined && (speed === 0) !== pausedNow) { pausedNow = speed === 0; hush(); }
     // Fase 24: lyd for månedsslutt (eller rekord) og et lite «kling» for salg, høyst hvert 6. sekund.
     var newDay = lastDay !== null && state.day !== lastDay;
     var monthEnd = newDay && Math.floor((state.day - 1) / Config.monthLength) !== Math.floor((lastDay - 1) / Config.monthLength);
@@ -512,5 +539,5 @@ var UISettings = (function () {
     updateInstall();
   }
 
-  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, soundFor: soundFor, defaultSpeed: defaultSpeed, dangerPause: dangerPause, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
+  return { init: init, exportSave: exportSave, onRender: onRender, beep: beep, soundFor: soundFor, soundOn: soundOn, setSoundAll: setSoundAll, hushLevel: hushLevel, defaultSpeed: defaultSpeed, dangerPause: dangerPause, monthlyReport: monthlyReport, reportMode: reportMode, setReportMode: setReportMode, animations: animations, applyAnimations: applyAnimations };
 })();

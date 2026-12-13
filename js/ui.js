@@ -231,6 +231,7 @@ var UI = (function () {
       el.industries.appendChild(card);
     });
     $('start-game').addEventListener('click', function () {
+      if (window.UISettings && UISettings.setSoundAll) UISettings.setSoundAll($('start-sound').checked);   // fase 143 (klikket lar musikken starte)
       handlers.startGame(selectedIndustry, el['company-name'].value, $('player-name').value, startSystems);
     });
     // Fase 54: tilbake til spillet du hadde, når du startet et nytt på en annen plass (også med Esc).
@@ -282,6 +283,7 @@ var UI = (function () {
     back.hidden = !(show && opts.back);
     if (show && opts.back) back.textContent = '← Tilbake til ' + opts.back;
     $('start-slot-note').hidden = !(show && opts.slot);
+    if (show && window.UISettings && UISettings.soundOn) $('start-sound').checked = UISettings.soundOn();   // fase 143
     if (show && opts.slot) $('start-slot-note').textContent = 'Det nye spillet lagres på plass ' + opts.slot + '.';
     el.start.classList.toggle('hidden', !show);
     document.body.classList.toggle('on-start', !!show);   // fase 51: menyen nederst skjules bak startskjermen

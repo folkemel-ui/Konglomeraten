@@ -864,6 +864,14 @@
           <label for="music-volume">Volum for musikk</label>
           <input type="range" id="music-volume" min="0" max="100" step="5">
         </div>
+        <div class="setting-row sub">
+          <label for="music-pause">Dempet på pause</label>
+          <input type="checkbox" id="music-pause">
+        </div>
+        <div class="setting-row sub">
+          <label for="music-hidden">Stille når fanen er skjult</label>
+          <input type="checkbox" id="music-hidden">
+        </div>
 
         <p class="muted small" id="music-hint">Musikken følger spillet: lysere i gode tider og mørkere i kriser.</p>
         <h3>Visning</h3>
@@ -977,6 +985,8 @@
         <p class="muted small">Skru av det du ikke vil bruke. Du kan endre det senere i Innstillinger.</p>
         <div class="systems-list" id="start-systems-list"></div>
       </details>
+      <!-- Fase 143: lyd og musikk er av til du slår dem på -->
+      <label class="start-sound" for="start-sound"><input type="checkbox" id="start-sound"> Lyd og musikk</label>
       <p class="muted small" id="start-slot-note" hidden></p>
       <button id="start-game" class="primary">Start bedriften</button>
       <!-- Fase 51: en ny enhet kan hente inn en lagring uten å starte et spill først -->
