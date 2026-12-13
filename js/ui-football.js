@@ -25,50 +25,17 @@ var UIFootball = (function () {
         if (rep && lastState) { showReport(lastState, Number(rep.dataset.fbReport)); return; }
         var pick = e.target.closest('[data-fac-pick]');
         if (pick) { facPick = pick.dataset.facPick; keys.fac = null; if (lastState) renderFacilities(lastState, Football.club(lastState)); return; }
-        var b = e.target.closest('[data-fb]');
+        // Fase 147: knappene har data-act="football:…". Spørsmålene (kjøp, salg, sparking, stadion) og angringen står i main.js.
+        var b = e.target.closest('[data-act]');
         if (!b || b.disabled) return;
-        var a = b.dataset.fb;
-        if (a === 'buy') {
-          UIKit.ask('Kjøpe ' + b.dataset.name + ' for ' + b.dataset.value + '?\nDe fleste klubber taper penger. Underskudd på klubbkontoen dekkes fra din private formue.',
-            { title: 'Kjøp fotballklubb', ok: 'Kjøp' }, function () { handlers.football('buy', b.dataset.arg); });
-          return;
-        }
-        if (a === 'swapStar') {   // fase 133
-          UIKit.ask('Selge ' + b.dataset.out + ' for ' + b.dataset.sale + ' og kjøpe ' + b.dataset.name + ' for ' + b.dataset.price + '?',
-            { title: 'Bytt spiller', ok: 'Bytt' }, function () { handlers.football('swapStar', b.dataset.arg); });
-          return;
-        }
-        if (a === 'arena') {   // fase 131
-          UIKit.ask('Bygge ' + b.dataset.name + ' med ' + b.dataset.seats + ' plasser for ' + b.dataset.value + '? Det tar ' + b.dataset.days +
-            ' dager. Kampene spilles på det gamle stadionet til det nye står ferdig.', { title: 'Nytt stadion', ok: 'Bygg' }, function () { handlers.football('arena', b.dataset.arg); });
-          return;
-        }
-        if (a === 'sell') {
-          UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '? Pengene på klubbkontoen tar du med deg.',
-            { title: 'Selg klubben', ok: 'Selg', danger: true }, function () { handlers.football('sell'); });
-          return;
-        }
-        if (a === 'fire') {
-          UIKit.ask('Sparke ' + b.dataset.name + '? Sluttpakken er ' + b.dataset.value + '.', { title: 'Spark treneren', ok: 'Spark', danger: true },
-            function () { handlers.football('fire'); });
-          return;
-        }
-        // Fase 57: salg av stjerner spør først; kjøp av stjerner og trenerbytte kan angres.
-        if (a === 'sellStar') {
-          UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '? Lagstyrken går ned med ' + b.dataset.boost + ', og pengene går til klubbkontoen.',
-            { title: 'Selg spilleren', ok: 'Selg', danger: true }, function () { handlers.football('sellStar', b.dataset.arg); });
-          return;
-        }
-        if (a === 'buyStar' && handlers.footballBuyStar) { handlers.footballBuyStar(b.dataset.arg); return; }
-        if (a === 'hire' && handlers.footballHire) { handlers.footballHire(b.dataset.arg); return; }
-        handlers.football(a, b.dataset.arg);
+        UIKit.actButton(handlers, b);
       });
       panel.addEventListener('change', function (e) {
         var t = e.target;
-        if (t.matches('[data-fbudget]')) (handlers.footballBudget || function (v) { handlers.football('budget', v); })(BUDGETS[Number(t.value)]);
-        if (t.matches('[data-fshirt]')) handlers.football('shirt', t.value);
-        if (t.matches('[data-fnaming]')) handlers.football('naming', t.value);
-        if (t.matches('[data-fchair]')) handlers.football('chair', t.value);
+        if (t.matches('[data-fbudget]')) handlers.act('football', 'budget', BUDGETS[Number(t.value)]);
+        if (t.matches('[data-fshirt]')) handlers.act('football', 'shirt', t.value);
+        if (t.matches('[data-fnaming]')) handlers.act('football', 'naming', t.value);
+        if (t.matches('[data-fchair]')) handlers.act('football', 'chair', t.value);
       });
       panel.addEventListener('input', function (e) {
         var t = e.target;
@@ -98,7 +65,7 @@ var UIFootball = (function () {
   }
   function sum(o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); }
   function fbButton(action, arg, text, disabled, cls) {
-    var b = h('button', { class: 'small ' + (cls || ''), 'data-fb': action, 'data-arg': String(arg), text: text });
+    var b = h('button', { class: 'small ' + (cls || ''), 'data-act': 'football:' + action, 'data-arg': String(arg), text: text });
     if (disabled) b.disabled = true;
     return b;
   }
@@ -360,7 +327,7 @@ var UIFootball = (function () {
     box.innerHTML = '';
     var wrap = h('div', { class: 'channels' });
     list.forEach(function (o) {
-      var b = h('button', { class: 'small primary', 'data-fb': 'buy', 'data-arg': o.id, 'data-name': o.name, 'data-value': fmt(o.price), text: fmt(o.price) });
+      var b = h('button', { class: 'small primary', 'data-act': 'football:buy', 'data-arg': o.id, 'data-name': o.name, 'data-value': fmt(o.price), text: fmt(o.price) });
       var why = Football.buyProblem(state, o.id);
       if (why) { b.disabled = true; b.title = why; }
       var extra = o.sponsor ? (o.sponsorShare > 0 ? ' · byens lag: ' + Math.round((1 - o.price / o.listPrice) * 100) + ' % rabatt fordi du har vært hovedsponsor' :
@@ -405,7 +372,7 @@ var UIFootball = (function () {
       var st = Football.styleOf(c);
       wrap.appendChild(h('div', { class: 'channel running' }, [
         K.titled('Trener: ' + c.coach.name, '📋'),
-        K.moreMenu('fb-coach', [h('button', { class: 'small secondary danger', 'data-fb': 'fire', 'data-name': c.coach.name, 'data-value': fmt(Football.severance(c)), text: 'Spark (' + fmt(Football.severance(c)) + ')' })]),
+        K.moreMenu('fb-coach', [h('button', { class: 'small secondary danger', 'data-act': 'football:fire', 'data-name': c.coach.name, 'data-value': fmt(Football.severance(c)), text: 'Spark (' + fmt(Football.severance(c)) + ')' })]),
         h('span', { class: 'meta', text: K.stars(c.coach.skill) + ' · ' + st.label + ': ' + st.text.charAt(0).toLowerCase() + st.text.slice(1) + ' · ' + fmt(c.coach.salary) + '/mnd' })
       ]));
     }
@@ -803,7 +770,7 @@ var UIFootball = (function () {
       box.appendChild(h('p', { class: 'small ' + (lm.net >= 0 ? 'good' : 'bad'), text: 'Resultat ' + (lm.net >= 0 ? '+' : '−') + fmt(Math.abs(lm.net)) + '.' }));
     }
     box.appendChild(h('div', { class: 'channel' }, [K.titled('Selg klubben', '💼'),
-      h('button', { class: 'small secondary', 'data-fb': 'sell', 'data-name': c.name, 'data-value': fmt(Football.value(state)), text: fmt(Football.value(state)) }),
+      h('button', { class: 'small secondary', 'data-act': 'football:sell', 'data-name': c.name, 'data-value': fmt(Football.value(state)), text: fmt(Football.value(state)) }),
       h('span', { class: 'meta', text: 'Verdien følger divisjon, stadion, anlegg, supportere, trofeer og stjerner. Pengene på klubbkontoen (' + fmt(c.account) + ') får du i tillegg.' })]));
   }
   function flowBars(rows) {

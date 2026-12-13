@@ -798,6 +798,14 @@ var UIKit = (function () {
   // key må være unik og stabil (f.eks. 'staff-12'): menyen holdes åpen selv om kortet tegnes på nytt mens tiden går.
   // Knappene beholder data-attributtene sine, så handlingene går via de vanlige lytterne i fanene.
   var openMenu = null;
+  // Fase 147: knapper med data-act="system:handling" (og data-arg, data-arg2) går til handlers.act.
+  // Spørsmål, store kjøp og angring står i tabellen i main.js; knappens dataset sendes med som info (navn og beløp slik knappen viser dem).
+  function actButton(handlers, b, done) {
+    var v = String(b.dataset.act || ''), i = v.indexOf(':');
+    if (i < 0 || !handlers || !handlers.act) return false;
+    return handlers.act(v.slice(0, i), v.slice(i + 1), b.dataset.arg, b.dataset.arg2, { info: b.dataset, done: done });
+  }
+
   function moreMenu(key, buttons, label) {
     var items = (buttons || []).filter(Boolean);
     if (!items.length) return null;
@@ -914,6 +922,6 @@ var UIKit = (function () {
     labelCells: labelCells, pill: pill, chartTip: chartTip, icon: icon, iconBox: iconBox, emojiIcon: emojiIcon, svgIcon: svgIcon, leadIcon: leadIcon, withLead: withLead, EMOJI_ICONS: EMOJI_ICONS, countryBadge: countryBadge, titled: titled, addInfo: addInfo, initInfo: initInfo, glossaryFor: glossaryFor, GLOSSARY: GLOSSARY,
     $: $, h: h, fmt: fmt, short: short, trend: trend, trendNote: trendNote, round1: round1, pct: pct, stars: stars, bar: bar, setList: setList,
     colors: colors, prepCanvas: prepCanvas, axis: axis, lineChart: lineChart, monthChart: monthChart, sparkline: sparkline, stackChart: stackChart,
-    moreMenu: moreMenu, setHint: setHint, cardNote: cardNote, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, systemRows: systemRows, bigBuy: bigBuy, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
+    moreMenu: moreMenu, setHint: setHint, cardNote: cardNote, initPanes: initPanes, showPane: showPane, revealPane: revealPane, foldHints: foldHints, ask: ask, initAsk: initAsk, asking: asking, systemRows: systemRows, bigBuy: bigBuy, actButton: actButton, levelBar: levelBar, countTo: countTo, monthShort: monthShort, kpiCards: kpiCards, history: history, sliding: sliding, range: range, setRange: setRange
   };
 })();

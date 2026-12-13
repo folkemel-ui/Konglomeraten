@@ -1776,9 +1776,9 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Testen låser de gamle tallene. En sen lagring (fly, fotball, franchise, rivaler, Mars, avis) spilt 720 dager gir byte-lik tilstand før og etter, og balansetesten gir samme utskrift
 
 ## Fase 147 – Handlingene samlet per system
-- [ ] `handlers.act(system, handling, arg)` med en tabell per system (`{ run, undo, ask }`) i main.js i stedet for `personalAction`, `groupAction`, `spaceAction`, `footballAction` og egne `undoable`-varianter
-- [ ] `undo: true` pakker handlingen i `undoable`, `ask` spør med `UIKit.ask` først; knappene i ui-filene bruker samme data-attributt
-- [ ] UI-testene går som før
+- [x] `handlers.act(system, handling, a, b, { info, done })` med tabellen `ACTIONS` i main.js (romselskap, konsern, fotball, Privat) i stedet for `personalAction`, `groupAction`, `spaceAction`, `footballAction`, `spaceUndo`, `groupUndo`, `personalUndo` og `footballBuyStar/Hire/Budget`
+- [x] `undo` (tekst eller funksjon, null = ikke denne gangen) pakker handlingen i `undoable`, `ask` spør med `UIKit.ask`, `big` spør med `UIKit.bigBuy`. Spørsmålene for fotball og Privat er flyttet fra visningen til tabellen. Knappene i fotball, Privat og investeringene har `data-act="system:handling"` (`UIKit.actButton`); konsernets `data-action` står, fordi den også styrer visningen
+- [x] UI-testene går som før (646 av 646, med en ny test for at et klikk i investeringskortene bare kjøres én gang), logikktestene 627 av 627
 
 ## Fase 148 – Visningen: ui-group.js og ui.js delt opp
 - [ ] Flyselskapet til `ui-airline.js`, børsen (terminalen og kurslinja) til `ui-stock.js`, kartet og landskuffen til `ui-map.js`, rivalene og kjøp av rivaler til `ui-rivals.js`; ui-group.js (195 kB) beholder konserntabellen, selskapssiden og oppkjøp

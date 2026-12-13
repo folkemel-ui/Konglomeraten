@@ -90,11 +90,11 @@ var UIGroup = (function () {
           if (!rs || !rs.value) return;
           var who = rs.options[rs.selectedIndex].textContent, rl = Config.group.regions.find(function (r) { return r.id === b.dataset.arg; });
           UIKit.ask('Gjøre ' + who + ' til regiondirektør for ' + rl.label + '?' + (rs.value.indexOf('sub:') === 0 ? ' Selskapet direktøren kommer fra, står uten leder til du (eller regiondirektøren) ansetter en ny.' : ''),
-            { title: 'Regiondirektør', ok: 'Ansett' }, function () { handlers.group('region', b.dataset.arg, rs.value); });
+            { title: 'Regiondirektør', ok: 'Ansett' }, function () { handlers.act('group', 'region', b.dataset.arg, rs.value); });
           return;
         }
         if (a === 'region-close') {
-          UIKit.ask('Legge ned regionkontoret for ' + b.dataset.name + '? Regiondirektøren slutter.', { title: 'Regionkontor', ok: 'Legg ned', danger: true }, function () { handlers.group('regionClose', b.dataset.arg); });
+          UIKit.ask('Legge ned regionkontoret for ' + b.dataset.name + '? Regiondirektøren slutter.', { title: 'Regionkontor', ok: 'Legg ned', danger: true }, function () { handlers.act('group', 'regionClose', b.dataset.arg); });
           return;
         }
         // Fase 74: flyselskapet
@@ -108,16 +108,16 @@ var UIGroup = (function () {
           UIKit.ask('By ' + H.fmt(tp.price) + ' for hele ' + rr.name + ' (' + Math.round(tp.premium * 100) + ' % over verdien)?' +
             (tp.share ? ' Du eier ' + Math.round(tp.share * 1000) / 10 + ' % fra før, så du betaler bare for resten.' : '') +
             '\n\nStyret svarer innen ' + Config.rivals.takeover.days + ' dager, og sjansen for ja er rundt ' + Math.round(tp.chance * 20) * 5 + ' %. De kan også komme med motbud eller hente en hvit ridder. Pengene trekkes først når handelen er klar.',
-            { title: 'Bud på ' + rr.name, ok: 'Legg inn bud' }, function () { handlers.group('rivalBid', rb[0], rb[1]); });
+            { title: 'Bud på ' + rr.name, ok: 'Legg inn bud' }, function () { handlers.act('group', 'rivalBid', rb[0], rb[1]); });
           return;
         }
-        if (a === 'rival-withdraw') { handlers.group('rivalWithdraw'); return; }
+        if (a === 'rival-withdraw') { handlers.act('group', 'rivalWithdraw'); return; }
         if (a === 'bulk' && lastState) { askBulk(b.dataset.arg); return; }
         if (a === 'select-market') { selectedMarket = b.dataset.market; if (lastState) render(lastState); return; }
         if (a === 'clear-filter') { filterMarket = null; filterSector = null; if (lastState) render(lastState); return; }
         if (a === 'pay-overdue') { handlers.payOverdue(); return; }   // fase 45
         if (a === 'to-bills') { UI.goTo('drift', 'cashflow'); return; }
-        if (a === 'group-name') { handlers.group('groupName', $('group-name').value); return; }   // fase 45
+        if (a === 'group-name') { handlers.act('group', 'groupName', $('group-name').value); return; }   // fase 45
         if (a === 'subs-more') { subsLimit = Infinity; subsKey = null; if (lastState) render(lastState); return; }   // fase 31
         if (a === 'group-toggle') { setGroupOpen(b.dataset.key, !groupOpen(b.dataset.key)); subsKey = null; if (lastState) render(lastState); return; }   // fase 125
         if (a === 'group-all') { setAllGroups(b.dataset.keys.split(','), b.dataset.arg === 'open'); subsKey = null; if (lastState) render(lastState); return; }
@@ -137,19 +137,18 @@ var UIGroup = (function () {
         }
         if (a.indexOf('space-') === 0) {
           var sa = a.slice(6);
-          if (sa === 'found') { UIKit.ask('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Romselskap', ok: 'Start' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
+          if (sa === 'found') { UIKit.ask('Starte ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Romselskap', ok: 'Start' }, function () { handlers.act('space', sa, b.dataset.arg); }); return; }
           if (sa === 'mine' || sa === 'solar' || sa === 'city') {   // fase 38: store beløp – spør først
             var fc = Config.space.frontier, cost38 = sa === 'mine' ? fc.asteroids.ship.cost : sa === 'solar' ? fc.solar.cost : Frontier.extra(b.dataset.arg).cost;
             var what = sa === 'mine' ? 'Sende et gruveskip' : sa === 'solar' ? 'Bygge et solkraftverk i bane' : 'Bygge ' + Frontier.extra(b.dataset.arg).label.toLowerCase() + ' på månen';
-            UIKit.ask(what + ' for ' + H.fmt(cost38) + '?', { title: 'Romselskapet', ok: 'Ja' }, function () { handlers.space(sa, b.dataset.arg); });
+            UIKit.ask(what + ' for ' + H.fmt(cost38) + '?', { title: 'Romselskapet', ok: 'Ja' }, function () { handlers.act('space', sa, b.dataset.arg); });
             return;
           }
-          if (sa === 'launch') { UIKit.ask('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.', { title: 'Oppskyting', ok: 'Skyt opp' }, function () { handlers.space(sa, b.dataset.arg); }); return; }
-          if (sa === 'develop' || sa === 'retest' || sa === 'build') { handlers.spaceUndo(sa, b.dataset.arg); return; }   // fase 67: kan angres
-          handlers.space(sa, b.dataset.arg);
+          if (sa === 'launch') { UIKit.ask('Skyte opp raketten? Sjansen for å lykkes er ' + b.dataset.value + '.', { title: 'Oppskyting', ok: 'Skyt opp' }, function () { handlers.act('space', sa, b.dataset.arg); }); return; }
+          handlers.act('space', sa, b.dataset.arg);
           return;
         }
-        if (a === 'patent-best') { handlers.groupUndo('patentBest'); return; }
+        if (a === 'patent-best') { handlers.act('group', 'patentBest'); return; }
         if (a === 'patents-all') { patentsAll = !patentsAll; patentsKey = null; if (lastState) renderPatents(lastState); return; }   // fase 122
         // Fase 104: den nye byen
         if (a === 'city-site') { citySite = b.dataset.arg; if (cityName === null || lastState && NewCity.sites().some(function (s) { return NewCity.suggestName(lastState, s.id) === cityName; })) cityName = null; cityKey = null; if (lastState) renderNewCity(lastState); return; }
@@ -158,13 +157,13 @@ var UIGroup = (function () {
           if (cp.problem) { UI.toast(cp.problem, 'warn'); return; }
           UIKit.ask('Grunnlegge ' + String(cityName).trim() + ' ' + cp.site.label.charAt(0).toLowerCase() + cp.site.label.slice(1) + '? Første etappe koster ' + H.fmt(cp.first) +
             ', og hele byen rundt ' + H.fmt(cp.budget) + ' over ' + String(cp.years).replace('.', ',') + ' år. Hver etappe betales fra kassa når den starter.',
-            { title: 'Ny by', ok: 'Grunnlegg' }, function () { handlers.groupUndo('cityFound', citySite, String(cityName).trim()); });
+            { title: 'Ny by', ok: 'Grunnlegg' }, function () { handlers.act('group', 'cityFound', citySite, String(cityName).trim()); });
           return;
         }   // fase 99: kan angres
         // Fase 64: børsnotering, emisjon og tilbakekjøp spør med tallene; utbytte kan angres.
         if ((a === 'ipo' || a === 'issue' || a === 'buyback' || a === 'dividend') && lastState) {
           var st64 = lastState, pct64 = Engine.formatPercent, sh64 = UIKit.short;
-          if (a === 'dividend') { handlers.groupUndo('dividend'); return; }
+          if (a === 'dividend') { handlers.act('group', 'dividend'); return; }
           var q64, t64, ok64;
           if (a === 'ipo') {
             var ip = Stock.ipoPlan(st64, Number(b.dataset.arg));
@@ -183,7 +182,7 @@ var UIGroup = (function () {
             q64 = 'Kjøpe tilbake ' + Engine.num(bp.shares) + ' aksjer for ca. ' + sh64(bp.cost) + '? Eierandelen din stiger fra ' + pct64(st64.ownership) + ' til ' + pct64(bp.ownership) + ', og pengene går ut av kassa.';
             t64 = 'Tilbakekjøp'; ok64 = 'Kjøp tilbake';
           }
-          UIKit.ask(q64, { title: t64, ok: ok64 }, function () { handlers.group(a, b.dataset.arg); });
+          UIKit.ask(q64, { title: t64, ok: ok64 }, function () { handlers.act('group', a, b.dataset.arg); });
           return;
         }
         // Fase 36: børsnotering, tilbakekjøp og fusjon spør først.
@@ -206,25 +205,25 @@ var UIGroup = (function () {
               ' og sparer ca. ' + fmt36(Math.max(0, mp.savings)) + ' i måneden i faste kostnader. Den beste lederen blir.';
             t36 = 'Fusjon'; ok36 = 'Slå sammen';
           }
-          UIKit.ask(q36, { title: t36, ok: ok36 }, function () { handlers.group(a, Number(b.dataset.id), b.dataset.arg2 ? Number(b.dataset.arg2) : undefined); });
+          UIKit.ask(q36, { title: t36, ok: ok36 }, function () { handlers.act('group', a, Number(b.dataset.id), b.dataset.arg2 ? Number(b.dataset.arg2) : undefined); });
           return;
         }
         if (a === 'sell') {
           var sellId = b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, sellArg2 = b.dataset.arg2;
           UIKit.ask('Selge ' + b.dataset.name + ' for ' + b.dataset.value + '?', { title: 'Selge selskapet', ok: 'Selg', danger: true }, function () {
-            handlers.group('sell', sellId, sellArg2);
+            handlers.act('group', 'sell', sellId, sellArg2);
           });
           return;
         }
-        if (a === 'mars-order') { handlers.groupUndo('marsOrder', marsSector); return; }   // fase 107
+        if (a === 'mars-order') { handlers.act('group', 'marsOrder', marsSector); return; }   // fase 107
         if (a === 'establish') {
           var sel = $('establish-sector');
-          handlers.group('establish', sel.value, selectedMarket);
+          handlers.act('group', 'establish', sel.value, selectedMarket);
           return;
         }
         if (a === 'hire-best' && lastState) {
           var best = Group.bestDirector(lastState);
-          if (best) handlers.groupUndo('hireDirector', best.id, Number(b.dataset.id));
+          if (best) handlers.act('group', 'hireDirector', best.id, Number(b.dataset.id));
           return;
         }
         // Fase 63: å bytte ut en direktør spør først, og kan angres
@@ -232,7 +231,7 @@ var UIGroup = (function () {
           var target = $('director-target-' + b.dataset.id);
           if (!target || !target.value) return;
           var cand = lastState.directorCandidates.find(function (d) { return d.id === Number(b.dataset.id); }), tsub = Group.find(lastState, Number(target.value));
-          var hire = function () { handlers.groupUndo('hireDirector', Number(b.dataset.id), Number(target.value)); };
+          var hire = function () { handlers.act('group', 'hireDirector', Number(b.dataset.id), Number(target.value)); };
           if (cand && tsub && tsub.director) {
             UIKit.ask('Bytte ut ' + tsub.director.name + ' ' + H.stars(tsub.director.skill) + ' med ' + cand.name + ' ' + H.stars(cand.skill) + ' i ' + tsub.name + '? ' +
               tsub.director.name.split(' ')[0] + ' slutter.', { title: 'Ny direktør', ok: 'Bytt ut' }, hire);
@@ -248,7 +247,7 @@ var UIGroup = (function () {
             if (!cp) return;
             UIKit.ask('Kjøpe ' + cp.name + ' for ' + H.fmt(pl63.price) + ' og slå det sammen med ' + st63.business.name + '? Du får kundene deres (ca. +' +
               pl63.customers + ' % kunder), og konkurrenten forsvinner. Det kan ikke angres.', { title: 'Kjøp og slå sammen', ok: 'Kjøp og slå sammen' }, function () {
-              handlers.group('buyComp', id63, 'merge');
+              handlers.act('group', 'buyComp', id63, 'merge');
             });
             return;
           }
@@ -267,24 +266,24 @@ var UIGroup = (function () {
             price63 = pq.price; what63 = cq.name + ' som datterselskap';
             res63 = 'Ventet resultat uten leder ca. ' + signed(pq.keep.none) + ' i måneden.';
           }
-          var go63 = function () { handlers.groupUndo(a, id63, arg63); };
+          var go63 = function () { handlers.act('group', a, id63, arg63); };
           if (Group.bigBuy(st63, price63)) {
             UIKit.ask('Kjøpe ' + what63 + ' for ' + H.fmt(price63) + '? Det er ' + Math.round(price63 / Math.max(1, st63.money) * 100) + ' % av kassa. ' + res63,
               { title: 'Stort oppkjøp', ok: 'Kjøp' }, go63);
           } else go63();
           return;
         }
-        handlers.group(a, b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, b.dataset.arg2);
+        handlers.act('group', a, b.dataset.id ? Number(b.dataset.id) : b.dataset.arg, b.dataset.arg2);
       });
       // Fase 29: rader som er knapper (rivalene) kan også velges med Enter og mellomrom.
       panel.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target.id === 'group-name') { e.preventDefault(); handlers.group('groupName', e.target.value); return; }
+        if (e.key === 'Enter' && e.target.id === 'group-name') { e.preventDefault(); handlers.act('group', 'groupName', e.target.value); return; }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[role="button"][data-action]')) { e.preventDefault(); e.target.click(); }
       });
       panel.addEventListener('change', function (e) {
-        if (e.target.dataset.manage) { holdOrder(Number(e.target.dataset.manage)); handlers.group('manage', Number(e.target.dataset.manage), e.target.value); }
-        if (e.target.id === 'air-auto-price') { handlers.group('airAuto', null, e.target.checked ? 'on' : 'off'); return; }   // fase 103
-        if (e.target.dataset.regionAuto) { handlers.group('regionAuto', e.target.dataset.region, e.target.dataset.regionAuto + ':' + (e.target.checked ? 'on' : 'off')); return; }   // fase 68
+        if (e.target.dataset.manage) { holdOrder(Number(e.target.dataset.manage)); handlers.act('group', 'manage', Number(e.target.dataset.manage), e.target.value); }
+        if (e.target.id === 'air-auto-price') { handlers.act('group', 'airAuto', null, e.target.checked ? 'on' : 'off'); return; }   // fase 103
+        if (e.target.dataset.regionAuto) { handlers.act('group', 'regionAuto', e.target.dataset.region, e.target.dataset.regionAuto + ':' + (e.target.checked ? 'on' : 'off')); return; }   // fase 68
         if (e.target.id === 'subs-sort' && lastState) { sortKey = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-group' && lastState) { groupBy = e.target.value; e.target.blur(); render(lastState); }
         if (e.target.id === 'subs-market' && lastState) { filterMarket = e.target.value || null; e.target.blur(); render(lastState); }
@@ -1949,7 +1948,7 @@ var UIGroup = (function () {
       : 'Utvide ' + plan.items.length + ' selskaper for ' + fmt(plan.cost) + ' til sammen?' +
         (plan.left ? ' ' + plan.left + ' til har overskudd, men pengene rekker ikke.' : '');
     UIKit.ask(text + '\n\n' + lines.join('\n'), { title: kind === 'directors' ? 'Ansett direktører' : 'Utvid selskapene', ok: kind === 'directors' ? 'Ansett' : 'Utvid' },
-      function () { handlers.group('bulk', kind); });
+      function () { handlers.act('group', 'bulk', kind); });
   }
 
   // ---------- Fase 29: kursgraf med hendelser ----------
@@ -2767,34 +2766,34 @@ var UIGroup = (function () {
     var st = lastState, A = Airline;
     if (a === 'air-start') {
       UIKit.ask('Starte ' + A.name(st) + ' for ' + fmt(Config.airline.startCost) + ' fra kassa? Deretter kjøper du fly og åpner ruter. Faste kostnader: ' +
-        fmt(Config.airline.overhead) + ' i måneden pluss vedlikehold per fly.', { title: 'Flyselskap', ok: 'Start' }, function () { handlers.groupUndo('airStart'); });
+        fmt(Config.airline.overhead) + ' i måneden pluss vedlikehold per fly.', { title: 'Flyselskap', ok: 'Start' }, function () { handlers.act('group', 'airStart'); });
       return;
     }
     if (a === 'air-buy') {
       var t = A.type(b.dataset.arg);
       UIKit.ask('Kjøpe et ' + t.label.toLowerCase() + ' for ' + fmt(t.price) + '? ' + t.seats + ' seter, rekkevidde ' + Engine.num(t.range) + ' km, vedlikehold ' + fmt(t.maintenance) + '/mnd.',
-        { title: 'Kjøp fly', ok: 'Kjøp' }, function () { handlers.groupUndo('airBuy', t.id); });
+        { title: 'Kjøp fly', ok: 'Kjøp' }, function () { handlers.act('group', 'airBuy', t.id); });
       return;
     }
     if (a === 'air-lease') {
       var tl = A.type(b.dataset.arg), first = A.leaseRent(st, { type: tl.id, lease: { start: st.day } }, 0);
       UIKit.ask('Leie et ' + tl.label.toLowerCase() + ' for ' + fmt(first) + ' i måneden? Leien stiger ' + Math.round(Config.airline.lease.growth * 100) +
         ' % av startleien hver måned (etter to år ' + fmt(A.leaseRent(st, { type: tl.id, lease: { start: st.day } }, 24)) + '). Å levere det tilbake koster ' +
-        Config.airline.lease.returnMonths + ' måneders leie.', { title: 'Lei fly', ok: 'Lei' }, function () { handlers.groupUndo('airLease', tl.id); });
+        Config.airline.lease.returnMonths + ' måneders leie.', { title: 'Lei fly', ok: 'Lei' }, function () { handlers.act('group', 'airLease', tl.id); });
       return;
     }
     if (a === 'air-return') {
       var tr = A.type(b.dataset.arg);
       UIKit.ask('Levere tilbake et leid ' + tr.label.toLowerCase() + '? Det koster ' + fmt(A.returnCost(st, tr.id)) + '.', { title: 'Lever tilbake', ok: 'Lever tilbake', danger: true },
-        function () { handlers.group('airReturn', tr.id); });
+        function () { handlers.act('group', 'airReturn', tr.id); });
       return;
     }
     if (a === 'air-hedge') {
       UIKit.ask('Sikre drivstoffprisen på ' + pctTxt(st.airline.fuel) + ' av normalt i ett år for ' + fmt(A.hedgeFee(st)) + '?', { title: 'Sikring av drivstoff', ok: 'Sikre' },
-        function () { handlers.groupUndo('airHedge'); });
+        function () { handlers.act('group', 'airHedge'); });
       return;
     }
-    if (a === 'air-unhedge') { handlers.group('airUnhedge'); return; }
+    if (a === 'air-unhedge') { handlers.act('group', 'airUnhedge'); return; }
     if (a === 'air-name') { airNaming = Number(b.dataset.arg); airFleetOpen = true; airKey = null; renderAirline(st);
       var inp = $('air-name-input'); if (inp) inp.focus(); return; }
     if (a === 'air-name-cancel') { blurName(); airNaming = null; airKey = null; renderAirline(st); return; }
@@ -2804,37 +2803,37 @@ var UIGroup = (function () {
       var pid = airNaming;
       blurName();
       airNaming = null; airKey = null;
-      handlers.groupUndo('airName', pid + ':' + nm.trim());
+      handlers.act('group', 'airName', pid + ':' + nm.trim());
       return;
     }
     if (a === 'air-sell') {
       var ts = A.type(b.dataset.arg);
       UIKit.ask('Selge det eldste egne ' + ts.label.toLowerCase() + 'et?', { title: 'Selg fly', ok: 'Selg', danger: true },
-        function () { handlers.group('airSell', ts.id); });
+        function () { handlers.act('group', 'airSell', ts.id); });
       return;
     }
     if (a === 'air-suggest') { var sg = A.suggest(st, airTo, airType); airType = sg.type; airWeekly = sg.weekly; airPrice = sg.price; airKey = null; render(st); return; }
     if (a === 'air-open') {
       var p = A.routePlan(st, airTo, airType, airWeekly, airPrice);
       if (p.problem) return;
-      handlers.groupUndo('airRoute', airTo, [p.type, p.weekly, p.price].join(':'));
+      handlers.act('group', 'airRoute', airTo, [p.type, p.weekly, p.price].join(':'));
       airTo = null; airPicked = false; airWeekly = null; airPrice = null; airKey = null;
       return;
     }
     if (a === 'air-more' || a === 'air-less') {
       var r = A.route(st, Number(b.dataset.arg));
-      if (r) handlers.groupUndo('airSet', r.id, [r.type, r.weekly + (a === 'air-more' ? 1 : -1), r.price].join(':'));
+      if (r) handlers.act('group', 'airSet', r.id, [r.type, r.weekly + (a === 'air-more' ? 1 : -1), r.price].join(':'));
       return;
     }
     if (a === 'air-pane') { UIKit.showPane(b.dataset.paneBtn); return; }   // fase 126
-    if (a === 'air-price-all') { handlers.groupUndo('airPriceAll'); return; }   // fase 103: kan angres
+    if (a === 'air-price-all') { handlers.act('group', 'airPriceAll'); return; }   // fase 103: kan angres
     if (a === 'air-price') {
       var r2 = A.route(st, Number(b.dataset.arg));
-      if (r2) handlers.groupUndo('airSet', r2.id, [r2.type, r2.weekly, A.bestPrice(st, r2.to, r2.type, r2.weekly)].join(':'));
+      if (r2) handlers.act('group', 'airSet', r2.id, [r2.type, r2.weekly, A.bestPrice(st, r2.to, r2.type, r2.weekly)].join(':'));
       return;
     }
     if (a === 'air-close') {
-      UIKit.ask('Legge ned ruten til ' + b.dataset.name + '?', { title: 'Legg ned rute', ok: 'Legg ned', danger: true }, function () { handlers.group('airClose', b.dataset.arg); });
+      UIKit.ask('Legge ned ruten til ' + b.dataset.name + '?', { title: 'Legg ned rute', ok: 'Legg ned', danger: true }, function () { handlers.act('group', 'airClose', b.dataset.arg); });
     }
   }
   // Teksten under skjemaet for ny rute (oppdateres når du skriver, uten å tegne kortet på nytt).

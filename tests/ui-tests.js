@@ -264,11 +264,13 @@
       // 5d3. Investeringer i Privatliv (fase 16–17)
       w.document.querySelector('[data-tab-button="privat"]').click();
       var inv = w.document.getElementById('investments');
-      var dep = inv.querySelector('[data-iaction="deposit"]:not([disabled])');
+      var dep = inv.querySelector('[data-act="personal:deposit"]:not([disabled])');
       if (dep) dep.click();
       // Fase 58: innskudd i fond gir et varsel med «Angre»
       var undo58 = Array.prototype.filter.call(w.document.querySelectorAll('#toasts .undo-toast'), function (t) { return /Satt inn .+ i /.test(t.textContent); });
       report('Fase 58: innskudd i fond kan angres', !dep || undo58.length === 1, undo58.map(function (t) { return t.textContent; }).join(' | '));
+      // Fase 147: kortet er også et Privat-kort, men klikket skal bare kjøres én gang
+      report('Fase 147: ett klikk gir ett innskudd', !dep || (undo58.length === 1 && !/\d×/.test(undo58[0].textContent)), undo58.map(function (t) { return t.textContent; }).join(' | '));
       report('Investeringer vises og kan brukes', inv.querySelectorAll('.vcard').length === w.Config.investments.funds.length && w.__errors.length === 0,
         text(w, 'investments-summary'));
       report('Hvert fond har en minigraf', inv.querySelectorAll('.vcard svg.sparkline').length === w.Config.investments.funds.length);
@@ -283,7 +285,7 @@
       report('Boligene grupperes etter land', inv.querySelectorAll('.group-head').length === 2, inv.querySelectorAll('.group-head').length + ' grupper');
       inv.querySelector('[data-iaction="pick-type"][data-arg="feriebolig"]').click();
       inv.querySelector('[data-iaction="pick-market"][data-arg="japan"]').click();
-      report('Valgt boligtype og land huskes', /feriebolig i Japan/.test(inv.querySelector('[data-iaction="buyProperty"]').textContent));
+      report('Valgt boligtype og land huskes', /feriebolig i Japan/.test(inv.querySelector('[data-act="personal:buyProperty"]').textContent));
       // Fase 58: tallene står synlig på boligkortet, lån og salg er egne knapper, og landene viser prisnivå og valuta
       var tag58 = inv.querySelector('[data-iaction="pick-market"][data-arg="japan"] .pick-chip-sub');
       report('Fase 58: landene viser prisnivå og valuta', !!tag58 && /^[+−±]\d+ % · [A-Z]{3}$/.test(tag58.textContent), tag58 ? tag58.textContent : 'mangler');
@@ -293,24 +295,24 @@
         /^Netto ca\. .+\/mnd etter tomgang og vedlikehold.* \(.+ % i året\)$/.test(home58.querySelector('.vc-net').textContent),
         home58 ? home58.querySelector('.vc-extra').textContent : 'mangler');
       report('Fase 58: lån og salg står som egne knapper', !!home58 && !home58.querySelector('details.more-menu') &&
-        !!home58.querySelector('.vc-actions > [data-iaction="sellProperty"]') && !!home58.querySelector('.vc-actions > [data-iaction="borrow"], .vc-actions > [data-iaction="repay"]'));
+        !!home58.querySelector('.vc-actions > [data-act="personal:sellProperty"]') && !!home58.querySelector('.vc-actions > [data-act="personal:borrow"], .vc-actions > [data-act="personal:repay"]'));
       report('Fase 58: oppussingen sier hva den gir (eller hvorfor ikke)', !!home58 && /Pusse opp for .+: \+.+ i verdi|Oppussing: /.test(home58.querySelector('.vc-note').textContent),
         home58 ? home58.querySelector('.vc-note').textContent : '');
       // Fase 18: utbygging, samling, markedet og utbytte
-      var plots = inv.querySelectorAll('[data-iaction="buyPlot"]');
+      var plots = inv.querySelectorAll('[data-act="personal:buyPlot"]');
       report('Bygg selv viser prosjekttypene', plots.length === w.Config.investments.projects.length, plots.length + ' typer');
       if (plots[0]) plots[0].click();
-      report('Kjøpt tomt vises med «Start bygging»', !!inv.querySelector('.vcard.project [data-iaction="startBuild"]') && w.__errors.length === 0);
-      inv.querySelector('[data-iaction="startBuild"]').click();
+      report('Kjøpt tomt vises med «Start bygging»', !!inv.querySelector('.vcard.project [data-act="personal:startBuild"]') && w.__errors.length === 0);
+      inv.querySelector('[data-act="personal:startBuild"]').click();
       if (visible(w, 'confirm')) w.document.getElementById('confirm-ok').click();   // fase 47: store kjøp spør først
       report('Byggingen starter og viser framdrift', !!inv.querySelector('.vcard.stage-bygger .vc-extra'));
       inv.querySelector('[data-inv-tab="samling"]').click();
-      var lots = inv.querySelectorAll('[data-iaction="buyLot"]');
+      var lots = inv.querySelectorAll('[data-act="personal:buyLot"]');
       report('Samling viser månedens auksjon', lots.length === w.Config.investments.lotsPerMonth, lots.length + ' objekter');
       report('Fase 58: auksjonen sier at verdien kommer etter kjøpet', Array.prototype.some.call(inv.querySelectorAll('.vc-note'), function (n) { return /Verdien ser du først etter kjøpet|privat formue/i.test(n.textContent); }));
-      var lot = inv.querySelector('[data-iaction="buyLot"]:not([disabled])');
+      var lot = inv.querySelector('[data-act="personal:buyLot"]:not([disabled])');
       if (lot) lot.click();
-      report('Samleobjekt kan kjøpes', inv.querySelectorAll('.vcard.collectible').length === 1 && !!inv.querySelector('[data-iaction="sellCollectible"]'));
+      report('Samleobjekt kan kjøpes', inv.querySelectorAll('.vcard.collectible').length === 1 && !!inv.querySelector('[data-act="personal:sellCollectible"]'));
       report('Markedet vises i porteføljen', /Markedet:/.test(text(w, 'portfolio-market')) && /Boliglån/.test(text(w, 'portfolio-market')), text(w, 'portfolio-market'));
       inv.querySelector('[data-inv-tab="oppstart"]').click();
       report('Oppstart viser historikk', inv.querySelectorAll('.startup-log li').length === 1);
@@ -634,13 +636,13 @@
       w.UI.showTab('privat');
       w.UIPersonal.render(fs);
       report('Veldedighet: fire formål med gaveknapper', w.document.querySelectorAll('#charity-causes .vcard').length === 4 &&
-        w.document.querySelectorAll('#charity-causes [data-paction="give"]:not([disabled])').length > 0);
-      report('Stiftelse kan opprettes', !!w.document.querySelector('#charity-foundation [data-paction="fund"]:not([disabled])'));
+        w.document.querySelectorAll('#charity-causes [data-act="personal:give"]:not([disabled])').length > 0);
+      report('Stiftelse kan opprettes', !!w.document.querySelector('#charity-foundation [data-act="personal:fund"]:not([disabled])'));
       // Fase 59: samfunn og veldedighet på ett sted, med synlige effekter
       var sec59 = w.document.getElementById('society').closest('section');
       report('Fase 59: samfunnsrollene står under «Samfunn»', sec59.dataset.sub === 'engasjement' &&
         /Samfunn/.test(w.document.querySelector('[data-psub-btn="engasjement"]').textContent));
-      var gives59 = Array.prototype.map.call(w.document.querySelectorAll('#charity-causes [data-paction="give"]'), function (b) { return b.textContent; });
+      var gives59 = Array.prototype.map.call(w.document.querySelectorAll('#charity-causes [data-act="personal:give"]'), function (b) { return b.textContent; });
       report('Fase 59: gavene er pene tall med prosent', gives59.length > 0 && gives59.every(function (t) { return /^Gi (\d+ k|\d+(,\d)? mill\.) \(\d+(,\d)? %\)$/.test(t); }), gives59.slice(0, 3).join(' | '));
       report('Fase 59: gaven sier hva den gir', /: \+[\d,]+ omdømme til deg/.test(text(w, 'charity-causes')), text(w, 'charity-causes').slice(0, 160));
       report('Fase 59: stiftelsen har eget beløp, uten doble punktum', !!w.document.querySelector('#charity-foundation #foundation-amount') && !/\.\./.test(text(w, 'charity-foundation')),
@@ -778,7 +780,7 @@
       fbs.personalWealth = 5e7;
       w.UI.showTab('privat');
       w.UIPersonal.render(fbs);
-      report('Fotball: tre klubber til salgs', w.document.querySelectorAll('#football-main [data-fb="buy"]:not([disabled])').length === 3 &&
+      report('Fotball: tre klubber til salgs', w.document.querySelectorAll('#football-main [data-act="football:buy"]:not([disabled])').length === 3 &&
         w.document.getElementById('football-team-card').hidden);
       w.Football.buy(fbs, 'sentrum');
       w.Football.hireCoach(fbs, fbs.football.coaches[0].id);
@@ -793,11 +795,11 @@
         w.getComputedStyle(fbb87.querySelector('.fb-score')).fontSize);
       report('Fase 87: vanlige kort er som før (ikke terminal eller plakat)', w.getComputedStyle(w.document.getElementById('football-team-card')).backgroundColor === w.getComputedStyle(w.document.querySelector('#layout > .card:not(#stock-card):not(#ov-news-card)')).backgroundColor);
       report('Fotball: tabell med 14 lag og klubbkonto', w.document.querySelectorAll('#football-main .league-table tbody tr').length === 14 &&
-        w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-eco [data-fb="deposit"]'),
+        w.document.querySelectorAll('#football-main .league-table tr.me').length === 1 && !!w.document.querySelector('#football-eco [data-act="football:deposit"]'),
         text(w, 'football-summary'));
       report('Fotball: laget – budsjett, trener, anlegg og salg', !w.document.getElementById('football-team-card').hidden &&
-        !!w.document.querySelector('#football-team [data-fbudget]') && !!w.document.querySelector('#football-team [data-fb="fire"]') &&
-        w.document.querySelectorAll('#football-fac .mega-tile').length === 4 && !!w.document.querySelector('#football-eco [data-fb="sell"]'));
+        !!w.document.querySelector('#football-team [data-fbudget]') && !!w.document.querySelector('#football-team [data-act="football:fire"]') &&
+        w.document.querySelectorAll('#football-fac .mega-tile').length === 4 && !!w.document.querySelector('#football-eco [data-act="football:sell"]'));
       // Fase 35: nøkkeltall, resultattavle, kampprogram, faner i kortet, stadion, sponsorer og økonomi
       report('Fotball 35: fire nøkkeltall og resultattavle', w.document.querySelectorAll('#football-kpis .kpi-card').length === 4 &&
         !!w.document.querySelector('#football-board .fb-board .fb-score'), text(w, 'football-board'));
@@ -805,10 +807,10 @@
       report('Fotball 35: stadion som bilde med tribunestolpe', !!w.document.querySelector('#football-fac svg.fb-stadium') &&
         w.document.querySelectorAll('#football-fac .fb-stand-bar .seg').length === 3);
       w.document.querySelector('[data-fac-pick="training"]').click();
-      report('Fotball 35: ruta for treningsanlegget viser byggeknappen', !!w.document.querySelector('#football-fac .fb-fac-detail [data-fb="facility"][data-arg="training"]'),
+      report('Fotball 35: ruta for treningsanlegget viser byggeknappen', !!w.document.querySelector('#football-fac .fb-fac-detail [data-act="football:facility"][data-arg="training"]'),
         text(w, 'football-fac').slice(0, 120));
       report('Fotball 35: navnerett, draktreklame og supporterklubb', !!w.document.querySelector('#football-spons [data-fnaming]') &&
-        !!w.document.querySelector('#football-spons [data-fshirt]') && !!w.document.querySelector('#football-spons [data-fb="supporters"]'));
+        !!w.document.querySelector('#football-spons [data-fshirt]') && !!w.document.querySelector('#football-spons [data-act="football:supporters"]'));
       report('Fotball 35: inntekter og kostnader som stolper', w.document.querySelectorAll('#football-eco .fb-flow-row').length >= 3);
       w.document.querySelector('[data-pane-btn="fb-pane-fac"]').click();
       report('Fotball 35: fanene i kortet bytter innhold', !w.document.getElementById('fb-pane-fac').hidden && w.document.getElementById('fb-pane-team').hidden);
@@ -826,7 +828,7 @@
       report('Fotball: begge kortene i undermenyen', !!w.document.querySelector('[data-subnav="football-card"]') && !!fbChip && !fbChip.hidden);
       // Fase 34: farlige handlinger ligger bak «⋯», og menyen holder seg åpen når kortet tegnes på nytt
       var fbMenu = w.document.querySelector('#football-team details.more-menu');
-      report('Fotball: «Spark» ligger i «⋯»-menyen', !!fbMenu && !!fbMenu.querySelector('[data-fb="fire"]'));
+      report('Fotball: «Spark» ligger i «⋯»-menyen', !!fbMenu && !!fbMenu.querySelector('[data-act="football:fire"]'));
       if (fbMenu) {
         fbMenu.querySelector('summary').click();
         w.UI.render(fbs);
@@ -847,14 +849,14 @@
       var c57 = g57.football;
       c57.stars.push({ id: 7001, name: 'Testa Stjerne', boost: 4, wage: 20000, age: 25, retire: 33, goals: 0 });
       w.UIPersonal.render(g57);
-      report('Fase 57: markedet er fylt når klubben kjøpes i vinduet', w.document.querySelectorAll('#football-team [data-fb="buyStar"]').length === c57.market.length &&
+      report('Fase 57: markedet er fylt når klubben kjøpes i vinduet', w.document.querySelectorAll('#football-team [data-act="football:buyStar"]').length === c57.market.length &&
         c57.market.length > 0 && !/Ingen spillere/.test(text(w, 'football-team')), c57.market.length + ' spillere');
       report('Fase 57: lagstyrken viser «mål», ikke «mot»', /mål \d+/.test(text(w, 'football-kpis')) && !/mot \d+/.test(text(w, 'football-kpis')), text(w, 'football-kpis'));
       report('Fase 57: lagstyrken som liten oversikt', w.document.querySelectorAll('#football-team .fb-str-parts li').length >= 3 &&
         !!w.document.querySelector('#football-team .fb-str-parts li.sum') && /nærmer seg målet uke for uke/.test(text(w, 'football-team')));
       var fx57 = w.document.querySelector('#football-main .fb-fx-str');
       report('Fase 57: kampprogrammet viser «styrke N» med farge', !!fx57 && /^styrke \d+$/.test(fx57.textContent) && /good|bad|muted/.test(fx57.className), fx57 ? fx57.textContent : 'mangler');
-      var sell57 = w.document.querySelector('#football-team [data-fb="sellStar"]');
+      var sell57 = w.document.querySelector('#football-team [data-act="football:sellStar"]');
       sell57.click();
       var conf57 = w.document.getElementById('confirm');
       report('Fase 57: salg av stjerne spør først', !conf57.classList.contains('hidden') && /Testa Stjerne/.test(text(w, 'confirm-text')), text(w, 'confirm-text'));
@@ -862,7 +864,7 @@
       report('Fase 57: «Avbryt» lar spilleren bli', conf57.classList.contains('hidden') && c57.stars.length === 1);
       c57.account = 0;
       w.UIPersonal.render(g57);
-      var buy57 = w.document.querySelector('#football-team [data-fb="buyStar"]');
+      var buy57 = w.document.querySelector('#football-team [data-act="football:buyStar"]');
       report('Fase 57: grå kjøpsknapp sier hvorfor', buy57.disabled && /For lite på klubbkontoen/.test(buy57.title) &&
         !!w.document.querySelector('#football-team .fb-why.bad'), buy57.title);
       c57.fans = 50000; c57.account = 1e8;
@@ -871,11 +873,11 @@
       report('Fase 57: stadion viser hva neste trinn gir', /Neste trinn gir rundt .+ mer per hjemmekamp\. Med konsertene .+ betaler trinnet seg på ca\. \d+ måneder/.test(text(w, 'football-fac')), text(w, 'football-fac').slice(0, 200));
       // Fase 131: nytt stadion
       report('Fase 131: før det gamle er fullt utbygd står bare en linje om nytt stadion', /Nytt stadion: når det gamle er fullt utbygd/.test(text(w, 'fb-arena-later')) &&
-        !w.document.querySelector('#football-fac [data-fb="arena"]'), text(w, 'fb-arena'));
+        !w.document.querySelector('#football-fac [data-act="football:arena"]'), text(w, 'fb-arena'));
       var lv131 = w.Config.football.stadium.levels, st131 = c57.stadium, acc131 = c57.account;
       c57.stadium = lv131; c57.account = 5e8;
       w.UIPersonal.render(g57);
-      var ab131 = w.document.querySelectorAll('#football-fac [data-fb="arena"]');
+      var ab131 = w.document.querySelectorAll('#football-fac [data-act="football:arena"]');
       var b40 = w.document.getElementById('fb-arena-40000'), b60 = w.document.getElementById('fb-arena-60000');
       report('Fase 131: tre størrelser, og den du ikke har råd til er grå og sier hvorfor', ab131.length === 3 && b40 && !b40.disabled && b60 && b60.disabled &&
         /Mangler/.test(b60.title) && /Mangler/.test(text(w, 'fb-arena-size-60000')) && /betaler seg på|Gir ikke mer/.test(text(w, 'fb-arena-size-40000')), text(w, 'fb-arena').slice(0, 240));
@@ -893,7 +895,7 @@
       w.UIPersonal.render(g57);
       var tile131 = w.document.querySelector('[data-fac-pick="stadium"]');
       report('Fase 131: ferdig – ruta sier «Nytt stadion» og bildet har plassene', !!c57.arena && /Nytt stadion/.test(tile131.textContent) &&
-        /nytt stadion/.test(w.document.querySelector('#football-fac svg.fb-stadium').getAttribute('aria-label')) && !w.document.querySelector('#football-fac [data-fb="arena"]'),
+        /nytt stadion/.test(w.document.querySelector('#football-fac svg.fb-stadium').getAttribute('aria-label')) && !w.document.querySelector('#football-fac [data-act="football:arena"]'),
         tile131.textContent);
       c57.arena = null; c57.arenaBuild = null; c57.stadium = st131; c57.account = acc131;
       w.UIPersonal.render(g57);
@@ -949,7 +951,7 @@
       report('Fase 57: cupkamp før trekningen har «?» og runden over', /Cupen, 1\. runde/.test(brd57.querySelector('.fb-board-head').textContent) &&
         brd57.querySelector('.fb-team.away').textContent === '?', brd57.textContent.slice(0, 100));
       report('Fase 57: vinduet stengt – salgsknappen er grå og sier hvorfor', (function () {
-        var b = w.document.querySelector('#football-team [data-fb="sellStar"]');
+        var b = w.document.querySelector('#football-team [data-act="football:sellStar"]');
         return !!b && b.disabled && /stengt.*juli/.test(b.title) && /Nye spillere kommer i juli/.test(text(w, 'football-team'));
       })(), text(w, 'football-team').slice(-200));
       w.UIPersonal.render(fbs);
@@ -1371,8 +1373,8 @@
       w.Rivals.ensure(g72); w.Rivals.buyStake(g72, 'tinde', 1e6);
       w.Charity.fund(g72, 4e7, 'utdanning'); w.Charity.setPrize(g72, true); w.Charity.build(g72, 'bibliotek');
       w.UI.showTab('privat'); w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
-      report('Fase 72: aksjene i rivalene vises med styreplass og salg', /styreplass/.test(text(w, 'stake-tinde')) && !!w.document.querySelector('#stake-tinde [data-paction="stakeSell"]') &&
-        w.document.querySelectorAll('#stake-buy [data-paction="stakeBuy"]:not(#stake-max)').length === 4, text(w, 'stakes'));
+      report('Fase 72: aksjene i rivalene vises med styreplass og salg', /styreplass/.test(text(w, 'stake-tinde')) && !!w.document.querySelector('#stake-tinde [data-act="personal:stakeSell"]') &&
+        w.document.querySelectorAll('#stake-buy [data-act="personal:stakeBuy"]:not(#stake-max)').length === 4, text(w, 'stakes'));
       // Fase 127: pengene inn og ut, og formuen måned for måned
       var card127 = w.document.getElementById('wallet-card'), port127 = w.document.getElementById('portfolio-card');
       report('Fase 127: «Pengene dine» står først i Penger og viser denne måneden', !!card127 && card127.dataset.sub === 'penger' && w.getComputedStyle(card127).display !== 'none' &&
@@ -1395,7 +1397,7 @@
       if (w.document.activeElement && w.document.activeElement.blur) w.document.activeElement.blur();
       w.UIPersonal.showSub('penger'); w.UI.render(g72, 0);
       var pw128 = g72.personalWealth, nice128 = w.Charity.nice;
-      var fundBtns128 = Array.prototype.filter.call(w.document.querySelectorAll('#investments [data-iaction="deposit"]'), function (b) { return !b.closest('.more-menu'); });
+      var fundBtns128 = Array.prototype.filter.call(w.document.querySelectorAll('#investments [data-act="personal:deposit"]'), function (b) { return !b.closest('.more-menu'); });
       var args128 = fundBtns128.map(function (b) { return b.dataset.arg; });
       report('Fase 128: innskuddene følger formuen (1 % og 10 %), med «Alt» og «Eget beløp» synlig', args128.indexOf(String(nice128(pw128 * 0.01))) >= 0 &&
         args128.indexOf(String(nice128(pw128 * 0.1))) >= 0 && args128.indexOf('all') >= 0 &&
@@ -2087,7 +2089,7 @@
       w.UIKit.bigBuy(g47, 2000000, 'en leilighet', function () { ran47 += 10; });
       var big47 = w.__lastQuestion;
       w.__lastQuestion = '';
-      var give47 = w.document.querySelector('[data-paction="give"]:not([disabled])');
+      var give47 = w.document.querySelector('[data-act="personal:give"]:not([disabled])');
       if (give47) give47.click();
       w.localStorage.removeItem('konglomerat-test-answer');
       report('Fase 47: små kjøp går rett gjennom, store kjøp spør først', ran47 === 1 && /^Kjøpe en leilighet for .* % av formuen din/.test(big47), big47);
@@ -2348,7 +2350,7 @@
       w.UI.render(s94, 0);
       w.document.querySelector('[data-tab-button="privat"]').click(); w.UIPersonal.showSub('penger'); w.UI.render(s94, 0);
       var st94 = w.document.getElementById('steward-balansert');
-      report('Fase 94: forvalteren har tre profiler og står av', !!st94 && w.document.querySelectorAll('[id^="steward-"][data-iaction="stewardStart"]').length === 3 &&
+      report('Fase 94: forvalteren har tre profiler og står av', !!st94 && w.document.querySelectorAll('[id^="steward-"][data-act="personal:stewardStart"]').length === 3 &&
         !w.document.getElementById('steward-stop') && !st94.disabled);
       w.Steward.start(s94, 'balansert');
       for (var d94 = 0; d94 < 32; d94++) { w.Engine.tick(s94); while (s94.decisions.length) w.Engine.resolveDecision(s94, s94.decisions[0].id, s94.decisions[0].choices[s94.decisions[0].choices.length - 1].id); }

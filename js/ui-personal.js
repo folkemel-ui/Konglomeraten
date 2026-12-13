@@ -51,17 +51,17 @@ var UIPersonal = (function () {
       // Fase 25: glider for lønn – endringen gjelder når du slipper.
       panel.addEventListener('change', function (e) {
         var r = e.target.closest('[data-salary-range]');
-        if (r) handlers.personal('salary', r.value);
+        if (r) handlers.act('personal', 'salary', r.value);
       });
       panel.addEventListener('input', function (e) {
         var r = e.target.closest('[data-salary-range]');
         if (r) { var v = r.parentNode.querySelector('.stepper .value'); if (v) v.textContent = H.fmt(Number(r.value)); }
       });
       panel.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-paction]');
-        if (!b || b.disabled) return;
-        var a = b.dataset.paction;
-        if (a === 'sell') { UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
+        // Fase 147: knappene har data-act="personal:…". Spørsmål, store kjøp og angring står i main.js.
+        var b = e.target.closest('[data-act]');
+        if (!b || b.disabled || e.investDone || UIInvest.owns(b)) return;   // investeringskortene har egen lytter
+        var a = b.dataset.act.replace(/^personal:/, '');
         if (a === 'fund' && b.dataset.amountFrom) {   // fase 59: eget beløp til stiftelsen
           var inp = document.getElementById(b.dataset.amountFrom), v59 = inp ? Math.round(Number(String(inp.value).replace(/\s/g, '').replace(',', '.'))) : 0;
           var min59 = Charity.foundation(lastState) ? Config.charity.minGift : Config.charity.foundation.minStart;
@@ -72,54 +72,20 @@ var UIPersonal = (function () {
           }
           b.dataset.arg = String(v59);
         }
-        if (a === 'fund' && !Charity.foundation(lastState)) {
-          UIKit.ask('Opprette ' + Charity.foundationName(lastState) + ' med ' + H.fmt(Number(b.dataset.arg)) + '?\nPengene er gitt bort for godt. Stiftelsen deler ut ' +
-            Math.round(Config.charity.foundation.payout * 100) + ' % i året, også etter deg.', { title: 'Ny stiftelse', ok: 'Opprett' },
-            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
-          return;
-        }
-        // Fase 47: kjøp kan angres (store kjøp spør først), gaver spør alltid – de kan ikke tas tilbake.
-        if (a === 'buy') {
-          var x47 = Config.possessions.find(function (q) { return q.id === b.dataset.arg; });
-          if (x47) UIKit.bigBuy(lastState, x47.price, x47.label.toLowerCase(), function () { handlers.personalUndo('buy', x47.id); });
-          return;
-        }
+        // Fase 59: en gave spør alltid (den kan ikke tas tilbake) og gir et varsel med det den ga.
         if (a === 'give') {
           var c47 = Charity.cause(b.dataset.arg2);
           var e59 = Charity.giftEffect(lastState, c47.id, Number(b.dataset.arg));
           UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + c47.label.toLowerCase() + '? ' + effectText(e59) + '. En gave kan ikke tas tilbake.', { title: 'Gave', ok: 'Gi' },
             function () {
               var g0 = lastState.charity && lastState.charity.gifts[0];
-              handlers.personal(a, b.dataset.arg, b.dataset.arg2);
-              // Fase 59: et varsel med det gaven ga (står ellers bare i loggen).
+              handlers.act('personal', a, b.dataset.arg, b.dataset.arg2);
               var g1 = lastState.charity && lastState.charity.gifts[0];
               if (g1 && g1 !== g0 && g1.day === lastState.day) UI.toast(c47.icon + ' Takk! ' + effectText(e59), 'good');
             });
           return;
         }
-        if (a === 'fund') {
-          UIKit.ask('Gi ' + H.fmt(Number(b.dataset.arg)) + ' til ' + Charity.foundation(lastState).name + '? Pengene er gitt bort for godt.', { title: 'Stiftelsen', ok: 'Gi' },
-            function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); });
-          return;
-        }
-        // Fase 72: aksjer i rivalene og stiftelsens bygg
-        if (a === 'stakeBuy') {
-          var pl72 = Rivals.buyPlan(lastState, b.dataset.arg, Number(b.dataset.arg2)), r72 = Rivals.rival(b.dataset.arg);
-          UIKit.bigBuy(lastState, Number(b.dataset.arg2), 'aksjer i ' + r72.name + ' (' + pctOf(pl72.share) + ')', function () { handlers.personalUndo(a, b.dataset.arg, b.dataset.arg2); });
-          return;
-        }
-        if (a === 'stakeSell') {
-          UIKit.ask('Selge alle aksjene i ' + b.dataset.name + ' for ca. ' + b.dataset.value + '?', { title: 'Selg aksjer', ok: 'Selg' }, function () { handlers.personal(a, b.dataset.arg); });
-          return;
-        }
-        if (a === 'fbuild') {
-          var bd72 = Charity.building(b.dataset.arg);
-          UIKit.ask('La stiftelsen bygge ' + Charity.buildingName(lastState, bd72) + ' for ' + H.fmt(bd72.cost) + '? Pengene tas fra kapitalen, og bygget står ferdig om ' +
-            Math.round(bd72.days / 30) + ' måneder.', { title: bd72.label, ok: 'Bygg' }, function () { handlers.personal(a, b.dataset.arg); });
-          return;
-        }
-        if (a === 'retire') { UIKit.ask('Vil du gi fra deg ledelsen av selskapet?', { title: 'Gå av', ok: 'Gå av', danger: true }, function () { handlers.personal(a, b.dataset.arg, b.dataset.arg2); }); return; }
-        handlers.personal(a, b.dataset.arg, b.dataset.arg2);
+        UIKit.actButton(handlers, b);
       });
     });
   }
@@ -178,17 +144,17 @@ var UIPersonal = (function () {
     box.appendChild(h('div', { class: 'control salary', id: 'salary-control' }, [
       h('label', { text: 'Din lønn fra selskapet (per måned)' }),
       h('div', { class: 'stepper' }, [
-        h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary - c.salaryStep * 5), text: '−50k' }),
-        h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary - c.salaryStep), text: '−10k' }),
+        h('button', { class: 'small', 'data-act': 'personal:salary', 'data-arg': String(pr.salary - c.salaryStep * 5), text: '−50k' }),
+        h('button', { class: 'small', 'data-act': 'personal:salary', 'data-arg': String(pr.salary - c.salaryStep), text: '−10k' }),
         h('span', { class: 'value', text: fmt(pr.salary) }),
-        h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary + c.salaryStep), text: '+10k' }),
-        h('button', { class: 'small', 'data-paction': 'salary', 'data-arg': String(pr.salary + c.salaryStep * 5), text: '+50k' })
+        h('button', { class: 'small', 'data-act': 'personal:salary', 'data-arg': String(pr.salary + c.salaryStep), text: '+10k' }),
+        h('button', { class: 'small', 'data-act': 'personal:salary', 'data-arg': String(pr.salary + c.salaryStep * 5), text: '+50k' })
       ]),
       UIKit.range({ min: 0, max: Math.min(c.salaryMax, Math.max(200000, pr.salary * 2)), step: c.salaryStep, value: pr.salary, label: 'Lønn (glider)', data: { salaryRange: '1' } }),
       h('div', { class: 'hint', text: 'Etter ' + Math.round(c.incomeTax * 100) + ' % skatt får du ' + fmt(salaryNet) + ' i måneden. Lønnen er en kostnad for selskapet.' })
     ]));
 
-    var vac = h('button', { 'data-paction': 'vacation', text: 'Ta ' + c.vacationDays + ' dager ferie (' + fmt(c.vacationCost) + ')' });
+    var vac = h('button', { 'data-act': 'personal:vacation', text: 'Ta ' + c.vacationDays + ' dager ferie (' + fmt(c.vacationCost) + ')' });
     if (pr.vacationDays > 0 || state.personalWealth < c.vacationCost) vac.disabled = true;
     // Fase 30: gaver har fått eget kort (Veldedighet).
     box.appendChild(h('div', { class: 'buttons' }, [vac]));
@@ -220,7 +186,7 @@ var UIPersonal = (function () {
         var age = Personal.childAge(state, ch);
         var adult = age >= Config.person.adultAge;
         var btn = adult
-          ? h('button', { class: 'small' + (ch.trainee ? ' secondary' : ''), 'data-paction': 'trainee', 'data-arg': String(ch.id), 'data-arg2': ch.trainee ? '' : '1',
+          ? h('button', { class: 'small' + (ch.trainee ? ' secondary' : ''), 'data-act': 'personal:trainee', 'data-arg': String(ch.id), 'data-arg2': ch.trainee ? '' : '1',
             text: ch.trainee ? 'Avslutt opplæring' : 'Lær opp i bedriften' })
           : h('span', { class: 'muted small', text: 'Voksen om ' + Math.ceil(Config.person.adultAge - age) + ' år' });
         list.appendChild(h('li', { class: 'person' }, [
@@ -235,7 +201,7 @@ var UIPersonal = (function () {
 
     box.appendChild(h('h3', { class: 'section-title', text: 'Etterfølger' }));
     var canRetire = Personal.age(state) >= Config.person.retireAge;
-    var retire = h('button', { 'data-paction': 'retire', text: 'Pensjoner deg og velg etterfølger' });
+    var retire = h('button', { 'data-act': 'personal:retire', text: 'Pensjoner deg og velg etterfølger' });
     if (!canRetire) retire.disabled = true;
     box.appendChild(h('p', { class: 'small', text: canRetire
       ? 'Du kan gi stafettpinnen videre når du vil. Et voksent barn kan ta over, og da spiller du videre som neste generasjon.'
@@ -269,9 +235,9 @@ var UIPersonal = (function () {
       if (x.effect) effects.push(x.effect);   // fase 22: varig fordel
       var btn;
       if (own) {
-        btn = h('button', { class: 'small secondary', 'data-paction': 'sell', 'data-arg': x.id, 'data-name': x.label.toLowerCase(), text: 'Selg (' + fmt(own.value * 0.8) + ')' });
+        btn = h('button', { class: 'small secondary', 'data-act': 'personal:sell', 'data-arg': x.id, 'data-name': x.label.toLowerCase(), text: 'Selg (' + fmt(own.value * 0.8) + ')' });
       } else {
-        btn = h('button', { class: 'small', 'data-paction': 'buy', 'data-arg': x.id, text: fmt(x.price) });
+        btn = h('button', { class: 'small', 'data-act': 'personal:buy', 'data-arg': x.id, text: fmt(x.price) });
         if (state.personalWealth < x.price) btn.disabled = true;
       }
       el.possessions.appendChild(h('div', { class: 'channel' + (own ? ' running' : '') }, [
@@ -327,7 +293,7 @@ var UIPersonal = (function () {
           h('div', { class: 'vc-value' }, [h('span', { class: 'vc-big', text: given ? short(given) : 'Ingen gaver' })])
         ]),
         h('div', { class: 'vc-actions' }, opts.map(function (o) {
-          var b = h('button', { class: 'small', 'data-paction': 'give', 'data-arg': String(o.amount), 'data-arg2': c.id,
+          var b = h('button', { class: 'small', 'data-act': 'personal:give', 'data-arg': String(o.amount), 'data-arg2': c.id,
             text: 'Gi ' + short(o.amount) + ' (' + pctOf(o.pct) + ')', title: pctOf(o.pct) + ' av formuen din' });
           if (!o.ok) b.disabled = true;
           return b;
@@ -346,7 +312,7 @@ var UIPersonal = (function () {
       var sel = h('select', { id: 'foundation-cause', 'aria-label': 'Formål for stiftelsen' }, Config.charity.causes.map(function (c) {
         return h('option', { value: c.id, text: c.icon + ' ' + c.label });
       }));
-      var btn = h('button', { 'data-paction': 'fund', 'data-arg': String(start), 'data-arg2': Config.charity.causes[0].id,
+      var btn = h('button', { 'data-act': 'personal:fund', 'data-arg': String(start), 'data-arg2': Config.charity.causes[0].id,
         text: 'Opprett stiftelse med ' + short(start) });
       if (state.personalWealth < k.minStart) btn.disabled = true;
       var own = amountBox('foundation-amount', 'Opprett med eget beløp', k.minStart, Config.charity.causes[0].id, state.personalWealth < k.minStart);
@@ -369,9 +335,9 @@ var UIPersonal = (function () {
         if (c.id === f.cause) o.selected = true;
         return o;
       }));
-      sel2.addEventListener('change', function () { handlers.personal('fcause', sel2.value); });
+      sel2.addEventListener('change', function () { handlers.act('personal', 'fcause', sel2.value); });
       var adds = [1e6, 1e7].map(function (v) {
-        var b = h('button', { class: 'small', 'data-paction': 'fund', 'data-arg': String(v), 'data-arg2': f.cause, text: '+' + short(v) });
+        var b = h('button', { class: 'small', 'data-act': 'personal:fund', 'data-arg': String(v), 'data-arg2': f.cause, text: '+' + short(v) });
         if (state.personalWealth < v) b.disabled = true;
         return b;
       });
@@ -393,7 +359,7 @@ var UIPersonal = (function () {
   function foundationActs(state, f) {
     var h = H.h, short = H.short, box = h('div', { class: 'foundation-acts', id: 'foundation-acts' });
     var pp = Charity.prizeProblem(state), name = Charity.prizeName(state);
-    var pb = h('button', { class: 'small' + (f.prize ? ' secondary' : ''), 'data-paction': 'prize', 'data-arg': f.prize ? 'off' : 'on', id: 'prize-toggle',
+    var pb = h('button', { class: 'small' + (f.prize ? ' secondary' : ''), 'data-act': 'personal:prize', 'data-arg': f.prize ? 'off' : 'on', id: 'prize-toggle',
       text: f.prize ? 'Stopp prisen' : 'Del ut ' + name });
     if (!f.prize && pp) { pb.disabled = true; pb.title = pp; }
     box.appendChild(h('div', { class: 'channel' + (f.prize ? ' running' : '') }, [
@@ -405,7 +371,7 @@ var UIPersonal = (function () {
     var prog = Charity.buildingProgress(state);
     Config.charity.buildings.forEach(function (b) {
       var built = (f.built || []).indexOf(b.id) >= 0, now = prog && prog.id === b.id, prob = Charity.buildProblem(state, b.id);
-      var act = built || now ? null : h('button', { class: 'small', 'data-paction': 'fbuild', 'data-arg': b.id, text: 'Bygg (' + short(b.cost) + ')' });
+      var act = built || now ? null : h('button', { class: 'small', 'data-act': 'personal:fbuild', 'data-arg': b.id, text: 'Bygg (' + short(b.cost) + ')' });
       if (act && prob) { act.disabled = true; act.title = prob; }
       box.appendChild(h('div', { class: 'channel' + (built ? ' running' : ''), id: 'fbuild-' + b.id }, [
         UIKit.titled(built || now ? Charity.buildingName(state, b) : b.label, b.icon), act,
@@ -435,7 +401,7 @@ var UIPersonal = (function () {
       var worth = Rivals.stakeValue(state, id) * (1 - k.spread);
       box.appendChild(h('div', { class: 'channel running', id: 'stake-' + id }, [
         UIKit.titled(r.name, r.icon),
-        h('button', { class: 'small secondary', 'data-paction': 'stakeSell', 'data-arg': id, 'data-name': r.name, 'data-value': H.fmt(Math.round(worth)), text: 'Selg (' + short(worth) + ')' }),
+        h('button', { class: 'small secondary', 'data-act': 'personal:stakeSell', 'data-arg': id, 'data-name': r.name, 'data-value': H.fmt(Math.round(worth)), text: 'Selg (' + short(worth) + ')' }),
         h('span', { class: 'meta', text: 'Du eier ' + pctOf(st.share) + ' av ' + short(v) + (st.share >= k.seat ? ' · styreplass' : '') + ' · ' +
           (gain >= 0 ? 'gevinst ' : 'tap ') + short(Math.abs(gain)) + ' med utbytte (' + short(st.dividends || 0) + ')' })
       ]));
@@ -457,7 +423,7 @@ var UIPersonal = (function () {
       why[problem].push(label);
     }
     var buys = k.amounts.map(function (amt) {
-      var p = Rivals.buyPlan(state, stakePick, amt), label = '+' + short(amt), b = h('button', { class: 'small', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(amt),
+      var p = Rivals.buyPlan(state, stakePick, amt), label = '+' + short(amt), b = h('button', { class: 'small', 'data-act': 'personal:stakeBuy', 'data-arg': stakePick, 'data-arg2': String(amt),
         text: label + (p.problem ? '' : ' (' + pctOf(p.share) + ')') });
       if (p.problem) { b.disabled = true; b.title = p.problem; noteWhy(label, p.problem); }
       return b;
@@ -465,7 +431,7 @@ var UIPersonal = (function () {
     var top = Rivals.maxBuy(state, stakePick), maxPct = Math.round(k.maxShare * 100) + ' %';
     if (top >= k.min && k.amounts.indexOf(top) < 0) {
       var pm = Rivals.buyPlan(state, stakePick, top), mLabel = 'Kjøp opp til ' + maxPct;
-      var mb = h('button', { class: 'small secondary', id: 'stake-max', 'data-paction': 'stakeBuy', 'data-arg': stakePick, 'data-arg2': String(top), text: mLabel + ' (' + short(top) + ')' });
+      var mb = h('button', { class: 'small secondary', id: 'stake-max', 'data-act': 'personal:stakeBuy', 'data-arg': stakePick, 'data-arg2': String(top), text: mLabel + ' (' + short(top) + ')' });
       if (pm.problem) { mb.disabled = true; mb.title = pm.problem; noteWhy(mLabel, pm.problem); }
       buys.push(mb);
     }
@@ -498,12 +464,12 @@ var UIPersonal = (function () {
     var cause = h('select', { id: 'steward-give-cause', 'aria-label': 'Formål' }, Config.charity.causes.map(function (c) {
       var o = h('option', { value: c.id, text: c.icon + ' ' + c.label }); if (c.id === x.cause) o.selected = true; return o;
     }));
-    var go = h('button', { class: 'small' + (x.on ? ' secondary' : ''), id: 'steward-give-go', 'data-paction': 'stewardGive', 'data-arg': String(x.budget), 'data-arg2': x.cause,
+    var go = h('button', { class: 'small' + (x.on ? ' secondary' : ''), id: 'steward-give-go', 'data-act': 'personal:stewardGive', 'data-arg': String(x.budget), 'data-arg2': x.cause,
       text: x.on ? 'Endre' : 'Start fast gave' });
     var sync = function () { go.dataset.arg = amount.value; go.dataset.arg2 = cause.value; };
     amount.addEventListener('change', sync); cause.addEventListener('change', sync);
     var actions = [amount, cause, go];
-    if (x.on) actions.push(h('button', { class: 'small secondary', id: 'steward-give-stop', 'data-paction': 'stewardGiveStop', text: 'Stopp' }));
+    if (x.on) actions.push(h('button', { class: 'small secondary', id: 'steward-give-stop', 'data-act': 'personal:stewardGiveStop', text: 'Stopp' }));
     var last = x.on && x.last ? (x.last.skipped ? 'Sist hoppet over: for lite på konto.' : 'Sist: ' + short(x.last.amount) + ' til ' + Charity.cause(x.last.cause).label.toLowerCase() + ' (' + Engine.dateText(x.last.day) + ').') : '';
     box.appendChild(h('div', { class: 'vcard' + (x.on ? ' owned' : ' empty') }, [
       UIKit.iconBox('📊', 'vc-icon'),
@@ -520,7 +486,7 @@ var UIPersonal = (function () {
   function amountBox(id, label, min, cause, disabled) {
     var h = H.h;
     var input = h('input', { id: id, class: 'amount-input', type: 'number', min: String(min), step: '100000', inputmode: 'numeric', placeholder: 'Eget beløp i kr', 'aria-label': label });
-    var b = h('button', { class: 'small secondary', 'data-paction': 'fund', 'data-arg': '0', 'data-arg2': cause, 'data-amount-from': id, text: label });
+    var b = h('button', { class: 'small secondary', 'data-act': 'personal:fund', 'data-arg': '0', 'data-arg2': cause, 'data-amount-from': id, text: label });
     if (disabled) { input.disabled = true; b.disabled = true; }
     return h('div', { class: 'buttons foundation-own' }, [input, b]);
   }

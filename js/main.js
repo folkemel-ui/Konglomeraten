@@ -76,6 +76,7 @@
       if (!state || state.gameOver) return run.apply(null, arguments);
       var before = state, snap = JSON.stringify(state), day = state.day;
       var text = typeof label === 'function' ? label.apply(null, arguments) : label;
+      if (text === null) return run.apply(null, arguments);   // fase 147: handlingen kan ikke angres denne gangen
       run.apply(null, arguments);
       if (state !== before || JSON.stringify(state) === snap) return;   // ingenting skjedde
       UI.undoToast(text, function () {
@@ -93,151 +94,227 @@
     return (e || c || {}).name || '';
   }
 
-  // Handlingene i romselskapet (handlers.space, og handlers.spaceUndo for det som kan angres – fase 67).
-  function spaceAction(action, id) {
-    if (!state) return;
-    if (action === 'found') Space.found(state);
-    if (action === 'develop') Space.develop(state, id);
-    if (action === 'queue') Space.enqueue(state, id);   // fase 56
-    if (action === 'unqueue') Space.unqueue(state, id);
-    if (action === 'retest') Space.retest(state, id);
-    if (action === 'build') Space.build(state);
-    if (action === 'launch') Space.launch(state, Math.random);
-    if (action === 'satellite' || action === 'tourism' || action === 'base') SpaceBiz.act(state, action, id);
-    if (action === 'satauto') SpaceBiz.setAuto(state, id === 'on');   // fase 124
-    if (action === 'drill') Space.setDrill(state, id === 'on');
-    if (action === 'probe' || action === 'mine' || action === 'solar' || action === 'city') Frontier.act(state, action, id);   // fase 38
-    Achievements.check(state);
+  // ---------- Fase 147: handlingene per system ----------
+  // handlers.act(system, handling, a, b, opts) slår opp handlingen i ACTIONS[system][handling]:
+  //   run(state, a, b)        gjør handlingen
+  //   undo                    tekst eller function (a, b) → tekst: handlingen kan angres samme dag (null = ikke denne gangen)
+  //   many                    function (antall) → tekst når like handlinger på rad slås sammen i ett varsel
+  //   ask(state, a, b, info)  → { text, title, ok, danger } eller null: spør med UIKit.ask først
+  //   big(state, a, b, info)  → { price, what } eller null: store kjøp spør med UIKit.bigBuy
+  // opts = { info: knappens dataset (navn og beløp slik knappen viser dem), done: kjøres etter handlingen }.
+  // Knappene i fotball og Privat har data-act="system:handling" (+ data-arg/data-arg2), se UIKit.actOf.
+  var SYSTEM_AREA = { space: 'drift', group: 'konsern', football: 'privat', personal: 'privat' };
+  function fmtK(n) { return UIKit.fmt(n); }
+  function partName(id) {
+    var v = Space.current(state), part = id && v && v.parts.find(function (p) { return p.id === id; });
+    return part ? part.label : 'Delen';
   }
+  function frontier(action) { return { run: function (s, id) { Frontier.act(s, action, id); } }; }
+  function spaceBiz(action) { return { run: function (s, id) { SpaceBiz.act(s, action, id); } }; }
+  function bigFromInfo(s, a, b, i) { return i && i.price ? { price: Number(i.price) || 0, what: i.what || 'dette' } : null; }
 
-  // Fase 4/63: handlingene i konsern, oppkjøp og børs (handlers.group, og handlers.groupUndo for kjøp og direktører).
-  function groupAction(action, a, b) {
-    if (!state) return;
-    // Fase 114: blir du leder for et nytt selskap, sier spillet fra (ikke bare i loggen).
-    var mineBefore = state.subsidiaries.filter(function (s) { return s.management === 'manual'; }).map(function (s) { return s.id; });
-    groupActionRun(action, a, b);
-    state.subsidiaries.forEach(function (s) {
-      if (s.management === 'manual' && mineBefore.indexOf(s.id) < 0 && s.foundedDay === state.day) UI.toast(Group.selfLedText(state, s), 'info', { group: 'self-led' });
-    });
-  }
-  function groupActionRun(action, a, b) {
-    switch (action) {
-      case 'establish': Group.establish(state, a, b); break;
-      case 'upgrade': Group.upgrade(state, a); break;
-      case 'sell': Group.sell(state, a); break;
-      case 'manage': Group.setManagement(state, a, b); break;
-      case 'hireDirector': Group.hireDirector(state, a, b); break;
-      case 'buy': Group.buy(state, a, b === 'without'); break;   // fase 63: uten direktøren som følger med
-      case 'region': { var rw = String(b).split(':'); Group.appointRegion(state, a, rw[0], Number(rw[1])); break; }   // fase 68
-      case 'regionClose': Group.closeRegion(state, a); break;
-      case 'regionAuto': { var ra = String(b).split(':'); Group.setRegionAuto(state, a, ra[0], ra[1] === 'on'); break; }
-      case 'buyComp': Group.buyCompetitor(state, a, b === 'merge'); break;
-      case 'ipo': Stock.ipo(state, Number(a)); break;
-      case 'dividend': Stock.payDividend(state, Stock.dividendSize(state)); break;
-      case 'issue': Stock.issueShares(state); break;
-      case 'buyback': Stock.buyback(state); break;   // fase 32
-      case 'research': GroupRD.start(state, a); break;
-      case 'bulk': Group.bulk(state, a); break;   // fase 29
-      case 'spinoff': Group.spinOff(state, a); break;   // fase 36
-      case 'buybackSub': Group.buyBack(state, a); break;
-      case 'merge': Group.merge(state, a, b); break;
-      case 'patent-file': Patents.file(state, a); break;
-      case 'patent-mode': Patents.setMode(state, a, b); break;
-      case 'patentBest': Patents.applyBest(state); break;   // fase 99: alle på det beste valget
-      case 'groupName': Group.setGroupName(state, a); break;   // fase 45
-      case 'rivalBid': Rivals.bid(state, a, Number(b)); break;   // fase 98: bud på hele rivalen
-      case 'rivalWithdraw': Rivals.withdraw(state); break;
-      // Fase 74: flyselskapet (b = «type:avganger:pris»)
-      case 'airStart': Airline.start(state); break;
-      case 'airBuy': Airline.buyPlane(state, a); break;
-      case 'airSell': Airline.sellPlane(state, a); break;
-      case 'airRoute': { var ar = String(b).split(':'); Airline.openRoute(state, a, ar[0], Number(ar[1]), Number(ar[2])); break; }
-      case 'airPriceAll': Airline.priceAll(state); break;   // fase 103
-      case 'cityFound': NewCity.found(state, a, b); break;   // fase 104
-      case 'marsOrder': Mars.order(state, a); break;   // fase 107
-      case 'airAuto': Airline.setAutoPrice(state, b === 'on'); break;
-      case 'airSet': { var as = String(b).split(':'); Airline.setRoute(state, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); break; }
-      case 'airClose': Airline.closeRoute(state, Number(a)); break;
-      case 'airLease': Airline.leasePlane(state, a); break;      // fase 75
-      case 'airReturn': Airline.returnLease(state, a); break;
-      case 'airHedge': Airline.hedgeFuel(state); break;
-      case 'airUnhedge': Airline.unhedgeFuel(state); break;
-      case 'airName': { var ci = a.indexOf(':'); Airline.namePlane(state, Number(a.slice(0, ci)), a.slice(ci + 1)); break; }   // fase 76
-    }
-    Achievements.check(state);
-  }
+  var ACTIONS = {
+    space: {
+      found: { run: function (s) { Space.found(s); } },
+      develop: { run: function (s, id) { Space.develop(s, id); }, undo: function (id) { return partName(id) + ': utviklingen har startet'; } },
+      queue: { run: function (s, id) { Space.enqueue(s, id); } },   // fase 56
+      unqueue: { run: function (s, id) { Space.unqueue(s, id); } },
+      retest: { run: function (s, id) { Space.retest(s, id); }, undo: function (id) { return partName(id) + ' testes på nytt'; } },
+      build: { run: function (s) { Space.build(s); }, undo: 'Byggingen av raketten har startet' },   // fase 67
+      launch: { run: function (s) { Space.launch(s, Math.random); } },
+      satellite: spaceBiz('satellite'), tourism: spaceBiz('tourism'), base: spaceBiz('base'),
+      satauto: { run: function (s, on) { SpaceBiz.setAuto(s, on === 'on'); } },   // fase 124
+      drill: { run: function (s, on) { Space.setDrill(s, on === 'on'); } },
+      probe: frontier('probe'), mine: frontier('mine'), solar: frontier('solar'), city: frontier('city')   // fase 38
+    },
 
-  // Fase 33/57: handlingene for fotballklubben (football, og footballBuyStar/Hire/Budget som kan angres).
-  function footballAction(action, a) {
-    if (!state) return;
-    switch (action) {
-      case 'buy': Football.buy(state, a); break;
-      case 'sell': Football.sell(state); break;
-      case 'deposit': Football.deposit(state, a === 'all' ? 'all' : Number(a)); break;
-      case 'withdraw': Football.withdraw(state, a === 'all' ? 'all' : Number(a)); break;
-      case 'budget': Football.setBudget(state, Number(a)); break;
-      case 'hire': Football.hireCoach(state, a); break;
-      case 'fire': Football.fireCoach(state); break;
-      case 'academy': Football.upgradeAcademy(state); break;
-      case 'stadium': Football.buildStadium(state); break;
-      case 'arena': Football.buildArena(state, Number(a)); break;              // fase 131
-      case 'buyStar': Football.buyStar(state, a); break;
-      case 'sellStar': Football.sellStar(state, a); break;
-      case 'swapStar': Football.swapStar(state, a); break;                  // fase 133
-      case 'shirt': Football.setShirt(state, a || null); break;
-      case 'chair': Football.setChair(state, a || null); break;
-      case 'facility': Football.buildFacility(state, a); break;            // fase 35
-      case 'supporters': Football.setSupporters(state, a === 'on'); break;
-      case 'naming': Football.setNaming(state, a || null); break;
-      case 'school': Football.setSchool(state, a === 'on'); break;          // fase 73
-    }
-    Achievements.check(state);
-  }
-  // Fase 47: handlingene i Privat (brukes av personal og personalUndo).
-  function personalAction(action, a, b) {
-    if (!state) return;
-    switch (action) {
-      case 'salary': Personal.setSalary(state, Number(a)); break;
-      case 'vacation': Personal.vacation(state); break;
-      case 'donate': Personal.donate(state); break;
-      case 'give': Charity.give(state, b, Number(a)); break;      // fase 30: a = beløp, b = formål
-      case 'fund': Charity.fund(state, Number(a), b); break;
-      case 'fcause': Charity.setCause(state, a); break;
-      case 'buy': Personal.buy(state, a); break;
-      case 'sell': Personal.sell(state, a); break;
-      case 'trainee': Personal.setTrainee(state, Number(a), b === '1'); break;
-      case 'retire': Personal.retire(state); break;
-      // a = beløp (eller 'all'), b = fond
-      case 'deposit': Investments.deposit(state, a === 'all' ? state.personalWealth : Number(a), b); break;
-      case 'withdraw': Investments.withdraw(state, a === 'all' ? Infinity : Number(a), b); break;
-      case 'buyProperty': Investments.buyProperty(state, a, b); break;   // a = boligtype, b = land
-      case 'sellProperty': Investments.sellProperty(state, Number(a)); break;
-      case 'renovate': Investments.renovate(state, Number(a)); break;
-      case 'borrow': Investments.borrow(state, Number(a)); break;
-      case 'repay': Investments.repay(state, Number(a)); break;
-      case 'autoSave': Investments.setAutoSave(state, a, b); break;
-      case 'stewardStart': Steward.start(state, a); break;   // fase 94
-      case 'stewardStop': Steward.stop(state); break;
-      case 'stewardCash': Steward.setCash(state, Number(a)); break;   // fase 120
-      case 'stewardGive': Steward.setGive(state, true, Number(a), b); break;   // fase 95
-      case 'stewardGiveStop': Steward.setGive(state, false); break;
-      case 'reinvest': Investments.setReinvest(state, a, b === '1'); break;   // fase 18
-      case 'buyPlot': Build.buyPlot(state, a, b); break;                      // a = prosjekttype, b = land
-      case 'startBuild': Build.start(state, Number(a)); break;
-      case 'sellPlot': Build.sellPlot(state, Number(a)); break;
-      case 'sellProject': Build.sell(state, Number(a)); break;
-      case 'keepProject': Build.keep(state, Number(a)); break;
-      case 'buyLot': Collect.buy(state, Number(a)); break;
-      case 'sellCollectible': Collect.sell(state, Number(a)); break;
-      case 'cancelSale': Collect.cancelSale(state, Number(a)); break;
-      case 'startup': Investments.invest(state); break;
+    // Fase 4/63: konsern, oppkjøp, børs, patenter, flyselskapet, ny by og Mars
+    group: {
+      establish: { run: function (s, a, b) { Group.establish(s, a, b); } },
+      upgrade: { run: function (s, a) { Group.upgrade(s, a); } },
+      sell: { run: function (s, a) { Group.sell(s, a); } },
+      manage: { run: function (s, a, b) { Group.setManagement(s, a, b); } },
+      hireDirector: { run: function (s, a, b) { Group.hireDirector(s, a, b); },
+        undo: function (a) { var d = state.directorCandidates.find(function (x) { return x.id === a; }); return (d ? d.name : 'Direktøren') + ' er ansatt'; } },
+      buy: { run: function (s, a, b) { Group.buy(s, a, b === 'without'); },   // fase 63: uten direktøren som følger med
+        undo: function (a) { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; } },
+      region: { run: function (s, a, b) { var rw = String(b).split(':'); Group.appointRegion(s, a, rw[0], Number(rw[1])); } },   // fase 68
+      regionClose: { run: function (s, a) { Group.closeRegion(s, a); } },
+      regionAuto: { run: function (s, a, b) { var ra = String(b).split(':'); Group.setRegionAuto(s, a, ra[0], ra[1] === 'on'); } },
+      // Fusjon med en konkurrent spør alltid og kan ikke angres; et vanlig kjøp kan.
+      buyComp: { run: function (s, a, b) { Group.buyCompetitor(s, a, b === 'merge'); },
+        undo: function (a, b) { if (b === 'merge') return null; var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; } },
+      ipo: { run: function (s, a) { Stock.ipo(s, Number(a)); } },
+      dividend: { run: function (s) { Stock.payDividend(s, Stock.dividendSize(s)); },
+        undo: function () { return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')'; } },   // fase 64
+      issue: { run: function (s) { Stock.issueShares(s); } },
+      buyback: { run: function (s) { Stock.buyback(s); } },   // fase 32
+      research: { run: function (s, a) { GroupRD.start(s, a); } },
+      bulk: { run: function (s, a) { Group.bulk(s, a); } },   // fase 29
+      spinoff: { run: function (s, a) { Group.spinOff(s, a); } },   // fase 36
+      buybackSub: { run: function (s, a) { Group.buyBack(s, a); } },
+      merge: { run: function (s, a, b) { Group.merge(s, a, b); } },
+      'patent-file': { run: function (s, a) { Patents.file(s, a); } },
+      'patent-mode': { run: function (s, a, b) { Patents.setMode(s, a, b); } },
+      patentBest: { run: function (s) { Patents.applyBest(s); },   // fase 99: alle på det beste valget
+        undo: function () { var pn = Patents.bestPlan(state).changes.length; return pn + (pn === 1 ? ' patent er byttet' : ' patenter er byttet'); } },
+      groupName: { run: function (s, a) { Group.setGroupName(s, a); } },   // fase 45
+      rivalBid: { run: function (s, a, b) { Rivals.bid(s, a, Number(b)); } },   // fase 98
+      rivalWithdraw: { run: function (s) { Rivals.withdraw(s); } },
+      // Fase 74–76: flyselskapet (b = «type:avganger:pris»)
+      airStart: { run: function (s) { Airline.start(s); }, undo: 'Flyselskapet er startet' },
+      airBuy: { run: function (s, a) { Airline.buyPlane(s, a); }, undo: 'Flyet er kjøpt' },
+      airSell: { run: function (s, a) { Airline.sellPlane(s, a); } },
+      airRoute: { run: function (s, a, b) { var ar = String(b).split(':'); Airline.openRoute(s, a, ar[0], Number(ar[1]), Number(ar[2])); }, undo: 'Ruten er åpnet' },
+      airPriceAll: { run: function (s) { Airline.priceAll(s); }, undo: 'Prisene er justert' },   // fase 103
+      airAuto: { run: function (s, a, b) { Airline.setAutoPrice(s, b === 'on'); } },
+      airSet: { run: function (s, a, b) { var as = String(b).split(':'); Airline.setRoute(s, Number(a), { type: as[0], weekly: Number(as[1]), price: Number(as[2]) }); }, undo: 'Ruten er endret' },
+      airClose: { run: function (s, a) { Airline.closeRoute(s, Number(a)); } },
+      airLease: { run: function (s, a) { Airline.leasePlane(s, a); }, undo: 'Flyet er leid' },   // fase 75
+      airReturn: { run: function (s, a) { Airline.returnLease(s, a); } },
+      airHedge: { run: function (s) { Airline.hedgeFuel(s); }, undo: 'Drivstoffet er sikret' },
+      airUnhedge: { run: function (s) { Airline.unhedgeFuel(s); } },
+      airName: { run: function (s, a) { var ci = a.indexOf(':'); Airline.namePlane(s, Number(a.slice(0, ci)), a.slice(ci + 1)); }, undo: 'Flyet er døpt' },   // fase 76
+      cityFound: { run: function (s, a, b) { NewCity.found(s, a, b); }, undo: function (a, b) { return b + ' er grunnlagt'; } },   // fase 104
+      marsOrder: { run: function (s, a) { Mars.order(s, a); }, undo: function (a) { return Config.sectors[a].label + ' på Mars er bestilt'; } }   // fase 107
+    },
+
+    // Fase 33/57/131/133: fotballklubben
+    football: {
+      buy: { run: function (s, a) { Football.buy(s, a); },
+        ask: function (s, a, b, i) { return { title: 'Kjøp fotballklubb', ok: 'Kjøp', text: 'Kjøpe ' + (i.name || 'klubben') + (i.value ? ' for ' + i.value : '') +
+          '?\nDe fleste klubber taper penger. Underskudd på klubbkontoen dekkes fra din private formue.' }; } },
+      sell: { run: function (s) { Football.sell(s); },
+        ask: function (s, a, b, i) { return { title: 'Selg klubben', ok: 'Selg', danger: true, text: 'Selge ' + (i.name || 'klubben') + (i.value ? ' for ' + i.value : '') + '? Pengene på klubbkontoen tar du med deg.' }; } },
+      deposit: { run: function (s, a) { Football.deposit(s, a === 'all' ? 'all' : Number(a)); } },
+      withdraw: { run: function (s, a) { Football.withdraw(s, a === 'all' ? 'all' : Number(a)); } },
+      budget: { run: function (s, a) { Football.setBudget(s, Number(a)); },
+        undo: function (v) { return 'Spillerbudsjettet er ' + Engine.formatMoney(Number(v)) + '/mnd'; }, many: function () { return 'Spillerbudsjettet er endret'; } },
+      hire: { run: function (s, a) { Football.hireCoach(s, a); },
+        undo: function (id) { var x = state.football && state.football.coaches.find(function (m) { return m.id === Number(id); }); return (x ? x.name : 'Treneren') + ' er ansatt'; } },
+      fire: { run: function (s) { Football.fireCoach(s); },
+        ask: function (s, a, b, i) { return { title: 'Spark treneren', ok: 'Spark', danger: true, text: 'Sparke ' + (i.name || 'treneren') + '?' + (i.value ? ' Sluttpakken er ' + i.value + '.' : '') }; } },
+      academy: { run: function (s) { Football.upgradeAcademy(s); } },
+      stadium: { run: function (s) { Football.buildStadium(s); } },
+      arena: { run: function (s, a) { Football.buildArena(s, Number(a)); },   // fase 131
+        ask: function (s, a, b, i) { return { title: 'Nytt stadion', ok: 'Bygg', text: 'Bygge ' + (i.name || 'nytt stadion') + ' med ' + (i.seats || a) + ' plasser' + (i.value ? ' for ' + i.value : '') +
+          '?' + (i.days ? ' Det tar ' + i.days + ' dager.' : '') + ' Kampene spilles på det gamle stadionet til det nye står ferdig.' }; } },
+      buyStar: { run: function (s, a) { Football.buyStar(s, a); },   // fase 57: kan angres
+        undo: function (id) { var x = state.football && state.football.market.find(function (m) { return m.id === Number(id); }); return (x ? x.name : 'Spilleren') + ' er kjøpt'; } },
+      sellStar: { run: function (s, a) { Football.sellStar(s, a); },
+        ask: function (s, a, b, i) { return { title: 'Selg spilleren', ok: 'Selg', danger: true, text: 'Selge ' + (i.name || 'spilleren') + (i.value ? ' for ' + i.value : '') + '?' +
+          (i.boost ? ' Lagstyrken går ned med ' + i.boost + ', og pengene går til klubbkontoen.' : ' Pengene går til klubbkontoen.') }; } },
+      swapStar: { run: function (s, a) { Football.swapStar(s, a); },   // fase 133
+        ask: function (s, a, b, i) { return { title: 'Bytt spiller', ok: 'Bytt', text: i.out ? 'Selge ' + i.out + ' for ' + i.sale + ' og kjøpe ' + i.name + ' for ' + i.price + '?' : 'Bytte spiller?' }; } },
+      shirt: { run: function (s, a) { Football.setShirt(s, a || null); } },
+      chair: { run: function (s, a) { Football.setChair(s, a || null); } },
+      facility: { run: function (s, a) { Football.buildFacility(s, a); } },   // fase 35
+      supporters: { run: function (s, a) { Football.setSupporters(s, a === 'on'); } },
+      naming: { run: function (s, a) { Football.setNaming(s, a || null); } },
+      school: { run: function (s, a) { Football.setSchool(s, a === 'on'); } }   // fase 73
+    },
+
+    // Fase 5/47/58: Privat (store kjøp spør med bigBuy og kan angres; salg og gaver spør)
+    personal: {
+      salary: { run: function (s, a) { Personal.setSalary(s, Number(a)); } },
+      vacation: { run: function (s) { Personal.vacation(s); } },
+      donate: { run: function (s) { Personal.donate(s); } },
+      give: { run: function (s, a, b) { Charity.give(s, b, Number(a)); } },   // a = beløp, b = formål (spør i ui-personal.js, med virkningen)
+      fund: { run: function (s, a, b) { Charity.fund(s, Number(a), b); },
+        ask: function (s, a) {
+          var f = Charity.foundation(s);
+          return f ? { title: 'Stiftelsen', ok: 'Gi', text: 'Gi ' + fmtK(Number(a)) + ' til ' + f.name + '? Pengene er gitt bort for godt.' }
+            : { title: 'Ny stiftelse', ok: 'Opprett', text: 'Opprette ' + Charity.foundationName(s) + ' med ' + fmtK(Number(a)) + '?\nPengene er gitt bort for godt. Stiftelsen deler ut ' +
+              Math.round(Config.charity.foundation.payout * 100) + ' % i året, også etter deg.' };
+        } },
+      fcause: { run: function (s, a) { Charity.setCause(s, a); } },
+      buy: { run: function (s, a) { Personal.buy(s, a); },
+        undo: function (a) { var x = Config.possessions.find(function (q) { return q.id === a; }); return x ? 'Du kjøpte ' + x.label.toLowerCase() : 'Gjort'; },
+        big: function (s, a) { var x = Config.possessions.find(function (q) { return q.id === a; }); return x ? { price: x.price, what: x.label.toLowerCase() } : null; } },
+      sell: { run: function (s, a) { Personal.sell(s, a); },
+        ask: function (s, a, b, i) { var x = Config.possessions.find(function (q) { return q.id === a; }); return { ok: 'Selg', text: 'Selge ' + (i.name || (x ? x.label.toLowerCase() : 'dette')) + '?' }; } },
+      trainee: { run: function (s, a, b) { Personal.setTrainee(s, Number(a), b === '1'); } },
+      retire: { run: function (s) { Personal.retire(s); },
+        ask: function () { return { title: 'Gå av', ok: 'Gå av', danger: true, text: 'Vil du gi fra deg ledelsen av selskapet?' }; } },
+      // a = beløp (eller 'all'), b = fond. Fase 58: kan angres
+      deposit: { run: function (s, a, b) { Investments.deposit(s, a === 'all' ? s.personalWealth : Number(a), b); }, undo: function (a, b) { return fundText('deposit', a, b); } },
+      withdraw: { run: function (s, a, b) { Investments.withdraw(s, a === 'all' ? Infinity : Number(a), b); }, undo: function (a, b) { return fundText('withdraw', a, b); } },
+      buyProperty: { run: function (s, a, b) { Investments.buyProperty(s, a, b); }, undo: 'Boligen er kjøpt', big: bigFromInfo },   // a = boligtype, b = land
+      sellProperty: { run: function (s, a) { Investments.sellProperty(s, Number(a)); },
+        ask: function (s, a, b, i) { return { ok: 'Selg', text: 'Selge ' + (i.name || 'boligen') + '?' }; } },
+      renovate: { run: function (s, a) { Investments.renovate(s, Number(a)); } },
+      borrow: { run: function (s, a) { Investments.borrow(s, Number(a)); } },
+      repay: { run: function (s, a) { Investments.repay(s, Number(a)); } },
+      autoSave: { run: function (s, a, b) { Investments.setAutoSave(s, a, b); } },
+      stewardStart: { run: function (s, a) { Steward.start(s, a); } },   // fase 94
+      stewardStop: { run: function (s) { Steward.stop(s); } },
+      stewardCash: { run: function (s, a) { Steward.setCash(s, Number(a)); } },   // fase 120
+      stewardGive: { run: function (s, a, b) { Steward.setGive(s, true, Number(a), b); } },   // fase 95
+      stewardGiveStop: { run: function (s) { Steward.setGive(s, false); } },
+      reinvest: { run: function (s, a, b) { Investments.setReinvest(s, a, b === '1'); } },   // fase 18
+      buyPlot: { run: function (s, a, b) { Build.buyPlot(s, a, b); }, undo: 'Tomten er kjøpt', big: bigFromInfo },   // a = prosjekttype, b = land
+      startBuild: { run: function (s, a) { Build.start(s, Number(a)); }, undo: 'Byggingen er i gang', big: bigFromInfo },
+      sellPlot: { run: function (s, a) { Build.sellPlot(s, Number(a)); }, ask: confirmFromInfo },
+      sellProject: { run: function (s, a) { Build.sell(s, Number(a)); }, ask: confirmFromInfo },
+      keepProject: { run: function (s, a) { Build.keep(s, Number(a)); } },
+      buyLot: { run: function (s, a) { Collect.buy(s, Number(a)); }, undo: 'Samleobjektet er kjøpt', big: bigFromInfo },
+      sellCollectible: { run: function (s, a) { Collect.sell(s, Number(a)); }, ask: confirmFromInfo },
+      cancelSale: { run: function (s, a) { Collect.cancelSale(s, Number(a)); } },
+      startup: { run: function (s) { Investments.invest(s); }, undo: 'Pengene er investert', big: bigFromInfo },
       // Fase 72: aksjer i rivalene og stiftelsen som aktør
-      case 'stakeBuy': Rivals.buyStake(state, a, Number(b)); break;   // a = rival, b = beløp
-      case 'stakeSell': Rivals.sellStake(state, a); break;
-      case 'prize': Charity.setPrize(state, a === 'on'); break;
-      case 'fbuild': Charity.build(state, a); break;
+      stakeBuy: { run: function (s, a, b) { Rivals.buyStake(s, a, Number(b)); }, undo: 'Aksjene er kjøpt',   // a = rival, b = beløp
+        big: function (s, a, b) { var r = Rivals.rival(a), p = Rivals.buyPlan(s, a, Number(b)); return r ? { price: Number(b), what: 'aksjer i ' + r.name + ' (' + pctText(p.share) + ')' } : null; } },
+      stakeSell: { run: function (s, a) { Rivals.sellStake(s, a); },
+        ask: function (s, a, b, i) { var r = Rivals.rival(a); return { title: 'Selg aksjer', ok: 'Selg', text: 'Selge alle aksjene i ' + (i.name || (r ? r.name : 'rivalen')) + (i.value ? ' for ca. ' + i.value : '') + '?' }; } },
+      prize: { run: function (s, a) { Charity.setPrize(s, a === 'on'); } },
+      fbuild: { run: function (s, a) { Charity.build(s, a); },
+        ask: function (s, a) { var bd = Charity.building(a); return bd ? { title: bd.label, ok: 'Bygg', text: 'La stiftelsen bygge ' + Charity.buildingName(s, bd) + ' for ' + fmtK(bd.cost) +
+          '? Pengene tas fra kapitalen, og bygget står ferdig om ' + Math.round(bd.days / 30) + ' måneder.' } : null; } }
     }
-    Achievements.check(state);
+  };
+  function confirmFromInfo(s, a, b, i) { return { ok: 'Selg', text: i.confirm || 'Selge?' }; }
+  function pctText(x) { var v = (x || 0) * 100; return (v < 1 ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v))) + ' %'; }   // som pctOf i ui-personal.js
+  // Fase 58: teksten i angre-varselet for innskudd og uttak i fond.
+  function fundText(action, a, b) {
+    var f = Config.investments.funds.find(function (q) { return q.id === b; }), fl = f ? f.label.toLowerCase() : 'fondet';
+    var amt = a === 'all' ? (action === 'deposit' ? state.personalWealth : (state.investments.funds[b] || {}).value || 0) : Number(a);
+    return (action === 'deposit' ? 'Satt inn ' : 'Tatt ut ') + Engine.formatMoney(amt) + (action === 'deposit' ? ' i ' : ' fra ') + fl;
+  }
+  // Rundt hver handling i et system (fase 114: blir du leder for et nytt selskap, sier spillet fra).
+  var AROUND = {
+    group: function (run) {
+      var mineBefore = state.subsidiaries.filter(function (s) { return s.management === 'manual'; }).map(function (s) { return s.id; });
+      run();
+      state.subsidiaries.forEach(function (s) {
+        if (s.management === 'manual' && mineBefore.indexOf(s.id) < 0 && s.foundedDay === state.day) UI.toast(Group.selfLedText(state, s), 'info', { group: 'self-led' });
+      });
+    }
+  };
+  var actRunners = {};
+  function runnerFor(system, action, x) {
+    var key = system + ':' + action;
+    if (actRunners[key]) return actRunners[key];
+    var fn = function (a, b) {
+      if (!state) return;
+      var go = function () { x.run(state, a, b); };
+      if (AROUND[system]) AROUND[system](go); else go();
+      Achievements.check(state);
+    };
+    return (actRunners[key] = x.undo ? undoable(fn, SYSTEM_AREA[system], x.undo, x.many) : act(fn, SYSTEM_AREA[system]));
+  }
+  function systemAct(system, action, a, b, opts) {
+    var x = ACTIONS[system] && ACTIONS[system][action];
+    if (!x) { if (typeof console !== 'undefined') console.warn('Ukjent handling: ' + system + ':' + action); return false; }
+    if (!state) return false;
+    opts = opts || {};
+    var info = opts.info || {};
+    var go = function () { runnerFor(system, action, x)(a, b); if (opts.done) opts.done(); };
+    var q = x.ask ? x.ask(state, a, b, info) : null;
+    if (q) { UIKit.ask(q.text, q, go); return true; }
+    var big = x.big ? x.big(state, a, b, info) : null;
+    if (big) { UIKit.bigBuy(state, big.price, big.what, go); return true; }
+    go();
+    return true;
   }
 
   UI.init({
@@ -274,15 +351,7 @@
     hireManager: undoable(function () { Manager.hire(state); }, 'drift', 'Daglig leder ansatt'),
     fireManager: undoable(function () { Manager.fire(state); }, 'drift', 'Daglig leder sagt opp'),
     buildProject: act(function (id) { Projects.build(state, id); }),
-    space: act(spaceAction),
-    // Fase 67: utvikling, ny test og bygging av raketten kan angres samme dag
-    spaceUndo: undoable(spaceAction, null, function (action, id) {
-      var part = id && Space.current(state) && Space.current(state).parts.find(function (p) { return p.id === id; });
-      var name = part ? part.label : 'Delen';
-      if (action === 'develop') return name + ': utviklingen har startet';
-      if (action === 'retest') return name + ' testes på nytt';
-      return 'Byggingen av raketten har startet';
-    }),
+    act: systemAct,   // fase 147: handlers.act(system, handling, a, b, { info, done })
     insure: act(function (id, on) { Insurance.setActive(state, id, on); }),   // fase 30
     stewardInsure: act(function (on) { Steward.setInsure(state, on); }),   // fase 95
     ownerDividend: act(function (share) { Endgame.ownerDividend(state, share); }),   // fase 109 (spør i ui-finance.js)
@@ -314,54 +383,6 @@
     setAuto: act(function (on) { Supply.setAuto(state, on); }),
     stepCover: act(function (delta) { Supply.setCoverDays(state, state.supply.coverDays + delta); }),
     upgradeStorage: undoable(function () { Supply.upgradeStorage(state); }, 'drift', 'Flyttet til større lager'),
-    // Fase 5: privatliv og arv.
-    // Fase 33: fotballklubben
-    football: act(footballAction, 'privat'),
-    // Fase 57: kjøp av stjerner, trenerbytte og spillerbudsjett kan angres samme dag.
-    footballBuyStar: undoable(function (id) { footballAction('buyStar', id); }, 'privat', function (id) {
-      var x = state.football && state.football.market.find(function (m) { return m.id === Number(id); });
-      return (x ? x.name : 'Spilleren') + ' er kjøpt';
-    }),
-    footballHire: undoable(function (id) { footballAction('hire', id); }, 'privat', function (id) {
-      var x = state.football && state.football.coaches.find(function (m) { return m.id === Number(id); });
-      return (x ? x.name : 'Treneren') + ' er ansatt';
-    }),
-    footballBudget: undoable(function (v) { footballAction('budget', v); }, 'privat', function (v) { return 'Spillerbudsjettet er ' + Engine.formatMoney(Number(v)) + '/mnd'; },
-      function () { return 'Spillerbudsjettet er endret'; }),
-    personal: act(personalAction, 'privat'),
-    // Fase 47: kjøp i Privat kan angres samme dag (store kjøp og gaver spør først, i visningen).
-    personalUndo: undoable(personalAction, 'privat', function (action, a, b) {
-      // Fase 58: innskudd og uttak i fond kan angres som boligkjøpet.
-      if (action === 'deposit' || action === 'withdraw') {
-        var f = Config.investments.funds.find(function (q) { return q.id === b; }), fl = f ? f.label.toLowerCase() : 'fondet';
-        var amt = a === 'all' ? (action === 'deposit' ? state.personalWealth : (state.investments.funds[b] || {}).value || 0) : Number(a);
-        return (action === 'deposit' ? 'Satt inn ' : 'Tatt ut ') + Engine.formatMoney(amt) + (action === 'deposit' ? ' i ' : ' fra ') + fl;
-      }
-      var x = action === 'buy' && Config.possessions.find(function (q) { return q.id === a; });
-      return x ? 'Du kjøpte ' + x.label.toLowerCase() : ({ buyProperty: 'Boligen er kjøpt', buyPlot: 'Tomten er kjøpt', buyLot: 'Samleobjektet er kjøpt',
-        startup: 'Pengene er investert', startBuild: 'Byggingen er i gang', stakeBuy: 'Aksjene er kjøpt' })[action] || 'Gjort';
-    }),
-    // Fase 4: én handler for konsern, oppkjøp og børs.
-    group: act(groupAction, 'konsern'),
-    // Fase 63: oppkjøp og direktører som kan angres samme dag (store kjøp spør først i visningen).
-    groupUndo: undoable(groupAction, 'konsern', function (action, a, b) {
-      if (action === 'hireDirector') { var d = state.directorCandidates.find(function (x) { return x.id === a; }); return (d ? d.name : 'Direktøren') + ' er ansatt'; }
-      if (action === 'buy') { var c = state.forSale.find(function (x) { return x.id === a; }); return (c ? c.name : 'Selskapet') + ' er kjøpt'; }
-      if (action === 'buyComp') { var k = state.competitors.find(function (x) { return x.id === a; }); return (k ? k.name : 'Konkurrenten') + ' er kjøpt'; }
-      if (action === 'dividend') return 'Utbytte betalt (' + Engine.formatMoney(Stock.dividendSize(state)) + ')';   // fase 64
-      if (action === 'airStart') return 'Flyselskapet er startet';   // fase 74
-      if (action === 'patentBest') { var pn = Patents.bestPlan(state).changes.length; return pn + (pn === 1 ? ' patent er byttet' : ' patenter er byttet'); }   // fase 99
-      if (action === 'airBuy') return 'Flyet er kjøpt';
-      if (action === 'airLease') return 'Flyet er leid';   // fase 75
-      if (action === 'airHedge') return 'Drivstoffet er sikret';
-      if (action === 'airName') return 'Flyet er døpt';
-      if (action === 'airRoute') return 'Ruten er åpnet';
-      if (action === 'airSet') return 'Ruten er endret';
-      if (action === 'airPriceAll') return 'Prisene er justert';   // fase 103
-      if (action === 'cityFound') return b + ' er grunnlagt';   // fase 104
-      if (action === 'marsOrder') return Config.sectors[a].label + ' på Mars er bestilt';   // fase 107
-      return 'Gjort';
-    }),
     decide: function (decisionId, choiceId) {
       if (!state) return;
       Engine.resolveDecision(state, decisionId, choiceId);

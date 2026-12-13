@@ -1,5 +1,5 @@
 // Investeringer i Privat-fanen (fase 16–18): porteføljekortet og kortet med fond, boliger, utbygging, samleobjekter og oppstartsselskaper.
-// Tegnes fra UIPersonal.render. Knappene bruker data-iaction og går til handlers.personal(...).
+// Tegnes fra UIPersonal.render. Handlingene har data-act="personal:…" og går til handlers.act (fase 147); data-iaction er bare visningen (faner, felt, valg).
 var UIInvest = (function () {
   var K = UIKit, h = K.h, fmt = K.fmt, short = K.short;
   var el = {}, handlers, lastState = null;
@@ -7,6 +7,7 @@ var UIInvest = (function () {
   var buyType = 'leilighet', buyMarket = 'norge';    // valgt boligtype og land
   var amountFor = null;                              // fondet der feltet for eget beløp er åpent
   var invKey = null, portKey = null, chartGeom = null;
+  var cards = [];
   var GROUP_FROM = 7;                                // så mange boliger før de grupperes etter land
 
   function $(id) { return document.getElementById(id); }
@@ -15,7 +16,7 @@ var UIInvest = (function () {
     handlers = hd;
     ['investments', 'investments-summary', 'portfolio-market', 'portfolio-kpis', 'portfolio-alloc', 'portfolio-chart', 'portfolio-summary', 'portfolio-save']
       .forEach(function (id) { el[id] = $(id); });
-    var cards = [el.investments.closest('.card'), el['portfolio-kpis'].closest('.card')];
+    cards = [el.investments.closest('.card'), el['portfolio-kpis'].closest('.card')];
     cards.forEach(function (card) {
       card.addEventListener('click', onClick);
       card.addEventListener('change', onChange);
@@ -40,43 +41,43 @@ var UIInvest = (function () {
     var v = input ? Math.round(Number(String(input.value).replace(/\s/g, '').replace(',', '.'))) : 0;
     if (!(v > 0)) { if (input) input.focus(); return; }
     amountFor = null;
-    handlers.personalUndo('deposit', v, fund);   // fase 58: kan angres
+    handlers.act('personal', 'deposit', v, fund);   // fase 58: kan angres
     redraw();
   }
 
   function onClick(e) {
     var t = e.target.closest('[data-inv-tab]');
     if (t) { tab = t.dataset.invTab; redraw(); return; }
-    var b = e.target.closest('[data-iaction]');
-    if (!b || b.disabled) return;
-    var a = b.dataset.iaction, arg = b.dataset.arg, arg2 = b.dataset.arg2;
-    switch (a) {
-      case 'pick-type': buyType = arg; redraw(); return;
-      case 'pick-market': buyMarket = arg; redraw(); return;
-      case 'amount-open': amountFor = arg; redraw(); var i = el.investments.querySelector('.amount-input'); if (i) i.focus(); return;
-      case 'amount-cancel': amountFor = null; redraw(); return;
-      case 'amount-go': depositAmount(arg); return;
-      case 'to-investments': UI.goTo('privat', 'investments'); return;   // fase 47
-      case 'to-salary': UI.goTo('privat', 'salary-control'); return;
-      case 'buyProperty': case 'buyPlot': case 'buyLot': case 'startup': case 'startBuild':   // fase 47: kan angres, store kjøp spør først
-        var arg1 = a === 'buyProperty' ? buyType : arg, arg47 = a === 'buyProperty' || a === 'buyPlot' ? buyMarket : arg2;
-        K.bigBuy(lastState, Number(b.dataset.price) || 0, b.dataset.what || 'dette', function () { handlers.personalUndo(a, arg1, arg47); redraw(); });
-        return;
-      case 'deposit': case 'withdraw': handlers.personalUndo(a, arg, arg2); redraw(); return;   // fase 58: kan angres
-      case 'sellProperty': UIKit.ask('Selge ' + b.dataset.name + '?', { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
-      case 'sellPlot': case 'sellProject': case 'sellCollectible':
-        UIKit.ask(b.dataset.confirm, { ok: 'Selg' }, function () { handlers.personal(a, arg); redraw(); }); return;
-      default: handlers.personal(a, arg, arg2);
+    var v = e.target.closest('[data-iaction]');
+    if (v && !v.disabled) {
+      var arg = v.dataset.arg;
+      switch (v.dataset.iaction) {
+        case 'pick-type': buyType = arg; redraw(); return;
+        case 'pick-market': buyMarket = arg; redraw(); return;
+        case 'amount-open': amountFor = arg; redraw(); var i = el.investments.querySelector('.amount-input'); if (i) i.focus(); return;
+        case 'amount-cancel': amountFor = null; redraw(); return;
+        case 'amount-go': depositAmount(arg); return;
+        case 'to-investments': UI.goTo('privat', 'investments'); return;   // fase 47
+        case 'to-salary': UI.goTo('privat', 'salary-control'); return;
+      }
+      return;
     }
-    redraw();
+    // Fase 147: kjøp spør først når de er store og kan angres, salg spør (tabellen i main.js).
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    e.investDone = true;   // kortet tegnes på nytt, så lytteren i UIPersonal kan ikke se at knappen var her
+    UIKit.actButton(handlers, b, redraw);   // redraw etter handlingen (også etter et spørsmål)
   }
+
+  // Fase 147: knappene i disse kortene håndteres her, ikke av lytteren i UIPersonal.
+  function owns(node) { return cards.some(function (c) { return c && c.contains(node); }); }
 
   function onChange(e) {
     var t = e.target;
-    if (t.dataset.reinvest) { handlers.personal('reinvest', t.dataset.reinvest, t.checked ? '1' : '0'); redraw(); return; }
-    if (t.id === 'steward-cash') { handlers.personal('stewardCash', t.value); t.blur(); redraw(); return; }   // fase 120
+    if (t.dataset.reinvest) { handlers.act('personal', 'reinvest', t.dataset.reinvest, t.checked ? '1' : '0'); redraw(); return; }
+    if (t.id === 'steward-cash') { handlers.act('personal', 'stewardCash', t.value); t.blur(); redraw(); return; }   // fase 120
     if (t.id !== 'save-share' && t.id !== 'save-target') return;
-    handlers.personal('autoSave', $('save-share').value, $('save-target').value);
+    handlers.act('personal', 'autoSave', $('save-share').value, $('save-target').value);
     t.blur();
     redraw();
   }
@@ -89,8 +90,9 @@ var UIInvest = (function () {
     return a && (a.tagName === 'SELECT' || a.tagName === 'INPUT') && box.contains(a);
   }
 
+  var VIEW_ACTIONS = ['amount-open', 'amount-cancel', 'amount-go', 'to-investments', 'to-salary', 'pick-type', 'pick-market'];
   function btn(action, arg, text, disabled, cls, extra) {
-    var attrs = { class: 'small' + (cls ? ' ' + cls : ''), 'data-iaction': action, 'data-arg': arg === undefined || arg === null ? '' : String(arg), text: text };
+    var attrs = { class: 'small' + (cls ? ' ' + cls : ''), [VIEW_ACTIONS.indexOf(action) >= 0 ? 'data-iaction' : 'data-act']: VIEW_ACTIONS.indexOf(action) >= 0 ? action : 'personal:' + action, 'data-arg': arg === undefined || arg === null ? '' : String(arg), text: text };
     Object.keys(extra || {}).forEach(function (k) { attrs[k] = extra[k]; });
     var b = h('button', attrs);
     if (disabled) b.disabled = true;
@@ -535,8 +537,8 @@ var UIInvest = (function () {
     var buyWhy = Investments.buyProblem(state, buyType, buyMarket);
     box.appendChild(h('div', { class: 'buy-row' }, [
       h('p', { class: 'muted small', text: t.text + (buyMarket !== 'norge' ? ' Verdien følger ' + World.market(buyMarket).currency + '.' : '') }),
-      btn('buyProperty', '', 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name + ' for ' + short(price), !!buyWhy, 'primary',
-        { 'data-price': price, 'data-what': t.label.toLowerCase() + ' i ' + World.market(buyMarket).name }),
+      btn('buyProperty', buyType, 'Kjøp ' + t.label.toLowerCase() + ' i ' + World.market(buyMarket).name + ' for ' + short(price), !!buyWhy, 'primary',
+        { 'data-arg2': buyMarket, 'data-price': price, 'data-what': t.label.toLowerCase() + ' i ' + World.market(buyMarket).name }),
       buyWhy ? h('p', { class: 'vc-note bad', text: buyWhy + '.' }) : null
     ]));
 
@@ -550,7 +552,7 @@ var UIInvest = (function () {
         icon: k.icon, cls: 'empty',
         title: [h('span', { text: k.label }), h('span', { class: 'vc-sub', text: k.units + (k.units === 1 ? ' enhet' : ' enheter') + ' · ' + k.months + ' mnd' })],
         value: short(plot), pill: K.pill('ferdig verdt ' + short(fin), 'muted'),
-        actions: [btn('buyPlot', k.id, 'Kjøp tomt (' + short(plot) + ')', !!why, '', { title: why || '', 'data-price': plot, 'data-what': 'tomt til ' + k.label.toLowerCase() })],
+        actions: [btn('buyPlot', k.id, 'Kjøp tomt (' + short(plot) + ')', !!why, '', { title: why || '', 'data-arg2': buyMarket, 'data-price': plot, 'data-what': 'tomt til ' + k.label.toLowerCase() })],
         note: why ? whyText(why) : null, noteCls: 'bad',
         meta: k.text + ' Bygging ca. ' + short(cost) + ' til, og det kan bli forsinkelser som koster ekstra.'
       }));
@@ -671,5 +673,5 @@ var UIInvest = (function () {
     renderInvestments(state);
   }
 
-  return { init: init, render: render };
+  return { init: init, render: render, owns: owns };
 })();
