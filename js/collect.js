@@ -31,7 +31,7 @@ var Collect = (function () {
   function lots(state) {
     var i = inv(state), month = Math.floor((state.day - 1) / Config.monthLength);
     if (i.lots && i.lots.month === month) return i.lots.list;
-    var n = Investments.dayNoise(month * Config.monthLength + 1, 900), c = cfg(), list = [];
+    var n = Noise.day(month * Config.monthLength + 1, 'collectLots'), c = cfg(), list = [];
     var level = i.market ? Math.max(0.6, 1 + c.cycle.collectibles * Math.sin(i.market.pos)) : 1;
     var types = c.collectibles;
     for (var k = 0; k < c.lotsPerMonth; k++) {
@@ -106,7 +106,7 @@ var Collect = (function () {
     var c = cfg(), i = inv(state);
     var done = [];
     i.collection.forEach(function (x) {
-      var t = typeDef(x.type), n = Investments.dayNoise(state.day, 500 + x.id % 97);
+      var t = typeDef(x.type), n = Noise.day(state.day, 'collectHold', x.id % 97);
       x.value = Math.max(1000, x.value * (1 + t.appreciation / 12 + c.cycle.collectibles * (ctx ? ctx.cycle : 0) / 12 +
         Investments.normal(n) * t.volatility / Math.sqrt(12)));
       if (x.selling > 0) {
@@ -115,7 +115,7 @@ var Collect = (function () {
       }
     });
     done.forEach(function (x) {
-      var t = typeDef(x.type), n = Investments.dayNoise(state.day, 700 + x.id % 97);
+      var t = typeDef(x.type), n = Noise.day(state.day, 'collectSale', x.id % 97);
       var got = Math.round(x.value * (1 - t.fee) * (0.85 + n() * 0.3));   // budene kan bli høyere eller lavere enn verdien
       Wallet.add(state, got, 'salg');
       i.paidIn -= got;

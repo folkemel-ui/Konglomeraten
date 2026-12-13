@@ -135,7 +135,7 @@ var Build = (function () {
         Engine.log(state, 'info', '🏗️ Overskridelsen er betalt, og byggingen av ' + name(p).toLowerCase() + ' er i gang igjen.');
         return;
       }
-      var n = Investments.dayNoise(state.day, 300 + p.id % 97);
+      var n = Noise.day(state.day, 'buildDelay', p.id % 97);
       if (n() < c.delayChance) {
         p.delays += 1;
         var over = Math.round(p.buildCost * c.overrunShare / 1000) * 1000;

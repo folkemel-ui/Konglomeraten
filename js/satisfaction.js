@@ -43,7 +43,7 @@ var Satisfaction = (function () {
 
   // Én anmeldelse i uka. Stjernene følger tilfredsheten; teksten bygges av Reviews (fase 84) fra det som skjer i bedriften.
   function review(state, s, p) {
-    var k = cfg(), r = Investments.dayNoise(state.day, 7000);
+    var k = cfg(), r = Noise.day(state.day, 'reviews');
     var stars = Math.max(1, Math.min(5, Math.round(s.value / 20 + (r() - 0.5) * 1.6)));
     var text = Reviews.write(state, s, p, stars, r).text;
     var names = Config.football.firstNames;

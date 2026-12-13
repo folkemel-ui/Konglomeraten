@@ -1,6 +1,6 @@
 // Fase 106: Mars som marked (Config.mars, state.mars = { opened, storms }). Åpner når kolonien (Config.mars.needs) har landet.
 // Mars står ikke i Config.markets: World.market('mars') gir Config.mars, så kode som går gjennom landene på jorda er uendret.
-// Støvstormer er en markedsendring (state.marketModifiers.mars) med egen tilfeldighet: Investments.dayNoise(dag, 10600).
+// Støvstormer er en markedsendring (state.marketModifiers.mars) med egen tilfeldighet: Noise.day(dag, 'marsStorm').
 var Mars = (function () {
   function cfg() { return Config.mars; }
   function market() { return cfg(); }
@@ -90,7 +90,7 @@ var Mars = (function () {
     state.subsidiaries.forEach(function (sub, i) {
       if (sub.market !== 'mars') return;
       if (sub.marsDown > 0) return;
-      var r = Investments.dayNoise(state.day, 10700 + sub.id % 97);
+      var r = Noise.day(state.day, 'marsPressure', sub.id % 97);
       if (r() >= a.chance) return;
       sub.marsDown = a.days;
       Engine.inArea('konsern', function () {
@@ -133,7 +133,7 @@ var Mars = (function () {
       return;
     }
     if (state.day % Config.monthLength !== 0 || stormNow(state)) return;
-    var r = Investments.dayNoise(state.day, 10600);
+    var r = Noise.day(state.day, 'marsStorm');
     if (r() >= cfg().risk.storm) return;
     var st = cfg().storm;
     state.marketModifiers.mars = { mult: st.mult, days: st.days, label: 'Støvstorm', storm: true };

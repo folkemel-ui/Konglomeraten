@@ -64,7 +64,7 @@ var UISpace = (function () {
   function auroraLevel(day, month) {
     var deep = month === 11 || month <= 1 || month === 10, edge = month === 9 || month === 2;
     if (!deep && !edge) return 0;
-    var r = Investments.dayNoise(day, 13600)();
+    var r = Noise.day(day, 'aurora')();
     if (deep) return r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.94 ? 2 : 3;
     return r < 0.55 ? 0 : r < 0.88 ? 1 : 2;
   }

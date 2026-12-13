@@ -1424,7 +1424,7 @@ Funnet i en lagring fra år 41: verdien gikk 16,8 → 0,65 → 16,6 mrd. fra én
 ## Fase 102 – Flyselskapet: tallene nå, ikke forrige måned
 - [x] Rutetabellen viser belegg og resultat nå (med sesongen, `Airline.week`), og forrige måned ved siden av; i en lagring fra januar sto alle rutene med «100 %» fra desember mens de var 57–83 % fulle og ni av tolv tapte penger
 - [x] Ruter som taper penger også ved den beste prisen (`bestPrice`), merkes «Taper penger ved alle priser: færre avganger, et annet fly eller legg ned»
-- [x] Sjekk med lagringen fra dag 17941 (år 50): selskapet gikk fra +0,6 mill. til −6,1 mill. kr i måneden på et år med 100 % belegg i tabellen; etter fasen skal tabellen vise det, og `tests/savecheck.js` skal ikke vise jevnt underskudd med prisene fra fase 103
+- [x] Sjekk med lagringen fra dag 17941 (år 50): selskapet gikk fra +0,6 mill. til −6,1 mill. kr i måneden på et år med 100 % belegg i tabellen; etter fasen skal tabellen vise det, og `tests/savecheck.js` skal ikke vise jevnt underskudd med prisene fra fase 103
   - `Airline.routesNow` gir hver rute nå (sesong, drivstoff og pris i dag) per måned, med sin del av de faste kostnadene etter setene, som forrige måned. Tabellen og nøkkeltallene viser nå, forrige måned står under.
   - Funnet: de faste kostnadene (13 mill. i måneden i lagringen) ble ført i månedsslutten og så én gang til i neste måneds kostnader, og siste dag i måneden havnet i neste måned. Kassa var riktig, men «forrige måned» viste −5,8 mill. når rutene til sammen tjente +7,1 mill. Etter rettingen viser lagringen +5,6–5,9 mill. etter skatt fra april til oktober og underskudd i januar–mars (lavsesong og fornyet drivstoffsikring på 32 mill.).
   - «Taper ved alle priser» regnes på rutens egne kostnader (drivstoff, mannskap, landing), ikke de faste: en rute som dekker sine egne, bidrar. I lagringen gjelder det Argentina (og USA i februar). I et nytt testspill taper også flere av de foreslåtte rutene ved alle priser: verdt å se på i fase 103.
@@ -1768,9 +1768,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - `tests/systems145.test.js`: verdi, formue, prestisje og poeng mot summen for hånd i et sent spill (klubb, fly, romselskap, egen leverandør, gave), og et testsystem med alle feltene som bare legges inn som en rad. Seks sene spill (700 dager) og sammenligningen fra fase 144 gir byte-like tall før og etter
 
 ## Fase 146 – Motoren: tilfeldighetene i et register
-- [ ] Frøene til `Investments.dayNoise` (1950, 2500, 3200, 5000, 7000, 7400, 7450, 7500, 9800 …) står med navn i én tabell, og koden bruker navnet i stedet for tallet
-- [ ] Test som sjekker at områdene ikke overlapper
-- [ ] Ingen frø endres, så alle spill gir samme tall som før
+- [x] Frøene til `Investments.dayNoise` (1950, 2500, 3200, 5000, 7000, 7400, 7450, 7500, 9800 …) står med navn i én tabell, og koden bruker navnet i stedet for tallet
+  - `js/noise.js` (Noise): `SEEDS` med 37 navn (`base`, `span`, `text`), `Noise.seed(navn, ekstra)` og `Noise.day(dag, navn, ekstra)`. Alle 43 kallene i 18 filer bruker navnet; ingen `dayNoise` med tall er igjen
+- [x] Test som sjekker at områdene ikke overlapper
+  - `tests/noise146.test.js`: områdene overlapper ikke, bortsett fra seks som fantes fra før og står i `Noise.SHARED` med grunn (bl.a. habilitetssaken og stiftelsens pris på 7200, brann på 301 inni utbyggingen, avisens ordlyd 2500–3496 over franchisefrøene). Testen sjekker også at alle navnene er i bruk og at nye overlapp feiler
+- [x] Ingen frø endres, så alle spill gir samme tall som før
+  - Testen låser de gamle tallene. En sen lagring (fly, fotball, franchise, rivaler, Mars, avis) spilt 720 dager gir byte-lik tilstand før og etter, og balansetesten gir samme utskrift
 
 ## Fase 147 – Handlingene samlet per system
 - [ ] `handlers.act(system, handling, arg)` med en tabell per system (`{ run, undo, ask }`) i main.js i stedet for `personalAction`, `groupAction`, `spaceAction`, `footballAction` og egne `undoable`-varianter

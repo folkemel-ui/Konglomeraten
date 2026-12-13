@@ -58,7 +58,7 @@ var News = (function () {
     var last = state.news.voiceLast || (state.news.voiceLast = {});
     var h = 0;
     for (var c = 0; c < kind.length; c++) h = (h * 17 + kind.charCodeAt(c)) % 997;
-    var n = Investments.dayNoise(state.day, 2500 + h);
+    var n = Noise.day(state.day, 'newsVoice', h);
     var choices = list.map(function (t, i) { return i; }).filter(function (i) { return i !== last[kind] || list.length === 1; });
     var pick = choices[Math.floor(n() * choices.length)];
     last[kind] = pick;
@@ -75,7 +75,7 @@ var News = (function () {
   // Månedens småsaker og markedsnyheter.
   function monthly(state) {
     var month = Math.floor(state.day / Config.monthLength);
-    var n = Investments.dayNoise(month, 2400);
+    var n = Noise.day(month, 'newsMonth');
     // Markedssyklusen
     var phase = Investments.marketPhase(state);
     if (state.news.phase && state.news.phase !== phase.id) {

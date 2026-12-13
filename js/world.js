@@ -66,7 +66,7 @@ var World = (function () {
       if (!m.fxVolatility) return;
       var v = spot(state, m.id);
       // Fase 22: de nye landene (med risk) bruker egen tilfeldighet, så hovedstrømmen rand() er den samme som før.
-      var r = m.risk ? Investments.dayNoise(state.day, 1600 + i)() : rand();
+      var r = m.risk ? Noise.day(state.day, 'fxRisk', i)() : rand();
       var shock = (r * 2 - 1) * m.fxVolatility * 1.7;
       v = v * (1 + shock) + (1 - v) * 0.01;  // trekkes svakt tilbake mot 1
       state.fx[m.id] = Math.max(m.fxFloor || 0.6, Math.min(1.4, v));
@@ -201,7 +201,7 @@ var World = (function () {
     var c = Config.marketRisk;
     Config.markets.forEach(function (m, i) {
       if (!m.risk) return;
-      var n = Investments.dayNoise(state.day, 1700 + i);
+      var n = Noise.day(state.day, 'marketRisk', i);
       var mine = state.subsidiaries.filter(function (s) { return s.market === m.id; }).length;
       if (n() < m.risk.crisis) {
         var drop = c.crisisDrop[0] + n() * (c.crisisDrop[1] - c.crisisDrop[0]);

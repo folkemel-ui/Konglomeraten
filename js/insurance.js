@@ -1,6 +1,6 @@
 // Fase 30: forsikring for hjemmebedriften. Du betaler en premie hver måned, og forsikringen dekker
 // det meste av skader (brann, storm, reparasjoner), innbrudd og rettssaker – minus en egenandel.
-// Brann og innbrudd skjer med egen tilfeldighet (Investments.dayNoise), så hovedstrømmen rand() ikke endres.
+// Brann og innbrudd skjer med egen tilfeldighet (Noise.day, 'insuranceDamage'), så hovedstrømmen rand() ikke endres.
 var Insurance = (function () {
   function cfg() { return Config.insurance; }
   function fmt(v) { return Engine.formatMoney(v); }
@@ -86,7 +86,7 @@ var Insurance = (function () {
   // Daglig: brann og innbrudd med egen tilfeldighet.
   function tick(state) {
     ensure(state);
-    var k = cfg(), n = Investments.dayNoise(state.day, 301);
+    var k = cfg(), n = Noise.day(state.day, 'insuranceDamage');
     var fireRoll = n(), theftRoll = n();
     if (state.day >= k.fire.minDay && fireRoll < k.fire.chance) {
       var amount = scaled(state, k.fire.min, k.fire.share);

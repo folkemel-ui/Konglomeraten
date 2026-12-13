@@ -169,7 +169,7 @@ var Charity = (function () {
     var f = foundation(state), k = cfg().prize;
     if (!f || !f.prize || prizeProblem(state)) return null;
     var amount = Math.min(prizeAmount(state), f.capital), c = cause(f.cause), year = Engine.calendar(state.day).year;
-    var rnd = Investments.dayNoise(state.day, 7200), who = WINNERS[Math.floor(rnd() * WINNERS.length)];
+    var rnd = Noise.day(state.day, 'prize'), who = WINNERS[Math.floor(rnd() * WINNERS.length)];
     f.capital -= amount;
     f.paidOut += amount;
     f.prizes = (f.prizes || 0) + 1;

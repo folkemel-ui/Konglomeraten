@@ -160,7 +160,7 @@ var SpaceBiz = (function () {
   }
 
   function monthly(state) {
-    var x = v(state), c = cfg(), n = Investments.dayNoise(state.day, 1900);
+    var x = v(state), c = cfg(), n = Noise.day(state.day, 'satellites');
     if (x.paused > 0) {
       x.paused -= 1;
       if (x.paused === 0) Engine.log(state, 'good', '🧑‍🚀 Romturismen er i gang igjen etter ulykken.');

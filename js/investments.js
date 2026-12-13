@@ -33,7 +33,7 @@ var Investments = (function () {
 
   // Syklusen starter et tilfeldig sted (men likt for samme startdag).
   function newMarket(state) {
-    var n = dayNoise(state.day + 7, 5), c = cfg().cycle;
+    var n = Noise.day(state.day + 7, 'marketStart'), c = cfg().cycle;
     var m = { pos: n() * 2 * Math.PI, period: Math.round(c.minMonths + n() * (c.maxMonths - c.minMonths)), propIndex: 1, rate: 0, prevRate: 0 };
     m.rate = m.prevRate = rateAt(m.pos);
     return m;
@@ -292,7 +292,7 @@ var Investments = (function () {
     mk.pos += 2 * Math.PI / mk.period;
     if (mk.pos >= 2 * Math.PI) {
       mk.pos -= 2 * Math.PI;
-      mk.period = Math.round(c.minMonths + dayNoise(state.day, 50)() * (c.maxMonths - c.minMonths));
+      mk.period = Math.round(c.minMonths + Noise.day(state.day, 'marketPeriod')() * (c.maxMonths - c.minMonths));
     }
     mk.prevRate = mk.rate;
     mk.rate = rateAt(mk.pos);
@@ -413,7 +413,7 @@ var Investments = (function () {
     // fra dagen og fondet, så den vanlige rekka med tilfeldige tall er den samme som før (faste frø i testene).
     c.funds.forEach(function (f, n) {
       var x = i.funds[f.id];
-      var r = Math.max(-0.95, fundReturn(state, f, x.value > 0 ? rand : dayNoise(state.day, n), ctx));
+      var r = Math.max(-0.95, fundReturn(state, f, x.value > 0 ? rand : Noise.day(state.day, 'fundIdle', n), ctx));
       i.fundIndex[f.id] *= 1 + r;
       if (x.value > 0) x.value = Math.max(0, x.value * (1 + r));
     });

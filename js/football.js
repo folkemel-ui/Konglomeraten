@@ -1,7 +1,7 @@
 // Fase 33: fotballklubb. Kjøpes med privat formue og har sin egen konto (state.football.account).
 // Laget har én styrke (1–100) som følger spillerbudsjettet, treneren, akademiet og stjernene.
 // Én seriekamp i uka (søndag), cup og Europa på onsdager. Sesongen går fra april til november.
-// All tilfeldighet bruker Investments.dayNoise, så hovedstrømmen rand() endres ikke.
+// All tilfeldighet bruker Noise.day (fase 146), så hovedstrømmen rand() endres ikke.
 var Football = (function () {
   function cfg() { return Config.football; }
   function fmt(n) { return Engine.formatMoney(n); }
@@ -12,7 +12,7 @@ var Football = (function () {
   function yearOf(day) { return Engine.calendar(day).year; }
   function isSunday(day) { return (day - 1) % 7 === 6; }
   function isWednesday(day) { return (day - 1) % 7 === 2; }
-  function rng(state, n) { return Investments.dayNoise(state.day, 5000 + n); }
+  function rng(state, n) { return Noise.day(state.day, 'football', n); }
   function log(state, type, text, sound) { Engine.inArea('privat', function () { Engine.log(state, type, text, sound); }); }
 
   function ensure(state) {
@@ -139,7 +139,7 @@ var Football = (function () {
   function medical(c) { return (c.fac && c.fac.medical) || 0; }
   // Etter hver kamp: kanskje en skade og kanskje et rødt kort. Rammer en stjerne eller en av de andre i troppen.
   function injure(state) {
-    var c = club(state), k = cfg().injuries, f = cfg().facilities.medical, r = Investments.dayNoise(state.day, 5200);
+    var c = club(state), k = cfg().injuries, f = cfg().facilities.medical, r = Noise.day(state.day, 'footballInjury');
     var med = medical(c), avail = c.stars.filter(function (x) { return !x.out; }), news = [];
     function pick() { var i = Math.floor(r() * (avail.length + 11)); return i < avail.length ? avail.splice(i, 1)[0] : null; }
     function squad(days, kind) {
@@ -366,7 +366,7 @@ var Football = (function () {
   }
 
   function leagueRound(state, silent, day) {
-    var c = club(state), s = c.season, r = Investments.dayNoise(day || state.day, 5100 + s.round);
+    var c = club(state), s = c.season, r = Noise.day(day || state.day, 'footballLeague', s.round);
     var o = opponentIn(c, s.round), me = row(c, c.name), ad = attDef(state);
     var g = o.home ? play(ad.att, ad.def, o.team.s, o.team.s, r) : play(o.team.s, o.team.s, ad.att, ad.def, r);
     var mine = o.home ? g[0] : g[1], theirs = o.home ? g[1] : g[0];
@@ -426,7 +426,7 @@ var Football = (function () {
 
   // Fase 35: kampen minutt for minutt (punkt 3). Målene får minutt og målscorer; visningen spiller dem av.
   function matchReport(state, res, home, gf, ga, opp, kind, info) {
-    var c = club(state), r = Investments.dayNoise(state.day, 5300), goals = [];
+    var c = club(state), r = Noise.day(state.day, 'footballMatch'), goals = [];
     var avail = c.stars.filter(function (x) { return !x.out; }), weight = avail.reduce(function (s, x) { return s + x.boost; }, 0) + 12;
     // Fase 73: resten av troppen har faste navn gjennom sesongen (så toppscoreren i sesongrapporten blir riktig).
     var squad = c.season && c.season.squad;
@@ -739,7 +739,7 @@ var Football = (function () {
   function eventsMonthly(state) {
     var c = club(state), e = cfg().events;
     if (!isEventMonth(state) || c.building) return 0;   // ikke mens stadion bygges ut
-    var r = Investments.dayNoise(state.day, 5400);
+    var r = Noise.day(state.day, 'footballEvents');
     var fill = e.fill[0] + r() * (e.fill[1] - e.fill[0]);
     var amount = Math.round(capacity(c) * e.perSeat * (1 + e.perLevel * eventLevel(c)) * fill);
     if (amount > 0) {

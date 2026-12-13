@@ -95,7 +95,7 @@ var Society = (function () {
     var p = person(state);
     if (!p || p.dead) return;
     if (p.campaign && state.day >= p.campaign.until) {
-      var r = role(p.campaign.id), ch = electionChance(state, r.id), won = Investments.dayNoise(state.day, 7100)() < ch;
+      var r = role(p.campaign.id), ch = electionChance(state, r.id), won = Noise.day(state.day, 'election')() < ch;
       p.campaign = null;
       Engine.inArea('privat', function () {
         if (won) {
@@ -116,7 +116,7 @@ var Society = (function () {
       if (r.repGain) Personal.changeRep(state, r.repGain);
     });
     // Habilitetssak: jo flere roller, jo større sjanse.
-    if (Investments.dayNoise(state.day, 7200)() < cfg().scandal * roles.length) {
+    if (Noise.day(state.day, 'scandal')() < cfg().scandal * roles.length) {
       Personal.changeRep(state, -cfg().scandalRep);
       p.influence = Math.max(0, p.influence - cfg().scandalInfluence);
       Engine.inArea('privat', function () { Engine.log(state, 'bad', '📰 Avisene stiller spørsmål ved rollene dine (habilitet). Omdømmet ditt faller.'); });

@@ -5,7 +5,7 @@
 //   solar: { plants, daysLeft },
 //   city: { built: { lab, helium, turist }, building: { id, daysLeft } | null, name }
 // }
-// Satellittenes oppgaver ligger i state.space.ventures.roles (SpaceBiz). Tilfeldighet: Investments.dayNoise(dag, 1950).
+// Satellittenes oppgaver ligger i state.space.ventures.roles (SpaceBiz). Tilfeldighet: Noise.day(dag, 'frontier').
 var Frontier = (function () {
   var fmt = function (n) { return Engine.formatMoney(n); };
   function cfg() { return Config.space.frontier; }
@@ -188,7 +188,7 @@ var Frontier = (function () {
     if (!on(state)) return;
     var c = cfg(), f = fr(state), a = f.asteroids;
     var noise = null;
-    function n() { if (!noise) noise = Investments.dayNoise(state.day, 1950); return noise(); }
+    function n() { if (!noise) noise = Noise.day(state.day, 'frontier'); return noise(); }
     // Sonder kommer hjem
     a.probes.forEach(function (p) { p.daysLeft -= 1; });
     a.probes.filter(function (p) { return p.daysLeft <= 0; }).forEach(function () {

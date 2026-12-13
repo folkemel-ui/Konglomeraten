@@ -53,7 +53,7 @@ var Franchise = (function () {
   function applicants(state) {
     var fr = ensure(state), c = cfg();
     if (fr.applicants && fr.applicants.length) return fr.applicants;
-    var rnd = Investments.dayNoise(state.day, 3200 + fr.sold);   // egen tilfeldighet: hovedstrømmen endres ikke
+    var rnd = Noise.day(state.day, 'franchiseApplicants', fr.sold);   // egen tilfeldighet: hovedstrømmen endres ikke
     var town = nextTown(state), base = fee(state), out = [];
     for (var i = 0; i < c.applicants; i++) {
       var q = Math.round((0.55 + rnd() * 0.7) * 100) / 100;
@@ -172,7 +172,7 @@ var Franchise = (function () {
     if (!l.length && !a.length) return 0;
     var c = cfg(), fr = state.franchise, royalty = 0;
     // Fase 68: landene i utlandet
-    var rndA = Investments.dayNoise(state.day, 3500);
+    var rndA = Noise.day(state.day, 'franchiseAbroad');
     a.forEach(function (f) {
       royalty += f.month * ac().royalty;
       f.total += f.month;
@@ -185,7 +185,7 @@ var Franchise = (function () {
         Engine.log(state, 'bad', 'Franchisetakeren i ' + World.market(f.market).name + ' fikk dårlig omtale i avisene der. Det smitter over på deg: omdømme −' + ac().badReputation + '.');
       }
     });
-    var rnd = Investments.dayNoise(state.day, 3300);
+    var rnd = Noise.day(state.day, 'franchiseHome');
     l.forEach(function (f) {
       royalty += f.month * c.royalty;
       f.total += f.month;
@@ -258,7 +258,7 @@ var Franchise = (function () {
   function sellAbroad(state, marketId) {
     if (abroadProblem(state, marketId) || !World.market(marketId)) return null;
     var fr = ensure(state), m = World.market(marketId);
-    var rnd = Investments.dayNoise(state.day, 3400 + fr.abroad.length);
+    var rnd = Noise.day(state.day, 'franchiseAbroadSale', fr.abroad.length);
     var f = { id: state.nextId++, market: marketId, quality: Math.round((ac().qualityMin + rnd() * ac().qualitySpan) * 100) / 100, day: state.day, month: 0, total: 0 };
     var amount = abroadFee(state, marketId);
     fr.abroad.push(f);

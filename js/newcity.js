@@ -1,7 +1,7 @@
 // Fase 104: en ny by bygd fra bunnen (state.newCity, Config.newCity). Kommer etter megaprosjektene.
 // Byen bygges i etapper. Hver etappe betales fra kassa når den starter; neste etappe starter av seg selv når den forrige
 // er ferdig og pengene finnes (ellers venter den). En etappe kan få én hendelse: forsinkelse eller budsjettsprekk,
-// med valg underveis (beslutningene 'city-delay' og 'city-overrun'). Egen tilfeldighet via Investments.dayNoise(dag, 10400 + etappe).
+// med valg underveis (beslutningene 'city-delay' og 'city-overrun'). Egen tilfeldighet via Noise.day(dag, 'newCity', etappe).
 var NewCity = (function () {
   function cfg() { return Config.newCity; }
   function fmt(n) { return Engine.formatMoney(n); }
@@ -57,7 +57,7 @@ var NewCity = (function () {
     c.stage = i; c.waiting = false;
     c.stageStart = state.day; c.stageEnd = state.day + st.days;
     // Hendelsen i etappen avgjøres nå, men kommer midt i etappen.
-    var r = Investments.dayNoise(state.day, 10400 + i), k = cfg();
+    var r = Noise.day(state.day, 'newCity', i), k = cfg();
     c.event = null;
     if (r() < site(c.site).risk) {
       var kind = r() < k.delayShare ? 'delay' : 'overrun', frac = kind === 'delay' ? k.delay[0] + r() * (k.delay[1] - k.delay[0]) : k.overrun[0] + r() * (k.overrun[1] - k.overrun[0]);

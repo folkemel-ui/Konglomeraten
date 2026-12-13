@@ -507,7 +507,7 @@ var Airline = (function () {
     return Math.min(1, up * cfg().weekHours / used);
   }
   function groundTick(state) {
-    var a = air(state), k = cfg().age, r = Investments.dayNoise(state.day, 7450);
+    var a = air(state), k = cfg().age, r = Noise.day(state.day, 'airGround');
     a.planes.forEach(function (p) {
       if (p.down > state.day) return;
       if (r() < k.down * (1 + k.perYear * age(state, p))) {
@@ -556,7 +556,7 @@ var Airline = (function () {
   }
   // ---------- Fase 75: lavprisselskapet ----------
   function lccMonthly(state) {
-    var a = air(state), k = cfg().lcc, r = Investments.dayNoise(state.day, 7500);
+    var a = air(state), k = cfg().lcc, r = Noise.day(state.day, 'airLowCost');
     a.routes.forEach(function (rt) {
       if (!rt.lcc) return;
       var months = (state.day - rt.lcc.since) / Config.monthLength;
@@ -619,7 +619,7 @@ var Airline = (function () {
   function tick(state) {
     var a = air(state);
     if (!a) return;
-    var f = cfg().fuel, r = Investments.dayNoise(state.day, 7400);
+    var f = cfg().fuel, r = Noise.day(state.day, 'airFuel');
     a.fuel = Math.max(f.min, Math.min(f.max, a.fuel + (1 - a.fuel) * f.pull + (r() - 0.5) * f.swing));
     groundTick(state);   // fase 75
     if (a.autoPrice && Engine.calendar(state.day).dayOfMonth === 1) priceAll(state, true);   // fase 103: ny måned, ny sesong

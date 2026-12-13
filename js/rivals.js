@@ -195,7 +195,7 @@ var Rivals = (function () {
     ensure(state);
     var c = cfg(), month = Math.floor(state.day / Config.monthLength);
     c.list.forEach(function (r, i) {
-      var n = Investments.dayNoise(month, 1300 + i), v = state.ranking.values[r.id];
+      var n = Noise.day(month, 'rivalGrowth', i), v = state.ranking.values[r.id];
       var change = growthOf(state, r, v) / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12);
       state.ranking.values[r.id] = Math.max(r.value * c.floor, v * (1 + change));
     });
@@ -283,7 +283,7 @@ var Rivals = (function () {
   function answerBid(state) {
     var b = state.ranking.bid, r = rival(b.id), t = tk();
     if (!r || owns(state, b.id)) { state.ranking.bid = null; return; }
-    var rnd = Investments.dayNoise(state.day, 9800 + cfg().list.indexOf(r)), p = acceptChance(state, b.id, b.premium);
+    var rnd = Noise.day(state.day, 'rivalAnswer', cfg().list.indexOf(r)), p = acceptChance(state, b.id, b.premium);
     var x = rnd(), y = rnd();
     if (x < p) { complete(state, b.id, b.price); return; }
     if (y < t.counter) {
@@ -363,7 +363,7 @@ var Rivals = (function () {
         Engine.log(state, 'info', 'Aksjene du eide i ' + r.name + ' (' + pctText(s.share) + ') ble en del av oppkjøpet.');
         delete stakes(state)[id];
       }
-      var rnd = Investments.dayNoise(state.day, 9900);
+      var rnd = Noise.day(state.day, 'rivalCities');
       flagshipPlan(state, r).forEach(function (f) {
         var city = Group.nextCity(state, f.market);
         subs.push(Group.addSubsidiary(state, { name: r.name.split(' ')[0] + ' ' + Config.sectors[f.sector].label + ' ' + city, sector: f.sector, market: f.market,
@@ -387,7 +387,7 @@ var Rivals = (function () {
     Object.keys(o).forEach(function (id) {
       var r = rival(id), x = o[id];
       if (!r) return;
-      var n = Investments.dayNoise(month, 1300 + c.list.indexOf(r));
+      var n = Noise.day(month, 'rivalGrowth', c.list.indexOf(r));
       x.value = Math.max(r.value * c.floor, Math.round(x.value * (1 + growthOf(state, r, x.value) / 12 + Investments.normal(n) * c.volatility / Math.sqrt(12))));
       state.ranking.values[id] = x.value;
       var d = Math.round(x.value * tk().yield / 12);
