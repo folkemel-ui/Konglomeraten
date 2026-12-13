@@ -48,42 +48,45 @@ var Group = (function () {
     return memo.values[key];
   }
 
+  // Fase 144: grunnlaget (ledelse, markedets størrelse, konkurranse og kultur) ganget med faktorene i registeret
+  // (typen 'subRevenue'). Faktorene som er like for alle selskapene (same), mellomlagres med shared.
   function revenueFactor(state, sub) {
     var m = World.market(sub.market);
-    var trait = sector(sub.sector).trait;
     var f = managementFactor(sub, state) * m.size * (1 - m.competition) * World.culture(m, sub.sector);
-    f *= World.fx(state, sub.market);
-    f *= 0.6 + 0.8 * sub.reputation / 100;
-    var demand = shared(state, 'demand', function () { return Events.demandMult(state); });
-    f *= trait === 'staple' ? soften(demand) : demand;
-    if (sub.boostDays > 0) f *= 1.25;
-    var mm = state.marketModifiers[sub.market];
-    if (mm) f *= trait === 'staple' ? soften(mm.mult) : mm.mult;
-    if (trait === 'cyclic') f *= cfg().cyclic[shared(state, 'phase', function () { return Investments.marketPhase(state).id; })] || 1;   // fase 24: rederiet følger konjunkturene
-    f *= chainFactor(state, sub.sector, 'revenue');   // fase 24: verdikjeden
-    f *= shared(state, 'projRev', function () { return Projects.subRevenueFactor(state); });
-    f *= GroupRD.subFactor(state, sub);   // fase 21: felles forskning
-    f *= Projects.foreignFactor(state, sub);   // fase 22: containerhavn
-    f *= Football.subFactor(state, sub);   // fase 33: reklame på drakta
-    f *= Patents.subFactor(state, sub);   // fase 36: eksklusive patenter fra felles forskning
-    f *= Frontier.subFactor(state, sub);   // fase 38: satellittene og romteknologien
-    f *= regionFactor(state, sub);   // fase 68: regionkontoret
-    f *= Airline.subFactor(state, sub);   // fase 75: rute fra flyselskapet til landet
-    f *= NewCity.subFactor(state, sub);   // fase 105: den nye byen i landet
-    f *= Mars.subFactor(state, sub);   // fase 107: kolonistene betaler mye (0 mens modulen er stengt)
-    f *= flagshipFactor(sub);   // fase 108: flaggskip
-    return f;
+    return Engine.applyFactors(state, 'subRevenue', f, sub, memoFor(state));
   }
+  function memoFor(state) { return memo && memo.state === state ? memo.values : null; }
+
+  // Konsernets egne faktorer for omsetningen i datterselskapene.
+  Engine.addFactor('subRevenue', 'fx', function (s, sub) { return World.fx(s, sub.market); }, { order: 10, label: 'Valutakurs' });
+  Engine.addFactor('subRevenue', 'reputation', function (s, sub) { return 0.6 + 0.8 * sub.reputation / 100; }, { order: 20, label: 'Omdømme' });
+  Engine.addFactor('subRevenue', 'crisis', function (s, sub) {
+    var demand = shared(s, 'demand', function () { return Events.demandMult(s); });
+    return sector(sub.sector).trait === 'staple' ? soften(demand) : demand;
+  }, { order: 30, label: 'Kriser' });
+  Engine.addFactor('subRevenue', 'boost', function (s, sub) { return sub.boostDays > 0 ? 1.25 : 1; }, { order: 40, label: 'Kampanje' });
+  Engine.addFactor('subRevenue', 'market-unrest', function (s, sub) {
+    var mm = s.marketModifiers[sub.market];
+    return !mm ? 1 : sector(sub.sector).trait === 'staple' ? soften(mm.mult) : mm.mult;
+  }, { order: 50, label: 'Uro i landet' });
+  Engine.addFactor('subRevenue', 'cyclic', function (s, sub) {   // fase 24: rederiet følger konjunkturene
+    if (sector(sub.sector).trait !== 'cyclic') return 1;
+    return cfg().cyclic[shared(s, 'phase', function () { return Investments.marketPhase(s).id; })] || 1;
+  }, { order: 60, label: 'Konjunktur' });
+  Engine.addFactor('subRevenue', 'chain', function (s, sub) { return chainFactor(s, sub.sector, 'revenue'); }, { order: 70, label: 'Verdikjeden' });
+  Engine.addFactor('subRevenue', 'region', function (s, sub) { return regionFactor(s, sub); }, { order: 140, label: 'Regionkontor' });
+  Engine.addFactor('subRevenue', 'flagship', function (s, sub) { return flagshipFactor(sub); }, { order: 180, label: 'Flaggskip' });
 
   // Fase 24: dagligvare merker bare en del av kriser og uro.
   function soften(mult) { return mult < 1 ? 1 - (1 - mult) * cfg().stapleCrisis : mult; }
 
   // Andel av omsetningen som går til varer (fase 24: verdikjeden gir lavere varekostnad).
+  // Fase 144: faktorene ligger i registeret (typen 'subVarCost'); frakten til Mars legges til (fase 107).
   function varCostRate(state, sub) {
-    return sector(sub.sector).varCost * shared(state, 'projVar', function () { return Projects.subVarCostFactor(state); }) * chainFactor(state, sub.sector, 'cost') *
-      Frontier.costFactor(state, sub) * Airline.costFactor(state, sub)   // fase 38: solkraft fra rommet, fase 75: flyrute til landet
-      + Mars.freightRate(state, sub);   // fase 107: frakt til Mars
+    return Engine.applyFactors(state, 'subVarCost', sector(sub.sector).varCost, sub, memoFor(state)) + Mars.freightRate(state, sub);
   }
+  Engine.addFactor('subVarCost', 'chain', function (s, sub) { return chainFactor(s, sub.sector, 'cost'); }, { order: 20, label: 'Verdikjeden' });
+  Engine.addFactor('homeCost', 'chain', function (s) { return homeCostFactor(s); }, { order: 30, label: 'Verdikjeden' });
 
   function fixedPerDay(state, sub) {
     var m = World.market(sub.market);
@@ -968,7 +971,7 @@ var Group = (function () {
   }
 
   return {
-    find: find, sector: sector, managementFactor: managementFactor, expected: expected, makeDirector: makeDirector, addSubsidiary: addSubsidiary,
+    find: find, sector: sector, managementFactor: managementFactor, revenueFactor: revenueFactor, expected: expected, makeDirector: makeDirector, addSubsidiary: addSubsidiary,
     expectedMonthlyProfit: expectedMonthlyProfit, assetValue: assetValue, totalAssetValue: totalAssetValue,
     saleValue: saleValue, employees: employees, employeeCount: employeeCount, manualCount: manualCount,
     setupCost: setupCost, manualHours: manualHours, forSalePrice: forSalePrice, acquisitionFactor: acquisitionFactor, upgradeCost: upgradeCost, establish: establish, upgrade: upgrade, sell: sell,

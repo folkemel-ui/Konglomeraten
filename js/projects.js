@@ -145,3 +145,8 @@ var Projects = (function () {
     keepsWealthTogether: keepsWealthTogether, directorBonus: directorBonus, adminFactor: adminFactor, foreignFactor: foreignFactor, rentIncome: rentIncome
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'projects', Projects.subRevenueFactor, { order: 80, label: 'Megaprosjekter', same: true });
+Engine.addFactor('subRevenue', 'port', Projects.foreignFactor, { order: 100, label: 'Containerhavn' });   // fase 22
+Engine.addFactor('subVarCost', 'projects', Projects.subVarCostFactor, { order: 10, label: 'Megaprosjekter', same: true });
+Engine.addFactor('homeCost', 'projects', Projects.unitCostFactor, { order: 20, label: 'Megaprosjekter' });

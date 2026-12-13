@@ -302,3 +302,5 @@ var Competitors = (function () {
     personality: personality, ensureLeaders: ensureLeaders
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'competitors', Competitors.demandMult, { order: 90, label: 'Konkurrentene' });

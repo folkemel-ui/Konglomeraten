@@ -471,25 +471,53 @@ var Engine = (function () {
   }
 
   // Vanlige kunder: følger pris, salg, markedsføring, sesong og konkurrenter.
+  // Fase 144: grunnetterspørselen etter pris, ganget med faktorene i registeret (typen 'demand'). Modulene melder inn sine
+  // egne med Engine.addFactor; rekkefølgen (order) er den samme som da de ble ganget inn her én for én.
   function walkInDemand(state) {
     var b = industry(state);
     var d = b.baseDemand * Math.pow(b.referencePrice * Products.priceFactor(state) / Math.max(state.business.price, 1), b.elasticity);
-    d *= Products.demandFactor(state);
-    d *= salesMultiplier(effectiveSalesHours(state));
-    d *= outletDemandFactor(state);
-    d *= 1 + Marketing.demandBonus(state);
-    d *= Marketing.reputationMultiplier(state);
-    d *= Supply.quality(state);
-    d *= seasonFactor(state);
-    d *= Events.demandMult(state);
-    d *= Competitors.demandMult(state);
-    d *= 1 + state.upgrades.marketBoost;
-    d *= Franchise.homeFactor(state);   // fase 32: franchisene tar noen av kundene
-    d *= Football.homeFactor(state);   // fase 33: reklame på drakta
-    d *= Satisfaction.demandFactor(state) * Patents.homeFactor(state);   // fase 36: kundetilfredshet og eksklusive patenter
-    if (isWeekend(state.day)) d *= b.weekendBoost;
-    return d;
+    return applyFactors(state, 'demand', d);
   }
+
+  // ---------- Fase 144: faktorregisteret ----------
+  // Typene: demand (kunder i hjemmebedriften), subRevenue og subVarCost (per datterselskap, sub sendes med),
+  // homeCost (innkjøpsprisen hjemme). opts: { order, label, same } – same: lik for alle selskapene samme dag, så
+  // Group.tick kan mellomlagre den (memo er et objekt fra group.js, null utenfor Group.tick).
+  var FACTORS = { demand: [], subRevenue: [], subVarCost: [], homeCost: [] };
+  function addFactor(type, id, fn, opts) {
+    var list = FACTORS[type];
+    if (!list) throw new Error('Ukjent faktortype: ' + type);
+    opts = opts || {};
+    var entry = { id: id, fn: fn, order: opts.order === undefined ? 1000 : opts.order, label: opts.label || id, same: !!opts.same, key: 'factor:' + id };
+    var i = list.findIndex(function (x) { return x.id === id; });
+    if (i >= 0) list[i] = entry; else list.push(entry);
+    list.sort(function (a, b) { return a.order - b.order; });
+  }
+  // Ganger x med faktorene én etter én (samme rekkefølge og samme regnestykke som før registeret).
+  function applyFactors(state, type, x, sub, memo) {
+    var list = FACTORS[type];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i], v;
+      if (e.same && memo) {
+        v = memo[e.key];
+        if (v === undefined) v = memo[e.key] = e.fn(state, sub);
+      } else v = e.fn(state, sub);
+      x *= v;
+    }
+    return x;
+  }
+  // Hver faktor med navn og verdi (til forklaringer, fase 154).
+  function factorList(state, type, sub) {
+    return (FACTORS[type] || []).map(function (e) { return { id: e.id, label: e.label, value: e.fn(state, sub) }; });
+  }
+  function factorIds(type) { return (FACTORS[type] || []).map(function (e) { return e.id; }); }
+
+  // Motorens egne faktorer for kundene hjemme.
+  addFactor('demand', 'sales-hours', function (s) { return salesMultiplier(effectiveSalesHours(s)); }, { order: 20, label: 'Timer i salg' });
+  addFactor('demand', 'outlets', function (s) { return outletDemandFactor(s); }, { order: 30, label: 'Utsalgssteder' });
+  addFactor('demand', 'season', function (s) { return seasonFactor(s); }, { order: 70, label: 'Sesong' });
+  addFactor('demand', 'upgrades', function (s) { return 1 + s.upgrades.marketBoost; }, { order: 100, label: 'Oppgraderinger' });
+  addFactor('demand', 'weekend', function (s) { return isWeekend(s.day) ? industry(s).weekendBoost : 1; }, { order: 1000, label: 'Helg' });
 
   function addDecision(state, type, d) {
     state.decisions.push({ id: state.nextId++, type: type, title: d.title, text: d.text, choices: d.choices, data: d.data || {} });
@@ -1295,6 +1323,7 @@ var Engine = (function () {
     endGame: endGame,
     tick: tick,
     log: addLog,
+    addFactor: addFactor, applyFactors: applyFactors, factorList: factorList, factorIds: factorIds,   // fase 144
     inArea: inArea,
     SYSTEMS: SYSTEMS, hoursBudget: hoursBudget, system: system, setSystem: setSystem, systemIsOn: systemIsOn, startTiming: startTiming, stopTiming: stopTiming, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
     bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,

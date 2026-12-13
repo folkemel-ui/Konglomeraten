@@ -1752,9 +1752,12 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - «Dempet på pause» (av som standard, 30 %) og «Stille når fanen er skjult» (på) under musikken. `UISettings.hushLevel(pause, skjult)`, `UISound.setHush` (egen buss), `visibilitychange`
 
 ## Fase 144 – Motoren: faktorene i et register
-- [ ] Modulene melder inn faktorene sine med navn (`Engine.addFactor(type, id, fn)`, typene `demand`, `subRevenue`, `subVarCost`, `homeCost`), og `Engine.walkInDemand`, `Group.revenueFactor` og `Group.varCostRate` ganger sammen listen i stedet for å kalle rundt 12 og 10 moduler direkte
-- [ ] `Engine.factorList(state, type, sub)` gir hver faktor med navn og verdi (brukes i fase 154)
-- [ ] Samme tall som før: testene med faste tilfeldige tall og `tests/balance.js` gir samme resultat, og mellomlagringen (`shared` i group.js) beholdes, så `tests/perf.js` ikke blir tregere
+- [x] Modulene melder inn faktorene sine med navn (`Engine.addFactor(type, id, fn)`, typene `demand`, `subRevenue`, `subVarCost`, `homeCost`), og `Engine.walkInDemand`, `Group.revenueFactor` og `Group.varCostRate` ganger sammen listen i stedet for å kalle rundt 12 og 10 moduler direkte
+  - `Engine.addFactor(type, id, fn, { order, label, same })` med typene `demand`, `subRevenue`, `subVarCost`, `homeCost`, og `Engine.applyFactors(state, type, x, sub, memo)`. Modulene melder inn nederst i filen sin (funksjonen direkte, uten innpakning). `walkInDemand`, `Group.revenueFactor`, `Group.varCostRate` (frakten til Mars legges fortsatt til) og `Supply.price` bruker registeret; motoren og konsernet melder inn sine egne (timer i salg, sesong, helg, valuta, omdømme, kriser osv.)
+- [x] `Engine.factorList(state, type, sub)` gir hver faktor med navn og verdi (brukes i fase 154)
+  - `factorList(state, type, sub)` → `{ id, label, value }`, og `factorIds(type)`
+- [x] Samme tall som før: testene med faste tilfeldige tall og `tests/balance.js` gir samme resultat, og mellomlagringen (`shared` i group.js) beholdes, så `tests/perf.js` ikke blir tregere
+  - `order` følger den gamle rekkefølgen, så tallene er like helt ned til siste desimal: seks bransjer med 25 selskaper i 900 dager ga byte-like resultater, og balansetesten ga samme utskrift. Faktorer med `same` mellomlagres i `memo` fra `Group.tick`. Ytelsen er som før (1,28–1,33 ms per dag med 100 selskaper, mot 1,30–1,34). `tests/factors144.test.js`
 
 ## Fase 145 – Motoren: alle systemer har samme form
 - [ ] Hvert system i `Engine.SYSTEMS` (fase 112–113) kan ha `ensure`, `daily`, `monthEnd`, `yearEnd`, `value`, `netWorth`, `prestige` og `score`

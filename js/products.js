@@ -82,3 +82,5 @@ var Products = (function () {
     qualityCost: qualityCost, effectText: effectText, demandFactor: demandFactor, priceFactor: priceFactor
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'products', Products.demandFactor, { order: 10, label: 'Produktene' });

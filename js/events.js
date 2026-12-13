@@ -555,3 +555,6 @@ var Events = (function () {
   return { tick: tick, demandMult: demandMult, costMult: costMult, dealSaving: dealSaving, resolve: resolve, trigger: trigger, EVENTS: EVENTS,
     addModifier: addModifier, schedule: schedule, FOLLOWUPS: FOLLOWUPS, perYear: perYear, scaled: scaled };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'events', Events.demandMult, { order: 80, label: 'Hendelser' });
+Engine.addFactor('homeCost', 'events', Events.costMult, { order: 10, label: 'Hendelser' });

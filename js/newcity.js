@@ -240,3 +240,5 @@ var NewCity = (function () {
     unlocked: unlocked, suggestName: suggestName, foundPlan: foundPlan, found: found, startStage: startStage, tick: tick, resolve: resolve,
     progress: progress, assetValue: assetValue, live: live, rentMonthly: rentMonthly, subFactor: subFactor, prestige: prestige, grow: grow, rushCost: rushCost, overrunCost: overrunCost };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'newcity', NewCity.subFactor, { order: 160, label: 'Den nye byen' });   // fase 105

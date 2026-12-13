@@ -172,3 +172,6 @@ var Marketing = (function () {
     estimate: estimate, campaignEstimate: campaignEstimate, programEstimate: programEstimate
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'marketing', function (s) { return 1 + Marketing.demandBonus(s); }, { order: 40, label: 'Markedsføring' });
+Engine.addFactor('demand', 'reputation', Marketing.reputationMultiplier, { order: 50, label: 'Omdømme' });

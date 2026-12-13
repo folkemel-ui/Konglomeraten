@@ -149,3 +149,5 @@ var Mars = (function () {
     arrival: arrival, orders: orders, orderPlan: orderPlan, order: order, orderUpgrade: orderUpgrade, upgradeProblem: upgradeProblem,
     subFactor: subFactor, freightRate: freightRate, freightFactor: freightFactor, fixedFactor: fixedFactor, subs: subs };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'mars', Mars.subFactor, { order: 170, label: 'Mars' });   // fase 107

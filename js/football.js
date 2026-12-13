@@ -1393,3 +1393,6 @@ var Football = (function () {
     eventsYear: eventsYear, schoolMonthly: schoolMonthly, schoolRamp: schoolRamp, schoolProblem: schoolProblem, setSchool: setSchool
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'football', Football.homeFactor, { order: 120, label: 'Reklame på drakta' });   // fase 33
+Engine.addFactor('subRevenue', 'football', Football.subFactor, { order: 110, label: 'Reklame på drakta' });

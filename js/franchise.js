@@ -303,3 +303,5 @@ var Franchise = (function () {
     abroadPlan: abroadPlan, sellAbroad: sellAbroad, abroadBuyout: abroadBuyout, terminateAbroad: terminateAbroad, abroadDaily: abroadDaily
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'franchise', Franchise.homeFactor, { order: 110, label: 'Franchisene' });   // fase 32

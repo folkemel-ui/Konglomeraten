@@ -756,3 +756,6 @@ var Airline = (function () {
     assignments: assignments, fleetList: fleetList, continents: continents, milestones: milestones
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'airline', Airline.subFactor, { order: 150, label: 'Flyrute til landet' });   // fase 75
+Engine.addFactor('subVarCost', 'airline', Airline.costFactor, { order: 40, label: 'Flyrute til landet' });

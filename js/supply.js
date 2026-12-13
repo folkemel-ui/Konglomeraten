@@ -17,7 +17,7 @@ var Supply = (function () {
 
   function price(state, id) {
     var own = owns(state, id) ? 1 - Config.supply.buyout.discount : 1;
-    return Math.round(supplier(state, id).price * own * Events.costMult(state) * Projects.unitCostFactor(state) * Group.homeCostFactor(state));
+    return Math.round(Engine.applyFactors(state, 'homeCost', supplier(state, id).price * own));   // fase 144: kriser, prosjekter og verdikjeden
   }
 
   // Kostnad per enhet hos valgt leverandør (brukes til å vise fortjeneste per salg).
@@ -371,3 +371,5 @@ var Supply = (function () {
     buy: buy, sell: sell, ownedIncome: ownedIncome, ownedValue: ownedValue
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'quality', Supply.quality, { order: 60, label: 'Kvaliteten på varene' });

@@ -269,3 +269,6 @@ var Frontier = (function () {
     monthlyIncome: monthlyIncome, problem: problem, act: act, tick: tick, summary: summary
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'frontier', Frontier.subFactor, { order: 130, label: 'Satellitter og romteknologi' });   // fase 38
+Engine.addFactor('subVarCost', 'solar', Frontier.costFactor, { order: 30, label: 'Solkraft fra rommet' });

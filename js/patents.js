@@ -170,3 +170,6 @@ var Patents = (function () {
 
   return { bestPlan: bestPlan, applyBest: applyBest, exclusiveGain: exclusiveGain, compare: compare, appliesTo: appliesTo, candidates: candidates, file: file, setMode: setMode, monthlyIncome: monthlyIncome, homeFactor: homeFactor, subFactor: subFactor, tick: tick, list: list };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'patents', Patents.homeFactor, { order: 140, label: 'Patenter' });   // fase 36
+Engine.addFactor('subRevenue', 'patents', Patents.subFactor, { order: 120, label: 'Patenter' });

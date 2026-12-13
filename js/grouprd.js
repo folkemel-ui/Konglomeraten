@@ -90,3 +90,5 @@ var GroupRD = (function () {
     tick: tick, synergy: synergy, subFactor: subFactor, homeFactor: homeFactor, nextGain: nextGain
   };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('subRevenue', 'research', GroupRD.subFactor, { order: 90, label: 'Felles forskning' });   // fase 21

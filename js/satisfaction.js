@@ -103,3 +103,5 @@ var Satisfaction = (function () {
   return { reply: reply, replyProblem: replyProblem, replyCost: replyCost, canReply: canReply, openReviews: openReviews,
     ensure: ensure, parts: parts, target: target, tick: tick, demandFactor: demandFactor, average: average };
 })();
+// Fase 144: faktorene modulen melder inn (Engine.addFactor)
+Engine.addFactor('demand', 'satisfaction', Satisfaction.demandFactor, { order: 130, label: 'Kundetilfredshet' });   // fase 36
