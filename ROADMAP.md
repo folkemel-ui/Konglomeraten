@@ -1895,8 +1895,50 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
 - [ ] En test sjekker at hver bransje har alt den trenger, så en ny bransje er én fil
 - [ ] Samme tall som før (testene og `tests/balance.js`); bygger på fase 149 (Config delt per system)
 
+## Fase 173 – Utseendet: ditt eget firmamerke
+- [ ] Spillet lager en logo (form, monogram og to farger) fra firmanavnet ved oppstart (`state.brand`, fast per navn, kan byttes i innstillingene); ren SVG, ingen nedlasting
+- [ ] Logoen og fargene brukes i toppfeltet, bildet i Drift (`renderScene`), avisen, børsterminalen (kurslinja), på flyene og som draktfarge når klubben ikke har egne
+- [ ] Gamle lagringer får et merke i `Engine.ensureFields`; fargene sjekkes for kontrast mot begge temaer (UI-test)
+
+## Fase 174 – Utseendet vokser med deg
+- [ ] Fire trinn i utseendet som følger trinnene fra fase 152 (Butikken, Bedriften, Konsernet, Dynastiet): varm og enkel, så strammere, så mørkere flater og skarpere linjer, til slutt gulldetaljer og serif i overskriftene
+- [ ] Styres med ett attributt på `<body>` (`data-stage`) og CSS-variabler, ikke egne regler i hver fane; overgangen til et nytt trinn er en del av feiringen
+- [ ] Kan slås av i innstillingene (fast utseende), og fungerer med høy kontrast og fargeblindmodus
+
+## Fase 175 – Utseendet: hierarki, luft og knapper
+- [ ] Hovedkortet i hver fane (`data-main`) løftes med fanefargen og skygge; detaljkortene blir flatere, uten fargestripe øverst
+- [ ] Fast avstand i trinn på 8 px (`--space-1..4`), færre skillelinjer og større etiketter: ikke små versaler i grått for alt; nøkkeltallene i kortene (`.kpi-card`) får mer luft
+- [ ] Tre knappenivåer i CSS (`.btn-primary`, vanlig kantet knapp, `.btn-link`): høyst én fylt hovedknapp per kort; Finans (låneknappene), Konsern og Marked gås gjennom først
+- [ ] UI-test: ingen kort har mer enn én hovedknapp
+
+## Fase 176 – Undermenyen: én rad
+- [ ] Underfanene i Konsern, Finans, Privat og Logg ser ut som faner (linje under den valgte), snarveiene til kortene som lenker, ikke to rader med like piller
+- [ ] Bygger på `initSubnav` og `.subnav-chips`; mobilvisningen beholder rullingen sidelengs
+
+## Fase 177 – Oversikt: fanene som kort med tall
+- [ ] «Fanene» (`#ov-tabs-card`) blir små kort med ett stort tall og en minigraf (`UIKit.sparkline`) per fane, ved siden av kartet, i stedet for en liste med grå tekst
+- [ ] Fanen med noe som haster har fargen sin og «!»; tallene kommer fra `Advisor.tabFigures` som før
+
+## Fase 178 – Drift: større bilde og én melding
+- [ ] Bildet av bedriften (`renderScene`) blir høyere og fyller kortet: kunder som kommer og går etter dagens salg, kø når kapasiteten er for liten, vær etter sesong og lys etter tid på døgnet
+- [ ] Samme melding står bare ett sted: når «Nå bør du» sier at kapasiteten er for liten, viser Produksjon-kortet bare tallet, ikke teksten på nytt (`Advisor.homeBalance` som kilde)
+- [ ] Animasjonene følger `UISettings.animations()`
+
+## Fase 179 – Ansatte: bruk bredden
+- [ ] De ansatte i et rutenett som fyller kortet (2–4 i bredden), ikke ett kort alene til venstre
+- [ ] Rollebalansen (`Staff.roleBalance`) som stolper med behov og timer per rolle, ikke rød tekst
+
+## Fase 180 – Logg: roligere linjer
+- [ ] Farge bare på det viktige (kriser, rekorder, store kjøp); vanlige linjer i vanlig tekstfarge
+- [ ] Like linjer samme dag slås sammen («7 prestasjoner låst opp», klikk for å se dem), med `prependEntry` og filtrene som før
+
+## Fase 181 – Lyst tema fra bunnen av
+- [ ] Egne skygger og en varmere bakgrunn i `[data-theme="light"]`, i stedet for de mørke fargene snudd
+- [ ] Alle fanefargene (`--area`), merkene og kartfargene sjekkes for kontrast (4,5:1 for tekst) i lyst tema, også med høy kontrast og fargeblindmodus
+- [ ] UI-test som går gjennom fanene i lyst tema og sjekker kontrasten på tekst i kortene
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 172. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 181. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
