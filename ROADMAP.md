@@ -1854,8 +1854,43 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
 - [ ] Handlinger i `DevTools.apply` for de nyere systemene: flyselskap med noen ruter, rakett ferdig til versjon N, fotballklubb kjøpt, rival klar til bud, ny by ferdig, Mars-kolonien landet
 - [ ] Panelet grupperer handlingene per system, og hver handling setter `state.stats.devUsed` som før; testes i `tests/*.test.js` (logikken) og vises i panelet
 
+## Fase 166 – Ledergruppen: styring med regler
+- [ ] Daglig leder, regionkontorene og forvalteren samles i ett kort «Ledergruppen» der du gir mandater i stedet for å klikke selv: «hold kassa over X», «kjøp opp når avkastningen er over Y %», «oppgrader selskaper som betaler seg innen N måneder», «betal ut utbytte over Z»
+- [ ] Mandatene ligger i state (`state.mandates`), kjøres ved månedsslutt som et steg i `Engine.SYSTEMS`, og hver handling logges med hvilket mandat som gjorde den
+- [ ] Bygger på det som finnes (`Manager`, `Group.regionMonthly`, `Steward`) i stedet for å erstatte det; testen sjekker at et mandat aldri bruker penger under kassagrensen
+
+## Fase 167 – Valg i bolker: kvartalsmøtet
+- [ ] Valg som ikke haster (`urgent: false` i hendelsen) samles til et kvartalsmøte i stedet for å stoppe spillet ett og ett; hendelser som haster (konkursfare, brann, bud med frist) stopper som før
+- [ ] Møtet er én dialog med alle valgene, anbefalt valg markert, og «Velg anbefalt for alle»
+- [ ] Innstilling: av, fra 5x eller alltid; valg som venter har en frist, så de ikke blir liggende
+
+## Fase 168 – Boten spiller hele spillet
+- [ ] `tests/bot.js` får konsernsteg: oppkjøp, direktører, oppgraderinger, børs, lån og megaprosjekter, regnet på samme måte som hjemmebedriften (hva lønner seg)
+- [ ] `tests/balance.js --long` spiller 20–30 år og sjekker grenser for sent spill: verdi, antall selskaper, kassa i forhold til resultat (`Endgame.idle`) og konkursandel
+- [ ] Grensene står i `BANDS` med egne rader for sent spill; resultatet før endringen skrives i fasen som utgangspunkt
+
+## Fase 169 – Fuzz-test: tilfeldige handlinger i mange år
+- [ ] `tests/fuzz.js` gjør tilfeldige gyldige handlinger (kjøp, salg, lån, systemer av og på, valg) i tusenvis av dager med flere frø, og sjekker at spillet ikke krasjer, ikke får NaN (`T.noNaN`) og kan lagres og lastes (`Save.wrap`) underveis
+- [ ] Feil skrives med frø og dag, så de kan spilles av på nytt (`node tests/fuzz.js --seed N`)
+- [ ] Rask variant i `node tests/run.js` (kort kjøring), lang variant for hånd
+
+## Fase 170 – Lagringen: migreringer med nummer
+- [ ] `Save.MIGRATIONS` er en liste med nummererte steg (`{ v, run(state) }`), og `state.schema` sier hvilket steg lagringen er på; nye felter legges inn som et nytt steg i stedet for spredt i `ensure`/`upgrade` i mange moduler
+- [ ] De eksisterende `ensure`/`upgrade`-funksjonene (`Engine.ensureFields`, `Football.upgrade`, `Airline.upgrade`, `Investments.migrate` m.fl.) blir første steg, så gamle lagringer virker som før
+- [ ] Test: en lagring fra tidlig fase (fast fil i `tests/`, uten spillerdata) går gjennom alle stegene uten feil og gir samme tall som i dag
+
+## Fase 171 – Lagringen: sikkerhetskopier
+- [ ] De 3–5 siste autolagringene per plass tas vare på (`konglomerat-save-<plass>-bak-<n>`, med dag og tidspunkt), innenfor grensen for localStorage
+- [ ] En lagring som ikke kan lastes, gir tilbud om å hente den siste som virker, i stedet for å starte på nytt
+- [ ] Lagringsdialogen viser kopiene med dato og lar deg hente en av dem (spør med `UIKit.ask`)
+
+## Fase 172 – Bransjene som data
+- [ ] Alt om en bransje (tall i `Config.industries`, produkter i `Config.products`, ord i `Reviews.WORDS`, tekster til hendelsene, grenser i `BANDS`) samles i én fil per bransje (`js/industries/<id>.js`, vanlig script-fil som legger til i `Config`)
+- [ ] En test sjekker at hver bransje har alt den trenger, så en ny bransje er én fil
+- [ ] Samme tall som før (testene og `tests/balance.js`); bygger på fase 149 (Config delt per system)
+
 ## Senere
-Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 165. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
+Ideene er samlet i pakker på 3–5 punkter, i rekkefølge etter hvor mye de betyr for spillet. Pakkene blir egne faser etter tur, etter fase 172. «Sportsklubb som prestisjeprosjekt» er fjernet (ble fotballklubben i fase 33).
 
 ### Pakke 1 – Trygg spillflyt
 - Kontantstrømprognose for de neste 60 dagene, med varsel før kassa går tom
