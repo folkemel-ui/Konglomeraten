@@ -637,6 +637,16 @@ var Advisor = (function () {
       list.push({ id: 'motivation', topic: 'motivation', cls: 'warn', icon: '⚠', tab: 'ansatte', focus: 'employees', go: 'Til de ansatte', count: lowMot, level: lowMot,
         text: (lowMot === 1 ? 'En ansatt har' : lowMot + ' ansatte har') + ' lav motivasjon og kan slutte.' });
     }
+    // Retting: obligasjonen forfaller med hele beløpet. Si fra et år før hvis kassa ikke ser ut til å rekke.
+    var bond = Engine.bondDue(s), bcfg = Config.bonds;
+    if (bond && bond.short > 0 && bond.days <= bcfg.warnMonths * Config.monthLength) {
+      var bMonths = Math.max(0, Math.ceil(bond.days / Config.monthLength)), big = Endgame.fmt;
+      list.push({ id: 'bond-due', topic: 'bond-due', cls: bMonths <= bcfg.urgentMonths ? 'bad' : 'warn', icon: '⚠', tab: 'finans', focus: 'loans', go: 'Til lånene',
+        level: bcfg.warnMonths - bMonths + 1,
+        text: 'Obligasjonslånet på ' + big(bond.loan.remaining) + ' forfaller ' + (bMonths <= 1 ? 'innen en måned' : 'om ' + bMonths + ' mnd') +
+          '. Med dagens takt har kassa rundt ' + big(Math.max(0, bond.projected)) + ' da, ' + big(bond.short) + ' for lite. ' +
+          'Spar opp, betal ned litt nå eller ta banklån i tide, ellers blir det konkurs.' });
+    }
     var leaderless = s.subsidiaries.filter(function (x) { return x.management === 'none'; }).length;
     if (leaderless) {
       list.push({ id: 'leaderless', count: leaderless, level: leaderless, topic: 'leaderless', cls: 'warn', icon: '⚠', tab: 'konsern', focus: 'directors', go: 'Til direktørene',

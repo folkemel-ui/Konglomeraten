@@ -738,7 +738,10 @@ var Engine = (function () {
       }
       if (!bill.overdue) {
         bill.overdue = true;
-        var fee = Math.max(Config.lateFeeMin, Math.round(bill.amount * Config.lateFeeRate));
+        // Retting (obligasjonen): gebyret regnes av det som ikke blir betalt i dag (delbetalingen under), ikke av hele regningen.
+        var payNow = Math.floor(state.money);
+        var unpaidPart = (auto || late) && payNow > 0 && payNow >= bill.amount * Config.partialPayShare ? bill.amount - payNow : bill.amount;
+        var fee = Math.max(Config.lateFeeMin, Math.round(unpaidPart * Config.lateFeeRate));
         bill.amount += fee;
         t.fees += fee;
         addCost(state, fee, 'renter');
@@ -1142,6 +1145,19 @@ var Engine = (function () {
   }
   function bankDebt(state) { return state.loans.reduce(function (s, l) { return s + (l.bullet ? 0 : l.remaining); }, 0); }
   function bondDebt(state) { return state.loans.reduce(function (s, l) { return s + (l.bullet ? l.remaining : 0); }, 0); }
+  // Retting (obligasjonen): obligasjonen som forfaller først, og om kassa rekker da med dagens takt (kassa de siste 90 dagene).
+  // { loan, days, owe, perMonth, projected, short }, eller null uten obligasjoner.
+  function bondDue(state) {
+    var loan = state.loans.filter(function (l) { return l.bullet && l.remaining > 0; })
+      .sort(function (a, b) { return (a.nextDueDay + a.paymentsLeft * 30) - (b.nextDueDay + b.paymentsLeft * 30); })[0];
+    if (!loan) return null;
+    var days = loan.nextDueDay + (Math.max(1, loan.paymentsLeft) - 1) * Config.monthLength - state.day;
+    var owe = loan.remaining + Math.round(loan.remaining * (loan.rate !== undefined ? loan.rate : Config.loan.annualRate) / 12);
+    var h = state.history || [], back = Math.min(90, h.length - 1);
+    var perMonth = back >= 30 ? (h[h.length - 1] - h[h.length - 1 - back]) / back * Config.monthLength : 0;
+    var projected = state.money + perMonth * Math.max(0, days) / Config.monthLength;
+    return { loan: loan, days: days, owe: owe, perMonth: perMonth, projected: projected, short: Math.max(0, Math.round(owe - projected)) };
+  }
   // Hva du sparer på å bytte lånet mot renta du får nå (etter gebyret), og hvorfor det ikke går.
   function refinancePlan(state, id) {
     var loan = state.loans.find(function (l) { return l.id === id; });
@@ -1346,7 +1362,7 @@ var Engine = (function () {
     systemSum: systemSum, systemProduct: systemProduct, systemParts: systemParts, systemScore: systemScore,   // fase 145
     inArea: inArea,
     SYSTEMS: SYSTEMS, hoursBudget: hoursBudget, system: system, setSystem: setSystem, systemIsOn: systemIsOn, startTiming: startTiming, stopTiming: stopTiming, addIncome: addIncome, addCost: addCost, addInvest: addInvest, monthOperating: monthOperating,
-    bankDebt: bankDebt, bondDebt: bondDebt, refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
+    bankDebt: bankDebt, bondDebt: bondDebt, bondDue: bondDue,refinancePlan: refinancePlan, refinance: refinance, bondLimit: bondLimit, bondRate: bondRate,
     bondPlan: bondPlan, bondOptions: bondOptions, issueBond: issueBond,
     addBill: addBill,
     addDecision: addDecision,

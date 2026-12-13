@@ -482,7 +482,8 @@ var Config = {
   },
   // Fase 72: obligasjoner – lån fra markedet. Bare renter hver måned, hele beløpet tilbake til slutt.
   // Renta = rate × kredittvurderingen (Credit.rateFactor). Egen grense: maxShare av verdien banken ser (Engine.creditValue).
-  bonds: { minValue: 50000000, rate: 0.055, months: 60, fee: 0.015, maxShare: 0.25, sizes: [0.05, 0.1, 0.25] },
+  bonds: { minValue: 50000000, rate: 0.055, months: 60, fee: 0.015, maxShare: 0.25, sizes: [0.05, 0.1, 0.25],
+    warnMonths: 12, urgentMonths: 3 },   // retting: varsel når kassa ikke ser ut til å rekke ved forfall
 
   // Låntyper. Alle lån teller mot samme lånegrense (loan.maxDebt / maxDebtShare).
   loanTypes: [
