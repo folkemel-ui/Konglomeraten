@@ -2,7 +2,9 @@
 // Lydeffekter: play(kind). Musikk: setMusic(true/false) og mood(state) – rolig, gode tider eller krise.
 // Innstillingene (lyd, musikk, volum) eies av UISettings, som kaller hit.
 var UISound = (function () {
-  var ctx = null, master = null, volume = 0.7;
+  // Fase 142: effekter og musikk har hver sin buss og sitt volum, gjennom en kompressor (så lyder samtidig ikke skurrer).
+  // Musikken går via duck, som dempes mens en stor lyd spilles.
+  var ctx = null, master = null, fxBus = null, musicGain = null, duck = null, fxVolume = 0.7, musicVolume = 0.7;
   var music = { on: false, timer: null, next: 0, mood: 'calm', bus: null, buses: null };
 
   function audio() {
@@ -10,18 +12,39 @@ var UISound = (function () {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 12;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.2;
+      comp.connect(ctx.destination);
       master = ctx.createGain();
-      master.gain.value = volume;
-      master.connect(ctx.destination);
+      master.gain.value = 1;
+      master.connect(comp);
+      fxBus = ctx.createGain();
+      fxBus.gain.value = fxVolume;
+      fxBus.connect(master);
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicVolume;
+      musicGain.connect(master);
+      duck = ctx.createGain();
+      duck.gain.value = 1;
+      duck.connect(musicGain);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
 
-  function setVolume(v) {
-    volume = Math.max(0, Math.min(1, v));
-    if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.05);
+  function clamp01(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
+  function setVolume(fx, mus) {
+    fxVolume = clamp01(fx);
+    musicVolume = clamp01(mus === undefined ? fx : mus);
+    if (!ctx) return;
+    fxBus.gain.setTargetAtTime(fxVolume, ctx.currentTime, 0.05);
+    musicGain.gain.setTargetAtTime(musicVolume, ctx.currentTime, 0.05);
   }
+  function volumes() { return { fx: fxVolume, music: musicVolume }; }
 
   // Én tone: frekvens, start, lengde, styrke, bølgeform og valgfritt filter.
   function tone(f, t, len, peak, type, dest, cutoff) {
@@ -40,10 +63,35 @@ var UISound = (function () {
       out = lp;
     }
     o.connect(g);
-    out.connect(dest || master);
+    out.connect(dest || fxBus);
     o.start(t);
     o.stop(t + len + 0.05);
     return o;
+  }
+
+  // Hvit støy (folkemengde, rakettbrøl), filtrert.
+  var noiseBuf = null;
+  function noise(t, len, peak, type, freq, q, dest) {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    f.type = type || 'lowpass';
+    f.frequency.value = freq || 800;
+    if (q) f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.4, len / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f);
+    f.connect(g);
+    g.connect(dest || fxBus);
+    src.start(t);
+    src.stop(t + len + 0.05);
+    return { src: src, filter: f };
   }
 
   var SOUNDS = {
@@ -60,6 +108,28 @@ var UISound = (function () {
       [[523, 0], [523, 0.12], [659, 0.24], [784, 0.4]].forEach(function (n) { tone(n[0], t + n[1], 0.22, 0.1, 'square', null, 1800); });
       tone(1047, t + 0.58, 0.6, 0.09, 'square', null, 2200);
     },
+    // Fase 142: oppskyting – brøl som stiger og en tone som går opp mot himmelen
+    launch: function (t) {
+      var n = noise(t, 3.2, 0.22, 'lowpass', 180);
+      n.filter.frequency.exponentialRampToValueAtTime(1400, t + 2.6);
+      var o = tone(70, t + 0.2, 2.8, 0.1, 'sawtooth', null, 500);
+      o.frequency.exponentialRampToValueAtTime(220, t + 3);
+      [392, 523, 659, 784].forEach(function (f, i) { tone(f, t + 1.6 + i * 0.16, 0.9, 0.05, 'triangle', null, 2400); });
+    },
+    // Fotballfest: jubel fra tribunen og et lite trompetstøt
+    party: function (t) {
+      noise(t, 2.4, 0.12, 'bandpass', 1100, 0.7);
+      noise(t + 0.3, 1.8, 0.07, 'bandpass', 2200, 0.9);
+      [[392, 0.2], [392, 0.38], [523, 0.56], [392, 0.9], [523, 1.08], [659, 1.26]].forEach(function (n) { tone(n[0], t + n[1], 0.2, 0.07, 'square', null, 1600); });
+      tone(784, t + 1.45, 0.7, 0.07, 'square', null, 1800);
+    },
+    // Feiringsskjermen: stor akkord som bygger seg opp
+    celebrate: function (t) {
+      [262, 330, 392, 523].forEach(function (f, i) { tone(f, t + i * 0.08, 1.6, 0.06, 'triangle', null, 2000); });
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + 0.45 + i * 0.1, 1.2, 0.05, 'square', null, 2400); });
+      tone(131, t, 1.8, 0.09, 'sine', null, 400);
+      noise(t + 0.4, 0.8, 0.03, 'highpass', 5000);   // cymbal
+    },
     // Krise: lav, synkende buldring
     crisis: function (t) {
       var o = tone(110, t, 0.9, 0.16, 'sawtooth', null, 400);
@@ -68,11 +138,40 @@ var UISound = (function () {
     }
   };
 
+  // Store lyder demper musikken mens de spilles (sekunder).
+  var BIG = { record: 1.4, achievement: 0.8, launch: 3.4, party: 2.4, celebrate: 2.2, crisis: 1.2 };
+
   function play(kind) {
     try {
       if (!audio()) return;
-      (SOUNDS[kind] || SOUNDS.ping)(ctx.currentTime + 0.01);
+      var t = ctx.currentTime + 0.01;
+      (SOUNDS[kind] || SOUNDS.ping)(t);
+      if (BIG[kind]) {
+        duck.gain.cancelScheduledValues(t);
+        duck.gain.setTargetAtTime(0.3, t, 0.08);
+        duck.gain.setTargetAtTime(1, t + BIG[kind], 0.4);
+      }
     } catch (e) { /* lyd ikke tilgjengelig */ }
+  }
+
+  // Fase 142: felles grense for lydeffekter. offer(lyd) legger fram en lyd; flush(nå) gir den viktigste som venter
+  // når det har gått minst gap ms siden forrige. Lavere prioritet enn den som venter, kastes. Ren logikk (testes).
+  var PRIORITY = { crisis: 6, record: 5, launch: 5, party: 5, celebrate: 5, achievement: 4, ping: 3, bad: 2, good: 2, month: 1, sale: 0 };
+  function prio(kind) { return PRIORITY[kind] === undefined ? 1 : PRIORITY[kind]; }
+  function limiter(gap) {
+    var l = { gap: gap || 1000, last: -Infinity, pending: null };
+    l.offer = function (kind) {
+      if (!l.pending || prio(kind) > prio(l.pending)) l.pending = kind;
+    };
+    l.wait = function (now) { return l.pending ? Math.max(0, l.last + l.gap - now) : null; };
+    l.flush = function (now) {
+      if (!l.pending || now - l.last < l.gap) return null;
+      var k = l.pending;
+      l.pending = null;
+      l.last = now;
+      return k;
+    };
+    return l;
   }
 
   // ---------- Musikk ----------
@@ -230,7 +329,7 @@ var UISound = (function () {
         if (!audio()) return;
         if (!music.bus) {
           music.bus = ctx.createGain();
-          music.bus.connect(master);
+          music.bus.connect(duck);
         }
         music.bus.gain.cancelScheduledValues(ctx.currentTime);
         music.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.5);
@@ -264,6 +363,6 @@ var UISound = (function () {
 
   function musicOn() { return music.on; }
 
-  return { play: play, setVolume: setVolume, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn,
+  return { play: play, setVolume: setVolume, volumes: volumes, limiter: limiter, PRIORITY: PRIORITY, BIG: BIG, SOUNDS: SOUNDS, setMusic: setMusic, mood: mood, moodFor: moodFor, musicOn: musicOn,
     composer: composer, PROGRESSIONS: PROGRESSIONS, FADE_BARS: FADE_BARS };
 })();

@@ -510,6 +510,7 @@ input[type=file]:focus-visible + .button-like, .button-like:focus-within { outli
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
 .setting-row select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
 .setting-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+.setting-row.sub { padding-left: 16px; }   /* fase 142: volumet under bryteren sin */
 
 /* Tydelig fokus for tastaturbrukere */
 button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

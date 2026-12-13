@@ -1060,7 +1060,7 @@ var UISpace = (function () {
       var ov = launchOverlay(state, l);
       pic.appendChild(ov);
       pic.classList.add('launching');   // raketten i bildet under skjules mens animasjonen går
-      if (window.UISettings && UISettings.beep) UISettings.beep(l.success ? 'achievement' : 'crisis');
+      if (window.UISettings && UISettings.beep) UISettings.beep(l.success ? 'launch' : 'crisis');
       setTimeout(function () {
         var holder = ov.parentNode;
         if (holder) { holder.removeChild(ov); holder.classList.remove('launching'); }

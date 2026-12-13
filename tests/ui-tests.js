@@ -1588,6 +1588,22 @@
       report('Fase 139: strålene blinker hver for seg, gardinen bølger og blusser opp, og alt står stille uten animasjoner', rayA === 'sp-ray' && curA === 'sp-aurora' && flA === 'sp-flare' &&
         delays139 > 3 && off139 === 'nonenone', [rayA, curA, flA, delays139, off139].join(' / '));
       report('Fase 139: stjernene bak et sterkt nordlys dempes', !!dim139 && dimOp139 <= 0.3 && !au139[0].querySelector('.star.behind-au') && a3.classList.contains('au-strong'), String(dimOp139));
+      // Fase 142: felles grense for lydeffekter, egne lyder for store øyeblikk
+      var lim142 = w.UISound.limiter(1000), got142 = [];
+      lim142.offer('sale'); lim142.offer('crisis'); lim142.offer('good');
+      got142.push(lim142.flush(0));                       // samme øyeblikk: krisen vinner
+      lim142.offer('achievement'); got142.push(lim142.flush(400));   // for tidlig
+      lim142.offer('record'); lim142.offer('ping');
+      var wait142 = lim142.wait(400);
+      got142.push(lim142.flush(1000));                    // rekord > prestasjon > valg
+      lim142.offer('sale'); got142.push(lim142.flush(1500)); got142.push(lim142.flush(2000));
+      report('Fase 142: høyst én lyd per sekund, og den viktigste vinner', JSON.stringify(got142) === JSON.stringify(['crisis', null, 'record', null, 'sale']) && wait142 === 600,
+        JSON.stringify(got142) + ' vent ' + wait142);
+      var P142 = w.UISound.PRIORITY;
+      report('Fase 142: rekkefølgen er krise > rekord > prestasjon > valg > resten', P142.crisis > P142.record && P142.record > P142.achievement &&
+        P142.achievement > P142.ping && P142.ping > P142.good && P142.good > P142.sale);
+      report('Fase 142: egne lyder for oppskyting, fotballfest og feiring, og de demper musikken', ['launch', 'party', 'celebrate'].every(function (k) {
+        return typeof w.UISound.SOUNDS[k] === 'function' && w.UISound.BIG[k] > 0; }));
       // Fase 141: musikken gjentar seg ikke, og stemningen skifter mykt
       var cp141 = w.UISound.composer(11), progs141 = {}, run141 = 0, maxRun141 = 0, lastProg141 = null, rest141 = 0, quiet141 = 0, sig141 = {}, ok141 = true;
       for (var i141 = 0; i141 < 480; i141++) {
@@ -2494,9 +2510,11 @@
       var sndWas = sndT.checked, musWas = musT.checked;
       sndT.checked = false; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
       musT.checked = false; musT.dispatchEvent(new w.Event('change', { bubbles: true }));
-      report('Fase 54: volumglideren er grå når lyd og musikk er av', w.document.getElementById('volume-range').disabled);
+      var fxV = w.document.getElementById('fx-volume'), musV = w.document.getElementById('music-volume');
+      report('Fase 54: volumglideren er grå når lyd og musikk er av', fxV.disabled && musV.disabled);
       sndT.checked = true; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
-      report('Fase 54: volumglideren virker igjen med lyd på', !w.document.getElementById('volume-range').disabled);
+      report('Fase 54: volumglideren virker igjen med lyd på', !fxV.disabled);
+      report('Fase 142: hvert volum følger sin egen bryter', !fxV.disabled && musV.disabled && fxV.closest('.setting-row').classList.contains('sub'));
       sndT.checked = sndWas; sndT.dispatchEvent(new w.Event('change', { bubbles: true }));
       musT.checked = musWas; musT.dispatchEvent(new w.Event('change', { bubbles: true }));
       var instBox = w.document.getElementById('install-box');

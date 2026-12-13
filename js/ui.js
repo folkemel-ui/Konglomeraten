@@ -614,7 +614,7 @@ var UI = (function () {
     $('celebrate-date').textContent = Engine.dateText(e.day);
     box.classList.remove('hidden');
     if (lastSpeed > 0 && !celebrateResume) { celebrateResume = lastSpeed; handlers.setSpeed(0); }
-    if (window.UISettings && UISettings.beep) UISettings.beep('record');
+    if (window.UISettings && UISettings.beep) UISettings.beep('celebrate');
     if ($('sr-live')) $('sr-live').textContent = 'Stort øyeblikk: ' + e.text;
     $('celebrate-close').focus({ preventScroll: true });
     confetti();
@@ -800,7 +800,7 @@ var UI = (function () {
     }
     renderDecision(state);
     renderHint(state);
-    if (window.UISettings) UISettings.onRender(state);
+    if (window.UISettings) UISettings.onRender(state, lastSpeed);
     renderGameOver(state);
   }
 

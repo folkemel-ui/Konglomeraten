@@ -1730,11 +1730,16 @@ Funnet i en lagring fra dag 15843: 9 av 10 timer var brukt (5 t samfunnsroller, 
   - Hver stemning har egen buss. Ved skifte spilles den gamle videre i `FADE_BARS` (2) takter mens den tones ned, og den nye tones opp over halvannen takt. UI-tester for begge
 
 ## Fase 142 – Lyden: volum hver for seg, egne lyder for store øyeblikk, færre lyder og ingen skurring
-- [ ] Eget volum for musikk og effekter i innstillingene, og musikken dempes litt mens en stor lyd (fanfare, oppskyting) spilles
-- [ ] Egne lyder for oppskyting, fotballfest og feiringsskjermen, i stedet for prestasjonslyden
-- [ ] Felles grense for lydeffekter, for eksempel høyst én per sekund der den viktigste vinner (krise > rekord > prestasjon > valg > resten). Målt ved 20x: 27 lyder på 40 sekunder, noen samtidig
-- [ ] Månedsslutt-akkorden er stille (eller svakere) fra 10x
-- [ ] `DynamicsCompressor` på hovedvolumet (`master` i ui-sound.js), så lyder som kommer samtidig ikke skurrer
+- [x] Eget volum for musikk og effekter i innstillingene, og musikken dempes litt mens en stor lyd (fanfare, oppskyting) spilles
+  - `#fx-volume` og `#music-volume` under hver sin bryter (`fxVolume`/`musicVolume` i innstillingene; gammelt `volume` blir begge). `UISound.setVolume(effekter, musikk)`. Musikken går via en `duck`-buss som dempes til 30 % mens lydene i `BIG` spilles
+- [x] Egne lyder for oppskyting, fotballfest og feiringsskjermen, i stedet for prestasjonslyden
+  - `launch` (brøl som stiger), `party` (jubel og trompet) og `celebrate` (stor akkord med cymbal), laget med filtrert støy og toner. Brukes av oppskytingen, sesongrapporten med fest og feiringsskjermen
+- [x] Felles grense for lydeffekter, for eksempel høyst én per sekund der den viktigste vinner (krise > rekord > prestasjon > valg > resten). Målt ved 20x: 27 lyder på 40 sekunder, noen samtidig
+  - `UISound.limiter(1000)` (`offer`, `flush`, `wait`) med `PRIORITY`: krise > rekord/store øyeblikk > prestasjon > valg > god/dårlig > måned > salg. Alle lyder fra `UISettings.beep` går gjennom den; lyder i samme tegning samles, og den viktigste spilles
+- [x] Månedsslutt-akkorden er stille (eller svakere) fra 10x
+  - Stille fra 10x (`onRender(state, fart)`). Rekorder ved månedsslutt spilles fortsatt
+- [x] `DynamicsCompressor` på hovedvolumet (`master` i ui-sound.js), så lyder som kommer samtidig ikke skurrer
+  - Kompressor etter `master`, effekter og musikk har egne busser inn i den
 
 ## Fase 143 – Lyden: spilleren får vite om den, og musikken følger spillet
 - [ ] Lyd og musikk er av som standard: et lite valg på startskjermen eller et engangstips («Vil du ha lyd og musikk?»)

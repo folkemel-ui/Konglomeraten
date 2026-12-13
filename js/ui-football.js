@@ -908,7 +908,7 @@ var UIFootball = (function () {
     $('season-month').hidden = !opts.fromLoop;
     $('season-report').classList.remove('hidden');
     reportOpen = true;
-    if (r.party && opts.fromLoop && window.UISettings && UISettings.beep) UISettings.beep('record');
+    if (r.party && opts.fromLoop && window.UISettings && UISettings.beep) UISettings.beep('party');
     $('season-continue').focus({ preventScroll: true });
     return true;
   }

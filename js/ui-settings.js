@@ -3,7 +3,7 @@
 // Valgene lagres i nettleseren, uavhengig av hvilket spill som er aktivt.
 var UISettings = (function () {
   var KEY = 'konglomerat-settings';
-  var settings = { sound: false, music: false, volume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5,
+  var settings = { sound: false, music: false, fxVolume: 0.7, musicVolume: 0.7, defaultSpeed: 1, theme: 'system', reportMode: 'dialog', animations: true, dangerPause: 5,
     textSize: 'normal', contrast: false, cvd: false };   // fase 130: tilgjengelighet
   var handlers, H;
   var lastLogTop = null;
@@ -18,6 +18,8 @@ var UISettings = (function () {
       Object.keys(settings).forEach(function (k) { if (saved[k] !== undefined) settings[k] = saved[k]; });
       // Fase 19: «Pause med månedsrapport» av/på ble til tre valg.
       if (saved.reportMode === undefined && saved.monthlyReport === false) settings.reportMode = 'off';
+      // Fase 142: ett volum ble til to (effekter og musikk).
+      if (saved.fxVolume === undefined && typeof saved.volume === 'number') settings.fxVolume = settings.musicVolume = saved.volume;
     } catch (e) { /* bruk standardvalg */ }
   }
 
@@ -115,7 +117,7 @@ var UISettings = (function () {
       if (settings.sound) beep('good');
     });
     // Fase 24: musikk og volum
-    UISound.setVolume(settings.volume);
+    UISound.setVolume(settings.fxVolume, settings.musicVolume);
     $('music-toggle').addEventListener('change', function () {
       settings.music = $('music-toggle').checked;
       store();
@@ -125,14 +127,20 @@ var UISettings = (function () {
       UISound.setMusic(settings.music);
       musicStarted = settings.music;
     });
-    $('volume-range').addEventListener('input', function () {
-      settings.volume = Number($('volume-range').value) / 100;
-      UISound.setVolume(settings.volume);
+    // Fase 142: volum for effekter og musikk hver for seg
+    $('fx-volume').addEventListener('input', function () {
+      settings.fxVolume = Number($('fx-volume').value) / 100;
+      UISound.setVolume(settings.fxVolume, settings.musicVolume);
     });
-    $('volume-range').addEventListener('change', function () {
+    $('fx-volume').addEventListener('change', function () {
       store();
       if (settings.sound) beep('sale');
     });
+    $('music-volume').addEventListener('input', function () {
+      settings.musicVolume = Number($('music-volume').value) / 100;
+      UISound.setVolume(settings.fxVolume, settings.musicVolume);
+    });
+    $('music-volume').addEventListener('change', store);
     // Nettleseren lar ikke musikk starte av seg selv: den starter ved første klikk eller tastetrykk.
     var startMusic = function () {
       if (settings.music && !musicStarted) { UISound.setMusic(true); musicStarted = true; }
@@ -181,7 +189,8 @@ var UISettings = (function () {
     $('default-speed').value = String(settings.defaultSpeed);
     $('sound-toggle').checked = settings.sound;
     $('music-toggle').checked = settings.music;
-    $('volume-range').value = String(Math.round(settings.volume * 100));
+    $('fx-volume').value = String(Math.round(settings.fxVolume * 100));
+    $('music-volume').value = String(Math.round(settings.musicVolume * 100));
     updateVolume();
     $('report-setting').value = settings.reportMode;
     $('danger-setting').value = String(dangerPause());
@@ -267,14 +276,16 @@ var UISettings = (function () {
       { title: 'Hente inn lagringen', ok: 'Erstatt', danger: true }, go);
   }
 
-  // Fase 54: lyd og musikk av → volumet betyr ingenting.
+  // Fase 54/142: hvert volum er grått når lyden det styrer, er av.
   function updateVolume() {
-    var off = !settings.sound && !settings.music;
     $('music-hint').hidden = !settings.music;   // fase 129: forklaringen bare når musikken er på
-    $('volume-range').disabled = off;
-    var row = $('volume-range').closest('.setting-row');
-    if (row) row.classList.toggle('disabled', off);
-    $('volume-range').title = off ? 'Slå på lydeffekter eller musikk først' : '';
+    [['fx-volume', settings.sound, 'Slå på lydeffekter først'], ['music-volume', settings.music, 'Slå på musikk først']].forEach(function (v) {
+      var el = $(v[0]), off = !v[1];
+      el.disabled = off;
+      var row = el.closest('.setting-row');
+      if (row) row.classList.toggle('disabled', off);
+      el.title = off ? v[2] : '';
+    });
   }
 
   function exportSave() {
@@ -376,9 +387,19 @@ var UISettings = (function () {
 
   // ---------- Lyd ----------
 
+  // Fase 142: alle lydeffekter går gjennom grensen: høyst én per sekund, og den viktigste vinner.
+  var gate = UISound.limiter(1000), gateTimer = null;
   function beep(kind) {
     if (!settings.sound) return;
-    UISound.play(kind);
+    gate.offer(kind);
+    if (gateTimer) return;
+    gateTimer = setTimeout(function flush() {
+      gateTimer = null;
+      var k = gate.flush(performance.now());
+      if (k) UISound.play(k);
+      var wait = gate.wait(performance.now());
+      if (wait !== null) gateTimer = setTimeout(flush, wait);
+    }, Math.max(0, gate.wait(performance.now()) || 0));
   }
 
   // Fase 140: lyden står på logglinja (Engine.log(…, lyd)): achievement, crisis, record … Ellers good/bad etter typen.
@@ -391,7 +412,7 @@ var UISettings = (function () {
   }
 
   // Kalles etter hver tegning: spiller lyd og gir skjermlesere beskjed om viktige nye hendelser.
-  function onRender(state) {
+  function onRender(state, speed) {
     UISound.mood(state);
     // Fase 24: lyd for månedsslutt (eller rekord) og et lite «kling» for salg, høyst hvert 6. sekund.
     var newDay = lastDay !== null && state.day !== lastDay;
@@ -399,7 +420,8 @@ var UISettings = (function () {
     lastDay = state.day;
     if (monthEnd) {
       var last = state.monthHistory[state.monthHistory.length - 1];
-      beep(last && last.records && last.records.length ? 'record' : 'month');
+      if (last && last.records && last.records.length) beep('record');
+      else if (!(speed >= 10)) beep('month');   // fase 142: stille fra 10x, da kommer månedene for tett
     } else if (newDay && state.today && state.today.revenue > 0 && Date.now() - lastSaleSound > 6000) {
       lastSaleSound = Date.now();
       beep('sale');
